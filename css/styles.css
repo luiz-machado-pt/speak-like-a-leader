@@ -153,3 +153,5 @@ mark.blank { background: #FFE9B8; color: #5A3A00; border-radius: 4px; padding: 0
 .pattern .chev { color: var(--muted); transition: transform .2s; flex-shrink: 0; }
 .pattern[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
 .pattern[aria-expanded="true"] .chev { transform: rotate(180deg); color: var(--accent); }
+.ver { position: fixed; left: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 19; font-size: 10px; color: #8A91A3; background: rgba(255,255,255,.85); padding: 2px 6px; border-radius: 6px; pointer-events: none; }
+.ver.session { bottom: calc(24px + env(safe-area-inset-bottom)); }

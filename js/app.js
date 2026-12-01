@@ -6,7 +6,7 @@ import { transcribe, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words } from "./score.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "1.4 (1 Dec)";
+export const APP_VERSION = "1.5 (1 Dec)";
 const S = load();
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -182,7 +182,8 @@ function shell(inner, { tab = "", session = false } = {}) {
       <a href="#/" class="${tab === "home" ? "on" : ""}">${I.home}Today</a>
       <a href="#/progress" class="${tab === "progress" ? "on" : ""}">${I.chart}Progress</a>
       <a href="#/settings" class="${tab === "settings" ? "on" : ""}">${I.gear}Settings</a></div></nav>`}
-    <button class="fb ${session ? "session" : ""}" data-fb>${I.note} Note an improvement</button>`;
+    <button class="fb ${session ? "session" : ""}" data-fb>${I.note} Note an improvement</button>
+    <span class="ver ${session ? "session" : ""}" aria-label="App version ${APP_VERSION}">v${APP_VERSION}</span>`;
   app.querySelector("[data-fb]").onclick = openFeedback;
   window.scrollTo(0, 0);
 }
