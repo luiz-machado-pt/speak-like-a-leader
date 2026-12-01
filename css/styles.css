@@ -150,3 +150,6 @@ mark.blank { background: #FFE9B8; color: #5A3A00; border-radius: 4px; padding: 0
 .voice.on { border-color: var(--accent); background: var(--accent-soft); }
 .voice .toggle { font-size: 14px; }
 [hidden] { display: none !important; }
+.pattern .chev { color: var(--muted); transition: transform .2s; flex-shrink: 0; }
+.pattern[aria-expanded="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.pattern[aria-expanded="true"] .chev { transform: rotate(180deg); color: var(--accent); }

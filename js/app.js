@@ -6,7 +6,7 @@ import { transcribe, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words } from "./score.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "1.3 (1 Dec)";
+export const APP_VERSION = "1.4 (1 Dec)";
 const S = load();
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -321,7 +321,7 @@ function neverStuck(P) {
       ${P.wordBank ? `<span class="label">Word bank</span><div class="chips">${P.wordBank.map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div>` : ""}
       <span class="label">Pick an example, then say it your way</span>
       <div class="stack">${P.suggestions.map((sug, i) => `
-        <button class="pattern" type="button" data-ex="${i}"><b>${esc(sug)}</b><span class="small muted">Tap to see a ready-to-use text</span></button>
+        <button class="pattern" type="button" data-ex="${i}" aria-expanded="false"><span class="row between"><b>${esc(sug)}</b><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="small muted">Tap to see or hide a ready-to-use text</span></button>
         <div class="card accent" data-exbox="${i}" hidden>
           <p class="example">${ex[i] ? exampleHTML(ex[i]) : ""}</p>
           <p class="small muted">Say the <mark class="blank">highlighted parts</mark> with your own details. Out loud, not perfect: it's practice.</p>
@@ -334,8 +334,16 @@ function neverStuck(P) {
 }
 function wireNeverStuck(P) {
   const ex = P.examples || [];
-  const open = (i) => app.querySelectorAll("[data-exbox]").forEach((b) => (b.hidden = +b.dataset.exbox !== i));
-  app.querySelectorAll("[data-ex]").forEach((b) => (b.onclick = () => open(+b.dataset.ex)));
+  // Tap an idea to open its example; tap it again to close it. Only one is open at a time.
+  const open = (i, toggle = false) => {
+    const target = app.querySelector(`[data-exbox="${i}"]`);
+    const show = toggle ? target.hidden : true;
+    app.querySelectorAll("[data-exbox]").forEach((b) => (b.hidden = true));
+    app.querySelectorAll("[data-ex]").forEach((b) => b.setAttribute("aria-expanded", "false"));
+    target.hidden = !show;
+    app.querySelector(`[data-ex="${i}"]`).setAttribute("aria-expanded", String(show));
+  };
+  app.querySelectorAll("[data-ex]").forEach((b) => (b.onclick = () => open(+b.dataset.ex, true)));
   app.querySelectorAll("[data-exlisten]").forEach((b) => (b.onclick = () => ex[+b.dataset.exlisten] && speak(exampleSpeech(ex[+b.dataset.exlisten]), { voiceName: S.profile.voice })));
   app.querySelectorAll("[data-exuse]").forEach((b) => (b.onclick = () => {
     const g = app.querySelector("[data-guide]");
