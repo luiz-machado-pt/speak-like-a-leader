@@ -28,6 +28,9 @@ export async function speak(text, { slow = false, voiceName = "" } = {}) {
   if (!window.speechSynthesis) return;
   stop();
   const my = ++token;
+  // Chrome drops an utterance queued right after cancel(): give it a moment.
+  await wait(120);
+  if (my !== token) return;
   const parts = text.split(/(\[p\]|\[P\])/);
   const voice = pickVoice(voiceName);
   for (const part of parts) {
@@ -36,14 +39,32 @@ export async function speak(text, { slow = false, voiceName = "" } = {}) {
     if (part === "[P]") { await wait(900); continue; }
     const t = part.trim();
     if (!t) continue;
-    await new Promise(res => {
-      const u = new SpeechSynthesisUtterance(t);
-      if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
-      u.rate = slow ? 0.78 : 0.97;
-      u.onend = res; u.onerror = res;
-      speechSynthesis.speak(u);
-      setTimeout(res, 20000); // safety
-    });
+    await sayOne(t, voice, slow, my);
   }
+}
+
+// Speak one chunk and resolve when it has really finished.
+// Online voices (e.g. "Google UK English Male") don't always fire onend, and Chrome
+// pauses long utterances after ~15 s, so we also watch speechSynthesis.speaking.
+function sayOne(t, voice, slow, my) {
+  return new Promise((res) => {
+    let finished = false, started = false;
+    const done = () => { if (finished) return; finished = true; clearInterval(poll); clearInterval(keep); clearTimeout(safety); res(); };
+    const u = new SpeechSynthesisUtterance(t);
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
+    u.rate = slow ? 0.78 : 0.97;
+    u.onstart = () => (started = true);
+    u.onend = done;
+    u.onerror = done;
+    speechSynthesis.speak(u);
+    const t0 = Date.now();
+    const poll = setInterval(() => {
+      if (my !== token) return done();
+      if (speechSynthesis.speaking) started = true;
+      else if (started || Date.now() - t0 > 4000) done();
+    }, 150);
+    const keep = setInterval(() => { if (speechSynthesis.speaking) { speechSynthesis.pause(); speechSynthesis.resume(); } }, 10000);
+    const safety = setTimeout(done, 30000);
+  });
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
