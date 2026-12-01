@@ -78,6 +78,44 @@ async function processBlob(blob, statusEl) {
   }
 }
 
+
+// Audio player for your recordings: play/pause, back/forward 10 s, speed.
+const SPEEDS = [1, 0.75, 1.25];
+function playerHTML(clipId, label) {
+  return `<div class="player" data-player="${esc(clipId)}">
+    <button class="icon-btn accent" data-pp aria-label="Play ${esc(label)}">${I.play.replace("<svg", '<svg style="color:#fff"')}</button>
+    <div class="stack" style="flex:1;gap:6px;min-width:0">
+      <div class="row between"><b class="small">${esc(label)}</b><span class="small muted" data-pt>0:00</span></div>
+      <input type="range" min="0" max="100" step="0.1" value="0" data-seek aria-label="Position in ${esc(label)}">
+      <div class="row" style="gap:6px"><button class="btn small ghost" data-jump="-10">−10s</button><button class="btn small ghost" data-jump="10">+10s</button><button class="btn small ghost" data-speed>1×</button></div>
+    </div></div>`;
+}
+function wirePlayers(root) {
+  root.querySelectorAll("[data-player]").forEach((el) => {
+    let audio = null, si = 0;
+    const pp = el.querySelector("[data-pp]"), seek = el.querySelector("[data-seek]"), pt = el.querySelector("[data-pt]");
+    const icon = (playing) => (pp.innerHTML = playing ? '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>' : I.play.replace("<svg", '<svg style="color:#fff"'));
+    async function ensure() {
+      if (audio) return audio;
+      const blob = await getClip(el.dataset.player);
+      if (!blob) { toast("Recording not found on this device"); return null; }
+      audio = new Audio(URL.createObjectURL(blob));
+      audio.playbackRate = SPEEDS[si];
+      audio.ontimeupdate = () => { const d = audio.duration || 0; pt.textContent = `${fmtTime(audio.currentTime)} / ${isFinite(d) ? fmtTime(d) : "–"}`; if (isFinite(d) && d) seek.value = (audio.currentTime / d) * 100; };
+      audio.onended = () => icon(false);
+      return audio;
+    }
+    pp.onclick = async () => {
+      const a = await ensure(); if (!a) return;
+      if (a.paused) { stopSpeech(); if (window.__sllPlaying && window.__sllPlaying !== a) window.__sllPlaying.pause(); window.__sllPlaying = a; a.play().then(() => icon(true)).catch(() => toast("Tap again to play")); a.onpause = () => icon(false); }
+      else a.pause();
+    };
+    el.querySelectorAll("[data-jump]").forEach((b) => (b.onclick = async () => { const a = await ensure(); if (!a) return; a.currentTime = Math.max(0, Math.min((a.duration || 1e9) - 0.05, a.currentTime + +b.dataset.jump)); }));
+    el.querySelector("[data-speed]").onclick = async (e) => { si = (si + 1) % SPEEDS.length; e.target.textContent = SPEEDS[si] + "×"; const a = await ensure(); if (a) a.playbackRate = SPEEDS[si]; };
+    seek.oninput = async () => { const a = await ensure(); if (a && isFinite(a.duration)) a.currentTime = (seek.value / 100) * a.duration; };
+  });
+}
+
 // ---------- recorder widget ----------
 function mountRecorder(el, { max = 60, label = "Tap to record", onBlob }) {
   el.innerHTML = `
@@ -209,6 +247,8 @@ function onboarding() {
       <p class="muted">15–20 minutes a day of speaking out loud. You record, you listen, you compare. Everything stays on this device.</p></div>
     <label>Your first name <input type="text" data-name autocomplete="given-name" placeholder="Ana" value="${esc(S.profile.name)}"></label>
     <label>Your job role (optional) <input type="text" data-role placeholder="Project manager" value="${esc(S.profile.role)}"></label>
+    <label>Your company (optional) <input type="text" data-company placeholder="Acme" value="${esc(S.profile.company)}"></label>
+    <p class="small muted">Used to fill in example texts. It stays on this device.</p>
     <div class="card"><b>1. Allow the microphone</b><p class="small muted">You'll speak in every session.</p><button class="btn small ghost" data-mic>Test microphone</button><span class="small" data-micres></span></div>
     <div class="card"><b>2. Download the speech model (once)</b><p class="small muted">About 40 MB. Use Wi-Fi. After this, it works offline and your voice never leaves your phone.</p><button class="btn small ghost" data-model>Download now</button><span class="status" data-dlbox></span></div>
     <div class="card warn"><p class="small"><b>iPhone tip:</b> in Safari tap Share → <b>Add to Home Screen</b>. It opens like an app and keeps your progress safer.</p></div>
@@ -224,7 +264,7 @@ function onboarding() {
     catch (e) { box.textContent = "Download failed: " + e.message + ". You can try again later in Settings."; }
   };
   q("[data-go]").onclick = () => {
-    S.profile.name = q("[data-name]").value.trim(); S.profile.role = q("[data-role]").value.trim();
+    S.profile.name = q("[data-name]").value.trim(); S.profile.role = q("[data-role]").value.trim(); S.profile.company = q("[data-company]").value.trim();
     S.profile.onboarded = true; persist(); location.hash = "#/day/1/0";
   };
 }
@@ -256,16 +296,55 @@ function session(day, idx) {
 }
 
 // ----- record step (Cold / Hot / read) -----
+// Fill an example: {name}/{role}/{company} from the profile, [hints] become blanks to say out loud.
+function exampleHTML(t) {
+  const prof = { name: S.profile.name, role: S.profile.role, company: S.profile.company };
+  return t.split(/(\{name\}|\{role\}|\{company\}|\[[^\]]+\])/).map((part) => {
+    const k = part.match(/^\{(\w+)\}$/);
+    if (k) return prof[k[1]] ? `<b>${esc(prof[k[1]])}</b>` : `<mark class="blank">your ${k[1]}</mark>`;
+    const h = part.match(/^\[(.+)\]$/);
+    if (h) return `<mark class="blank">${esc(h[1])}</mark>`;
+    return esc(part);
+  }).join("");
+}
+function exampleSpeech(t) {
+  const prof = { name: S.profile.name, role: S.profile.role, company: S.profile.company };
+  return t.replace(/\{(\w+)\}/g, (_, k) => prof[k] || "[p]").replace(/\[[^\]]+\]/g, "[p]");
+}
 function neverStuck(P) {
   if (!P.frame?.length) return "";
-  return `<details class="card outline"><summary style="font-weight:600;cursor:pointer">Stuck? Ideas and a speaking frame</summary>
+  const ex = P.examples || [];
+  return `<details class="card outline"><summary style="font-weight:600;cursor:pointer">Stuck? Ready-to-use examples</summary>
     <div class="stack" style="margin-top:10px">
       <span class="label">Follow the frame</span><div class="frame">${P.frame.map((f) => `<div>${esc(f)}</div>`).join("")}</div>
       ${P.wordBank ? `<span class="label">Word bank</span><div class="chips">${P.wordBank.map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div>` : ""}
-      <span class="label">Ideas</span><div class="stack" data-ideas>${P.suggestions.map((s) => `<span class="chip" style="align-self:flex-start">${esc(s)}</span>`).join("")}</div>
+      <span class="label">Pick an example, then say it your way</span>
+      <div class="stack">${P.suggestions.map((sug, i) => `
+        <button class="pattern" type="button" data-ex="${i}"><b>${esc(sug)}</b><span class="small muted">Tap to see a ready-to-use text</span></button>
+        <div class="card accent" data-exbox="${i}" hidden>
+          <p class="example">${ex[i] ? exampleHTML(ex[i]) : ""}</p>
+          <p class="small muted">Say the <mark class="blank">highlighted parts</mark> with your own details. Out loud, not perfect: it's practice.</p>
+          <div class="row"><button class="btn small ghost" type="button" style="background:#fff" data-exlisten="${i}">${I.speaker} Listen</button><button class="btn small primary" type="button" data-exuse="${i}">Use as my guide</button></div>
+        </div>`).join("")}</div>
       <button class="btn small ghost" type="button" data-surprise>Surprise me</button>
       <label>Or your own topic <input type="text" data-own placeholder="e.g. tomorrow's meeting with the client"></label>
-    </div></details>`;
+    </div></details>
+    <div class="card good" data-guide hidden></div>`;
+}
+function wireNeverStuck(P) {
+  const ex = P.examples || [];
+  const open = (i) => app.querySelectorAll("[data-exbox]").forEach((b) => (b.hidden = +b.dataset.exbox !== i));
+  app.querySelectorAll("[data-ex]").forEach((b) => (b.onclick = () => open(+b.dataset.ex)));
+  app.querySelectorAll("[data-exlisten]").forEach((b) => (b.onclick = () => ex[+b.dataset.exlisten] && speak(exampleSpeech(ex[+b.dataset.exlisten]), { voiceName: S.profile.voice })));
+  app.querySelectorAll("[data-exuse]").forEach((b) => (b.onclick = () => {
+    const g = app.querySelector("[data-guide]");
+    g.innerHTML = `<span class="label">Your guide</span><p class="example">${exampleHTML(ex[+b.dataset.exuse])}</p>`;
+    g.hidden = false;
+    app.querySelector("details").open = false;
+    g.scrollIntoView({ behavior: "smooth", block: "start" });
+  }));
+  const sp = app.querySelector("[data-surprise]");
+  if (sp) sp.onclick = () => open(Math.floor(Math.random() * P.suggestions.length));
 }
 
 function stepRecord(day, idx, step) {
@@ -276,16 +355,22 @@ function stepRecord(day, idx, step) {
   shell(`${sessionHeader(day, idx)}
     <h2>${esc(step.title)}</h2>
     ${step.mode === "read"
-      ? `<div class="card"><div class="row between"><span class="label">Read aloud</span><button class="btn small ghost" data-model>${I.speaker.replace("<svg", '<svg width="16" height="16"')} Model</button></div><p class="script" data-script>${esc(script)}</p></div>`
+      ? `<div class="card"><div class="row between"><span class="label">Read aloud</span><label class="toggle small"><input type="checkbox" data-slowmodel> Slow</label></div>
+        <p class="script" data-script>${(script.match(/[^.!?]+[.!?]+/g) || [script]).map((t, i) => `<span class="sent" role="button" tabindex="0" data-sent="${i}">${esc(t.trim())}</span>`).join(" ")}</p>
+        <p class="small muted">Tap any sentence to hear only that part.</p>
+        <button class="btn small ghost" style="align-self:flex-start;background:#fff" data-model>${I.speaker} Hear the whole text</button></div>`
       : `<div class="card"><span class="label">Your prompt</span><h3 style="font-size:20px;line-height:1.3" data-prompt>${esc(P.text)}</h3>${P.starter ? `<p class="small muted">Starter: “${esc(P.starter)}”</p>` : ""}</div>${neverStuck(P)}`}
     ${isHot ? `<div class="card accent small"><p class="small">Same prompt as your Cold Take. Use today's skill: <b>${esc(D.summary)}</b></p></div>` : ""}
     <div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:14px"></div>`, { session: true });
   const q = (s) => app.querySelector(s);
-  q("[data-model]") && (q("[data-model]").onclick = () => speak(script, { voiceName: S.profile.voice }));
-  if (q("[data-surprise]")) q("[data-surprise]").onclick = () => {
-    const s = P.suggestions[Math.floor(Math.random() * P.suggestions.length)];
-    q("[data-prompt]").textContent = `${P.text} Idea: ${s}.`;
-  };
+  const slowModel = () => !!q("[data-slowmodel]")?.checked;
+  q("[data-model]") && (q("[data-model]").onclick = () => speak(script, { slow: slowModel(), voiceName: S.profile.voice }));
+  const sents = script.match(/[^.!?]+[.!?]+/g) || [script];
+  app.querySelectorAll("[data-sent]").forEach((el) => {
+    const go = () => { app.querySelectorAll(".sent.on").forEach((x) => x.classList.remove("on")); el.classList.add("on"); speak(sents[+el.dataset.sent], { slow: slowModel(), voiceName: S.profile.voice }); };
+    el.onclick = go; el.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go());
+  });
+  wireNeverStuck(P);
   if (q("[data-own]")) q("[data-own]").onchange = (e) => { if (e.target.value.trim()) q("[data-prompt]").textContent = "Talk about: " + e.target.value.trim(); };
 
   const prev = dayState(day).steps[idx];
@@ -333,16 +418,15 @@ function stepRecord(day, idx, step) {
           ${ref.metrics.match != null && m.match != null ? `<div><span>Machine Match</span><span><s>${ref.metrics.match}%</s><b>${m.match}%</b></span></div>` : ""}
           <div><span>Pace</span><span><s>${ref.metrics.wpm} wpm</s><b>${m.wpm} wpm</b></span></div>
           <div><span>Fillers per minute</span><span><s>${ref.metrics.fillersPerMin}</s><b>${m.fillersPerMin}</b></span></div></div>
-          <div class="row">${cold ? `<button class="btn small ghost" data-playref>${I.play.replace("<svg", '<svg width="12" height="12"')} Cold Take</button>` : ""}<button class="btn small ghost" data-playme>${I.play.replace("<svg", '<svg width="12" height="12"')} ${cold ? "Hot Take" : "Today"}</button></div></div>`
-        : `<button class="btn small ghost" data-playme style="align-self:flex-start">${I.play.replace("<svg", '<svg width="12" height="12"')} Play your recording</button>`}
+          ${cold ? playerHTML(cold.clipId, "Cold Take") : ""}${playerHTML(res.clipId, cold ? "Hot Take" : "Today")}</div>`
+        : playerHTML(res.clipId, "Your recording")}
       <p class="small muted"><b>Ear review:</b> play it with your phone face down. Would you follow this speaker?</p>
       ${script ? `<div class="card outline"><span class="label">What the machine missed</span><p class="script" style="font-size:16px">${words_}</p></div>`
         : res.transcript ? `<div class="card outline"><span class="label">What the machine heard</span><p>“${esc(res.transcript)}”</p></div>` : ""}
       <div class="card"><span class="label">Your coach</span><p><b>Well done:</b> ${esc(c.strength)}</p><p><b>One fix:</b> ${esc(c.fix)}</p>
         <div class="row"><span class="small muted">Was this helpful?</span><button class="btn small ghost" data-vote="up">Yes</button><button class="btn small ghost" data-vote="down">No</button></div></div>
       ${continueBtn()}`;
-    q("[data-playme]").onclick = () => playClip(res.clipId);
-    if (q("[data-playref]")) q("[data-playref]").onclick = () => playClip(cold.clipId);
+    wirePlayers(q("[data-out]"));
     app.querySelectorAll("[data-vote]").forEach((b) => (b.onclick = () => { res.coachVote = b.dataset.vote; persist(); toast("Thanks — noted"); }));
     q("[data-next]").onclick = () => next(day, idx);
   }
@@ -405,6 +489,7 @@ function stepLearn(day, idx, step) {
 
 function stepRate(day, idx) {
   const dims = ["Clarity", "Pace", "Volume", "Melody", "Pauses", "Power language"];
+  dims.forEach((d) => (S.rating[d] ??= 3)); persist();
   shell(`${sessionHeader(day, idx)}<h2>Rate yourself</h2><p class="muted">From 1 to 5. Be honest — only you see this. You'll rate again at the end of the course.</p>
     ${dims.map((d) => `<label>${d} <input type="range" min="1" max="5" step="1" value="${S.rating[d] || 3}" data-dim="${d}"><span class="small muted" data-v="${d}">${S.rating[d] || 3}</span></label>`).join("")}
     ${continueBtn()}`, { session: true });
@@ -559,9 +644,8 @@ function progress() {
       <div class="row" style="align-items:flex-end;gap:14px"><span class="bigscore">${latest?.match ?? b?.match ?? "–"}<span style="font-size:28px">%</span></span><span class="small muted">Day 1: ${b?.match ?? "–"}%. Re-read on Day 5.</span></div></div>
     <div class="card outline"><span class="label">Cold → Hot by day</span><div class="cmp">${rows}</div></div>
     <div class="card"><span class="label">Leader Line cards · ${S.cards.length}</span>${S.cards.map((c) => `<p><b>“${esc(c)}”</b></p>`).join("") || '<p class="muted small">Collect one at the end of each day.</p>'}</div>
-    ${S.baseline.free ? `<button class="btn ghost" data-pb>${I.play.replace("<svg", '<svg width="12" height="12"')} Play your Day 1 recording</button>` : ""}`, { tab: "progress" });
-  const pb = app.querySelector("[data-pb]");
-  if (pb) pb.onclick = () => playClip(S.baseline.free.clipId);
+    ${S.baseline.free ? `<div class="card outline"><span class="label">Your Day 1 recording</span>${playerHTML(S.baseline.free.clipId, "Day 1")}</div>` : ""}`, { tab: "progress" });
+  wirePlayers(app);
 }
 
 // ----- settings -----
@@ -569,8 +653,13 @@ function settings() {
   const voices = englishVoices();
   shell(`<h1 style="padding-top:12px">Settings</h1>
     <label>Name <input type="text" data-name value="${esc(S.profile.name)}"></label>
-    <label>Model voice <select data-voice><option value="">Automatic</option>${voices.map((v) => `<option ${v.name === S.profile.voice ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>
-    <button class="btn small ghost" data-testvoice style="align-self:flex-start">Test voice</button>
+    <label>Job role <input type="text" data-role value="${esc(S.profile.role)}"></label>
+    <label>Company <input type="text" data-company value="${esc(S.profile.company)}"></label>
+    <div class="stack"><span class="label">Model voice · tap ▶ to hear a sample</span>
+      ${voices.length ? voices.map((v, i) => `<div class="voice ${v.name === S.profile.voice ? "on" : ""}"><button class="icon-btn" data-sample="${i}" aria-label="Hear ${esc(v.name)}">${I.play}</button>
+        <label class="toggle" style="flex:1"><input type="radio" name="voice" value="${esc(v.name)}" ${v.name === S.profile.voice ? "checked" : ""}> ${esc(v.name)} <span class="small muted">${esc(v.lang)}</span></label></div>`).join("")
+        : '<p class="small muted">No natural English voices found on this device.</p>'}
+      <p class="small muted">iPhone: for more natural voices, go to Settings → Accessibility → Spoken Content → Voices → English and download an Enhanced or Premium voice. Then reopen this screen.</p></div>
     <label>Speech model <select data-model><option value="tiny" ${S.profile.model === "tiny" ? "selected" : ""}>Fast (≈40 MB)</option><option value="base" ${S.profile.model === "base" ? "selected" : ""}>More accurate (≈80 MB)</option></select></label>
     <button class="btn small ghost" data-dl style="align-self:flex-start">Download model for offline use</button><span class="status" data-dlbox></span>
     <label class="toggle"><input type="checkbox" data-unlock ${S.profile.unlockAll ? "checked" : ""}> Tester mode: unlock all days</label>
@@ -581,8 +670,10 @@ function settings() {
     <button class="btn small ghost" data-reset style="align-self:flex-start;color:#B42318">Reset everything</button>`, { tab: "settings" });
   const q = (s) => app.querySelector(s);
   q("[data-name]").onchange = (e) => { S.profile.name = e.target.value.trim(); persist(); };
-  q("[data-voice]").onchange = (e) => { S.profile.voice = e.target.value; persist(); };
-  q("[data-testvoice]").onclick = () => speak("Here's where we are. [p] Let me be clear.", { voiceName: S.profile.voice });
+  q("[data-role]").onchange = (e) => { S.profile.role = e.target.value.trim(); persist(); };
+  q("[data-company]").onchange = (e) => { S.profile.company = e.target.value.trim(); persist(); };
+  app.querySelectorAll("[data-sample]").forEach((b) => (b.onclick = () => speak("Thanks for waiting, everyone. [p] Here's where we are.", { voiceName: voices[+b.dataset.sample].name })));
+  app.querySelectorAll('input[name="voice"]').forEach((r) => (r.onchange = () => { S.profile.voice = r.value; persist(); app.querySelectorAll(".voice").forEach((v) => v.classList.toggle("on", v.contains(r))); }));
   q("[data-model]").onchange = (e) => { S.profile.model = e.target.value; persist(); };
   q("[data-dl]").onclick = async () => { const box = q("[data-dlbox]"); box.innerHTML = '<span class="spinner"></span> <span data-dl>Starting…</span>'; try { await warmUp(S.profile.model); box.textContent = "Ready for offline use."; } catch (e) { box.textContent = "Failed: " + e.message; } };
   q("[data-unlock]").onchange = (e) => { S.profile.unlockAll = e.target.checked; persist(); };

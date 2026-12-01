@@ -1,6 +1,13 @@
 // Model voice using the browser's built-in speech synthesis (free, works offline on most devices).
 let voices = [];
-function refresh() { voices = (window.speechSynthesis?.getVoices() || []).filter(v => /^en[-_]/i.test(v.lang)); }
+// Apple's novelty / robotic voices and effect voices are hidden: only human-like voices are offered.
+const NOVELTY = /\b(Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Deranged|Good News|Hysterical|Jester|Junior|Kathy|Organ|Pipe Organ|Princess|Ralph|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/i;
+const QUALITY = (v) => (/(premium|enhanced|neural|natural|siri)/i.test(v.name) ? 0 : /(google|microsoft)/i.test(v.name) ? 1 : 2);
+function refresh() {
+  const all = (window.speechSynthesis?.getVoices() || []).filter(v => /^en[-_]/i.test(v.lang) && !NOVELTY.test(v.name));
+  const seen = new Set();
+  voices = all.filter(v => !seen.has(v.name) && seen.add(v.name)).sort((a, b) => QUALITY(a) - QUALITY(b) || a.name.localeCompare(b.name));
+}
 if (window.speechSynthesis) { refresh(); speechSynthesis.onvoiceschanged = refresh; }
 
 export function englishVoices() { refresh(); return voices; }
@@ -8,7 +15,7 @@ export function englishVoices() { refresh(); return voices; }
 function pickVoice(name) {
   refresh();
   if (name) { const v = voices.find(v => v.name === name); if (v) return v; }
-  const prefer = ["Samantha", "Google US English", "Microsoft Aria", "Microsoft Jenny", "Karen", "Daniel", "Google UK English Female"];
+  const prefer = ["Premium", "Enhanced", "Ava", "Zoe", "Evan", "Samantha", "Google US English", "Microsoft Aria", "Microsoft Jenny", "Karen", "Daniel", "Google UK English Female"];
   for (const p of prefer) { const v = voices.find(v => v.name.includes(p)); if (v) return v; }
   return voices.find(v => /en[-_]US/i.test(v.lang)) || voices[0] || null;
 }

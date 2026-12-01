@@ -68,7 +68,12 @@ export const WEEK1 = [
       text: "Who are you, what does your team do, and what is one thing you are proud of this year?",
       starter: "Hi, I'm ___. I work as ___ at ___.",
       frame: ["Who I am", "What my team does", "One thing I'm proud of"],
-      suggestions: ["Introduce yourself at a client meeting", "Introduce yourself to a new team", "Introduce yourself at a networking event"]
+      suggestions: ["Introduce yourself at a client meeting", "Introduce yourself to a new team", "Introduce yourself at a networking event"],
+      examples: [
+        "Good morning, everyone. Thanks for having me. I'm {name}, {role} at {company}. My team makes sure [what your team does], every day. This year, I'm proud that we [your best result]. Today, my goal is simple: to make this project a success for you.",
+        "Hi everyone, I'm {name}. I'm joining as {role}. Before this, I worked on [area] for [number] years. One thing I'm proud of this year: we [your best result]. I'm looking forward to learning how you work. My door is always open.",
+        "Hi, I'm {name}. I work as {role} at {company}. In simple words, we help [who] to [do what]. This year, I'm proud that we [your best result]. And you? What are you working on at the moment?"
+      ]
     },
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 120, title: "Before anything else, let's hear you", baseline: "free" },
@@ -89,7 +94,12 @@ export const WEEK1 = [
       text: "Tell me about your job in one minute: what you do, who you help, and why it matters.",
       starter: "In simple words, my job is to ___.",
       frame: ["What I do", "Who I help", "Why it matters"],
-      suggestions: ["Explain your job to a new colleague", "Explain it to a client", "Explain it to someone outside your industry"]
+      suggestions: ["Explain your job to a new colleague", "Explain it to a client", "Explain it to someone outside your industry"],
+      examples: [
+        "In simple words, my job is to keep [system or service] running. I help [who] by [how]. It matters because when we do it well, nobody notices. When we don't, the business stops.",
+        "My job is to make sure your [service] works every day. My team works with [who] to fix problems before you see them. That matters because your teams can focus on their customers, not on technology.",
+        "Imagine a company is a big machine. My job is to keep one important part of that machine working: [your part]. I help [who]. It matters because [why]."
+      ]
     },
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 60, title: "Cold Take" },
@@ -117,6 +127,11 @@ export const WEEK1 = [
       starter: "Last week, my team ___.",
       frame: ["What we finished", "What changed", "Next steps"],
       suggestions: ["Weekly update to your manager", "A project milestone", "A problem you fixed"],
+      examples: [
+        "Here's where we are. Last week, we finished [task] and delivered [result]. We also asked [who] for feedback and changed [what]. One risk: [risk]. The next steps are [step one] and [step two].",
+        "Last week, we reached an important milestone. We launched [what] for [number] users. We tested [what] and fixed [number] issues. Next, we will [next step] by [date].",
+        "Last week, we had a problem with [system]. We analysed the cause, contacted [who], and fixed it in [number] hours. We also changed [process], so it won't happen again."
+      ],
       wordBank: ["finished","launched","asked","started","decided","improved","delivered","fixed","reduced","signed"]
     },
     steps: [
@@ -184,7 +199,12 @@ export const WEEK1 = [
       text: "Tell your manager about a recent success. Use at least five past verbs.",
       starter: "I want to share a quick win.",
       frame: ["Situation", "What we did", "Result (with a number)"],
-      suggestions: ["A deal you closed", "A problem you solved", "A process you improved"]
+      suggestions: ["A deal you closed", "A problem you solved", "A process you improved"],
+      examples: [
+        "I want to share a quick win. Last month, we closed a deal with [client]. We listened to their needs, adapted our proposal and delivered it in [number] days. The result: [value] in new business.",
+        "I want to share a quick win. Our [system] was failing every week. We investigated, found the real cause and fixed it. The result: zero incidents in [number] weeks.",
+        "I want to share a quick win. We redesigned our [process] process. We removed [number] steps and automated [task]. The result: we now save [number] hours every month."
+      ]
     },
     steps: [
       { type: "gym", twisters: true, title: "Round 1 · Speed warm-up" },
