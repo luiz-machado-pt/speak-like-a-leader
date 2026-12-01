@@ -6,7 +6,7 @@ import { transcribe, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words } from "./score.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "1.7 (1 Dec)";
+export const APP_VERSION = "1.8 (1 Dec)";
 const S = load();
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -665,11 +665,10 @@ function settings() {
     <label>Name <input type="text" data-name value="${esc(S.profile.name)}"></label>
     <label>Job role <input type="text" data-role value="${esc(S.profile.role)}"></label>
     <label>Company <input type="text" data-company value="${esc(S.profile.company)}"></label>
-    <div class="stack"><span class="label">Model voice · tap ▶ to hear a sample</span>
-      ${voices.length ? voices.map((v, i) => `<div class="voice ${v.name === S.profile.voice ? "on" : ""}"><button class="icon-btn" data-sample="${i}" aria-label="Hear ${esc(v.name)}">${I.play}</button>
-        <label class="toggle" style="flex:1"><input type="radio" name="voice" value="${esc(v.name)}" ${v.name === S.profile.voice ? "checked" : ""}> ${esc(v.name)} <span class="small muted">${esc(v.lang)}</span></label></div>`).join("")
-        : '<p class="small muted">No natural English voices found on this device.</p>'}
-      <p class="small muted">iPhone: for more natural voices, go to Settings → Accessibility → Spoken Content → Voices → English and download an Enhanced or Premium voice. Then reopen this screen.</p></div>
+    <label>Model voice
+      <div class="row"><select data-voice style="flex:1">${voices.length ? voices.map((v) => `<option value="${esc(v.name)}" ${v.name === S.profile.voice ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("") : '<option value="">No English voices found</option>'}</select>
+      <button class="btn small ghost" type="button" data-sample aria-label="Hear a sample of the selected voice">${I.play} Sample</button></div></label>
+    <p class="small muted">For more natural voices, download an Enhanced or Premium English voice: iPhone Settings → Accessibility → Spoken Content → Voices; Mac System Settings → Accessibility → Spoken Content → System voice → Manage Voices. Then reopen this screen.</p>
     <label>Speech model <select data-model><option value="tiny" ${S.profile.model === "tiny" ? "selected" : ""}>Fast (≈40 MB)</option><option value="base" ${S.profile.model === "base" ? "selected" : ""}>More accurate (≈80 MB)</option></select></label>
     <button class="btn small ghost" data-dl style="align-self:flex-start">Download model for offline use</button><span class="status" data-dlbox></span>
     <label class="toggle"><input type="checkbox" data-unlock ${S.profile.unlockAll ? "checked" : ""}> Tester mode: unlock all days</label>
@@ -683,8 +682,12 @@ function settings() {
   q("[data-name]").onchange = (e) => { S.profile.name = e.target.value.trim(); persist(); };
   q("[data-role]").onchange = (e) => { S.profile.role = e.target.value.trim(); persist(); };
   q("[data-company]").onchange = (e) => { S.profile.company = e.target.value.trim(); persist(); };
-  app.querySelectorAll("[data-sample]").forEach((b) => (b.onclick = () => speak("Thanks for waiting, everyone. [p] Here's where we are.", { voiceName: voices[+b.dataset.sample].name })));
-  app.querySelectorAll('input[name="voice"]').forEach((r) => (r.onchange = () => { S.profile.voice = r.value; persist(); app.querySelectorAll(".voice").forEach((v) => v.classList.toggle("on", v.contains(r))); }));
+  // Voices can load a moment after the page opens: redraw once they arrive.
+  if (!voices.length && window.speechSynthesis?.addEventListener) speechSynthesis.addEventListener("voiceschanged", () => location.hash === "#/settings" && settings(), { once: true });
+  const sel = q("[data-voice]");
+  if (!S.profile.voice && voices[0]) sel.value = voices[0].name;
+  sel.onchange = () => { S.profile.voice = sel.value; persist(); speak("Thanks for waiting, everyone. [p] Here's where we are.", { voiceName: sel.value }); };
+  q("[data-sample]").onclick = () => speak("Thanks for waiting, everyone. [p] Here's where we are.", { voiceName: sel.value });
   q("[data-model]").onchange = (e) => { S.profile.model = e.target.value; persist(); };
   q("[data-dl]").onclick = async () => { const box = q("[data-dlbox]"); box.innerHTML = '<span class="spinner"></span> <span data-dl>Starting…</span>'; try { await warmUp(S.profile.model); box.textContent = "Ready for offline use."; } catch (e) { box.textContent = "Failed: " + e.message; } };
   q("[data-unlock]").onchange = (e) => { S.profile.unlockAll = e.target.checked; persist(); };
