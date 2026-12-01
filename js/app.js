@@ -6,6 +6,7 @@ import { transcribe, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words } from "./score.js";
 import { coach, xpFor } from "./coach.js";
 
+export const APP_VERSION = "1.3 (1 Dec)";
 const S = load();
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -667,7 +668,8 @@ function settings() {
       <button class="btn small primary" data-report style="align-self:flex-start">Download test report</button></div>
     <div class="card outline"><b>Backup</b><p class="small muted">Your progress lives only on this device. Save a backup file now and then.</p>
       <div class="row"><button class="btn small ghost" data-export>Save backup</button><label class="btn small ghost" style="flex-direction:row">Restore<input type="file" accept="application/json" data-import hidden></label></div></div>
-    <button class="btn small ghost" data-reset style="align-self:flex-start;color:#B42318">Reset everything</button>`, { tab: "settings" });
+    <button class="btn small ghost" data-reset style="align-self:flex-start;color:#B42318">Reset everything</button>
+    <p class="small muted">App version ${APP_VERSION}</p>`, { tab: "settings" });
   const q = (s) => app.querySelector(s);
   q("[data-name]").onchange = (e) => { S.profile.name = e.target.value.trim(); persist(); };
   q("[data-role]").onchange = (e) => { S.profile.role = e.target.value.trim(); persist(); };
@@ -698,4 +700,4 @@ function route() {
 window.addEventListener("hashchange", route);
 route();
 
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
