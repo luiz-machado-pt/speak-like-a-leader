@@ -6,7 +6,7 @@ import { transcribe, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words } from "./score.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "1.8 (1 Dec)";
+export const APP_VERSION = "1.9 (1 Dec)";
 const S = load();
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -658,6 +658,22 @@ function progress() {
   wirePlayers(app);
 }
 
+
+// Group voices by accent so international English voices are easy to find.
+const ACCENTS = [
+  [/scot|gbsct/i, "Scottish"], [/en[-_]GB/i, "British"], [/en[-_]US/i, "American"], [/en[-_]AU/i, "Australian"],
+  [/en[-_]IE/i, "Irish"], [/en[-_]IN/i, "Indian"], [/en[-_]ZA/i, "South African"], [/en[-_]NZ/i, "New Zealand"],
+  [/en[-_]CA/i, "Canadian"], [/en[-_]SG/i, "Singaporean"], [/en[-_](PH|NG|KE|HK)/i, "International"]
+];
+function accentOf(v) { const hit = ACCENTS.find(([re]) => re.test(v.lang) || re.test(v.voiceURI || "")); return hit ? hit[1] : "Other English"; }
+function voiceOptions(voices) {
+  const groups = {};
+  for (const v of voices) (groups[accentOf(v)] ||= []).push(v);
+  const order = ["American", "British", "Canadian", "Australian", "New Zealand", "Irish", "Scottish", "South African", "Indian", "Singaporean", "International", "Other English"];
+  return order.filter((g) => groups[g]).map((g) => `<optgroup label="${g} English">${groups[g].map((v) =>
+    `<option value="${esc(v.name)}" ${v.name === S.profile.voice ? "selected" : ""}>${esc(v.name.replace(/\s*\(.*\)$/, ""))} · ${g}</option>`).join("")}</optgroup>`).join("");
+}
+
 // ----- settings -----
 function settings() {
   const voices = englishVoices();
@@ -666,9 +682,9 @@ function settings() {
     <label>Job role <input type="text" data-role value="${esc(S.profile.role)}"></label>
     <label>Company <input type="text" data-company value="${esc(S.profile.company)}"></label>
     <label>Model voice
-      <div class="row"><select data-voice style="flex:1">${voices.length ? voices.map((v) => `<option value="${esc(v.name)}" ${v.name === S.profile.voice ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("") : '<option value="">No English voices found</option>'}</select>
+      <div class="row"><select data-voice style="flex:1">${voices.length ? voiceOptions(voices) : '<option value="">No English voices found</option>'}</select>
       <button class="btn small ghost" type="button" data-sample aria-label="Hear a sample of the selected voice">${I.play} Sample</button></div></label>
-    <p class="small muted">For more natural voices, download an Enhanced or Premium English voice: iPhone Settings → Accessibility → Spoken Content → Voices; Mac System Settings → Accessibility → Spoken Content → System voice → Manage Voices. Then reopen this screen.</p>
+    <p class="small muted">Want more accents? Your device includes free English voices from many countries (for example Irish, Australian, South African, Indian or Scottish English). Download them, Enhanced or Premium if offered, in iPhone Settings → Accessibility → Spoken Content → Voices → English, or Mac System Settings → Accessibility → Spoken Content → System voice → Manage Voices → English. Then reopen this screen.</p>
     <label>Speech model <select data-model><option value="tiny" ${S.profile.model === "tiny" ? "selected" : ""}>Fast (≈40 MB)</option><option value="base" ${S.profile.model === "base" ? "selected" : ""}>More accurate (≈80 MB)</option></select></label>
     <button class="btn small ghost" data-dl style="align-self:flex-start">Download model for offline use</button><span class="status" data-dlbox></span>
     <label class="toggle"><input type="checkbox" data-unlock ${S.profile.unlockAll ? "checked" : ""}> Tester mode: unlock all days</label>
