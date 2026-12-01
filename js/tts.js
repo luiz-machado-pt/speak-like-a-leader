@@ -20,16 +20,22 @@ function pickVoice(name) {
   return voices.find(v => /en[-_]US/i.test(v.lang)) || voices[0] || null;
 }
 
-let token = 0;
-export function stop() { token++; try { speechSynthesis.cancel(); } catch {} }
+let token = 0, current = null;
+// Only cancel when something is actually playing: in Chrome (especially with online
+// "Google" voices) a late cancel can cut off the next sentence.
+export function stop() {
+  token++;
+  try { if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); return true; } } catch {}
+  return false;
+}
 
 // speak("Hello [p] world [P] again", {slow:true})
 export async function speak(text, { slow = false, voiceName = "" } = {}) {
   if (!window.speechSynthesis) return;
-  stop();
+  const cancelled = stop();
   const my = ++token;
-  // Chrome drops an utterance queued right after cancel(): give it a moment.
-  await wait(120);
+  // Chrome drops or cuts an utterance queued right after cancel(): give it a moment.
+  if (cancelled) await wait(300);
   if (my !== token) return;
   const parts = text.split(/(\[p\]|\[P\])/);
   const voice = pickVoice(voiceName);
@@ -51,6 +57,7 @@ function sayOne(t, voice, slow, my) {
     let finished = false, started = false;
     const done = () => { if (finished) return; finished = true; clearInterval(poll); clearInterval(keep); clearTimeout(safety); res(); };
     const u = new SpeechSynthesisUtterance(t);
+    current = u; // keep a reference: Chrome can garbage-collect a playing utterance and cut it off
     if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
     u.rate = slow ? 0.78 : 0.97;
     u.onstart = () => (started = true);

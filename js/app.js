@@ -6,7 +6,7 @@ import { transcribe, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words } from "./score.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "1.5 (1 Dec)";
+export const APP_VERSION = "1.6 (1 Dec)";
 const S = load();
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
