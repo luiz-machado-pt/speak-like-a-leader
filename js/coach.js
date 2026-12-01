@@ -19,6 +19,33 @@ export function coach(focus, m, prev) {
   }
   if (m.fillersPerMin > 4) f.push(`About ${m.fillersPerMin} fillers per minute. When you need time, pause silently instead.`);
   if (better("fillersPerMin", true)) s.push(`Fewer fillers than your Cold Take.`);
+  // Weeks 2-4: voice meter, power language, structure
+  const vm = m.vm;
+  if (vm && ["pitch", "boss2", "body", "final"].includes(focus)) {
+    if (vm.falling >= 70) s.unshift(`${vm.falling}% of your sentences ended down. You sound sure.`);
+    else f.unshift(`Only ${vm.falling}% of your sentences ended down. End statements and recommendations lower, then pause.`);
+  }
+  if (vm && focus === "volume") {
+    if (vm.strongEnds >= 75) s.unshift(`Strong endings: ${vm.strongEnds}% of your sentences kept their energy to the last word.`);
+    else f.unshift(`Some endings faded (${vm.strongEnds}% strong). Breathe before each sentence and push air into the last word.`);
+  }
+  if (vm && ["emphasis", "boss2", "body"].includes(focus)) {
+    if (better("melody") || (prev?.vm && vm.melody > prev.vm.melody)) s.unshift(`More melody than before: ${prev?.vm?.melody ?? "–"} → ${vm.melody} semitones.`);
+    else if (vm.melody < 4) f.push(`Your voice sounded quite flat (${vm.melody} semitones). Lift your pitch on the key word.`);
+  }
+  if (focus === "pause" && m.fillers != null) {
+    if (m.fillers === 0) s.unshift("No fillers heard. Silence worked for you.");
+    else f.unshift(`${m.fillers} filler${m.fillers === 1 ? "" : "s"} heard. When you need time, pause or use a Thinking Chunk: “Good question. Here's how I see it.”`);
+  }
+  if (m.power != null && ["sorry", "hedge", "commit", "structure", "disagree", "boss3", "final"].includes(focus)) {
+    if (m.power >= 90) s.unshift(`Power Language ${m.power}/100: warm and clear.`);
+    else if (m.powerFlags?.length) f.unshift(`Cut “${m.powerFlags[0].phrase}” (${m.powerFlags[0].cat.toLowerCase()}). Power Language: ${m.power}/100.`);
+  }
+  if (m.checks?.length) {
+    const miss = m.checks.filter((c) => !c.ok);
+    if (!miss.length) s.unshift(`Structure complete: ${m.checks.map((c) => c.label).join(", ")}.`);
+    else f.unshift(`Missing: ${miss.map((c) => c.label).join(", ")}. Use the frame on screen.`);
+  }
   if (focus === "articulation" && !f.length) f.push(`Keep the bigger mouth movements in your next real meeting, even for one sentence.`);
   if (focus === "stress" && !f.length) f.push(`Pick two long words from your job and find their star syllable today.`);
 

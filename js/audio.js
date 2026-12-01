@@ -84,3 +84,69 @@ export function analyse(samples, sr = 16000) {
   }
   return { seconds: +(samples.length / sr).toFixed(1), speakSeconds: +speakSpan.toFixed(1), pauses, peaks };
 }
+
+// ---------- Voice Meter: pitch, melody, sentence endings, volume (all on the device) ----------
+// Pitch with a simplified YIN on 8 kHz audio, 20 ms hop. Fast enough for a 3-minute recording on a phone.
+export function voiceMeter(samples16k) {
+  const sr = 8000, x = new Float32Array(Math.floor(samples16k.length / 2));
+  for (let i = 0; i < x.length; i++) x[i] = (samples16k[2 * i] + samples16k[2 * i + 1]) / 2;
+  const W = 256, hop = 160, minLag = Math.floor(sr / 400), maxLag = Math.ceil(sr / 70);
+  const frames = [];
+  const d = new Float32Array(maxLag + 1);
+  for (let start = 0; start + W + maxLag < x.length; start += hop) {
+    let e = 0; for (let j = 0; j < W; j++) e += x[start + j] * x[start + j];
+    const rms = Math.sqrt(e / W);
+    let f0 = 0;
+    if (rms > 0.005) {
+      for (let tau = 1; tau <= maxLag; tau++) { let s = 0; for (let j = 0; j < W; j++) { const q = x[start + j] - x[start + j + tau]; s += q * q; } d[tau] = s; }
+      let run = 0, best = -1;
+      for (let tau = 1; tau <= maxLag; tau++) {
+        run += d[tau];
+        const cm = run > 0 ? (d[tau] * tau) / run : 1;
+        if (tau >= minLag && cm < 0.15) { best = tau; while (best + 1 <= maxLag && d[best + 1] < d[best]) best++; break; }
+      }
+      if (best > 0) f0 = sr / best;
+    }
+    frames.push({ t: start / sr, rms, f0 });
+  }
+  if (!frames.length) return null;
+  // speech / silence threshold from the loudness distribution
+  const sorted = frames.map((f) => f.rms).sort((a, b) => a - b);
+  const noise = sorted[Math.floor(sorted.length * 0.1)], peak = sorted[Math.floor(sorted.length * 0.95)];
+  const thr = noise + (peak - noise) * 0.15;
+  const voicedF0 = frames.filter((f) => f.f0 && f.rms > thr).map((f) => f.f0).sort((a, b) => a - b);
+  if (voicedF0.length < 10) return null;
+  const med = voicedF0[Math.floor(voicedF0.length / 2)];
+  const st = (f) => 12 * Math.log2(f / med);
+  const pct = (arr, p) => arr[Math.min(arr.length - 1, Math.floor(arr.length * p))];
+  const range = +(st(pct(voicedF0, 0.9)) - st(pct(voicedF0, 0.1))).toFixed(1);
+  // phrases: speech runs separated by >= 0.3 s of silence
+  const phrases = []; let cur = null, silent = 0;
+  for (const f of frames) {
+    if (f.rms > thr) { if (!cur) cur = { s: f.t, e: f.t, fr: [] }; cur.e = f.t; cur.fr.push(f); silent = 0; }
+    else if (cur) { silent += hop / sr; if (silent >= 0.3) { phrases.push(cur); cur = null; silent = 0; } }
+  }
+  if (cur) phrases.push(cur);
+  const endings = phrases.filter((p) => p.e - p.s >= 0.6).map((p) => {
+    const tail = p.fr.filter((f) => f.t >= p.e - 0.6);
+    const last = tail.filter((f) => f.t >= p.e - 0.25 && f.f0).map((f) => st(f.f0));
+    const before = tail.filter((f) => f.t < p.e - 0.25 && f.f0).map((f) => st(f.f0));
+    const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
+    let dir = "flat";
+    if (last.length >= 2 && before.length >= 2) { const delta = mean(last) - mean(before); dir = delta < -0.8 ? "down" : delta > 0.8 ? "up" : "flat"; }
+    const phraseRms = mean(p.fr.map((f) => f.rms)), endRms = mean(p.fr.filter((f) => f.t >= p.e - 0.3).map((f) => f.rms));
+    const endDb = +(20 * Math.log10(endRms / phraseRms)).toFixed(1);
+    return { dir, endDb, strong: endDb > -6 };
+  });
+  const n = endings.length || 1;
+  const loud = sorted.filter((v) => v > thr);
+  return {
+    melody: range,                                                     // semitones between low and high notes
+    endings,                                                           // per phrase
+    falling: Math.round((endings.filter((e) => e.dir === "down").length / n) * 100),
+    strongEnds: Math.round((endings.filter((e) => e.strong).length / n) * 100),
+    lastDir: endings.length ? endings[endings.length - 1].dir : "flat",
+    lastStrong: endings.length ? endings[endings.length - 1].strong : true,
+    volumeDb: loud.length ? +(20 * Math.log10(loud[Math.floor(loud.length / 2)])).toFixed(1) : null
+  };
+}

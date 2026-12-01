@@ -158,3 +158,4 @@ mark.blank { background: #FFE9B8; color: #5A3A00; border-radius: 4px; padding: 0
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 999px; }
 .tip { position: fixed; z-index: 40; max-width: 240px; background: var(--ink); color: #fff; font-size: 13px; line-height: 1.35; padding: 8px 10px; border-radius: 10px; pointer-events: none; box-shadow: 0 6px 20px rgba(15,18,34,.25); }
 .metric b svg { vertical-align: -1px; }
+@media print { nav.tabs, .fb, .ver, [data-print], a.btn { display: none !important; } main { padding: 0; } }

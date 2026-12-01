@@ -64,3 +64,85 @@ export function heardWord(target, text) {
   const t = words(target).join(" ");
   return (" " + words(text).join(" ") + " ").includes(" " + t + " ");
 }
+
+// ---------- Week 3: Power Language Score ----------
+const POWER_RULES = [
+  { re: /\bsorry (to bother|to interrupt|for asking|for my english|i'?m late|for the delay|for the long)\b|\bsorry,? (but|i)\b/g, cat: "Shrinking sorry", pts: 5 },
+  { re: /\b(maybe|kind of|sort of|a little bit|i guess|probably|perhaps)\b/g, cat: "Hedge", pts: 3 },
+  { re: /\bjust\b/g, cat: "Minimiser", pts: 2 },
+  { re: /,? (right|okay|ok|né)\?/g, cat: "Tag question", pts: 3 },
+  { re: /\b(i'?ll try|i will try|do my best|hopefully)\b/g, cat: "Weak commitment", pts: 5 },
+  { re: /\b(does (that|it) make sense|is (that|it) okay)\b/g, cat: "Weak check", pts: 3 }
+];
+export function powerLanguage(text) {
+  const t = " " + (text || "").toLowerCase().replace(/[’]/g, "'") + " ";
+  const flags = [];
+  for (const r of POWER_RULES) for (const m of t.matchAll(r.re)) flags.push({ cat: r.cat, phrase: m[0].trim(), pts: r.pts });
+  const thinks = (t.match(/\bi think\b/g) || []).length;
+  if (thinks > 1) flags.push({ cat: "Hedge", phrase: `“I think” ×${thinks}`, pts: 3 * (thinks - 1) });
+  const empathy = /\bsorry to hear\b/.test(t);
+  return { score: Math.max(0, 100 - flags.reduce((a, f) => a + f.pts, 0)), flags, empathy };
+}
+
+// ---------- Structure checks for free speaking (Weeks 3-4) ----------
+const has = (t, re) => re.test(t);
+const sentences = (text) => (text || "").split(/(?<=[.!?])\s+/).filter((s) => s.trim());
+const TIME = /\b(today|tomorrow|tonight|monday|tuesday|wednesday|thursday|friday|saturday|sunday|next week|this week|end of (the )?(day|week|month)|by \d|at \d|\d+ ?(am|pm)|o'clock|january|february|march|april|may|june|july|august|september|october|november|december|\d+(st|nd|rd|th))\b/i;
+export const CHECKS = {
+  opener: (t) => [
+    ["Thanks", has(t, /\bthank/i)],
+    ["Goal", has(t, /\b(goal|purpose|objective|decide|agree|today we|aim)\b/i)],
+    ["Agenda + time", has(t, /\b(minutes?|topics?|agenda|first|three things|two things)\b/i)],
+    ["Let's begin", has(t, /\blet'?s (begin|start|get started|go|kick off)\b/i)]
+  ],
+  prep: (t) => {
+    const ss = sentences(t);
+    const first = (ss[0] || "").toLowerCase(), lastS = (ss[ss.length - 1] || "").toLowerCase();
+    return [
+      ["Point first", /\b(my view|i recommend|i believe|we should|the short answer|yes|no|my recommendation|i suggest)\b/.test(first)],
+      ["Reason", has(t, /\b(because|the reason|since)\b/i)],
+      ["Example", has(t, /\b(for example|for instance|last (week|month|year|quarter)|recently|when we)\b/i)],
+      ["Point again", /\b(so|that's why|therefore|in short)\b/.test(lastS) && ss.length > 2]
+    ];
+  },
+  close: (t) => [
+    ["Wrap-up signal", has(t, /\b(wrap up|to wrap|to summari[sz]e|to confirm|let'?s close)\b/i)],
+    ["Decisions", has(t, /\b(decided|agreed|decision)\b/i)],
+    ["Owners", has(t, /\b(will|owns?|is going to|takes?)\b/i) && has(t, /\b(i|we|[A-Z][a-z]+)\b/)],
+    ["Dates", TIME.test(t)],
+    ["Thanks", has(t, /\bthank/i)]
+  ],
+  sayNo: (t) => [
+    ["Clear no", has(t, /\b(can'?t|cannot|won'?t be able|not able|doesn'?t work|no\b)/i)],
+    ["Reason", has(t, /\b(because|i'?m (leading|working|focused)|my (team|priority)|already)\b/i)],
+    ["Alternative", has(t, /\b(i can|what i can|instead|another option|alternatively|if we|could|next week|on monday)\b/i)]
+  ],
+  commit: (t) => [
+    ["Who", has(t, /\b(i'?ll|i will|we'?ll|we will|[A-Z][a-z]+ will)\b/i)],
+    ["What", (t || "").split(/\s+/).length >= 5],
+    ["When", TIME.test(t)]
+  ],
+  hold: (t) => [["Held the floor", has(t, /\b(let me finish|one second|one moment|i'?m almost (done|finished)|let me complete|hold on)\b/i)]],
+  hook: (t) => {
+    const first = (sentences(t)[0] || "").toLowerCase();
+    return [
+      ["No “Today I'm going to talk about…”", !/today i('m| am) going to (talk|present|speak)|my name is/.test(first)],
+      ["Hook (number, question or story)", /\d|\b(one|two|three|four|five|six|seven|eight|nine|ten|hundred|thousand|million|percent)\b|\?|\b(last|yesterday|one day|imagine|when i)\b/.test(first)],
+      ["Call to action", has(t, /\b(what i need|i need|i ask|please|decision|approve|let'?s|remember)\b/i)]
+    ];
+  },
+  noSorry: (t) => [["No shrinking sorry", !/\bsorry\b(?! to hear)/i.test(t)], ["Gratitude", has(t, /\bthank/i)]],
+  noHedge: (t) => [["No hedges", powerLanguage(t).flags.filter((f) => f.cat !== "Shrinking sorry").length === 0], ["Clear view", has(t, /\b(i recommend|my view|i'?m confident|based on|the data|i don'?t know yet)\b/i)]]
+};
+export function runChecks(names, text) {
+  const out = [];
+  for (const n of names || []) if (CHECKS[n]) out.push(...CHECKS[n](text));
+  return out.map(([label, ok]) => ({ label, ok }));
+}
+// Swap / keyword items: pass if no banned words and at least one accepted set fully present.
+export function swapCheck(text, { must = [], ban = [] }) {
+  const t = " " + words(text).join(" ") + " ";
+  const banned = ban.filter((b) => t.includes(" " + b + " ") || t.includes(" " + b));
+  const ok = !banned.length && (!must.length || must.some((set) => set.every((w) => t.includes(" " + w))));
+  return { ok, banned };
+}
