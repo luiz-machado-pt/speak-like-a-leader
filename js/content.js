@@ -7,6 +7,12 @@ export const BASELINE_PASSAGE =
 export const BOSS_PASSAGE =
   "Thanks for waiting, everyone. Here's where we are. Last month, we launched the new platform in three markets. We asked our biggest clients for feedback, and the results were strong: they valued the faster service and the clearer reports. Costs dropped by six percent, and sales improved in Spain and Brazil. However, the industry is changing, and our colleagues think the schedule is too tight. So I want to be clear: the next steps are to review the strategy, increase our support staff, and present a detailed proposal to the executive team on Thursday. Here's what matters: we started well, and we will finish well. Thank you.";
 
+export const DAY2_READ =
+  "Good afternoon, everyone. Thank you for joining this quarterly review. I'd like to walk you through three topics: our results, our challenges, and our priorities for the next quarter. First, the results. Our customer satisfaction score reached eighty-seven percent, the highest in two years. We delivered twelve projects, and ten of them finished on time. Second, the challenges. Our support team is still too small for the number of requests we receive, and our reporting tools are slow. These problems affect our clients every day. Third, our priorities. We will hire two new support specialists, we will replace the reporting tool before March, and we will review every delayed project with the client. Let me be clear: these priorities are realistic, they are funded, and each one has an owner. Thank you. I'm happy to take your questions.";
+
+export const DAY3_READ =
+  "Here's where we are. Last week, our team finished the first phase of the migration. We tested forty interfaces, fixed eleven defects, and delivered the final report on Friday. On Monday, we asked the business users for feedback. They liked the new screens, but they reported two problems with the invoices. We analysed both problems, changed the configuration, and solved them in less than a day. On Wednesday, the steering committee approved the budget for phase two. We also signed the contract with the new vendor, and we started the training plan. Overall, the project moved faster than expected. Costs dropped by four percent, and the risks decreased. These are the next steps: we will prepare the test plan, we will book the go-live weekend, and we will update the stakeholders every Thursday. Thanks for your time.";
+
 export const MOUTH_GYM = [
   { say: "Let's wake up your mouth. [p] Sit or stand tall.", action: "Get ready", secs: 0 },
   { say: "Lip trills. Relax your lips and blow: brrrr. [p] Five seconds. Go.", action: "Lip trills ×3", secs: 15 },
@@ -26,16 +32,16 @@ export const TONGUE_TWISTERS = [
 
 // Brazilian Portuguese pattern menu (Day 4). Each learner keeps 2.
 export const SOUND_PATTERNS = {
-  TH: { name: "TH (think, this)", tip: "Tongue tip lightly between your teeth. Blow air.", words: ["think","thanks","three","growth","month","this","other","together"], sentence: "Thanks for thinking through these three things.", slip: "“tink”, “fink”, “tree” for three", watch: ["think","thanks","three","growth","month","this","the","other","together","these","things","thursday","thing"] },
-  IY: { name: "Short i vs long ee (ship / sheep)", tip: "Short: relaxed. Long: smile and hold it.", words: ["live","leave","fill","feel","it","eat","sheet","piece"], sentence: "Please send me the sheet with these numbers.", slip: "“ship” and “sheep” sound the same", watch: ["sheet","these","leave","feel","piece","team","need","week","clear"] },
-  R: { name: "R at the start (real)", tip: "Curl the tongue back. Don't touch. No throat noise.", words: ["real","results","review","revenue","risk","rate"], sentence: "The real results are ready for review.", slip: "“heal” for real", watch: ["real","results","review","revenue","risk","reduce","ready","rate","report","reports"] },
-  H: { name: "H at the start (help)", tip: "Soft air only, like fogging a mirror.", words: ["help","how","hire","handle","hope"], sentence: "How can I help you handle this?", slip: "“'elp” — the H disappears", watch: ["help","how","hire","handle","hope","happy","here's","here"] },
-  L: { name: "Final L (global)", tip: "Touch the tongue tip behind your top teeth at the end.", words: ["global","goal","deal","email","model"], sentence: "Our global goal is a better deal.", slip: "“globaw”, “goaw”", watch: ["global","goal","deal","email","model","will","well","all","schedule"] },
-  TD: { name: "Clean T / D (different)", tip: "The tongue taps. It doesn't slide into “ch / dj”.", words: ["different","difficult","digital","team","deadline"], sentence: "The digital team has a different deadline.", slip: "“djifferent”, “tcheam”", watch: ["different","difficult","digital","team","deadline","details","detailed","determine"] },
-  MN: { name: "Final M / N (team, plan)", tip: "Close your lips on M. Tongue up on N. Finish the sound.", words: ["team","plan","on time","design"], sentence: "The team will plan the design on time.", slip: "“tea~” — the M fades", watch: ["team","plan","time","design","platform","them","then","clean"] },
-  EV: { name: "No extra vowel at the end (big, meet)", tip: "Stop the air on the last sound.", words: ["meet","big","project","check","job"], sentence: "Let's meet to check the big project.", slip: "“big-ee”, “meet-chee”", watch: ["meet","big","project","check","job","asked","launched","next","biggest","work"] },
-  ES: { name: "No “e” before S + consonant (strategy)", tip: "Start with a hiss: sss-trategy.", words: ["strategy","staff","stakeholder","speak","schedule"], sentence: "Our staff will speak to the stakeholders about the strategy.", slip: "“e-strategy”, “e-speak”", watch: ["strategy","strategic","staff","stakeholder","speak","schedule","spain","strong","support","started","sales"] },
-  AE: { name: "Open A (bad, plan)", tip: "Drop your jaw. Wide mouth.", words: ["bad","man","sat","plan","black"], sentence: "The plan has a bad gap.", slip: "“bed” for bad", watch: ["plan","bad","fact","thanks","happy","that","have","platform","asked"] }
+  TH: { name: "TH (think, this)", tip: "Tongue tip lightly between your teeth. Blow air.", words: ["think","thanks","three","growth","month","this","other","together"], sentence: "Thanks for thinking through these three things.", more: ["Three things matter this month: growth, health and teamwork.", "Thank you for thinking about the other options together."], slip: "“tink”, “fink”, “tree” for three", watch: ["think","thanks","three","growth","month","this","the","other","together","these","things","thursday","thing"] },
+  IY: { name: "Short i vs long ee (ship / sheep)", tip: "Short: relaxed. Long: smile and hold it.", words: ["live","leave","fill","feel","it","eat","sheet","piece"], sentence: "Please send me the sheet with these numbers.", more: ["We need these sheets by the end of the week.", "Please leave the team a clear piece of feedback."], slip: "“ship” and “sheep” sound the same", watch: ["sheet","these","leave","feel","piece","team","need","week","clear"] },
+  R: { name: "R at the start (real)", tip: "Curl the tongue back. Don't touch. No throat noise.", words: ["real","results","review","revenue","risk","rate"], sentence: "The real results are ready for review.", more: ["Our revenue report shows real risk in the region.", "Let's review the results and reduce the rate of errors."], slip: "“heal” for real", watch: ["real","results","review","revenue","risk","reduce","ready","rate","report","reports"] },
+  H: { name: "H at the start (help)", tip: "Soft air only, like fogging a mirror.", words: ["help","how","hire","handle","hope"], sentence: "How can I help you handle this?", more: ["Here's how we handle the higher volume.", "I hope HR can help us hire faster."], slip: "“'elp” — the H disappears", watch: ["help","how","hire","handle","hope","happy","here's","here"] },
+  L: { name: "Final L (global)", tip: "Touch the tongue tip behind your top teeth at the end.", words: ["global","goal","deal","email","model"], sentence: "Our global goal is a better deal.", more: ["Our global model will deal with all the details.", "I'll email the final schedule as well."], slip: "“globaw”, “goaw”", watch: ["global","goal","deal","email","model","will","well","all","schedule"] },
+  TD: { name: "Clean T / D (different)", tip: "The tongue taps. It doesn't slide into “ch / dj”.", words: ["different","difficult","digital","team","deadline"], sentence: "The digital team has a different deadline.", more: ["The digital team found a difficult detail in the data.", "Different deadlines need different decisions."], slip: "“djifferent”, “tcheam”", watch: ["different","difficult","digital","team","deadline","details","detailed","determine"] },
+  MN: { name: "Final M / N (team, plan)", tip: "Close your lips on M. Tongue up on N. Finish the sound.", words: ["team","plan","on time","design"], sentence: "The team will plan the design on time.", more: ["The team can plan the design in time.", "Then we can clean the platform on Monday."], slip: "“tea~” — the M fades", watch: ["team","plan","time","design","platform","them","then","clean"] },
+  EV: { name: "No extra vowel at the end (big, meet)", tip: "Stop the air on the last sound.", words: ["meet","big","project","check","job"], sentence: "Let's meet to check the big project.", more: ["We asked the big client to check the project.", "Next week, the job is to meet the deadline."], slip: "“big-ee”, “meet-chee”", watch: ["meet","big","project","check","job","asked","launched","next","biggest","work"] },
+  ES: { name: "No “e” before S + consonant (strategy)", tip: "Start with a hiss: sss-trategy.", words: ["strategy","staff","stakeholder","speak","schedule"], sentence: "Our staff will speak to the stakeholders about the strategy.", more: ["Our strategy starts with strong support staff.", "Sales started to speak about the schedule in Spain."], slip: "“e-strategy”, “e-speak”", watch: ["strategy","strategic","staff","stakeholder","speak","schedule","spain","strong","support","started","sales"] },
+  AE: { name: "Open A (bad, plan)", tip: "Drop your jaw. Wide mouth.", words: ["bad","man","sat","plan","black"], sentence: "The plan has a bad gap.", more: ["That plan has a fact we can't ignore.", "Thanks, I'm happy to ask that man about the platform."], slip: "“bed” for bad", watch: ["plan","bad","fact","thanks","happy","that","have","platform","asked"] }
 };
 
 export const COGNATES = [
@@ -70,39 +76,39 @@ export const WEEK1 = [
       frame: ["Who I am", "What my team does", "One thing I'm proud of"],
       suggestions: ["Introduce yourself at a client meeting", "Introduce yourself to a new team", "Introduce yourself at a networking event"],
       examples: [
-        "Good morning, everyone. Thanks for having me. I'm {name}, {role} at {company}. My team makes sure [what your team does], every day. This year, I'm proud that we [your best result]. Today, my goal is simple: to make this project a success for you.",
-        "Hi everyone, I'm {name}. I'm joining as {role}. Before this, I worked on [area] for [number] years. One thing I'm proud of this year: we [your best result]. I'm looking forward to learning how you work. My door is always open.",
-        "Hi, I'm {name}. I work as {role} at {company}. In simple words, we help [who] to [do what]. This year, I'm proud that we [your best result]. And you? What are you working on at the moment?"
+        "Good morning, everyone, and thanks for having me. I'm {name}, {role} at {company}. Let me tell you briefly who we are. My team makes sure that [what your team does], every single day, for [number] users in [number] countries. When we do our job well, nobody notices us, and that's exactly the goal. This year, I'm especially proud of one result: we [your best result]. We delivered it on time and on budget, and the business saw [the benefit]. Today, my goal is simple. I want to understand your priorities, share what we have learned, and agree on the next steps together. Let's make this project a success for both of us.",
+        "Hi everyone, I'm {name}, and I'm joining the team as {role}. Let me tell you a little about myself. Before this, I worked on [area] for [number] years, mostly with [type of clients or teams]. My strength is [your strength], and I enjoy solving problems with people, not alone. One thing I'm proud of this year is that we [your best result]. It wasn't easy: we had [a challenge], but we changed [what you changed] and the results were clear. Here, I want to start by listening. In the next weeks, I'll meet each of you to learn how you work and what you need. My door is always open.",
+        "Hi, nice to meet you. I'm {name}, and I work as {role} at {company}. In simple words, we help [who] to [do what], so they can [benefit]. My part of the job is [your part], and I lead a team of [number] people. This year has been busy, but I'm proud of one thing in particular: we [your best result]. It changed the way [who] work every day. Next year, we want to focus on [your next goal]. And you? What are you working on at the moment, and what is your biggest challenge this year?"
       ]
     },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 120, title: "Before anything else, let's hear you", baseline: "free" },
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 90, title: "Before anything else, let's hear you", baseline: "free" },
       { type: "learn", title: "Record. Review. Repeat.", cards: [
         "Great communicators are not born. They practise, and they listen to themselves.",
         "Your accent is part of who you are. You don't need to lose it. But your listener should never have to work hard to understand you.",
         "You'll review every recording in three ways: with your ears (just listen), with your eyes (later, on video), and with the text (what the machine understood)."
       ], repeat: ["Record. Review. Repeat."] },
-      { type: "record", role: "read", mode: "read", script: "BASELINE", seconds: 75, title: "Read this text aloud, your way", baseline: "read" },
+      { type: "record", role: "read", mode: "read", script: "BASELINE", seconds: 90, title: "Read this text aloud, your way", baseline: "read" },
       { type: "rate", title: "Rate yourself (only you see this)" },
       { type: "line" }
     ]
   },
   {
-    day: 2, title: "Wake Up Your Mouth", focus: "articulation", minutes: 16,
+    day: 2, title: "Wake Up Your Mouth", focus: "articulation", minutes: 18,
     summary: "Unclear speech is often a small mouth, not a wrong sound.",
     prompt: {
-      text: "Tell me about your job in one minute: what you do, who you help, and why it matters.",
+      text: "Tell me about your job: what you do, who you help, and why it matters. Aim for about 90 seconds.",
       starter: "In simple words, my job is to ___.",
       frame: ["What I do", "Who I help", "Why it matters"],
       suggestions: ["Explain your job to a new colleague", "Explain it to a client", "Explain it to someone outside your industry"],
       examples: [
-        "In simple words, my job is to keep [system or service] running. I help [who] by [how]. It matters because when we do it well, nobody notices. When we don't, the business stops.",
-        "My job is to make sure your [service] works every day. My team works with [who] to fix problems before you see them. That matters because your teams can focus on their customers, not on technology.",
-        "Imagine a company is a big machine. My job is to keep one important part of that machine working: [your part]. I help [who]. It matters because [why]."
+        "In simple words, my job is to keep [system or service] running, every day, without surprises. I help [who] by [how]. A normal day starts with [first task], then I spend most of my time on [main task]. The hardest part is [challenge], because [reason]. It matters because when we do it well, nobody notices. When we don't, the business stops: people can't [important activity], and customers wait. That's why I like my job. It's invisible when it works, and it's essential every single day.",
+        "Let me explain what I do for you. My job is to make sure your [service] works every day. My team works with [who] to find and fix problems before you see them. For example, last month we [example of a problem you prevented]. We also plan improvements: right now we are working on [current improvement]. That matters because your teams can focus on their customers, not on technology. If something goes wrong, you call me, and I take ownership until it's solved.",
+        "Imagine a company is a big machine with many parts. My job is to keep one important part of that machine working: [your part]. Every day, I [main task], and I work with [who]. It's a bit like being [a simple comparison], because [why]. It matters because if my part stops, [what happens]. The best moment in my job is when [what you enjoy]. The most difficult moment is when [challenge]. But that's what makes it interesting."
       ]
     },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 60, title: "Cold Take" },
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 90, title: "Cold Take" },
       { type: "gym", twisters: true },
       { type: "learn", title: "Big in practice, clear in meetings", cards: [
         "Many people who are hard to understand don't make wrong sounds. They make small sounds.",
@@ -115,27 +121,28 @@ export const WEEK1 = [
         "We need a clear decision by Thursday.",
         "The client asked for a detailed proposal."
       ] },
-      { type: "record", role: "hot", mode: "free", seconds: 60, title: "Hot Take — move your mouth a little more" },
+      { type: "record", role: "read", mode: "read", script: "DAY2", seconds: 120, title: "Daily Read — big, clear mouth" },
+      { type: "record", role: "hot", mode: "free", seconds: 150, target: 90, title: "Hot Take — move your mouth a little more" },
       { type: "line" }
     ]
   },
   {
-    day: 3, title: "Finish Your Words", focus: "endings", minutes: 17,
+    day: 3, title: "Finish Your Words", focus: "endings", minutes: 19,
     summary: "The ending carries the meaning: launched, asked, next steps.",
     prompt: {
-      text: "Give a quick update on last week. Use at least five past verbs.",
+      text: "Give an update on last week. Use at least five past verbs. Aim for about 90 seconds.",
       starter: "Last week, my team ___.",
       frame: ["What we finished", "What changed", "Next steps"],
       suggestions: ["Weekly update to your manager", "A project milestone", "A problem you fixed"],
       examples: [
-        "Here's where we are. Last week, we finished [task] and delivered [result]. We also asked [who] for feedback and changed [what]. One risk: [risk]. The next steps are [step one] and [step two].",
-        "Last week, we reached an important milestone. We launched [what] for [number] users. We tested [what] and fixed [number] issues. Next, we will [next step] by [date].",
-        "Last week, we had a problem with [system]. We analysed the cause, contacted [who], and fixed it in [number] hours. We also changed [process], so it won't happen again."
+        "Here's where we are. Last week, we finished [task] and delivered [result] to [who]. We also asked [who] for feedback, and they suggested [suggestion], so we changed [what]. On Wednesday, we tested [what] and fixed [number] issues. One risk remains: [risk]. To reduce it, we decided to [action]. Overall, we moved [faster or slower] than planned, because [reason]. The next steps are clear: first, [step one]; second, [step two]; and finally, [step three] by [date]. Let me know if you need more details.",
+        "Last week, we reached an important milestone. We launched [what] for [number] users in [where]. Before the launch, we tested [what], trained [number] people, and fixed [number] issues. The launch itself started at [time] and finished [on time or early]. Since then, users reported [feedback], and we improved [what]. The numbers look good: [a key number]. Next, we will [next step] by [date], and we will share a full report with the steering committee.",
+        "Last week, we had a problem with [system]. On Monday morning, users reported [symptom]. We analysed the cause, contacted [who], and found that [cause]. We fixed it in [number] hours and informed all the affected teams. After that, we reviewed the process and changed [process], so it won't happen again. We also added [new check or alert]. In total, the problem affected [number] users for [time]. I want to thank [who] for their support. The next step is to [next step]."
       ],
       wordBank: ["finished","launched","asked","started","decided","improved","delivered","fixed","reduced","signed"]
     },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 60, title: "Cold Take" },
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 90, title: "Cold Take" },
       { type: "gym" },
       { type: "learn", title: "This is not a grammar lesson", cards: [
         "Listen: “We launch it.” / “We launched it.” One is a plan. One is done. If the ending disappears, your manager hears the wrong news.",
@@ -149,7 +156,8 @@ export const WEEK1 = [
         "We started last week and decided on the vendor.",
         "These are the next steps."
       ] },
-      { type: "record", role: "hot", mode: "free", seconds: 60, title: "Hot Take — finish every word" },
+      { type: "record", role: "read", mode: "read", script: "DAY3", seconds: 120, title: "Daily Read — finish every ending" },
+      { type: "record", role: "hot", mode: "free", seconds: 150, target: 90, title: "Hot Take — finish every word" },
       { type: "line" }
     ]
   },
@@ -159,14 +167,14 @@ export const WEEK1 = [
     prompt: { text: "Read your Signature Paragraph aloud.", frame: [], suggestions: [] },
     steps: [
       { type: "pick", title: "Choose your 2 Signature Sounds" },
-      { type: "record", role: "cold", mode: "read", script: "SIGNATURE", seconds: 60, title: "Cold Take — read your paragraph" },
+      { type: "record", role: "cold", mode: "read", script: "SIGNATURE", seconds: 90, title: "Cold Take — read your paragraph" },
       { type: "learn", title: "Only the sounds that change the word", cards: [
         "Every speaker has a few sounds that make listeners work harder. Usually two or three.",
         "This is not about losing your accent. It's about the few sounds that change the word."
       ], repeat: [] },
       { type: "sounds", title: "Practise your two sounds" },
       { type: "duel", title: "Machine Duel" },
-      { type: "record", role: "hot", mode: "read", script: "SIGNATURE", seconds: 60, title: "Hot Take — slow on your two sounds" },
+      { type: "record", role: "hot", mode: "read", script: "SIGNATURE", seconds: 90, title: "Hot Take — slow on your two sounds" },
       { type: "line" }
     ]
   },
@@ -175,7 +183,7 @@ export const WEEK1 = [
     summary: "One syllable is the star. The others get small.",
     prompt: { text: "Read the Day 1 text again.", frame: [], suggestions: [] },
     steps: [
-      { type: "record", role: "cold", mode: "read", script: "BASELINE", seconds: 75, title: "Cold Take — the Day 1 text" },
+      { type: "record", role: "cold", mode: "read", script: "BASELINE", seconds: 90, title: "Cold Take — the Day 1 text" },
       { type: "gym" },
       { type: "learn", title: "Find the star syllable", cards: [
         "In English, every word has a star syllable: longer, louder, higher. The others become small and quick.",
@@ -188,7 +196,7 @@ export const WEEK1 = [
         "The increase will increase our costs.",
         "I need to talk to the team for a minute."
       ] },
-      { type: "record", role: "hot", mode: "read", script: "BASELINE", seconds: 75, title: "Hot Take — give every long word its star", compareBaseline: true },
+      { type: "record", role: "hot", mode: "read", script: "BASELINE", seconds: 90, title: "Hot Take — give every long word its star", compareBaseline: true },
       { type: "line" }
     ]
   },
@@ -201,15 +209,15 @@ export const WEEK1 = [
       frame: ["Situation", "What we did", "Result (with a number)"],
       suggestions: ["A deal you closed", "A problem you solved", "A process you improved"],
       examples: [
-        "I want to share a quick win. Last month, we closed a deal with [client]. We listened to their needs, adapted our proposal and delivered it in [number] days. The result: [value] in new business.",
-        "I want to share a quick win. Our [system] was failing every week. We investigated, found the real cause and fixed it. The result: zero incidents in [number] weeks.",
-        "I want to share a quick win. We redesigned our [process] process. We removed [number] steps and automated [task]. The result: we now save [number] hours every month."
+        "I want to share a quick win. Last month, we closed a deal with [client], one of the biggest companies in [industry]. It started when they asked for [need]. We listened carefully, visited their team, and adapted our proposal to [what you adapted]. We delivered the final offer in [number] days, faster than our competitors. The result: [value] in new business, and a three-year contract. This shows that when we listen first, we win.",
+        "I want to share a quick win. For months, our [system] was failing every week, and users were frustrated. We decided to stop fixing the symptoms. We investigated, collected data for [number] weeks, and found the real cause: [cause]. We fixed it, tested it, and explained the change to every team. The result: zero incidents in [number] weeks, and the support tickets dropped by [number] percent.",
+        "I want to share a quick win. We redesigned our [process] process. It had [number] steps, and it took [time] to finish. We mapped every step, removed [number] steps, and automated [task]. We also trained [number] colleagues. The result: we now save [number] hours every month, and errors dropped by [number] percent."
       ]
     },
     steps: [
       { type: "gym", twisters: true, title: "Round 1 · Speed warm-up" },
       { type: "record", role: "boss-read", mode: "read", script: "BOSS", seconds: 90, title: "Round 2 · The Clean Read" },
-      { type: "record", role: "boss-free", mode: "free", seconds: 60, title: "Round 3 · A recent success" },
+      { type: "record", role: "boss-free", mode: "free", seconds: 150, target: 90, title: "Round 3 · A recent success" },
       { type: "boss" }
     ]
   }
@@ -218,5 +226,5 @@ export const WEEK1 = [
 export function buildSignatureParagraph(keys) {
   const p = keys.map(k => SOUND_PATTERNS[k]).filter(Boolean);
   if (!p.length) return "Thanks for thinking through these three things. Please send me the sheet with these numbers.";
-  return p.map(x => x.sentence).join(" ") + " " + p.map(x => `I'll say ${x.words.slice(0, 3).join(", ")}.`).join(" ");
+  return p.map(x => [x.sentence, ...(x.more || [])].join(" ")).join(" ") + " " + p.map(x => `Key words: ${x.words.join(", ")}.`).join(" ");
 }

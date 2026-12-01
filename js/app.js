@@ -1,4 +1,4 @@
-import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
+import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, exportReport } from "./store.js";
 import { speak, stop as stopSpeech, englishVoices } from "./tts.js";
 import { Recorder, decodeTo16k, analyse } from "./audio.js";
@@ -6,7 +6,7 @@ import { transcribe, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words } from "./score.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "2.0 (1 Dec)";
+export const APP_VERSION = "2.1 (1 Dec)";
 const S = load();
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -33,6 +33,8 @@ function dayState(n) { return (S.days[n] ||= { done: false, steps: {} }); }
 function scriptFor(key) {
   if (key === "BASELINE") return BASELINE_PASSAGE;
   if (key === "BOSS") return BOSS_PASSAGE;
+  if (key === "DAY2") return DAY2_READ;
+  if (key === "DAY3") return DAY3_READ;
   if (key === "SIGNATURE") return buildSignatureParagraph(S.sounds);
   return "";
 }
@@ -40,6 +42,9 @@ function currentDay() { for (const d of WEEK1) if (!S.days[d.day]?.done) return 
 function unlocked(n) { return S.profile.unlockAll || n === 1 || S.days[n - 1]?.done; }
 function fmtTime(s) { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 function addXP(n) { S.xp += n; persist(); }
+// Speaking time, in total and per day (every recording counts: takes, reads, drills, duels).
+let curDay = null;
+function addTalk(secs) { S.talkSeconds += secs; if (curDay) { const d = dayState(curDay); d.talk = (d.talk || 0) + secs; } persist(); }
 function audioURL(blob) { return blob ? URL.createObjectURL(blob) : null; }
 
 let player = null;
@@ -118,14 +123,15 @@ function wirePlayers(root) {
 }
 
 // ---------- recorder widget ----------
-function mountRecorder(el, { max = 60, label = "Tap to record", onBlob }) {
+function mountRecorder(el, { max = 60, target = 0, label = "Tap to record", onBlob }) {
   el.innerHTML = `
     <div class="stack" style="align-items:center;gap:14px">
       <span class="small muted" data-state>${esc(label)}</span>
       <div class="timer" data-timer>0:00</div>
       <div class="wave grey" data-wave>${"<i></i>".repeat(36)}</div>
       <button class="recbtn" data-rec aria-label="Start recording">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"')}</button>
-      <span class="small muted">Max ${fmtTime(max)}</span>
+      ${target ? `<div class="stack" style="width:100%;max-width:280px;gap:6px"><div class="bar"><i data-goal style="width:0%"></i></div>
+        <span class="small muted" data-goaltxt style="text-align:center">Goal: speak for ${fmtTime(target)} · max ${fmtTime(max)}</span></div>` : `<span class="small muted">Max ${fmtTime(max)}</span>`}
     </div>`;
   const btn = el.querySelector("[data-rec]"), timer = el.querySelector("[data-timer]"), wave = el.querySelector("[data-wave]"), st = el.querySelector("[data-state]");
   const bars = [...wave.children];
@@ -140,6 +146,8 @@ function mountRecorder(el, { max = 60, label = "Tap to record", onBlob }) {
     const loop = () => {
       const t = rec.elapsed();
       timer.textContent = fmtTime(t);
+      if (target) { const g = el.querySelector("[data-goal]"), gt = el.querySelector("[data-goaltxt]"); g.style.width = Math.min(100, (t / target) * 100) + "%";
+        if (t >= target && !g.dataset.hit) { g.dataset.hit = 1; g.style.background = "var(--good)"; gt.textContent = "Goal reached. Keep going or tap stop."; gt.style.color = "var(--good)"; } }
       hist.push(rec.level()); hist = hist.slice(-36);
       bars.forEach((b, i) => (b.style.height = 3 + hist[i] * 58 + "px"));
       if (t >= max) return end();
@@ -288,6 +296,7 @@ const next = (day, idx) => {
 const continueBtn = (label = "Continue") => `<button class="btn primary block" data-next>${label}</button>`;
 
 function session(day, idx) {
+  curDay = day;
   const D = dayDef(day);
   if (!D || !D.steps[idx]) return (location.hash = "#/");
   const step = D.steps[idx];
@@ -387,7 +396,7 @@ function stepRecord(day, idx, step) {
   if (prev?.metrics) showResult(prev, true);
 
   mountRecorder(q("[data-recbox]"), {
-    max: step.seconds, label: step.mode === "read" ? "Tap and read the text aloud" : "Tap and speak",
+    max: step.seconds, target: step.target || 0, label: step.mode === "read" ? "Tap and read the text aloud" : "Tap and speak",
     onBlob: async (blob, secs) => {
       q("[data-out]").innerHTML = "";
       const r = await processBlob(blob, q("[data-status]"));
@@ -400,7 +409,7 @@ function stepRecord(day, idx, step) {
       const result = { role: step.role, transcript: r.text, metrics, peaks: r.sound.peaks, at: Date.now(), clipId };
       dayState(day).steps[idx] = result;
       if (step.baseline && !S.baseline[step.baseline]) S.baseline[step.baseline] = { ...result };
-      S.talkSeconds += r.sound.speakSeconds;
+      addTalk(r.sound.speakSeconds);
       addXP(xpFor(result));
       persist();
       showResult(result, false);
@@ -449,31 +458,35 @@ function stepGym(day, idx, step) {
     <div class="stack">${MOUTH_GYM.map((g, i) => `<button class="card outline" style="text-align:left;cursor:pointer" data-g="${i}"><div class="row between"><b>${esc(g.action)}</b>${I.speaker.replace("<svg", '<svg width="18" height="18"')}</div></button>`).join("")}</div>
     <button class="btn ghost" data-all>Play the whole routine</button>
     ${step.twisters ? `<span class="label">Tongue twisters · 3 speeds: slow & huge, medium, natural</span>
-      <div class="stack">${TONGUE_TWISTERS.map((t, i) => `<div class="item"><span class="text">${esc(t)}</span><div class="row"><button class="btn small ghost" data-ts="${i}">Slow</button><button class="btn small ghost" data-tn="${i}">Natural</button></div></div>`).join("")}</div>` : ""}
+      <div>${repeatItems(TONGUE_TWISTERS, "t")}</div>` : ""}
     ${continueBtn()}`, { session: true });
   app.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => speak(MOUTH_GYM[+b.dataset.g].say, { voiceName: S.profile.voice })));
   app.querySelector("[data-all]").onclick = async () => { for (const g of MOUTH_GYM) { await speak(g.say, { voiceName: S.profile.voice }); await new Promise((r) => setTimeout(r, g.secs * 1000)); } };
-  app.querySelectorAll("[data-ts]").forEach((b) => (b.onclick = () => speak(TONGUE_TWISTERS[+b.dataset.ts], { slow: true, voiceName: S.profile.voice })));
-  app.querySelectorAll("[data-tn]").forEach((b) => (b.onclick = () => speak(TONGUE_TWISTERS[+b.dataset.tn], { voiceName: S.profile.voice })));
+  if (step.twisters) wireRepeat(TONGUE_TWISTERS, "t");
 }
 
 // ----- repeat items (listen → say → scored) -----
 function repeatItems(items, key) {
   return items.map((t, i) => `<div class="item"><span class="text">${esc(t)}</span>
-    <div class="row"><button class="btn small ghost" data-slow="${key}${i}">Slow</button><button class="btn small ghost" data-nat="${key}${i}">Natural</button><button class="btn small primary" data-say="${key}${i}">${I.mic} Say it</button></div>
+    <div class="row"><button class="btn small ghost" data-slow="${key}${i}">Slow</button><button class="btn small ghost" data-nat="${key}${i}">Natural</button><button class="btn small primary" data-say="${key}${i}">${I.mic} Say it · 0/3</button></div>
     <span class="result-line" data-res="${key}${i}"></span></div>`).join("");
 }
-function wireRepeat(items, key, onScore) {
+function wireRepeat(items, key, onScore, reps = 3) {
   items.forEach((t, i) => {
+    let n = 0;
     const id = key + i;
     app.querySelector(`[data-slow="${id}"]`).onclick = () => speak(t, { slow: true, voiceName: S.profile.voice });
     app.querySelector(`[data-nat="${id}"]`).onclick = () => speak(t, { voiceName: S.profile.voice });
     const res = app.querySelector(`[data-res="${id}"]`);
     inlineRecord(app.querySelector(`[data-say="${id}"]`), {
       onBlob: async (blob) => {
+        n++;
+        const sayBtn = app.querySelector(`[data-say="${id}"]`);
+        if (reps > 1) sayBtn.innerHTML = n >= reps ? `${I.mic} Done ${reps}/${reps}` : `${I.mic} Say it · ${n}/${reps}`;
+        if (reps > 1 && n >= reps) sayBtn.classList.replace("primary", "ghost");
         const r = await processBlob(blob, res);
         if (!r.sound) return (res.textContent = r.error);
-        S.talkSeconds += r.sound.speakSeconds; addXP(3);
+        addTalk(r.sound.speakSeconds); addXP(3);
         if (r.error) return (res.textContent = "Saved. (Score unavailable offline on first use.)");
         const a = align(t, r.text);
         res.innerHTML = `<span class="chip ${a.match >= 90 ? "on" : "miss"}">${a.match}% understood</span> <span class="muted">Heard: “${esc(r.text)}”</span>`;
@@ -483,7 +496,7 @@ function wireRepeat(items, key, onScore) {
   });
 }
 function stepRepeat(day, idx, step) {
-  shell(`${sessionHeader(day, idx)}<h2>${esc(step.title)}</h2><p class="muted">Listen, then say it. Aim for a green score.</p>
+  shell(`${sessionHeader(day, idx)}<h2>${esc(step.title)}</h2><p class="muted">Say each line <b>3 times</b>: slow and big, then medium, then natural. Aim for a green score.</p>
     <div>${repeatItems(step.items, "r")}</div>${continueBtn()}`, { session: true });
   wireRepeat(step.items, "r");
 }
@@ -575,7 +588,7 @@ function stepDuel(day, idx) {
       onBlob: async (blob) => {
         const st = app.querySelector("[data-st]");
         const res = await processBlob(blob, st);
-        if (res.sound) S.talkSeconds += res.sound.speakSeconds;
+        if (res.sound) addTalk(res.sound.speakSeconds);
         const ok = !res.error && heardWord(rounds[r], res.text);
         if (ok) points++;
         st.innerHTML = ok ? `<span class="chip on">Point! Heard “${esc(res.text)}”</span>` : `<span class="chip miss">Heard “${esc(res.text || "…")}”. Listen and try the next one.</span>`;
@@ -695,9 +708,9 @@ function paceChart(rs) {
 
 // Bars: speaking minutes per day.
 function talkChart(rs) {
-  const per = WEEK1.map((d) => ({ d, min: rs.filter((r) => r.day === d.day).reduce((a, r) => a + (r.metrics.speakSeconds || 0), 0) / 60 }));
-  const max = Math.max(3, ...per.map((p) => p.min));
-  const W = 340, H = 150, L = 8, R = 8, T = 22, B = 24, bw = (W - L - R) / per.length;
+  const per = WEEK1.map((d) => ({ d, min: (S.days[d.day]?.talk ?? rs.filter((r) => r.day === d.day).reduce((a, r) => a + (r.metrics.speakSeconds || 0), 0)) / 60 }));
+  const max = Math.max(10, ...per.map((p) => p.min));
+  const W = 340, H = 170, L = 8, R = 8, T = 28, B = 24, bw = (W - L - R) / per.length;
   const bars = per.map((p, i) => {
     const h = (p.min / max) * (H - T - B), bx = L + i * bw + 8, w = bw - 16, by = H - B - h;
     return `${p.min > 0 ? `<path d="M${bx},${H - B} V${by + 4} a4,4 0 0 1 4,-4 h${w - 8} a4,4 0 0 1 4,4 V${H - B} Z" fill="#2F5BFF"/>
@@ -705,7 +718,9 @@ function talkChart(rs) {
       <rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T}" fill="transparent" data-tip="${p.d.boss ? "Boss" : "Day " + p.d.day}: ${Math.round(p.min * 60)} seconds of speaking"/>
       <text x="${bx + w / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#5B6070">${p.d.boss ? "Boss" : "D" + p.d.day}</text>`;
   }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Speaking time per day: ${per.map((p) => `${p.d.boss ? "Boss" : "Day " + p.d.day} ${Math.round(p.min * 60)} seconds`).join(", ")}"><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#E6E8EE"/>${bars}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Speaking time per day, goal 10 minutes: ${per.map((p) => `${p.d.boss ? "Boss" : "Day " + p.d.day} ${Math.round(p.min * 60)} seconds`).join(", ")}"><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#E6E8EE"/>
+    <line x1="${L}" x2="${W - R}" y1="${H - B - (10 / max) * (H - T - B)}" y2="${H - B - (10 / max) * (H - T - B)}" stroke="#0B7A4B" stroke-width="1.5" stroke-dasharray="4 4"/>
+    <text x="${W - R}" y="${H - B - (10 / max) * (H - T - B) - 5}" text-anchor="end" font-size="10" font-weight="600" fill="#0B7A4B">Goal 10 min</text>${bars}</svg>`;
 }
 
 function progress() {
