@@ -6,7 +6,7 @@ import { transcribe, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words } from "./score.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "1.9 (1 Dec)";
+export const APP_VERSION = "2.0 (1 Dec)";
 const S = load();
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -420,7 +420,7 @@ function stepRecord(day, idx, step) {
       ${m.match != null ? `<div class="row" style="align-items:flex-end;gap:14px"><span class="bigscore">${m.match}<span style="font-size:32px">%</span></span>
           <span class="small muted" style="padding-bottom:6px">Machine Match<br>how much was understood</span></div>` : ""}
       <div class="metrics">
-        <div class="metric"><span>Pace</span><b>${m.wpm || "–"}</b><span>words / min</span></div>
+        <div class="metric"><span>Pace</span><b>${m.wpm || "–"}</b><span>words per minute</span></div>
         <div class="metric"><span>Fillers</span><b>${m.fillersPerMin ?? "–"}</b><span>per minute</span></div>
         ${D.focus === "endings" ? `<div class="metric"><span>Past verbs</span><b>${m.pastVerbs?.length ?? 0}</b><span>heard</span></div>` : `<div class="metric"><span>Talk time</span><b>${Math.round(m.speakSeconds)}s</b><span>speaking</span></div>`}
       </div>
@@ -640,24 +640,118 @@ function done(day) {
 }
 
 // ----- progress -----
-function progress() {
-  const rows = WEEK1.map((d) => {
-    const st = S.days[d.day]?.steps || {};
-    const cold = Object.values(st).find((x) => x?.role === "cold" || x?.role === "boss-read")?.metrics;
-    const hot = Object.values(st).find((x) => x?.role === "hot" || x?.role === "boss-free")?.metrics;
-    return `<div><span>${d.boss ? "Boss" : "Day " + d.day}</span><span class="small">${cold ? `${cold.match != null ? cold.match + "% · " : ""}${cold.wpm} wpm` : "–"} → <b>${hot ? `${hot.match != null ? hot.match + "% · " : ""}${hot.wpm} wpm` : "–"}</b></span></div>`;
-  }).join("");
-  const b = S.baseline.read?.metrics, latest = [...Object.values(S.days[5]?.steps || {})].filter((x) => x?.role === "hot").pop()?.metrics;
-  shell(`<h1 style="padding-top:12px">Your progress</h1>
-    <div class="metrics"><div class="metric"><span>Talk time</span><b>${Math.round(S.talkSeconds / 60)} min</b></div><div class="metric"><span>XP</span><b>${S.xp}</b></div><div class="metric"><span>Streak</span><b>${S.streak}</b></div></div>
-    <div class="card outline"><span class="label">Day 1 text: then → now</span>
-      <div class="row" style="align-items:flex-end;gap:14px"><span class="bigscore">${latest?.match ?? b?.match ?? "–"}<span style="font-size:28px">%</span></span><span class="small muted">Day 1: ${b?.match ?? "–"}%. Re-read on Day 5.</span></div></div>
-    <div class="card outline"><span class="label">Cold → Hot by day</span><div class="cmp">${rows}</div></div>
-    <div class="card"><span class="label">Leader Line cards · ${S.cards.length}</span>${S.cards.map((c) => `<p><b>“${esc(c)}”</b></p>`).join("") || '<p class="muted small">Collect one at the end of each day.</p>'}</div>
-    ${S.baseline.free ? `<div class="card outline"><span class="label">Your Day 1 recording</span>${playerHTML(S.baseline.free.clipId, "Day 1")}</div>` : ""}`, { tab: "progress" });
-  wirePlayers(app);
+// Everything recorded, oldest first: [{day, boss, idx, role, metrics, at}]
+function allResults() {
+  const out = [];
+  for (const d of WEEK1) for (const [i, r] of Object.entries(S.days[d.day]?.steps || {})) if (r?.metrics) out.push({ day: d.day, boss: !!d.boss, idx: +i, ...r });
+  return out.sort((a, b) => a.at - b.at);
+}
+const dayName = (r) => (r.boss ? "Boss" : "Day " + r.day);
+const roleName = (r) => ({ cold: "Cold", hot: "Hot", read: "Read", "boss-read": "Read", "boss-free": "Story" })[r.role] || "";
+
+// Line chart: Machine Match over every reading, with the 95% goal line.
+function matchChart(rs) {
+  const pts = rs.filter((r) => r.metrics.match != null);
+  if (!pts.length) return `<p class="small muted">Read a text aloud (Day 1, 4, 5 or the Boss) to start this chart.</p>`;
+  const W = 340, H = 200, L = 34, R = 14, T = 22, B = 40, hi = 100;
+  const lo = Math.max(0, Math.min(80, Math.floor((Math.min(...pts.map((p) => p.metrics.match)) - 5) / 10) * 10));
+  const x = (i) => (pts.length === 1 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (pts.length - 1));
+  const y = (v) => T + ((hi - Math.max(lo, v)) * (H - T - B)) / (hi - lo);
+  const grid = [lo, (lo + hi) / 2, hi].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#EEF0F3"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="#5B6070">${v}%</text>`).join("");
+  const goal = `<line x1="${L}" x2="${W - R}" y1="${y(95)}" y2="${y(95)}" stroke="#0B7A4B" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${L + 4}" y="${y(95) + 13}" font-size="10" font-weight="600" fill="#0B7A4B">Goal 95%</text>`;
+  const area = pts.length > 1 ? `<path d="M${x(0)},${y(lo)} ${pts.map((p, i) => `L${x(i)},${y(p.metrics.match)}`).join(" ")} L${x(pts.length - 1)},${y(lo)} Z" fill="url(#mm)" />` : "";
+  const line = pts.length > 1 ? `<polyline points="${pts.map((p, i) => `${x(i)},${y(p.metrics.match)}`).join(" ")}" fill="none" stroke="#2F5BFF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : "";
+  const dots = pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.metrics.match)}" r="5" fill="#2F5BFF" stroke="#fff" stroke-width="2"/>
+    <circle cx="${x(i)}" cy="${y(p.metrics.match)}" r="16" fill="transparent" data-tip="${dayName(p)} · ${roleName(p)}: ${p.metrics.match}% understood"/>
+    <text x="${x(i)}" y="${H - 22}" text-anchor="middle" font-size="10" font-weight="600" fill="#3B4150">${p.boss ? "Boss" : "D" + p.day}</text><text x="${x(i)}" y="${H - 9}" text-anchor="middle" font-size="9" fill="#5B6070">${roleName(p).toLowerCase()}</text>`).join("");
+  const last = pts[pts.length - 1];
+  const lastLbl = `<text x="${x(pts.length - 1)}" y="${y(last.metrics.match) - 12}" text-anchor="${pts.length > 1 ? "end" : "middle"}" font-size="12" font-weight="700" fill="#0F1222">${last.metrics.match}%</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Machine Match for each reading: ${pts.map((p) => `${dayName(p)} ${p.metrics.match}%`).join(", ")}">
+    <defs><linearGradient id="mm" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2F5BFF" stop-opacity=".18"/><stop offset="1" stop-color="#2F5BFF" stop-opacity="0"/></linearGradient></defs>
+    ${grid}${goal}${area}${line}${dots}${lastLbl}</svg>`;
 }
 
+// Dot plot: pace of every recording against the 120–160 "leader zone".
+function paceChart(rs) {
+  const pts = rs.filter((r) => r.metrics.wpm > 0 && r.metrics.words > 5);
+  if (!pts.length) return `<p class="small muted">Record your first Cold Take to see your pace.</p>`;
+  const W = 340, rowH = 30, L = 74, R = 14, T = 26, lo = 60, hi = 220;
+  const rows = pts.slice(-8);
+  const H = T + rows.length * rowH + 22;
+  const x = (v) => L + ((Math.min(hi, Math.max(lo, v)) - lo) * (W - L - R)) / (hi - lo);
+  const zone = `<rect x="${x(120)}" y="${T - 8}" width="${x(160) - x(120)}" height="${rows.length * rowH + 4}" rx="6" fill="#E7F6EF"/>
+    <text x="${(x(120) + x(160)) / 2}" y="${T - 12}" text-anchor="middle" font-size="10" font-weight="600" fill="#0B7A4B">Leader zone 120–160</text>`;
+  const axis = [60, 100, 140, 180, 220].map((v) => `<text x="${x(v)}" y="${H - 4}" text-anchor="middle" font-size="10" fill="#5B6070">${v}</text>`).join("");
+  const marks = rows.map((p, i) => {
+    const cy = T + i * rowH + rowH / 2 - 6, inZone = p.metrics.wpm >= 120 && p.metrics.wpm <= 160;
+    return `<text x="0" y="${cy + 4}" font-size="11" fill="#3B4150">${dayName(p)} · ${roleName(p)}</text>
+      <line x1="${L}" x2="${W - R}" y1="${cy}" y2="${cy}" stroke="#EEF0F3"/>
+      <circle cx="${x(p.metrics.wpm)}" cy="${cy}" r="6" fill="${inZone ? "#0B7A4B" : "#2F5BFF"}" stroke="#fff" stroke-width="2"/>
+      <circle cx="${x(p.metrics.wpm)}" cy="${cy}" r="15" fill="transparent" data-tip="${dayName(p)} · ${roleName(p)}: ${p.metrics.wpm} words per minute${inZone ? " (in the zone)" : p.metrics.wpm > 160 ? " (a bit fast)" : " (a bit slow)"}"/>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Pace of each recording in words per minute: ${rows.map((p) => `${dayName(p)} ${roleName(p)} ${p.metrics.wpm}`).join(", ")}">${zone}${marks}${axis}</svg>
+    <div class="row small muted" style="gap:14px"><span class="row" style="gap:6px"><i class="dot" style="background:#0B7A4B"></i>In the zone</span><span class="row" style="gap:6px"><i class="dot" style="background:#2F5BFF"></i>Outside the zone</span></div>`;
+}
+
+// Bars: speaking minutes per day.
+function talkChart(rs) {
+  const per = WEEK1.map((d) => ({ d, min: rs.filter((r) => r.day === d.day).reduce((a, r) => a + (r.metrics.speakSeconds || 0), 0) / 60 }));
+  const max = Math.max(3, ...per.map((p) => p.min));
+  const W = 340, H = 150, L = 8, R = 8, T = 22, B = 24, bw = (W - L - R) / per.length;
+  const bars = per.map((p, i) => {
+    const h = (p.min / max) * (H - T - B), bx = L + i * bw + 8, w = bw - 16, by = H - B - h;
+    return `${p.min > 0 ? `<path d="M${bx},${H - B} V${by + 4} a4,4 0 0 1 4,-4 h${w - 8} a4,4 0 0 1 4,4 V${H - B} Z" fill="#2F5BFF"/>
+      <text x="${bx + w / 2}" y="${by - 6}" text-anchor="middle" font-size="11" font-weight="600" fill="#0F1222">${p.min < 1 ? Math.round(p.min * 60) + "s" : p.min.toFixed(1) + "m"}</text>` : `<rect x="${bx}" y="${H - B - 3}" width="${w}" height="3" rx="1.5" fill="#E6E8EE"/>`}
+      <rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T}" fill="transparent" data-tip="${p.d.boss ? "Boss" : "Day " + p.d.day}: ${Math.round(p.min * 60)} seconds of speaking"/>
+      <text x="${bx + w / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#5B6070">${p.d.boss ? "Boss" : "D" + p.d.day}</text>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Speaking time per day: ${per.map((p) => `${p.d.boss ? "Boss" : "Day " + p.d.day} ${Math.round(p.min * 60)} seconds`).join(", ")}"><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#E6E8EE"/>${bars}</svg>`;
+}
+
+function progress() {
+  const rs = allResults();
+  const b = S.baseline.read?.metrics;
+  const reads = rs.filter((r) => r.metrics.match != null);
+  const best = reads.length ? Math.max(...reads.map((r) => r.metrics.match)) : null;
+  const doneDays = WEEK1.filter((d) => S.days[d.day]?.done).length;
+  const talkMin = S.talkSeconds / 60;
+  const ring = (frac) => { const C = 2 * Math.PI * 26; return `<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#E6E8EE" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="#2F5BFF" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 32 32)"/></svg>`; };
+  shell(`<div class="stack" style="gap:4px;padding-top:12px"><span class="label" style="color:var(--accent)">Week 1 · Clear Mouth</span><h1>Your progress</h1></div>
+
+    <div class="card accent" style="flex-direction:row;align-items:center;gap:16px">
+      <div style="position:relative;width:64px;height:64px">${ring(doneDays / WEEK1.length)}<b style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--head)">${doneDays}/${WEEK1.length}</b></div>
+      <div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:18px">${doneDays === WEEK1.length ? "Week 1 complete!" : doneDays ? `${WEEK1.length - doneDays} sessions to the Boss` : "Your journey starts today"}</b>
+        <span class="small muted">Rank: Contributor · beat the Week 1 Boss to become a Voice</span></div></div>
+
+    <div class="metrics">
+      <div class="metric"><span>Speaking time</span><b>${talkMin < 1 ? Math.round(S.talkSeconds) + " s" : talkMin.toFixed(1) + " min"}</b><span>out loud</span></div>
+      <div class="metric"><span>XP</span><b>${S.xp}</b><span>points</span></div>
+      <div class="metric"><span>Streak</span><b>${S.streak} ${I.flame}</b><span>days in a row</span></div>
+    </div>
+
+    <div class="card outline"><div class="row between"><span class="label">Machine Match</span>${best != null ? `<span class="pill" style="background:var(--good-soft);color:var(--good)">Best ${best}%</span>` : ""}</div>
+      <p class="small muted">How much of a text the machine understood when you read it aloud.${b ? ` Day 1: ${b.match}%.` : ""}</p>
+      ${matchChart(rs)}</div>
+
+    <div class="card outline"><span class="label">Pace · words per minute</span>
+      <p class="small muted">How fast you speak. Leaders sound calm at <b>120–160 words per minute</b>; slower for key points.</p>
+      ${paceChart(rs)}</div>
+
+    <div class="card outline"><span class="label">Speaking time per day</span>
+      <p class="small muted">Every second out loud counts. Goal: 10 minutes a day.</p>
+      ${talkChart(rs)}</div>
+
+    <div class="card"><span class="label">Leader Line cards · ${S.cards.length} of 5</span>
+      ${S.cards.length ? S.cards.map((c) => `<p style="font-family:var(--head);font-weight:600">“${esc(c)}”</p>`).join("") : '<p class="muted small">Collect one at the end of each day.</p>'}</div>
+
+    ${S.baseline.free ? `<div class="card outline"><span class="label">Your starting line · Day 1</span><p class="small muted">Listen to how you sounded on Day 1.</p>${playerHTML(S.baseline.free.clipId, "Day 1")}</div>` : ""}
+    <div class="tip" data-tipbox hidden></div>`, { tab: "progress" });
+  wirePlayers(app);
+  // Tooltips: hover on desktop, tap on phone.
+  const tip = app.querySelector("[data-tipbox]");
+  const show = (el, ev) => { tip.textContent = el.dataset.tip; tip.hidden = false; const r = tip.getBoundingClientRect(); tip.style.left = Math.min(window.innerWidth - r.width - 8, Math.max(8, ev.clientX - r.width / 2)) + "px"; tip.style.top = ev.clientY - r.height - 14 + "px"; };
+  app.querySelectorAll("[data-tip]").forEach((el) => { el.addEventListener("pointerenter", (e) => show(el, e)); el.addEventListener("click", (e) => show(el, e)); el.addEventListener("pointerleave", () => (tip.hidden = true)); });
+}
 
 // Group voices by accent so international English voices are easy to find.
 const ACCENTS = [
