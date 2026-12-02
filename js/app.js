@@ -7,7 +7,7 @@ import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runCh
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "3.0 (1 Dec)";
+export const APP_VERSION = "3.1 (2 Dec)";
 const S = load();
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -31,6 +31,7 @@ const I = {
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   flame: '<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 1c1 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 .8 1.2 1.6 1.6 2.3 1.6C6 4.5 6.3 2.7 7 1Z" fill="#F2994A"/></svg>',
   star: (on) => `<svg class="star" viewBox="0 0 24 24" fill="${on ? "#FFC83D" : "none"}" stroke="${on ? "#E0A400" : "#9AA1B2"}" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z"/></svg>`,
+  headphones: '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><rect x="3" y="15" width="4" height="6" rx="1"/><rect x="17" y="15" width="4" height="6" rx="1"/></svg>',
   note: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>'
 };
 
@@ -245,7 +246,12 @@ function home() {
     </div>
     <div class="stack" style="gap:8px"><h1>${esc(D.title)}</h1><p class="muted">${esc(D.summary)}</p></div>
     <ol class="steps">${stepNames.map((s, i) => `<li class="${i === 0 ? "first" : ""}"><span class="n">${i + 1}</span><span style="flex:1">${esc(s)}</span></li>`).join("")}</ol>
-    <a class="btn primary block" href="#/day/${n}/0">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} Start · ${D.minutes} min</a>
+    <div role="group" aria-label="Session mode" class="modes"><button class="${S.profile.mode !== "listen" ? "on" : ""}" data-mode="speak">${I.mic} Speak mode</button><button class="${S.profile.mode === "listen" ? "on" : ""}" data-mode="listen">${I.headphones} Listen mode · quiet</button></div>
+    ${S.profile.mode === "listen"
+      ? `<a class="btn primary block" href="#/listen/${n}">${I.headphones} ${D.boss ? "Play the Boss Preview" : "Play today's episode"} · ${episodeMinutes(D)} min</a>
+         <p class="small muted" style="text-align:center">For planes, trains and quiet places: nothing to say out loud. Your speaking parts are saved for later.</p>`
+      : `<a class="btn primary block" href="#/day/${n}/0">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} Start · ${D.minutes} min</a>`}
+    ${speakLaterCard()}
     <div class="card"><div class="row"><button class="icon-btn" style="background:#fff" data-line aria-label="Play Leader Line">${I.play}</button>
       <div class="stack" style="gap:2px"><span class="small muted">Leader Line of the day</span><b style="font-family:var(--head);font-size:17px">“${esc(lineFor(n).replace(/\s*\[p\]\s*/g, " "))}”</b></div></div></div>
     <div class="stack daylist">${[1, 2, 3, 4].map((w) => `<span class="label" style="margin-top:12px">Week ${w} · ${WEEK_NAMES[w]}</span>` + ALL.filter((d) => d.week === w).map((d) => `<a href="${unlocked(d.day) ? `#/day/${d.day}/0` : "#/"}" ${unlocked(d.day) ? "" : 'aria-disabled="true" style="opacity:.5"'}>
@@ -253,6 +259,7 @@ function home() {
         <span class="tag ${S.days[d.day]?.done ? "done" : ""}">${S.days[d.day]?.done ? "Done" : unlocked(d.day) ? d.minutes + " min" : "Locked"}</span></a>`).join("")).join("")}
     </div>`, { tab: "home" });
   app.querySelector("[data-line]").onclick = () => speak(lineFor(n), { voiceName: S.profile.voice });
+  app.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { S.profile.mode = b.dataset.mode; persist(); home(); }));
 }
 
 function stepLabel(s) {
@@ -851,6 +858,7 @@ function done(day) {
     S.streak = S.lastDay === today ? S.streak : S.lastDay === y ? S.streak + 1 : 1;
     S.lastDay = today; persist();
   }
+  S.speakLater = (S.speakLater || []).filter((d) => d !== day); persist();
   const nextDay = dayDef(day + 1);
   const DD = dayDef(day), todayMin = (ds.talk || 0) / 60;
   shell(`<div class="stack" style="padding-top:32px;gap:10px"><span class="label" style="color:var(--good)">${DD.final ? "Course complete" : DD.boss ? `Week ${DD.week} complete` : esc(DD.label) + " complete"}</span>
@@ -1051,9 +1059,234 @@ function settings() {
   q("[data-reset]").onclick = () => { if (confirm("Delete all progress on this device?")) { reset(); location.hash = "#/"; location.reload(); } };
 }
 
+
+// =================== LISTEN MODE (quiet practice, works offline) ===================
+// Each session becomes an audio episode: lesson, model lines to shadow in your head,
+// ear games, silent articulation and the Leader Line. Speaking parts become "Speak Later".
+const PAIRS = {
+  TH: [["three", "tree"], ["thank", "tank"], ["think", "sink"], ["both", "boat"]],
+  IY: [["live", "leave"], ["fill", "feel"], ["it", "eat"], ["ship", "sheep"]],
+  R: [["real", "heal"], ["rate", "hate"], ["red", "head"], ["rise", "eyes"]],
+  H: [["hold", "old"], ["hand", "and"], ["heat", "eat"], ["hire", "ire"]],
+  AE: [["bad", "bed"], ["man", "men"], ["sat", "set"], ["had", "head"]],
+  L: [["goal", "go"], ["file", "five"], ["deal", "dear"]],
+  MN: [["team", "tea"], ["plan", "play"], ["time", "tie"]],
+  TD: [["team", "cheap"], ["deal", "jail"], ["tip", "chip"]],
+  EV: [["big", "bigger"], ["check", "checking"], ["job", "jobby"]],
+  ES: [["state", "estate"], ["speak", "e-speak"], ["staff", "e-staff"]]
+};
+const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+const sentencesOf = (t) => (t.match(/[^.!?]+[.!?]+/g) || [t]).map((x) => x.trim());
+const shadow = (text, slow = false) => ({ text, slow, shadow: true });
+
+function buildEpisode(D) {
+  const seg = [];
+  const intro = D.boss
+    ? `Boss Preview. ${D.title.replace(/^(Final )?Boss: /, "")}. Boss Challenges are spoken, so today you'll hear the challenge and practise it quietly in your head. Speak it out loud next time.`
+    : `Listen mode. ${D.label}: ${D.title}. ${D.summary} Find a comfortable position. Nobody will hear you: you'll practise in your head and with silent mouth movements.`;
+  seg.push({ kind: "audio", title: "Welcome", lines: [{ text: intro }] });
+  const quiz = [];
+  for (const st of D.steps) {
+    if (st.type === "learn") {
+      seg.push({ kind: "audio", title: st.title || "Listen & Learn", lines: [...st.cards.map((c) => ({ text: c })), ...(st.repeat?.length ? [{ text: "Now repeat after me, in your head." }, ...st.repeat.map((r) => shadow(r))] : [])] });
+    } else if (st.type === "gym") {
+      seg.push({ kind: "audio", title: "Silent Mouth Gym", lines: [
+        { text: "Silent Mouth Gym. Move your lips, jaw and tongue with big movements, but no voice." },
+        ...MOUTH_GYM.slice(1).map((g) => ({ text: g.say.replace(/\[p\]|\[P\]/g, " "), gap: 2500 })),
+        ...(st.twisters ? [{ text: "Tongue twisters. Mouth each one silently: slow and huge, then natural." }, ...TONGUE_TWISTERS.map((t) => shadow(t, true))] : [])
+      ] });
+    } else if (st.type === "repeat" || st.type === "drill") {
+      const items = st.items || [];
+      const lines = [{ text: `${st.title}. Listen, then say each line in your head, copying the speed and the melody.` }];
+      for (const it of items) {
+        if (typeof it === "string") lines.push(shadow(it));
+        else if (it.cue) lines.push({ text: `Instead of: ${it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, "")}` }, { text: "A leader would say:" }, shadow(it.text));
+        else if (!it.open) lines.push(shadow(it.text.replace(/\s*\/\/?\s*/g, ", ")));
+      }
+      seg.push({ kind: "audio", title: st.title || "Speak Drills", lines });
+      // ear game: weak vs leader version
+      const swaps = items.filter((it) => it?.cue && it.text);
+      swaps.slice(0, 4).forEach((it) => {
+        const opts = shuffle([{ t: it.text, ok: true }, { t: it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, ""), ok: false }]);
+        quiz.push({ prompt: "Which one sounds like a leader?", play: opts.map((o, i) => ({ label: i ? "B" : "A", text: o.t })), options: ["A", "B"], answer: opts.findIndex((o) => o.ok), explain: `Leader version: “${it.text}”` });
+      });
+      items.filter((it) => it?.check?.type === "fall" || it?.check?.type === "rise").slice(0, 3).forEach((it) => {
+        quiz.push({ prompt: `Should this end down ↘ or up ↗?`, show: it.text, options: ["↘ Down", "↗ Up"], answer: it.check.type === "fall" ? 0 : 1, explain: it.check.type === "fall" ? "Statements, recommendations and wh-questions go down." : "Yes/no questions go up." });
+      });
+      if (D.focus === "emphasis") items.filter((it) => /[A-Z]{3,}/.test(it.text) && it.tag).slice(0, 4).forEach((it) => {
+        const all = items.filter((x) => x.tag && /[A-Z]{3,}/.test(x.text)).map((x) => x.tag);
+        const opts = shuffle([...new Set([it.tag, ...shuffle(all.filter((t) => t !== it.tag)).slice(0, 2)])]);
+        quiz.push({ prompt: "The word in capitals is the hero. What does the sentence mean?", show: it.text, options: opts, answer: opts.indexOf(it.tag), explain: `“${it.text}” → ${it.tag}` });
+      });
+      if (D.focus === "pace") quiz.push({ prompt: "Which version sounds like the key point?", play: [{ label: "A", text: "Sales grew by eighteen percent.", rate: "fast" }, { label: "B", text: "Sales grew by eighteen percent.", slow: true }], options: ["A (faster)", "B (slower)"], answer: 1, explain: "Slow says: listen, this matters." });
+      if (D.focus === "pause") quiz.push({ prompt: "Hesitation pause or power pause?", show: "We need one thing. [pause] Speed.", options: ["Hesitation", "Power pause"], answer: 1, explain: "A power pause comes on purpose, before or after the key word." },
+        { prompt: "Hesitation pause or power pause?", show: "We need to… uh… improve the… process.", options: ["Hesitation", "Power pause"], answer: 0, explain: "A pause in the middle of a phrase, while searching for words, sounds unsure." });
+    } else if (st.type === "record") {
+      if (st.mode === "read") {
+        const text = scriptFor(st.script);
+        if (seg.some((x) => x.script === st.script)) continue;
+        seg.push({ kind: "audio", script: st.script, title: "Shadow reading" + (st.title.includes("Daily Read") ? " · Daily Read" : ""), lines: [{ text: "Listen to the text. After each sentence, repeat it in your head, at the same speed." }, ...sentencesOf(text).map((x) => shadow(x))] });
+      } else if (st.role === "cold" && D.prompt?.examples?.length) {
+        seg.push({ kind: "audio", title: "A model answer", lines: [{ text: `Today's speaking prompt: ${D.prompt.text} Here is one way to answer. Imagine your own details where you hear a pause.` }, { text: exampleSpeech(D.prompt.examples[0]) }] });
+      } else if (st.ask) {
+        seg.push({ kind: "audio", title: st.title, lines: [{ text: `The Director asks: ${questionFor(D.day, st)}` }, { text: "Build your answer in your head: point, reason, example, point again.", gap: 9000 }] });
+      }
+    } else if (st.type === "listen" && st.lines) {
+      seg.push({ kind: "audio", title: st.title, lines: st.lines.map((l) => ({ text: `${l.who}: ${l.text}` })).concat([{ text: "Now close it in your head: let's wrap up, the decisions, owners and dates.", gap: 8000 }]) });
+    } else if (st.type === "sounds" || st.type === "duel") {
+      if (st.type === "sounds") {
+        const pats = (S.sounds.length ? S.sounds : ["TH", "IY"]).map((k) => SOUND_PATTERNS[k]).filter(Boolean);
+        seg.push({ kind: "audio", title: "Your Signature Sounds", lines: pats.flatMap((p) => [{ text: `${p.name.replace(/\(.*\)/, "")}. ${p.tip}` }, ...p.words.slice(0, 5).map((w) => shadow(w, true)), shadow(p.sentence)]) });
+      }
+    } else if (st.type === "stress") {
+      seg.push({ kind: "audio", title: "Cognate traps", lines: [{ text: "Tap your knee on the star syllable while you hear each word." }, ...COGNATES.map((c) => shadow(c.word, true))] });
+    }
+  }
+  // day-specific ear games
+  if (D.focus === "endings") [["launch", "launched"], ["ask", "asked"], ["finish", "finished"], ["change", "changed"], ["start", "started"], ["deliver", "delivered"]].forEach(([now, past]) => {
+    const isPast = Math.random() < 0.5;
+    quiz.push({ prompt: "Past or present: which did you hear?", play: [{ label: "Play", text: `We ${isPast ? past : now} the project every month.` }], options: ["Present (a habit or plan)", "Past (done)"], answer: isPast ? 1 : 0, explain: isPast ? `“${past}”: the ending means it's done.` : `“${now}”: no -ed ending.` });
+  });
+  if (D.focus === "sounds") (S.sounds.length ? S.sounds : ["TH", "IY"]).forEach((k) => (PAIRS[k] || []).slice(0, 3).forEach((pr) => {
+    const i = Math.random() < 0.5 ? 0 : 1;
+    quiz.push({ prompt: "Which word did you hear?", play: [{ label: "Play", text: pr[i], slow: true }], options: pr, answer: i, explain: `It was “${pr[i]}”.` });
+  }));
+  if (D.focus === "stress") COGNATES.slice(0, 5).forEach((c) => {
+    const syl = c.stress.split("-"), star = syl.findIndex((x) => x === x.toUpperCase());
+    const wrong = syl.map((x, i) => (i === (star + 1) % syl.length ? x.toUpperCase() : x.toLowerCase())).join("-");
+    const opts = shuffle([c.stress, wrong]);
+    quiz.push({ prompt: "Where's the star syllable?", play: [{ label: "Play", text: c.word, slow: true }], options: opts, answer: opts.indexOf(c.stress), explain: `${c.stress}: ${c.note}` });
+  });
+  if (D.focus === "pitch") ["We should launch in March", "The budget is approved", "You can join on Friday"].forEach((t) => {
+    const q = Math.random() < 0.5;
+    quiz.push({ prompt: "Statement or question? Listen to the end of the sentence.", play: [{ label: "Play", text: t + (q ? "?" : ".") }], options: ["Statement ↘", "Question ↗"], answer: q ? 1 : 0, explain: q ? "It went up: a yes/no question." : "It went down: a statement." });
+  });
+  if (quiz.length) seg.splice(Math.min(seg.length, 3), 0, { kind: "quiz", title: "Ear games", questions: shuffle(quiz).slice(0, 8) });
+  const line = lineFor(D.day).replace(/\s*\[p\]\s*/g, " ");
+  if (!D.boss) seg.push({ kind: "audio", title: "Leader Line flash", lines: [{ text: "Your Leader Line." }, shadow(line), { text: "Once more: warm, clear, ending down." }, shadow(line)] });
+  seg.push({ kind: "audio", title: "Wrap-up", lines: [{ text: D.boss ? "That's the preview. The Boss Challenge is waiting for you in Speak mode." : `That's today's episode. Your speaking parts are saved in Speak Later. Next time you can speak out loud, start with them.` }] });
+  return seg;
+}
+function episodeMinutes(D) {
+  const seg = buildEpisode(D);
+  let words = 0, gaps = 0;
+  for (const s of seg) if (s.kind === "audio") for (const l of s.lines) { const w = l.text.split(/\s+/).length; words += w * (l.shadow ? 2 : 1); gaps += (l.gap || 600) / 1000; }
+  const q = seg.find((s) => s.kind === "quiz")?.questions.length || 0;
+  return Math.max(5, Math.round(words / 140 + gaps / 60 + q * 0.3));
+}
+function speakLaterCard() {
+  const list = (S.speakLater || []).filter((d) => dayDef(d) && !S.days[d]?.done);
+  if (!list.length || S.profile.mode === "listen") return "";
+  return `<div class="card warn"><b>Speak Later</b><p class="small">You listened on the go. Now let's hear you: your speaking parts are waiting.</p>
+    <div class="row" style="flex-wrap:wrap">${list.map((d) => `<a class="btn small primary" href="#/day/${d}/0">${esc(dayDef(d).label)} · ${esc(dayDef(d).title)}</a>`).join("")}</div></div>`;
+}
+
+let epToken = 0;
+function listenEpisode(day) {
+  const D = dayDef(day);
+  if (!D) return (location.hash = "#/");
+  const segs = buildEpisode(D);
+  let cur = 0, playing = false, score = 0, answered = 0;
+  const total = segs.reduce((a, s) => a + (s.kind === "audio" ? s.lines.length : s.questions.length), 0);
+  let doneUnits = 0;
+  shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="Close episode">${I.close}</a>
+      <div class="bar" style="flex:1"><i data-epbar style="width:0%"></i></div><span class="small muted" data-epn>1/${segs.length}</span></div>
+    <span class="label" style="color:var(--accent)">${I.headphones} Listen mode · ${D.boss ? "Boss Preview" : esc(D.label)}</span>
+    <h1 style="font-size:28px">${esc(D.title)}</h1>
+    <div class="card good small"><p class="small">Works offline. Keep your screen on while it plays. Shadow lines: after you hear them, say them <b>in your head</b> during the pause.</p></div>
+    <div class="stack" data-segs>${segs.map((s, i) => `<button class="seg" data-seg="${i}"><span class="n">${i + 1}</span><span style="flex:1;text-align:left">${esc(s.title)}</span><span class="small muted">${s.kind === "quiz" ? `${s.questions.length} questions` : `${s.lines.length} part${s.lines.length > 1 ? "s" : ""}`}</span></button>`).join("")}</div>
+    <div class="card" data-stage style="min-height:120px"></div>
+    <div class="row" style="justify-content:center;gap:18px">
+      <button class="icon-btn" data-prev aria-label="Previous part">${I.back}</button>
+      <button class="recbtn" style="width:72px;height:72px" data-pp aria-label="Play">${I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"')}</button>
+      <button class="icon-btn" data-nextseg aria-label="Next part" style="transform:rotate(180deg)">${I.back}</button></div>`, { session: true });
+  const stage = app.querySelector("[data-stage]"), pp = app.querySelector("[data-pp]");
+  const setPP = (on) => { playing = on; pp.innerHTML = on ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="#fff" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>' : I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"'); pp.setAttribute("aria-label", on ? "Pause" : "Play"); };
+  const mark = () => {
+    app.querySelectorAll("[data-seg]").forEach((b) => b.classList.toggle("on", +b.dataset.seg === cur));
+    app.querySelector("[data-epn]").textContent = `${cur + 1}/${segs.length}`;
+    app.querySelector("[data-epbar]").style.width = Math.min(100, (doneUnits / total) * 100) + "%";
+  };
+  const wait = (ms, my) => new Promise((r) => { const t0 = Date.now(); const iv = setInterval(() => { if (my !== epToken || Date.now() - t0 >= ms) { clearInterval(iv); r(); } }, 100); });
+
+  async function runAudio(s, my) {
+    for (let i = 0; i < s.lines.length; i++) {
+      if (my !== epToken) return false;
+      const l = s.lines[i];
+      stage.innerHTML = `<span class="label">${esc(s.title)}</span><p class="${l.shadow ? "leaderline" : ""}" style="${l.shadow ? "font-size:22px" : ""}">${esc(l.text)}</p>`;
+      await speak(l.text, { slow: !!l.slow, voiceName: S.profile.voice });
+      if (my !== epToken) return false;
+      if (l.shadow) {
+        const ms = Math.max(1800, l.text.split(/\s+/).length * 480);
+        stage.insertAdjacentHTML("beforeend", `<p class="small" style="color:var(--accent);font-weight:600">Your turn, in your head…</p><div class="bar"><i data-sh style="width:0%;transition:width ${ms}ms linear"></i></div>`);
+        requestAnimationFrame(() => { const b = stage.querySelector("[data-sh]"); if (b) b.style.width = "100%"; });
+        await wait(ms, my);
+      } else await wait(l.gap || 600, my);
+      doneUnits++; mark();
+    }
+    return true;
+  }
+  function runQuiz(s, my) {
+    return new Promise((resolve) => {
+      let qi = 0;
+      const show = () => {
+        if (my !== epToken) return resolve(false);
+        if (qi >= s.questions.length) { stage.innerHTML = `<span class="label">Ear games</span><p class="leaderline" style="font-size:24px">${score}/${answered} correct</p>`; return setTimeout(() => resolve(true), 1500); }
+        const q = s.questions[qi];
+        stage.innerHTML = `<span class="label">Ear game ${qi + 1} of ${s.questions.length}</span><b style="font-size:18px">${esc(q.prompt)}</b>
+          ${q.show ? `<p class="leaderline" style="font-size:20px">${esc(q.show)}</p>` : ""}
+          ${q.play ? `<div class="row" style="flex-wrap:wrap">${q.play.map((p, i) => `<button class="btn small ghost" style="background:#fff" data-qp="${i}">${I.speaker} ${esc(p.label)}</button>`).join("")}</div>` : ""}
+          <div class="stack">${q.options.map((o, i) => `<button class="btn ghost block" data-qa="${i}">${esc(o)}</button>`).join("")}</div><p class="small" data-qx></p>`;
+        const playAll = async () => { for (const p of q.play || []) { await speak(p.text, { slow: !!p.slow, voiceName: S.profile.voice }); await wait(400, my); } };
+        stage.querySelectorAll("[data-qp]").forEach((b) => (b.onclick = () => { const p = q.play[+b.dataset.qp]; speak(p.text, { slow: !!p.slow, voiceName: S.profile.voice }); }));
+        if (q.play) playAll();
+        stage.querySelectorAll("[data-qa]").forEach((b) => (b.onclick = () => {
+          const ok = +b.dataset.qa === q.answer; answered++; if (ok) score++;
+          stage.querySelectorAll("[data-qa]").forEach((x) => { x.classList.add("locked"); if (+x.dataset.qa === q.answer) x.classList.add("right"); else if (x === b) x.classList.add("wrong"); });
+          stage.querySelector("[data-qx]").innerHTML = `<b style="color:${ok ? "var(--good)" : "#B42318"}">${ok ? "Correct." : "Not quite."}</b> ${esc(q.explain || "")}`;
+          doneUnits++; mark(); qi++;
+          setTimeout(show, 2200);
+        }));
+      };
+      show();
+    });
+  }
+  async function playFrom(i) {
+    const my = ++epToken; stopSpeech(); setPP(true);
+    for (cur = i; cur < segs.length; cur++) {
+      mark();
+      const ok = segs[cur].kind === "quiz" ? await runQuiz(segs[cur], my) : await runAudio(segs[cur], my);
+      if (!ok || my !== epToken) return;
+    }
+    setPP(false); finish();
+  }
+  function finish() {
+    const ds = dayState(day);
+    const first = !ds.listened;
+    ds.listened = true; ds.listenedAt = Date.now();
+    if (first) {
+      addXP(25 + score * 2);
+      const today = new Date().toDateString(), y = new Date(Date.now() - 864e5).toDateString();
+      S.streak = S.lastDay === today ? S.streak : S.lastDay === y ? S.streak + 1 : 1; S.lastDay = today;
+      if (!ds.done) { S.speakLater = [...new Set([...(S.speakLater || []), day])]; }
+    }
+    persist();
+    stage.innerHTML = `<span class="label" style="color:var(--good)">Episode complete</span><p class="leaderline" style="font-size:24px">Streak kept ${I.flame}</p>
+      <p class="small">${first ? `+${25 + score * 2} XP (half XP: the other half comes when you speak). ` : ""}${answered ? `Ear games: ${score}/${answered}. ` : ""}${ds.done ? "" : "Your speaking parts are in <b>Speak Later</b> on the Today screen."}</p>
+      <a class="btn primary block" href="#/">Back to Today</a>`;
+    mark(); app.querySelector("[data-epbar]").style.width = "100%";
+  }
+  pp.onclick = () => (playing ? (epToken++, stopSpeech(), setPP(false)) : playFrom(cur));
+  app.querySelector("[data-prev]").onclick = () => playFrom(Math.max(0, cur - 1));
+  app.querySelector("[data-nextseg]").onclick = () => playFrom(Math.min(segs.length - 1, cur + 1));
+  app.querySelectorAll("[data-seg]").forEach((b) => (b.onclick = () => playFrom(+b.dataset.seg)));
+  stage.innerHTML = `<span class="label">Ready</span><p>Tap play to start. About ${episodeMinutes(D)} minutes. You can jump to any part.</p>`;
+  mark();
+}
+
 // ---------- router ----------
 function route() {
-  stopSpeech();
+  stopSpeech(); epToken++;
   const h = location.hash.slice(1) || "/";
   let m;
   if ((m = h.match(/^\/day\/(\d+)\/(\d+)$/))) return session(+m[1], +m[2]);
@@ -1061,6 +1294,7 @@ function route() {
   if (h === "/progress") return progress();
   if (h === "/settings") return settings();
   if (h === "/certificate") return certificate();
+  if ((m = h.match(/^\/listen\/(\d+)$/))) return listenEpisode(+m[1]);
   return home();
 }
 window.addEventListener("hashchange", route);
