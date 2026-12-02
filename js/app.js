@@ -5,9 +5,10 @@ import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck } from "./score.js";
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
+import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "3.2 (2 Dec)";
+export const APP_VERSION = "3.3 (2 Dec)";
 const S = load();
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -38,15 +39,18 @@ const I = {
 // ---------- helpers ----------
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 2400); }
 function dayState(n) { return (S.days[n] ||= { done: false, steps: {} }); }
+// Industry pack chosen by the learner (texts, meetings, Director questions).
+const pack = () => INDUSTRIES[S.profile.industry] || INDUSTRIES.general;
+const deck = (name) => pack().decks?.[name] || DECKS[name] || [];
+const linesOf = (st) => (st.meeting && pack().meeting ? pack().meeting : st.lines);
 function scriptFor(key) {
-  if (key === "BASELINE") return BASELINE_PASSAGE;
-  if (key === "BOSS") return BOSS_PASSAGE;
-  if (key === "DAY2") return DAY2_READ;
-  if (key === "DAY3") return DAY3_READ;
-  if (TEXTS[key]) return TEXTS[key].replace(/\s*\/\/?\s*/g, (m) => (m.includes("//") ? " // " : " / "));
   if (key === "SIGNATURE") return buildSignatureParagraph(S.sounds);
-  return "";
+  const defaults = { BASELINE: BASELINE_PASSAGE, BOSS: BOSS_PASSAGE, DAY2: DAY2_READ, DAY3: DAY3_READ, ...TEXTS };
+  // The Day 1 text is locked once recorded, so Day 5 and the Final Boss compare like with like.
+  const raw = key === "BASELINE" && S.baseline.read ? S.baseline.read.script || BASELINE_PASSAGE : pack().texts[key] || defaults[key] || "";
+  return raw.replace(/\s*\/\/?\s*/g, (m) => (m.includes("//") ? " // " : " / "));
 }
+const tok = (str) => (str || "").replace(/\{\{(\w+)\}\}/g, (_, k) => scriptFor(k));
 function currentDay() { for (const d of ALL) if (!S.days[d.day]?.done) return d.day; return 24; }
 function unlocked(n) { return S.profile.unlockAll || n === 1 || S.days[n - 1]?.done; }
 function fmtTime(s) { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
@@ -275,7 +279,8 @@ function onboarding() {
     <label>Your first name <input type="text" data-name autocomplete="given-name" placeholder="Ana" value="${esc(S.profile.name)}"></label>
     <label>Your job role (optional) <input type="text" data-role placeholder="Project manager" value="${esc(S.profile.role)}"></label>
     <label>Your company (optional) <input type="text" data-company placeholder="Acme" value="${esc(S.profile.company)}"></label>
-    <p class="small muted">Used to fill in example texts. It stays on this device.</p>
+    <label>Your industry <select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>
+    <p class="small muted">Used to fill in example texts and to choose reading texts, meetings and questions from your world. It stays on this device.</p>
     <div class="card"><b>1. Allow the microphone</b><p class="small muted">You'll speak in every session.</p><button class="btn small ghost" data-mic>Test microphone</button><span class="small" data-micres></span></div>
     <div class="card"><b>2. Download the speech model (once)</b><p class="small muted">About 40 MB. Use Wi-Fi. After this, it works offline and your voice never leaves your phone.</p><button class="btn small ghost" data-model>Download now</button><span class="status" data-dlbox></span></div>
     <div class="card warn"><p class="small"><b>iPhone tip:</b> in Safari tap Share → <b>Add to Home Screen</b>. It opens like an app and keeps your progress safer.</p></div>
@@ -291,7 +296,7 @@ function onboarding() {
     catch (e) { box.textContent = "Download failed: " + e.message + ". You can try again later in Settings."; }
   };
   q("[data-go]").onclick = () => {
-    S.profile.name = q("[data-name]").value.trim(); S.profile.role = q("[data-role]").value.trim(); S.profile.company = q("[data-company]").value.trim();
+    S.profile.name = q("[data-name]").value.trim(); S.profile.role = q("[data-role]").value.trim(); S.profile.company = q("[data-company]").value.trim(); S.profile.industry = q("[data-industry]").value;
     S.profile.onboarded = true; persist(); location.hash = "#/day/1/0";
   };
 }
@@ -348,7 +353,7 @@ function neverStuck(P) {
       ${P.wordBank ? `<span class="label">Word bank</span><div class="chips">${P.wordBank.map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div>` : ""}
       <span class="label">Pick an example, then say it your way</span>
       <div class="stack">${P.suggestions.map((sug, i) => `
-        <button class="pattern" type="button" data-ex="${i}" aria-expanded="false"><span class="row between"><b>${esc(sug)}</b><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="small muted">Tap to see or hide a ready-to-use text</span></button>
+        <button class="pattern" type="button" data-ex="${i}" aria-expanded="false"><span class="row between"><b>${esc(tok(sug))}</b><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></span><span class="small muted">Tap to see or hide a ready-to-use text</span></button>
         <div class="card accent" data-exbox="${i}" hidden>
           <p class="example">${ex[i] ? exampleHTML(ex[i]) : ""}</p>
           <p class="small muted">Say the <mark class="blank">highlighted parts</mark> with your own details. Out loud, not perfect: it's practice.</p>
@@ -386,15 +391,15 @@ function wireNeverStuck(P) {
 // Pick a card (topic) for a step; "sameCardAs" reuses the card of another role in this session.
 function cardFor(day, step, fresh = false) {
   const ds = dayState(day); ds.cards ||= {};
-  const deck = DECKS[step.cards] || [];
+  const deckList = deck(step.cards);
   if (step.sameCardAs && ds.cards[step.sameCardAs] && !fresh) return (ds.cards[step.role] = ds.cards[step.sameCardAs]);
-  if (!ds.cards[step.role] || fresh) { const used = Object.values(ds.cards); const pool = deck.filter((c) => !used.includes(c)); ds.cards[step.role] = (pool.length ? pool : deck)[Math.floor(Math.random() * (pool.length || deck.length))]; persist(); }
+  if (!ds.cards[step.role] || fresh) { const used = Object.values(ds.cards); const pool = deckList.filter((c) => !used.includes(c)); ds.cards[step.role] = (pool.length ? pool : deckList)[Math.floor(Math.random() * (pool.length || deckList.length))]; persist(); }
   return ds.cards[step.role];
 }
 function questionFor(day, step) {
   const ds = dayState(day); ds.seed ??= Math.floor(Math.random() * 100); persist();
-  const deck = DECKS[step.ask] || [];
-  return deck[(ds.seed + step.askIndex * 3) % deck.length];
+  const qs = deck(step.ask);
+  return qs[(ds.seed + step.askIndex * 3) % qs.length];
 }
 function directorVoice() { const v = englishVoices().filter((x) => x.name !== S.profile.voice); return (v[1] || v[0])?.name || ""; }
 const DOJO_HINT = `<p class="small muted">Tip: when someone interrupts, say <b>“Let me finish this point, and then I'd love your view.”</b> Keep your volume, don't speed up.</p>`;
@@ -437,7 +442,7 @@ function stepRecord(day, idx, step) {
   if (q("[data-own]")) q("[data-own]").onchange = (e) => { if (e.target.value.trim()) q("[data-prompt]").textContent = "Talk about: " + e.target.value.trim(); };
   if (q("[data-ask]")) q("[data-ask]").onclick = () => speak(question, { voiceName: directorVoice() });
   if (q("[data-newcard]")) q("[data-newcard]").onclick = () => { q("[data-card]").textContent = cardFor(day, step, true); };
-  if (q("[data-replay]")) q("[data-replay]").onclick = () => playLines(listenStep.lines);
+  if (q("[data-replay]")) q("[data-replay]").onclick = () => playLines(linesOf(listenStep));
   if (q("[data-prep]")) q("[data-prep]").onclick = (e) => {
     let t = step.prep; const b = e.currentTarget; b.disabled = true;
     const tick = () => { b.textContent = t > 0 ? `Thinking… ${t}` : "Now tap the microphone"; if (t-- > 0) setTimeout(tick, 1000); };
@@ -466,7 +471,7 @@ function stepRecord(day, idx, step) {
       await putClip(clipId, blob);
       const result = { role: step.role, transcript: r.text, metrics, peaks: r.sound.peaks, at: Date.now(), clipId, card, question };
       dayState(day).steps[idx] = result;
-      if (step.baseline && !S.baseline[step.baseline]) { await putClip("baseline-" + step.baseline, blob); S.baseline[step.baseline] = { ...result, clipId: "baseline-" + step.baseline }; }
+      if (step.baseline && !S.baseline[step.baseline]) { await putClip("baseline-" + step.baseline, blob); S.baseline[step.baseline] = { ...result, clipId: "baseline-" + step.baseline, script: step.mode === "read" ? script : undefined, industry: S.profile.industry || "general" }; }
       addTalk(r.sound.speakSeconds);
       addXP(xpFor(result));
       persist();
@@ -559,6 +564,7 @@ function evaluate(check, text, sound, target) {
   }
 }
 function stepDrill(day, idx, step) {
+  step = { ...step, intro: tok(step.intro), items: step.items.map((it) => ({ ...it, text: tok(it.text), cue: it.cue && tok(it.cue) })) };
   const reps = step.reps || 1;
   shell(`${sessionHeader(day, idx)}<h2>${esc(step.title)}</h2><p class="muted">${esc(step.intro || "")}${reps > 1 ? ` Say each line <b>${reps} times</b>.` : ""}</p>
     <div>${step.items.map((it, i) => `<div class="item">
@@ -616,6 +622,7 @@ async function playLines(lines) {
 }
 function stepListen(day, idx, step) {
   const text = step.script ? scriptFor(step.script) : "";
+  step = { ...step, lines: step.lines ? linesOf(step) : null };
   shell(`${sessionHeader(day, idx)}<h2>${esc(step.title)}</h2><p class="muted">${esc(step.note || "")}</p>
     ${step.lines ? `<div class="card">${step.lines.map((l) => `<p><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join("")}</div>
       <p class="small muted">Tip: hide the text and just listen the first time. You can replay it while you speak.</p>` : `<div class="card"><p class="script">${esc(text)}</p></div>`}
@@ -1056,6 +1063,8 @@ function settings() {
     <label>Name <input type="text" data-name value="${esc(S.profile.name)}"></label>
     <label>Job role <input type="text" data-role value="${esc(S.profile.role)}"></label>
     <label>Company <input type="text" data-company value="${esc(S.profile.company)}"></label>
+    <label>Industry <select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>
+    <p class="small muted">Changes reading texts, meetings and Director questions. Your Day 1 text stays the same so your progress is compared fairly.</p>
     <label>Model voice
       <div class="row"><select data-voice style="flex:1">${voices.length ? voiceOptions(voices) : '<option value="">No English voices found</option>'}</select>
       <button class="btn small ghost" type="button" data-sample aria-label="Hear a sample of the selected voice">${I.play} Sample</button></div></label>
@@ -1073,6 +1082,7 @@ function settings() {
   q("[data-name]").onchange = (e) => { S.profile.name = e.target.value.trim(); persist(); };
   q("[data-role]").onchange = (e) => { S.profile.role = e.target.value.trim(); persist(); };
   q("[data-company]").onchange = (e) => { S.profile.company = e.target.value.trim(); persist(); };
+  q("[data-industry]").onchange = (e) => { S.profile.industry = e.target.value; persist(); toast(`Texts set to ${INDUSTRIES[e.target.value].name}`); };
   // Voices can load a moment after the page opens: redraw once they arrive.
   if (!voices.length && window.speechSynthesis?.addEventListener) speechSynthesis.addEventListener("voiceschanged", () => location.hash === "#/settings" && settings(), { once: true });
   const sel = q("[data-voice]");
@@ -1126,7 +1136,7 @@ function buildEpisode(D) {
         ...(st.twisters ? [{ text: "Tongue twisters. Mouth each one silently: slow and huge, then natural." }, ...TONGUE_TWISTERS.map((t) => shadow(t, true))] : [])
       ] });
     } else if (st.type === "repeat" || st.type === "drill") {
-      const items = st.items || [];
+      const items = (st.items || []).map((it) => (typeof it === "string" ? it : { ...it, text: tok(it.text), cue: it.cue && tok(it.cue) }));
       const lines = [{ text: `${st.title}. Listen, then say each line in your head, copying the speed and the melody.` }];
       for (const it of items) {
         if (typeof it === "string") lines.push(shadow(it));
@@ -1162,7 +1172,7 @@ function buildEpisode(D) {
         seg.push({ kind: "audio", title: st.title, lines: [{ text: `The Director asks: ${questionFor(D.day, st)}` }, { text: "Build your answer in your head: point, reason, example, point again.", gap: 9000 }] });
       }
     } else if (st.type === "listen" && st.lines) {
-      seg.push({ kind: "audio", title: st.title, lines: st.lines.map((l) => ({ text: `${l.who}: ${l.text}` })).concat([{ text: "Now close it in your head: let's wrap up, the decisions, owners and dates.", gap: 8000 }]) });
+      seg.push({ kind: "audio", title: st.title, lines: linesOf(st).map((l) => ({ text: `${l.who}: ${l.text}` })).concat([{ text: "Now close it in your head: let's wrap up, the decisions, owners and dates.", gap: 8000 }]) });
     } else if (st.type === "sounds" || st.type === "duel") {
       if (st.type === "sounds") {
         const pats = (S.sounds.length ? S.sounds : ["TH", "IY"]).map((k) => SOUND_PATTERNS[k]).filter(Boolean);

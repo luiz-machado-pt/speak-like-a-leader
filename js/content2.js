@@ -7,6 +7,8 @@ export const TEXTS = {
   BORING: "Hi everyone. This is the Q3 update. Sales were 4.2 million, which is 12 percent above target. The northeast region grew the most. Customer complaints went down from 300 to 180. However, delivery times are still a problem. On average, orders take nine days. Our competitors deliver in five. If we don't fix this, we will lose clients next year. My recommendation is to invest in a second warehouse in Recife. The cost is 800 thousand, and we can recover it in eighteen months. I need a decision from this team by the end of October. Thank you.",
   THOUGHT: "Last quarter / we lost two big clients. // The reason / was delivery time. // So this quarter / we're changing the process. // Starting in January, / every order / will ship in three days. // That's the commitment / I'm making today.",
   DOJO: "Here's the update on the new platform. We finished the testing phase last week, and the results were good. Users completed ninety percent of the tasks without help. The next step is the training plan, and then the launch in March. The budget is on track, and the main risk is the data migration. To reduce it, we will run two extra test cycles in February.",
+  BORING_END: "My recommendation is to invest in a second warehouse in Recife. I need a decision by the end of October.",
+  HOOK_TOPIC: "why we need a new CRM system",
   TALK_PROMPT: "Give a 3-minute leader talk on a real topic: open the room, make a recommendation with a reason and an example, keep the floor if someone interrupts, and close with a clear call to action."
 };
 
@@ -166,9 +168,9 @@ export const WEEKS234 = [
       { type: "listen", title: "Coach listen", note: "Listen once. Notice the slow zones, the pauses, and the falling endings.", script: "BORING", slow: true },
       { type: "record", role: "boss-hot", mode: "read", script: "BORING", seconds: 120, title: "Round 2 · Hot Delivery — use all five tools" },
       { type: "drill", title: "Round 3 · Three intentions", intro: "Same words, three intentions. Listen back: do they sound different?", reps: 1, items: [
-        { text: "My recommendation is to invest in a second warehouse in Recife. I need a decision by the end of October.", tag: "Celebrate: like great news", check: { type: "free" } },
-        { text: "My recommendation is to invest in a second warehouse in Recife. I need a decision by the end of October.", tag: "Warn: serious, slower, lower", check: { type: "free" } },
-        { text: "My recommendation is to invest in a second warehouse in Recife. I need a decision by the end of October.", tag: "Reassure: calm, warm, steady", check: { type: "free" } }
+        { text: "{{BORING_END}}", tag: "Celebrate: like great news", check: { type: "free" } },
+        { text: "{{BORING_END}}", tag: "Warn: serious, slower, lower", check: { type: "free" } },
+        { text: "{{BORING_END}}", tag: "Reassure: calm, warm, steady", check: { type: "free" } }
       ] },
       { type: "summary", title: "Your stars", rank: "Voice", rules: [
         { label: "Pace 120–150 words per minute", role: "boss-hot", test: (m) => m.wpm >= 120 && m.wpm <= 150, show: (m) => `${m.wpm} wpm` },
@@ -370,7 +372,7 @@ export const WEEKS234 = [
         "Leaders close the meeting: 1. Signal: “Let's wrap up.” 2. Decisions: “We decided to…” 3. Owners and dates: “To confirm: Ana will … by …” 4. Thanks and next meeting.",
         "This also trains listening: you need to catch who said what."
       ], repeat: ["Let's wrap up.", "To confirm: Ana will send the budget by Thursday.", "Thanks, everyone. We'll meet again next Tuesday."] },
-      { type: "listen", title: "The meeting", note: "Listen carefully: who will do what, and by when?", lines: [
+      { type: "listen", title: "The meeting", meeting: true, note: "Listen carefully: who will do what, and by when?", lines: [
         { who: "Ana", text: "So the budget for the new warehouse is approved, as long as we stay under eight hundred thousand." },
         { who: "Pedro", text: "Good. I can send the supplier list by Thursday." },
         { who: "Linda", text: "And I'll book the site visit for next Tuesday." },
@@ -385,7 +387,7 @@ export const WEEKS234 = [
     summary: "Open with a hook. Close with a call to action. Handle questions calmly.",
     prompt: { text: "Open and close a short presentation: a hook, a roadmap, then three things to remember and what you need. Aim for 60–90 seconds.", starter: "Nine days. That's how long our clients wait.",
       frame: ["Hook + roadmap", "Three things", "What I need from you"],
-      suggestions: ["Why we need a new CRM system", "Results of your last project", "A proposal to change a process"],
+      suggestions: ["{{HOOK_TOPIC}}", "Results of your last project", "A proposal to change a process"],
       examples: ex(
         "Nine days. That's how long our clients wait for a delivery today. In the next ten minutes, I'll show you the problem, the solution, and what I need from you. [Middle of the talk.] So, three things to remember: the wait is too long, a second warehouse solves it, and we recover the cost in eighteen months. What I need from you is a decision by Friday.",
         "What would your team do with ten extra hours every week? That's what [tool] can give us. I'll cover how it works, what it costs, and how we start. [Middle.] Before your questions, one thing to remember: ten hours a week, for every person. I'm asking you to approve a pilot in [month].",
@@ -397,7 +399,7 @@ export const WEEKS234 = [
         "Strong end: “Three things to remember… What I need from you is… Before your questions, one thing to remember: …”. After Q&A, finish again with your key message.",
         "Q&A in 4 steps: pause; bridge (“Good question.” / “Let me make sure I understand…”); answer point first; check (“Does that answer your question?” is fine here). Don't know? “I don't know yet. I'll confirm by Thursday.”"
       ], repeat: ["Nine days. [P] That's how long our clients wait.", "Before your questions, one thing to remember."] },
-      { type: "drill", title: "Hook Lab", intro: "Topic: why we need a new CRM system. Record three different openings, then listen back and pick your best.", reps: 1, items: [
+      { type: "drill", title: "Hook Lab", intro: "Topic: {{HOOK_TOPIC}}. Record three different openings, then listen back and pick your best.", reps: 1, items: [
         { text: "A number: start with a surprising number.", tag: "Number hook", check: { type: "checks", names: ["hook"] }, open: true },
         { text: "A question: ask the room something they want to answer.", tag: "Question hook", check: { type: "checks", names: ["hook"] }, open: true },
         { text: "A mini-story: three sentences, a real moment.", tag: "Story hook", check: { type: "checks", names: ["hook"] }, open: true }
