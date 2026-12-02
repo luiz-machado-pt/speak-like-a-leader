@@ -150,3 +150,51 @@ export function voiceMeter(samples16k) {
     volumeDb: loud.length ? +(20 * Math.log10(loud[Math.floor(loud.length / 2)])).toFixed(1) : null
   };
 }
+
+// ---------- Emphasis: which word was the "hero"? ----------
+// Score each word by pitch, loudness and length (the three things English stress uses).
+// Word times come from the speech model when available, otherwise they are estimated
+// by spreading the speaking time over the words in proportion to their syllables.
+const FUNCTION_WORDS = new Set(["a", "an", "the", "to", "of", "and", "or", "in", "on", "at", "we", "i", "it", "is", "are", "be", "for", "not", "but", "its", "it's", "our", "my", "your"]);
+const syllables = (w) => Math.max(1, (w.toLowerCase().replace(/[^a-z]/g, "").replace(/e$/, "").match(/[aeiouy]+/g) || []).length);
+// relative length used to estimate word timings: function words are said quickly
+const weight = (w) => (FUNCTION_WORDS.has(w.toLowerCase().replace(/[^a-z']/g, "")) ? 0.6 : syllables(w));
+export function emphasis(samples16k, wordsList, chunks = null) {
+  const sr = 8000, x = new Float32Array(Math.floor(samples16k.length / 2));
+  for (let i = 0; i < x.length; i++) x[i] = (samples16k[2 * i] + samples16k[2 * i + 1]) / 2;
+  const W = 256, hop = 80, minLag = 20, maxLag = 115, d = new Float32Array(maxLag + 1), fr = [];
+  for (let s = 0; s + W + maxLag < x.length; s += hop) {
+    let e = 0; for (let j = 0; j < W; j++) e += x[s + j] * x[s + j];
+    const rms = Math.sqrt(e / W); let f0 = 0;
+    if (rms > 0.005) {
+      for (let t = 1; t <= maxLag; t++) { let q = 0; for (let j = 0; j < W; j++) { const v = x[s + j] - x[s + j + t]; q += v * v; } d[t] = q; }
+      let run = 0; for (let t = 1; t <= maxLag; t++) { run += d[t]; if (t >= minLag && (d[t] * t) / run < 0.15) { let b = t; while (b + 1 <= maxLag && d[b + 1] < d[b]) b++; f0 = sr / b; break; } }
+    }
+    fr.push({ t: s / sr, rms, f0 });
+  }
+  if (!fr.length || !wordsList.length) return null;
+  const sorted = fr.map((f) => f.rms).sort((a, b) => a - b);
+  const thr = sorted[Math.floor(sorted.length * 0.1)] + (sorted[Math.floor(sorted.length * 0.95)] - sorted[Math.floor(sorted.length * 0.1)]) * 0.15;
+  const voiced = fr.filter((f) => f.rms > thr);
+  if (voiced.length < 5) return null;
+  // word spans
+  let spans = null;
+  if (chunks && chunks.length === wordsList.length && chunks.every((c) => c.start != null && c.end != null)) spans = chunks.map((c) => [c.start, c.end]);
+  else {
+    const t0 = voiced[0].t, t1 = voiced[voiced.length - 1].t + W / sr;
+    const syl = wordsList.map(weight), tot = syl.reduce((a, b) => a + b, 0);
+    let acc = t0; spans = syl.map((n) => { const a = acc; acc += ((t1 - t0) * n) / tot; return [a, acc]; });
+  }
+  const f0s = voiced.filter((f) => f.f0).map((f) => f.f0).sort((a, b) => a - b), med = f0s[Math.floor(f0s.length / 2)] || 150;
+  const raw = spans.map(([a, b], i) => {
+    const inW = fr.filter((f) => f.t >= a && f.t < b && f.rms > thr);
+    const p = inW.filter((f) => f.f0).map((f) => 12 * Math.log2(f.f0 / med));
+    const top = (arr) => { if (!arr.length) return 0; const s2 = [...arr].sort((u, v) => v - u); return s2.slice(0, Math.max(1, Math.ceil(s2.length / 3))).reduce((u, v) => u + v, 0) / Math.max(1, Math.ceil(s2.length / 3)); };
+    return { pitch: top(p), loud: top(inW.map((f) => 20 * Math.log10(f.rms + 1e-6))), dur: (b - a) / syllables(wordsList[i]) };
+  });
+  const z = (k) => { const v = raw.map((r) => r[k]), m = v.reduce((a, b) => a + b, 0) / v.length, sd = Math.sqrt(v.reduce((a, b) => a + (b - m) ** 2, 0) / v.length) || 1; return v.map((x2) => (x2 - m) / sd); };
+  const zp = z("pitch"), zl = z("loud"), zd = z("dur");
+  const scores = raw.map((_, i) => +(zp[i] * 1.0 + zl[i] * 0.8 + zd[i] * 0.6).toFixed(2));
+  const order = scores.map((v, i) => [v, i]).sort((a, b) => b[0] - a[0]).map((x2) => x2[1]);
+  return { scores, top: order[0], top2: order.slice(0, 2), timed: !!(chunks && spans === chunks) || !!(chunks && chunks.length === wordsList.length) };
+}

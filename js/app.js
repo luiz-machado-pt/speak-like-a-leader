@@ -1,13 +1,13 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, exportReport } from "./store.js";
 import { speak, stop as stopSpeech, englishVoices } from "./tts.js";
-import { Recorder, decodeTo16k, analyse, voiceMeter } from "./audio.js";
-import { transcribe, warmUp, onProgress } from "./asr.js";
+import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
+import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck } from "./score.js";
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "3.1 (2 Dec)";
+export const APP_VERSION = "3.2 (2 Dec)";
 const S = load();
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -78,7 +78,7 @@ onProgress((m) => {
 });
 
 // Decode → analyse → transcribe. Returns { sound, text, error }
-async function processBlob(blob, statusEl) {
+async function processBlob(blob, statusEl, opts = {}) {
   const set = (h) => statusEl && (statusEl.innerHTML = h);
   set('<span class="spinner"></span> Analysing your voice…');
   let samples, sound;
@@ -87,10 +87,11 @@ async function processBlob(blob, statusEl) {
   try { sound.vm = voiceMeter(samples); } catch { sound.vm = null; }
   set('<span class="spinner"></span> <span data-dl>Listening to what you said… (first time can take a minute)</span>');
   try {
+    if (opts.words) { const out = await transcribeWords(samples, S.profile.model); return { sound, text: out.text, chunks: out.chunks, samples }; }
     const text = await transcribe(samples, S.profile.model);
-    return { sound, text };
+    return { sound, text, samples };
   } catch (e) {
-    return { sound, text: "", error: "The speech model isn't available right now (are you offline on first use?). Your recording is saved; scores use sound only." };
+    return { sound, samples, text: "", error: "The speech model isn't available right now (are you offline on first use?). Your recording is saved; scores use sound only." };
   }
 }
 
@@ -519,6 +520,27 @@ function stepRecord(day, idx, step) {
   }
 }
 
+// ----- emphasis: which word did you make the hero? -----
+function emphasisResult(target, r) {
+  const toks = target.split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
+  const clean = toks.map((w) => w.replace(/[^A-Za-z']/g, ""));
+  const wanted = clean.map((w, k) => (w.length > 1 && w === w.toUpperCase() ? k : -1)).filter((k) => k >= 0);
+  const heard = (r.chunks || []).filter((c) => /[a-z]/i.test(c.text));
+  const sameWords = heard.length === clean.length && heard.every((c, k) => c.text.toLowerCase().replace(/[^a-z']/g, "") === clean[k].toLowerCase());
+  const em = r.samples ? emphasis(r.samples, clean, sameWords ? heard : null) : null;
+  if (!em) return { ok: false, html: `<span class="chip miss">Couldn't hear the words clearly. Try again, a little louder.</span>` };
+  const ok = wanted.length > 1 ? wanted.every((k) => em.top2.includes(k)) : wanted.includes(em.top);
+  const max = Math.max(...em.scores), min = Math.min(...em.scores);
+  const bars = clean.map((w, k) => {
+    const h = 8 + ((em.scores[k] - min) / ((max - min) || 1)) * 40, hero = (wanted.length > 1 ? em.top2 : [em.top]).includes(k);
+    return `<span class="emw"><i style="height:${h.toFixed(0)}px;background:${hero ? (wanted.includes(k) ? "var(--good)" : "#E08A00") : "#CDD1DA"}"></i><b style="${wanted.includes(k) ? "text-decoration:underline" : ""}">${esc(w.toLowerCase())}</b></span>`;
+  }).join("");
+  const said = (wanted.length > 1 ? em.top2 : [em.top]).map((k) => clean[k].toLowerCase()).join("” and “");
+  return { ok, html: `<span class="chip ${ok ? "on" : "miss"}">${ok ? `Hero word: “${esc(said)}”. Well placed.` : `Your strongest word sounded like “${esc(said)}”. Target: “${esc(wanted.map((k) => clean[k].toLowerCase()).join("” and “"))}”.`}</span>
+    <div class="emrow" role="img" aria-label="Stress on each word, the tallest bar is the strongest">${bars}</div>
+    <span class="small muted">${sameWords ? "Measured from your voice: pitch, loudness and length." : "Estimated from your voice: pitch, loudness and length."}</span>` };
+}
+
 // ----- generic drill (Weeks 2-4): listen → say → check -----
 function evaluate(check, text, sound, target) {
   const vm = sound?.vm, f = freeMetrics(text, sound);
@@ -558,10 +580,18 @@ function stepDrill(day, idx, step) {
       onBlob: async (blob) => {
         n++;
         if (reps > 1) { btn.innerHTML = n >= reps ? `${I.mic} Done ${reps}/${reps}` : `${I.mic} Say it · ${n}/${reps}`; if (n >= reps) btn.classList.replace("primary", "ghost"); }
-        const r = await processBlob(blob, res);
+        const isEmph = it.check?.type === "emphasis";
+        const r = await processBlob(blob, res, { words: isEmph });
         if (!r.sound) return (res.textContent = r.error);
         addTalk(r.sound.speakSeconds); addXP(3);
         const id = `d${day}s${idx}i${i}`; await putClip(id, blob);
+        if (isEmph) {
+          const e2 = emphasisResult(it.text, r);
+          res.innerHTML = e2.html;
+          const ds = dayState(day); ds.items ||= {}; ds.items[`${idx}.${i}`] = { ok: e2.ok, text: r.text, at: Date.now() }; persist();
+          app.querySelector(`[data-dp="${i}"]`).innerHTML = playerHTML(id, "Your try");
+          return wirePlayers(app.querySelector(`[data-dp="${i}"]`));
+        }
         const e = r.error && !["pace", "pause", "fall", "rise", "strong", "free"].includes(it.check?.type) ? { ok: true, msg: "Saved (score needs the speech model)." } : evaluate(it.check, r.text, r.sound, it.text);
         res.innerHTML = `<span class="chip ${e.ok ? "on" : "miss"}">${esc(e.msg)}</span>${r.text ? ` <span class="muted">Heard: “${esc(r.text)}”</span>` : ""}`;
         const ds = dayState(day); ds.items ||= {}; ds.items[`${idx}.${i}`] = { ok: e.ok, text: r.text, at: Date.now() }; persist();

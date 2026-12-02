@@ -19,10 +19,19 @@ async function getTranscriber(size) {
 }
 
 self.onmessage = async (e) => {
-  const { id, audio, size, warm } = e.data;
+  const { id, audio, size, warm, words } = e.data;
   try {
     const t = await getTranscriber(size);
     if (warm) { self.postMessage({ type: "ready", id }); return; }
+    if (words) {
+      // Word timings (used by the emphasis detector). If the model can't give them, fall back to plain text.
+      try {
+        const out = await t(audio, { return_timestamps: "word" });
+        const chunks = (out.chunks || []).map((c) => ({ text: c.text.trim(), start: c.timestamp?.[0] ?? null, end: c.timestamp?.[1] ?? null }));
+        self.postMessage({ type: "result", id, text: (out.text || "").trim(), chunks });
+        return;
+      } catch (_) { /* fall through */ }
+    }
     const out = await t(audio, { chunk_length_s: 30, stride_length_s: 5 });
     self.postMessage({ type: "result", id, text: (out.text || "").trim() });
   } catch (err) {

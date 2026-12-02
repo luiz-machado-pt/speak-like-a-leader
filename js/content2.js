@@ -143,15 +143,16 @@ export const WEEKS234 = [
       { type: "learn", title: "Move the star", cards: [
         "Every sentence has a star word. Move the star and you change the meaning. Put the star nowhere, and nothing sounds important.",
         "“I didn't say we cut the BUDGET” means we cut something else. “I didn't say WE cut the budget” means another team cut it.",
+        "The app measures your hero word from three signals: higher pitch, more volume and a longer word. Exaggerate in practice.",
         "Contrast: “The problem isn't the PRICE. It's the DELIVERY.” The two contrasted words carry the meaning."
       ], repeat: [] },
-      { type: "drill", title: "One sentence, six meanings", intro: "Stress the word in CAPITALS. Listen back: can you hear which word is the hero?", reps: 1, items: [
-        { text: "I didn't say we cut the BUDGET.", tag: "We cut something else", check: { type: "free" } },
-        { text: "I didn't say WE cut the budget.", tag: "Another team cut it", check: { type: "free" } },
-        { text: "I DIDN'T say we cut the budget.", tag: "I deny it", check: { type: "free" } },
-        { text: "I didn't SAY we cut the budget.", tag: "Maybe I suggested it", check: { type: "free" } },
-        { text: "We need more TIME, not more PEOPLE.", tag: "Contrast", check: { type: "free" } },
-        { text: "The problem isn't the PRICE. It's the DELIVERY.", tag: "Contrast", check: { type: "free" } }
+      { type: "drill", title: "One sentence, six meanings", intro: "Stress the word in CAPITALS: longer, louder, higher. The app shows which word sounded strongest.", reps: 1, items: [
+        { text: "I didn't say we cut the BUDGET.", tag: "We cut something else", check: { type: "emphasis" } },
+        { text: "I didn't say WE cut the budget.", tag: "Another team cut it", check: { type: "emphasis" } },
+        { text: "I DIDN'T say we cut the budget.", tag: "I deny it", check: { type: "emphasis" } },
+        { text: "I didn't SAY we cut the budget.", tag: "Maybe I suggested it", check: { type: "emphasis" } },
+        { text: "We need more TIME, not more PEOPLE.", tag: "Contrast", check: { type: "emphasis" } },
+        { text: "The problem isn't the PRICE. It's the DELIVERY.", tag: "Contrast", check: { type: "emphasis" } }
       ] },
       { type: "record", role: "read", mode: "read", script: "THOUGHT", seconds: 75, title: "Daily Read — thought groups", note: "Small pause at “/”, longer pause at “//”. Stress the last important word in each group." },
       { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take — make the cause the hero" },

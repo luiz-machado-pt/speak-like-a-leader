@@ -12,7 +12,7 @@ function ensure() {
     const p = pending.get(m.id);
     if (!p) return;
     pending.delete(m.id);
-    if (m.type === "error") p.reject(new Error(m.message)); else p.resolve(m.text ?? "");
+    if (m.type === "error") p.reject(new Error(m.message)); else p.resolve(p.full ? { text: m.text ?? "", chunks: m.chunks || null } : m.text ?? "");
   };
   worker.onerror = (e) => { for (const p of pending.values()) p.reject(new Error(e.message || "Speech model failed to load")); pending.clear(); };
   return worker;
@@ -20,13 +20,15 @@ function ensure() {
 
 export function onProgress(fn) { progressHandler = fn; }
 
-function call(payload) {
+function call(payload, full = false) {
   const id = ++seq;
   return new Promise((resolve, reject) => {
-    pending.set(id, { resolve, reject });
+    pending.set(id, { resolve, reject, full });
     ensure().postMessage({ id, ...payload });
   });
 }
 
 export const warmUp = (size = "tiny") => call({ warm: true, size });
 export const transcribe = (audio, size = "tiny") => call({ audio, size });
+// Returns { text, chunks: [{text, start, end}] | null }
+export const transcribeWords = (audio, size = "tiny") => call({ audio, size, words: true }, true);

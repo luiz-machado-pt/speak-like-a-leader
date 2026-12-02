@@ -170,3 +170,7 @@ mark.blank { background: #FFE9B8; color: #5A3A00; border-radius: 4px; padding: 0
 .btn.locked { pointer-events: none; }
 .btn.right { background: var(--good-soft); border-color: var(--good); color: var(--good); }
 .btn.wrong { background: #FDECEC; border-color: #B42318; color: #B42318; }
+.emrow { display: flex; align-items: flex-end; gap: 6px; flex-wrap: wrap; padding: 6px 0; }
+.emw { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.emw i { display: block; width: 22px; border-radius: 4px 4px 2px 2px; }
+.emw b { font-size: 12px; font-weight: 600; }
