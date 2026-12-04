@@ -237,3 +237,5 @@ nav.tabs .ver { position: static; left: auto; bottom: auto; background: none; pa
 .sheet-wrap { z-index: 100; }
 .toast { z-index: 110; }
 nav.tabs .ver { padding: 8px 0 2px; font-size: 10px; line-height: 1; }
+[data-ptabbody] { display: flex; flex-direction: column; gap: 16px; }
+[data-ptabbody][hidden] { display: none; }
