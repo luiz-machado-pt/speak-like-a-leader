@@ -8,10 +8,10 @@ export const BOSS_PASSAGE =
   "Thanks for waiting, everyone. Here's where we are. Last month, we launched the new platform in three markets. We asked our biggest clients for feedback, and the results were strong: they valued the faster service and the clearer reports. Costs dropped by six percent, and sales improved in Spain and Brazil. However, the industry is changing, and our colleagues think the schedule is too tight. So I want to be clear: the next steps are to review the strategy, increase our support staff, and present a detailed proposal to the executive team on Thursday. Here's what matters: we started well, and we will finish well. Thank you.";
 
 export const DAY2_READ =
-  "Good afternoon, everyone. Thank you for joining this quarterly review. I'd like to walk you through three topics: our results, our challenges, and our priorities for the next quarter. First, the results. Our customer satisfaction score reached eighty-seven percent, the highest in two years. We delivered twelve projects, and ten of them finished on time. Second, the challenges. Our support team is still too small for the number of requests we receive, and our reporting tools are slow. These problems affect our clients every day. Third, our priorities. We will hire two new support specialists, we will replace the reporting tool before March, and we will review every delayed project with the client. Let me be clear: these priorities are realistic, they are funded, and each one has an owner. Thank you. I'm happy to take your questions.";
+  "Good afternoon, everyone, and thank you for your patience while we prepared these numbers. Thank you for joining this quarterly review. I'd like to walk you through three topics: our results, our challenges, and our priorities for the next quarter. First, the results. Our customer satisfaction score reached eighty-seven percent, the highest in two years. We delivered twelve projects, and ten of them finished on time. Second, the challenges. Our support team is still too small for the number of requests we receive, and our reporting tools are slow. These problems affect our clients every day. Third, our priorities. We will hire two new support specialists, we will replace the reporting tool before March, and we will review every delayed project with the client. Let me be clear: these priorities are realistic, they are funded, and each one has an owner. Thank you. What questions do you have?";
 
 export const DAY3_READ =
-  "Here's where we are. Last week, our team finished the first phase of the migration. We tested forty interfaces, fixed eleven defects, and delivered the final report on Friday. On Monday, we asked the business users for feedback. They liked the new screens, but they reported two problems with the invoices. We analysed both problems, changed the configuration, and solved them in less than a day. On Wednesday, the steering committee approved the budget for phase two. We also signed the contract with the new vendor, and we started the training plan. Overall, the project moved faster than expected. Costs dropped by four percent, and the risks decreased. These are the next steps: we will prepare the test plan, we will book the go-live weekend, and we will update the stakeholders every Thursday. Thanks for your time.";
+  "Thanks for waiting for this update. Here's where we are. Last week, our team finished the first phase of the migration. We tested forty interfaces, fixed eleven defects, and delivered the final report on Friday. On Monday, we asked the business users for feedback. They liked the new screens, but they reported two problems with the invoices. We analysed both problems, changed the configuration, and solved them in less than a day. One correction: I sent the wrong test file last week. That's on me, and the correct one is in your inbox. On Wednesday, the steering committee approved the budget for phase two. We also signed the contract with the new vendor, and we started the training plan. Overall, the project moved faster than expected. Costs dropped by four percent, and the risks decreased. These are the next steps: we will prepare the test plan, we will book the go-live weekend, and we will update the stakeholders every Thursday. Thanks for your time.";
 
 export const MOUTH_GYM = [
   { say: "Let's wake up your mouth. [p] Sit or stand tall.", action: "Get ready", secs: 0 },
@@ -87,7 +87,7 @@ export const WEEK1 = [
         "Great communicators are not born. They practise, and they listen to themselves.",
         "Your accent is part of who you are. You don't need to lose it. But your listener should never have to work hard to understand you.",
         "You'll review every recording in three ways: with your ears (just listen), with your eyes (later, on video), and with the text (what the machine understood)."
-      ], repeat: ["Record. Review. Repeat."] },
+      ], repeat: [{ cue: "Sorry I'm late.", text: "Thanks for waiting." }, { cue: "Sorry for my English.", text: "Let me say that clearly." }] },
       { type: "record", role: "read", mode: "read", script: "BASELINE", seconds: 90, title: "Read this text aloud, your way", baseline: "read" },
       { type: "rate", title: "Rate yourself (only you see this)" },
       { type: "line" }
@@ -114,12 +114,12 @@ export const WEEK1 = [
         "Many people who are hard to understand don't make wrong sounds. They make small sounds.",
         "A small mouth makes words fall together. English needs active lips, an open jaw and a moving tongue.",
         "Today you exaggerate. Optional: hold a clean pen lightly between your front teeth while you read, then read again without it. Skip the pen if your jaw hurts."
-      ], repeat: ["Quarterly.", "Results.", "Expected."] },
-      { type: "repeat", title: "Read each sentence after the model", items: [
-        "Our quarterly results are better than expected.",
-        "Let's review the first three slides together.",
-        "We need a clear decision by Thursday.",
-        "The client asked for a detailed proposal."
+      ], repeat: [{ cue: "Sorry, the results are a little late.", text: "Thanks for waiting. The quarterly results are ready." }] },
+      { type: "repeat", title: "Weak → leader, with a big mouth", items: [
+        { cue: "Sorry, I think the quarterly results are maybe a bit better?", text: "Our quarterly results are better than expected." },
+        { cue: "Sorry to bother you, can we look at the slides?", text: "Let's review the first three slides together." },
+        { cue: "Sorry, but maybe we need a decision soon?", text: "We need a clear decision by Thursday." },
+        { cue: "Sorry for the delay with the proposal.", text: "Thank you for your patience. The detailed proposal is ready." }
       ] },
       { type: "record", role: "read", mode: "read", script: "DAY2", seconds: 120, title: "Daily Read — big, clear mouth" },
       { type: "record", role: "hot", mode: "free", seconds: 150, target: 90, title: "Hot Take — move your mouth a little more" },
@@ -149,12 +149,12 @@ export const WEEK1 = [
         "-ed has three sounds. A short /t/: asked, worked, launched. A soft /d/: planned, delivered, improved. An extra syllable ONLY after t or d: started, needed, decided.",
         "Don't add a vowel at the end: not “stop-ee”, but stop. Not “big-ee”, but big. Stop the air on the last sound."
       ], repeat: ["Asked. Worked. Launched.", "Planned. Delivered. Improved.", "Started. Needed. Decided."] },
-      { type: "repeat", title: "The Status Update Ladder", items: [
-        "We asked the client and changed the plan.",
-        "The team finished the report and sent it.",
-        "Costs dropped and sales improved.",
-        "We started last week and decided on the vendor.",
-        "These are the next steps."
+      { type: "repeat", title: "The Status Update Ladder: weak → leader", items: [
+        { cue: "Sorry for the delay with the report.", text: "Thanks for your patience. We finished the report and sent it." },
+        { cue: "Sorry, I had to change the plan…", text: "We asked the client and changed the plan." },
+        { cue: "Sorry to bother you with the numbers…", text: "Quick update: costs dropped and sales improved." },
+        { cue: "Sorry we're late with the vendor decision.", text: "Thanks for waiting. We started last week and decided on the vendor." },
+        { cue: "Sorry, does that make sense?", text: "These are the next steps. What questions do you have?" }
       ] },
       { type: "record", role: "read", mode: "read", script: "DAY3", seconds: 120, title: "Daily Read — finish every ending" },
       { type: "record", role: "hot", mode: "free", seconds: 150, target: 90, title: "Hot Take — finish every word" },
@@ -191,10 +191,10 @@ export const WEEK1 = [
         "Tap your knee on the star while you say each word."
       ], repeat: [] },
       { type: "stress", title: "Cognate traps" },
-      { type: "repeat", title: "Noun or verb? The star moves", items: [
-        "We'll record a new record.",
-        "The increase will increase our costs.",
-        "I need to talk to the team for a minute."
+      { type: "repeat", title: "Weak → leader: the star moves", items: [
+        { cue: "Sorry, the record isn't ready yet.", text: "Thanks for your patience. We'll record a new record." },
+        { cue: "Sorry, I think costs could maybe go up…", text: "Let me be clear: the increase will increase our costs." },
+        { cue: "Sorry to bother you, can I talk to the team?", text: "I need to talk to the team for a minute." }
       ] },
       { type: "record", role: "hot", mode: "read", script: "BASELINE", seconds: 90, title: "Hot Take — give every long word its star", compareBaseline: true },
       { type: "line" }

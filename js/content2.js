@@ -3,10 +3,10 @@
 // Drill item checks: match | pace {lo,hi} | pause {min} | fall | rise | strong | swap {must,ban} | checks {names} | free
 
 export const TEXTS = {
-  SPEEDMAP: "We looked at the numbers from all regions. Most of them were stable, and the costs were in line with the plan. But São Paulo grew by eighteen percent. That's our best result in three years. The team there changed the sales process in March, and the clients noticed it quickly. So my recommendation is simple: we invest more in São Paulo.",
-  BORING: "Hi everyone. This is the Q3 update. Sales were 4.2 million, which is 12 percent above target. The northeast region grew the most. Customer complaints went down from 300 to 180. However, delivery times are still a problem. On average, orders take nine days. Our competitors deliver in five. If we don't fix this, we will lose clients next year. My recommendation is to invest in a second warehouse in Recife. The cost is 800 thousand, and we can recover it in eighteen months. I need a decision from this team by the end of October. Thank you.",
+  SPEEDMAP: "Thanks for your patience with these numbers. We looked at the numbers from all regions. Most of them were stable, and the costs were in line with the plan. But São Paulo grew by eighteen percent. That's our best result in three years. The team there changed the sales process in March, and the clients noticed it quickly. So my recommendation is simple: we invest more in São Paulo.",
+  BORING: "Thanks for waiting, everyone. This is the Q3 update. Sales were 4.2 million, which is 12 percent above target. The northeast region grew the most. Customer complaints went down from 300 to 180. However, delivery times are still a problem. On average, orders take nine days. Our competitors deliver in five. If we don't fix this, we will lose clients next year. My recommendation is to invest in a second warehouse in Recife. The cost is 800 thousand, and we can recover it in eighteen months. I need a decision from this team by the end of October. Thank you.",
   THOUGHT: "Last quarter / we lost two big clients. // The reason / was delivery time. // So this quarter / we're changing the process. // Starting in January, / every order / will ship in three days. // That's the commitment / I'm making today.",
-  DOJO: "Here's the update on the new platform. We finished the testing phase last week, and the results were good. Users completed ninety percent of the tasks without help. The next step is the training plan, and then the launch in March. The budget is on track, and the main risk is the data migration. To reduce it, we will run two extra test cycles in February.",
+  DOJO: "Thanks for joining. Here's the update on the new platform. We finished the testing phase last week, and the results were good. Users completed ninety percent of the tasks without help. The next step is the training plan, and then the launch in March. The budget is on track, and the main risk is the data migration. To reduce it, we will run two extra test cycles in February.",
   BORING_END: "My recommendation is to invest in a second warehouse in Recife. I need a decision by the end of October.",
   HOOK_TOPIC: "why we need a new CRM system",
   TALK_PROMPT: "Give a 3-minute leader talk on a real topic: open the room, make a recommendation with a reason and an example, keep the floor if someone interrupts, and close with a clear call to action."
@@ -49,10 +49,10 @@ export const WEEKS234 = [
         "Three speeds: slow (100–120 words per minute) for key numbers and decisions; normal (130–150) for explanation; a bit faster (about 160) for quick lists. The easiest way to slow down: shorter sentences."
       ], repeat: ["This is background.", "But this. [P] Is what matters."] },
       { type: "drill", title: "Speed control", intro: "Say each line at the speed shown. The app measures your words per minute.", reps: 2, items: [
-        { text: "We looked at the numbers from all regions, and most of them were stable.", tag: "Normal: 130–150", check: { type: "pace", lo: 125, hi: 165 } },
-        { text: "But São Paulo grew by eighteen percent.", tag: "Slow: 100–120", check: { type: "pace", lo: 80, hi: 125 } },
-        { text: "The team changed the sales process in March, and the clients noticed it quickly.", tag: "Normal: 130–150", check: { type: "pace", lo: 125, hi: 165 } },
-        { text: "So my recommendation is simple: we invest more in São Paulo.", tag: "Slow: 100–120", check: { type: "pace", lo: 80, hi: 125 } }
+        { cue: "Sorry, so, um, we looked at all the numbers and, I think, most were stable?", text: "We looked at the numbers from all regions, and most of them were stable.", tag: "Normal: 130–150", check: { type: "pace", lo: 125, hi: 165 } },
+        { cue: "Sorry, I just wanted to say São Paulo grew a little bit.", text: "But São Paulo grew by eighteen percent.", tag: "Slow: 100–120", check: { type: "pace", lo: 80, hi: 125 } },
+        { cue: "Sorry for the long story, but the team changed the process…", text: "The team changed the sales process in March, and the clients noticed it quickly.", tag: "Normal: 130–150", check: { type: "pace", lo: 125, hi: 165 } },
+        { cue: "So maybe we could kind of invest more there, if that's okay?", text: "So my recommendation is simple: we invest more in São Paulo.", tag: "Slow: 100–120", check: { type: "pace", lo: 80, hi: 125 } }
       ] },
       { type: "record", role: "read", mode: "read", script: "SPEEDMAP", seconds: 90, title: "Daily Read — the Speed Map", note: "Read the first part at normal speed. Slow down from “But São Paulo…” and on the last sentence." },
       { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take — slow down on the number" },
@@ -71,10 +71,10 @@ export const WEEKS234 = [
         "When you need time, use a Thinking Chunk instead of a filler: “Good question. Here's how I see it.” · “Let me think about that for a second.” · “There are two parts to this.”"
       ], repeat: ["Good question. [p] Here's how I see it.", "Let me think about that for a second.", "There are two parts to this."] },
       { type: "drill", title: "Power pauses", intro: "Pause where you see “/”. The app counts your pauses.", reps: 2, items: [
-        { text: "Revenue grew by / twelve percent.", check: { type: "pause", min: 1 } },
-        { text: "We need one thing. / Speed.", check: { type: "pause", min: 1 } },
-        { text: "We're launching in March. / And we're ready.", check: { type: "pause", min: 1 } },
-        { text: "The decision / is yours. / I recommend option B.", check: { type: "pause", min: 2 } }
+        { cue: "Sorry, revenue grew, um, I think twelve percent?", text: "Revenue grew by / twelve percent.", check: { type: "pause", min: 1 } },
+        { cue: "Sorry, we maybe need more speed?", text: "We need one thing. / Speed.", check: { type: "pause", min: 1 } },
+        { cue: "Sorry, we're launching in March, if that's okay?", text: "We're launching in March. / And we're ready.", check: { type: "pause", min: 1 } },
+        { cue: "Sorry, it's your decision, but maybe option B?", text: "The decision / is yours. / I recommend option B.", check: { type: "pause", min: 2 } }
       ] },
       { type: "record", role: "hot", mode: "free", seconds: 90, target: 60, title: "Filler Buzzer · Round 2 (same card)", cards: "BUZZER", buzzer: true, sameCardAs: "cold" },
       { type: "line" }
@@ -96,11 +96,11 @@ export const WEEKS234 = [
         "Watch your endings. In English the important word is often the last one. If your voice fades, the message disappears."
       ], repeat: ["Our priority this quarter is customer retention."] },
       { type: "drill", title: "Strong endings", intro: "Push a little air into the last word. The app checks that your ending stays strong.", reps: 2, items: [
-        { text: "We need a decision today.", check: { type: "strong" } },
-        { text: "The deadline is Friday.", check: { type: "strong" } },
-        { text: "This is our priority.", check: { type: "strong" } },
-        { text: "Costs went down.", check: { type: "strong" } },
-        { text: "Let's begin.", check: { type: "strong" } }
+        { cue: "Sorry, could we maybe decide today?", text: "We need a decision today.", check: { type: "strong" } },
+        { cue: "Sorry, the deadline is, um, Friday?", text: "The deadline is Friday.", check: { type: "strong" } },
+        { cue: "Sorry, I think this is kind of a priority?", text: "This is our priority.", check: { type: "strong" } },
+        { cue: "Sorry, costs went down a little?", text: "Costs went down.", check: { type: "strong" } },
+        { cue: "Sorry, should we maybe start?", text: "Let's begin.", check: { type: "strong" } }
       ] },
       { type: "record", role: "hot", mode: "free", seconds: 120, target: 60, title: "Hot Take — strong to the last word" },
       { type: "line" }
@@ -122,11 +122,11 @@ export const WEEKS234 = [
         "Brazilian Portuguese often marks questions with melody alone. In English business, a statement that rises sounds unsure. Leaders end recommendations down: not angry, just finished."
       ], repeat: ["We should launch in March.", "Can we meet on Friday?"] },
       { type: "drill", title: "Down or up?", intro: "The arrow shows the target. The app detects your final melody.", reps: 2, items: [
-        { text: "I recommend option B.", tag: "↘ down", check: { type: "fall" } },
-        { text: "What's the timeline?", tag: "↘ down", check: { type: "fall" } },
-        { text: "Can we meet on Friday?", tag: "↗ up", check: { type: "rise" } },
-        { text: "We have three priorities: speed, quality, and cost.", tag: "↘ down at the end", check: { type: "fall" } },
-        { text: "This is our biggest opportunity.", tag: "↘ down", check: { type: "fall" } }
+        { cue: "Sorry, maybe option B?", text: "I recommend option B.", tag: "↘ down", check: { type: "fall" } },
+        { cue: "Sorry to ask, but when is the timeline?", text: "What's the timeline?", tag: "↘ down", check: { type: "fall" } },
+        { cue: "Sorry to bother you, any chance we could meet Friday?", text: "Can we meet on Friday?", tag: "↗ up", check: { type: "rise" } },
+        { cue: "Sorry, there are a few priorities, I guess…", text: "We have three priorities: speed, quality, and cost.", tag: "↘ down at the end", check: { type: "fall" } },
+        { cue: "Sorry, this could maybe be an opportunity?", text: "This is our biggest opportunity.", tag: "↘ down", check: { type: "fall" } }
       ] },
       { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take — end every statement down" },
       { type: "line" }
