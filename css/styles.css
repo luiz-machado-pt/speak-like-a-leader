@@ -236,3 +236,4 @@ details.set[open] > summary { margin-bottom: 4px; }
 nav.tabs .ver { position: static; left: auto; bottom: auto; background: none; padding: 2px 0 0; display: block !important; pointer-events: none; }
 .sheet-wrap { z-index: 100; }
 .toast { z-index: 110; }
+nav.tabs .ver { padding: 8px 0 2px; font-size: 10px; line-height: 1; }
