@@ -1,0 +1,63 @@
+# Pre-records all fixed lesson audio with the Kokoro natural voice and commits it to audio/.
+# Runs on GitHub's free runners; the app itself still has no server.
+name: Pre-record lesson audio
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["js/content.js", "js/content2.js", "js/industries.js", "js/speechkey.js", "tools/**", ".github/workflows/prerender-audio.yml"]
+permissions:
+  contents: write
+concurrency:
+  group: prerender-audio
+  cancel-in-progress: false
+jobs:
+  voice:
+    strategy:
+      fail-fast: false
+      matrix:
+        voice: [af_heart, am_michael, bf_emma, bm_george]
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Kokoro and ffmpeg
+        run: |
+          npm install --no-save kokoro-js@1.2.1
+          which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Record ${{ matrix.voice }}
+        env:
+          BUDGET_MIN: "320"
+        run: node tools/prerender.mjs ${{ matrix.voice }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: audio-${{ matrix.voice }}
+          path: audio/${{ matrix.voice }}
+          if-no-files-found: ignore
+  publish:
+    needs: voice
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: audio-*
+          path: audio-new
+      - name: Merge new audio and rebuild the manifest
+        run: |
+          for d in audio-new/audio-*; do v="${d#audio-new/audio-}"; mkdir -p "audio/$v"; cp -n "$d"/*.mp3 "audio/$v/" 2>/dev/null || true; done
+          node tools/prerender.mjs --manifest
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add audio
+          git diff --cached --quiet || git commit -m "Update pre-recorded lesson audio"
+          git push

@@ -19,6 +19,7 @@ if (window.speechSynthesis) { refresh(); speechSynthesis.onvoiceschanged = refre
 
 export function englishVoices() { refresh(); return voices; }
 
+import { splitForSpeech, hashKey, PRERECORDED_VOICES } from "./speechkey.js";
 // ---------- natural voice (Kokoro) ----------
 export const NATURAL_VOICES = [
   { id: "af_heart", label: "Heart · American, female (best)" },
@@ -29,7 +30,31 @@ export const NATURAL_VOICES = [
   { id: "bm_george", label: "George · British, male" },
   { id: "bm_fable", label: "Fable · British, male" }
 ];
-const cfg = { engine: "device", kvoice: "af_heart" };
+// engine "natural": pre-recorded lesson audio first; live Kokoro (if downloaded) for anything else;
+// device voice for sentences that are neither. `live` = Kokoro engine downloaded on this device.
+const cfg = { engine: "device", kvoice: "af_heart", live: false };
+export { PRERECORDED_VOICES };
+
+// Pre-recorded lesson audio (made by tools/prerender.mjs), listed in audio/manifest.json.
+let manifestP = null;
+function prerecorded() {
+  return (manifestP ||= fetch("audio/manifest.json").then((r) => (r.ok ? r.json() : { voices: {} })).then((m) => {
+    const map = {};
+    for (const [v, arr] of Object.entries(m.voices || {})) map[v] = new Set(arr);
+    return map;
+  }).catch(() => ({})));
+}
+export async function prerecordedInfo() { const m = await prerecorded(); return Object.fromEntries(Object.entries(m).map(([v, set]) => [v, set.size])); }
+// Save one voice's lesson audio for offline use (the service worker keeps every file it fetches).
+export async function saveLessonAudioOffline(voice, onStep) {
+  const m = await prerecorded(); const list = [...(m[voice] || [])];
+  let done = 0;
+  for (let i = 0; i < list.length; i += 6) {
+    await Promise.all(list.slice(i, i + 6).map((h) => fetch(`audio/${voice}/${h}.mp3`).catch(() => {})));
+    done = Math.min(list.length, i + 6); onStep && onStep(done, list.length);
+  }
+  return list.length;
+}
 export function setEngine(c) { Object.assign(cfg, c); }
 export const engineInUse = () => cfg.engine;
 
@@ -60,7 +85,16 @@ function tdb() {
 }
 async function cacheGet(k) { try { const d = await tdb(); return await new Promise((res) => { const q = d.transaction("audio").objectStore("audio").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch { return null; } }
 async function cachePut(k, v) { try { const d = await tdb(); d.transaction("audio", "readwrite").objectStore("audio").put(v, k); } catch {} }
+// Returns { blob, rate } or null when no natural audio is available for this sentence.
 async function naturalAudio(text, voice, speed) {
+  const pre = await prerecorded(), h = hashKey(voice, text);
+  if (pre[voice]?.has(h)) {
+    try { const r = await fetch(`audio/${voice}/${h}.mp3`); if (r.ok) return { blob: await r.blob(), rate: speed }; } catch {}
+  }
+  if (!cfg.live) return null;
+  return { blob: await liveAudio(text, voice, speed), rate: 1 };
+}
+async function liveAudio(text, voice, speed) {
   const key = `${voice}|${speed}|${text}`;
   const hit = await cacheGet(key);
   if (hit) return hit;
@@ -79,12 +113,13 @@ if (player) document.addEventListener("pointerdown", () => {
   player.play().then(() => player.pause()).catch(() => {});
 }, { capture: true });
 let lastUrl = null;
-function playBlob(blob, my) {
+function playBlob(blob, my, rate = 1) {
   return new Promise((res) => {
     if (my !== token || !player) return res();
     if (lastUrl) URL.revokeObjectURL(lastUrl);
     lastUrl = URL.createObjectURL(blob);
     player.src = lastUrl;
+    player.playbackRate = rate; // slow version of pre-recorded audio (pitch is preserved)
     const fin = () => { clearInterval(iv); player.onended = player.onerror = null; res(); };
     player.onended = fin; player.onerror = fin;
     player.play().catch(fin);
@@ -93,9 +128,10 @@ function playBlob(blob, my) {
 }
 const ALT = ["am_michael", "bf_emma", "bm_george", "af_bella", "am_fenrir"];
 function naturalVoiceFor(voiceName) {
+  const main = cfg.live || PRERECORDED_VOICES.includes(cfg.kvoice) ? cfg.kvoice : "af_heart";
   const m = /^@alt(\d+)$/.exec(voiceName || "");
-  if (!m) return cfg.kvoice;
-  const alts = ALT.filter((v) => v !== cfg.kvoice);
+  if (!m) return main;
+  const alts = (cfg.live ? ALT : PRERECORDED_VOICES).filter((v) => v !== main);
   return alts[(+m[1] - 1) % alts.length];
 }
 
@@ -150,29 +186,21 @@ export async function speak(text, { slow = false, voiceName = "" } = {}) {
 // current one plays. Returns false if the voice could not be generated.
 async function speakNatural(text, slow, voiceName, my) {
   const voice = naturalVoiceFor(voiceName), speed = slow ? 0.8 : 1;
-  const items = [];
-  for (const part of text.split(/(\[p\]|\[P\])/)) {
-    if (part === "[p]") items.push({ pause: 400 });
-    else if (part === "[P]") items.push({ pause: 900 });
-    else (part.match(/[^.!?]+[.!?]*/g) || []).map((x) => x.trim()).filter(Boolean).forEach((t) => items.push({ text: t }));
-  }
+  const items = splitForSpeech(text);
   const gen = items.map(() => null);
-  const get = (i) => (gen[i] ||= naturalAudio(items[i].text, voice, speed));
-  try {
-    for (let i = 0; i < items.length; i++) {
-      if (my !== token) return true;
-      const it = items[i];
-      if (it.pause) { await wait(it.pause); continue; }
-      const blob = await get(i);
-      const nxt = items.findIndex((x, k) => k > i && x.text);
-      if (nxt > -1) get(nxt).catch(() => {});
-      await playBlob(blob, my);
-    }
-    return true;
-  } catch (e) {
-    console.warn("natural voice failed", e);
-    return false;
+  const get = (i) => (gen[i] ||= naturalAudio(items[i].text, voice, speed).catch(() => null));
+  const dev = pickVoice(voiceName);
+  for (let i = 0; i < items.length; i++) {
+    if (my !== token) return true;
+    const it = items[i];
+    if (it.pause) { await wait(it.pause); continue; }
+    const a = await get(i);
+    const nxt = items.findIndex((x, k) => k > i && x.text);
+    if (nxt > -1) get(nxt);
+    if (a) await playBlob(a.blob, my, a.rate);
+    else if (window.speechSynthesis) await sayOne(it.text, dev, slow, my); // no natural audio for this sentence
   }
+  return true;
 }
 
 // Speak one chunk and resolve when it has really finished.

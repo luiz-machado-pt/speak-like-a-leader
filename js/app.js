@@ -1,6 +1,6 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, exportReport } from "./store.js";
-import { speak, stop as stopSpeech, englishVoices, setEngine, NATURAL_VOICES, warmNatural, onNaturalProgress } from "./tts.js";
+import { speak, stop as stopSpeech, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck } from "./score.js";
@@ -8,10 +8,12 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "4.4 (6 Dec)";
+export const APP_VERSION = "4.5 (6 Dec)";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
-function applyEngine() { setEngine({ engine: S.profile.engine === "natural" && S.profile.naturalReady ? "natural" : "device", kvoice: S.profile.kvoice || "af_heart" }); }
+// Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
+// (downloaded once) adds the natural voice for the learner's own edited words.
+function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || "af_heart", live: !!S.profile.naturalReady }); }
 applyEngine();
 const nprogFiles = {};
 onNaturalProgress((m) => {
@@ -23,8 +25,8 @@ async function downloadNatural(box) {
   box.innerHTML = '<span class="spinner"></span> <span data-nprog>Starting download…</span>';
   try {
     await warmNatural();
-    S.profile.naturalReady = true; S.profile.engine = "natural"; persist(); applyEngine();
-    box.textContent = "Natural voice ready. It works offline from now on.";
+    S.profile.naturalReady = true; if (S.profile.engine === "device") S.profile.engine = "natural"; persist(); applyEngine();
+    box.textContent = "Voice engine ready. Your own words now use the natural voice too, also offline.";
     speak("Thanks for waiting, everyone. [p] Here's where we are.");
     return true;
   } catch (e) {
@@ -402,7 +404,7 @@ function onboarding() {
     <p class="small muted">Used to fill in example texts and to choose reading texts, meetings and questions from your world. It stays on this device.</p>
     <div class="card"><b>1. Allow the microphone</b><p class="small muted">You'll speak in every session.</p><button class="btn small ghost" data-mic>Test microphone</button><span class="small" data-micres></span></div>
     <div class="card"><b>2. Download the speech model (once)</b><p class="small muted">About 40 MB. Use Wi-Fi. After this, it works offline and your voice never leaves your phone.</p><button class="btn small ghost" data-model>Download now</button><span class="status" data-dlbox></span></div>
-    <div class="card"><b>3. Natural voice (recommended)</b><p class="small muted">A human-like AI voice for all lessons. About 90 MB, once, on Wi-Fi. You can also do this later in Settings.</p><button class="btn small ghost" data-kdl>Download natural voice</button><span class="status" data-kbox></span></div>
+    <div class="card"><b>3. Natural voice for your own words (optional)</b><p class="small muted">Lessons already use a natural, human-like voice. This one-time download (about 90 MB, on Wi-Fi) also reads <i>your own</i> edited examples in that voice. You can do it later in Settings.</p><button class="btn small ghost" data-kdl>Download voice engine</button><span class="status" data-kbox></span></div>
     <div class="card warn"><p class="small"><b>iPhone tip:</b> in Safari tap Share → <b>Add to Home Screen</b>. It opens like an app and keeps your progress safer.</p></div>
     <button class="btn primary block" data-go>Start Day 1</button>`, { session: true });
   const q = (s) => app.querySelector(s);
@@ -415,7 +417,7 @@ function onboarding() {
     try { await warmUp(S.profile.model); box.textContent = "Ready. Works offline from now on."; S.profile.modelReady = true; persist(); }
     catch (e) { box.textContent = "Download failed: " + e.message + ". You can try again later in Settings."; }
   };
-  q("[data-kdl]").onclick = async (e) => { e.currentTarget.disabled = true; S.profile.engine = "natural"; await downloadNatural(q("[data-kbox]")); };
+  q("[data-kdl]").onclick = async (e) => { e.currentTarget.disabled = true; await downloadNatural(q("[data-kbox]")); };
   q("[data-go]").onclick = () => {
     S.profile.name = q("[data-name]").value.trim(); S.profile.role = q("[data-role]").value.trim(); S.profile.company = q("[data-company]").value.trim(); S.profile.industry = q("[data-industry]").value;
     S.profile.onboarded = true; persist(); location.hash = "#/day/1/0";
@@ -1212,13 +1214,15 @@ function settings() {
     <label>Industry <select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>
     <p class="small muted">Changes reading texts, meetings and Director questions. Your Day 1 text stays the same so your progress is compared fairly.</p>
     </details><details class="set" open><summary>Voice and speech</summary>
-    <div class="seg2" role="radiogroup" aria-label="Voice type"><button class="${S.profile.engine === "natural" ? "on" : ""}" data-engine="natural">Natural voice</button><button class="${S.profile.engine !== "natural" ? "on" : ""}" data-engine="device">Device voice</button></div>
-    ${S.profile.engine === "natural" ? `
+    <div class="seg2" role="radiogroup" aria-label="Voice type"><button class="${S.profile.engine !== "device" ? "on" : ""}" data-engine="natural">Natural voice</button><button class="${S.profile.engine === "device" ? "on" : ""}" data-engine="device">Device voice</button></div>
+    ${S.profile.engine !== "device" ? `
       <label>Natural voice
-        <div class="row"><select data-kvoice style="flex:1">${NATURAL_VOICES.map((v) => `<option value="${v.id}" ${(S.profile.kvoice || "af_heart") === v.id ? "selected" : ""}>${esc(v.label)}</option>`).join("")}</select>
+        <div class="row"><select data-kvoice style="flex:1">${NATURAL_VOICES.map((v) => `<option value="${v.id}" ${(S.profile.kvoice || "af_heart") === v.id ? "selected" : ""}>${esc(v.label)}${PRERECORDED_VOICES.includes(v.id) || S.profile.naturalReady ? "" : " · after download"}</option>`).join("")}</select>
         <button class="btn small ghost" type="button" data-ksample>${I.play} Sample</button></div></label>
-      ${S.profile.naturalReady ? `<p class="small muted">Ready and saved on this device. Works offline. New sentences take a moment the first time; repeats are instant.</p>`
-        : `<p class="small">A free, open-source AI voice (Kokoro) that runs on your device. One-time download, about 90 MB: use Wi-Fi.</p><button class="btn small primary" data-kdl style="align-self:flex-start">Download natural voice</button>`}
+      <p class="small muted" data-preinfo>Lesson audio is pre-recorded in the natural voice: it plays instantly, with no download.</p>
+      <button class="btn small ghost" data-saveaudio style="align-self:flex-start">Save lesson audio for offline use</button>
+      ${S.profile.naturalReady ? `<p class="small muted"><b>Voice engine on this device:</b> your own edited words also use the natural voice. Works offline.</p>`
+        : `<p class="small"><b>Your own words in the natural voice:</b> download the voice engine (Kokoro, free and open source, about 90 MB, once; use Wi-Fi). Without it, your own edited words use the device voice.</p><button class="btn small primary" data-kdl style="align-self:flex-start">Download voice engine</button>`}
       <span class="status" data-kbox></span>
       <p class="small muted">The device voice below is used as a backup.</p>` : ""}
     <label>${S.profile.engine === "natural" ? "Backup device voice" : "Device voice"}
@@ -1246,14 +1250,21 @@ function settings() {
   sel.onchange = () => { S.profile.voice = sel.value; persist(); speak("Thanks for waiting, everyone. [p] Here's where we are.", { voiceName: sel.value }); };
   q("[data-sample]").onclick = () => speak("Thanks for waiting, everyone. [p] Here's where we are.", { voiceName: sel.value });
   app.querySelectorAll("[data-engine]").forEach((b) => (b.onclick = () => { S.profile.engine = b.dataset.engine; persist(); applyEngine(); settings(); }));
-  if (q("[data-kvoice]")) q("[data-kvoice]").onchange = (e) => { S.profile.kvoice = e.target.value; persist(); applyEngine(); if (S.profile.naturalReady) speak("Thanks for waiting, everyone. [p] Here's where we are."); };
+  if (q("[data-kvoice]")) q("[data-kvoice]").onchange = (e) => { S.profile.kvoice = e.target.value; persist(); applyEngine(); speak("Thanks for waiting, everyone. [p] Here's where we are."); };
   if (q("[data-ksample]")) q("[data-ksample]").onclick = async () => {
-    if (!S.profile.naturalReady) return toast("Download the natural voice first");
     q("[data-kbox]").innerHTML = '<span class="spinner"></span> Preparing the sample…';
     await speak("Thanks for waiting, everyone. [p] Here's where we are.");
     q("[data-kbox]").textContent = "";
   };
   if (q("[data-kdl]")) q("[data-kdl]").onclick = async (e) => { e.currentTarget.disabled = true; if (await downloadNatural(q("[data-kbox]"))) settings(); };
+  if (q("[data-preinfo]")) prerecordedInfo().then((m) => { const v = PRERECORDED_VOICES.includes(S.profile.kvoice || "af_heart") ? S.profile.kvoice || "af_heart" : "af_heart"; if (!m[v]) q("[data-preinfo]").textContent = "Pre-recorded lesson audio is being prepared. Until it's ready, lessons use the device voice (or the voice engine, if downloaded)."; });
+  if (q("[data-saveaudio]")) q("[data-saveaudio]").onclick = async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    const v = PRERECORDED_VOICES.includes(S.profile.kvoice || "af_heart") ? S.profile.kvoice || "af_heart" : "af_heart";
+    const n = await saveLessonAudioOffline(v, (d, t) => (q("[data-kbox]").innerHTML = `<span class="spinner"></span> Saving lesson audio: ${d} of ${t}`));
+    q("[data-kbox]").textContent = n ? `Saved ${n} lesson recordings for offline use.` : "Lesson audio isn't ready yet. Try again later.";
+    b.disabled = false;
+  };
   q("[data-model]").onchange = (e) => { S.profile.model = e.target.value; persist(); };
   q("[data-dl]").onclick = async () => { const box = q("[data-dlbox]"); box.innerHTML = '<span class="spinner"></span> <span data-dl>Starting…</span>'; try { await warmUp(S.profile.model); box.textContent = "Ready for offline use."; } catch (e) { box.textContent = "Failed: " + e.message; } };
   q("[data-unlock]").onchange = (e) => { S.profile.unlockAll = e.target.checked; persist(); };

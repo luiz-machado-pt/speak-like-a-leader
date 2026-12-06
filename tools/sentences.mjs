@@ -1,0 +1,74 @@
+// Collects every fixed sentence the app can speak, from the lesson content files.
+// Used by tools/prerender.mjs. Run `node tools/sentences.mjs` to print a summary.
+import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES } from "../js/content.js";
+import { WEEKS234, TEXTS, DECKS, LINES2 } from "../js/content2.js";
+import { INDUSTRIES } from "../js/industries.js";
+import { splitForSpeech } from "../js/speechkey.js";
+
+const raw = new Set();
+const add = (t) => { if (t && typeof t === "string") raw.add(t); };
+const stripBlanks = (t) => t.replace(/\{(\w+)\}/g, "[p]").replace(/\[[^\]]+\]/g, "[p]");
+const slashes = (t) => t.replace(/\s*\/\/?\s*/g, (m) => (m.includes("//") ? " // " : " / "));
+
+// reading texts: defaults + every industry pack
+const defaults = { BASELINE: BASELINE_PASSAGE, BOSS: BOSS_PASSAGE, DAY2: DAY2_READ, DAY3: DAY3_READ, ...TEXTS };
+for (const v of Object.values(defaults)) add(slashes(v));
+for (const pk of Object.values(INDUSTRIES)) {
+  for (const v of Object.values(pk.texts || {})) add(slashes(v));
+  for (const deck of Object.values(pk.decks || {})) deck.forEach(add);
+  for (const l of pk.meeting || []) { add(l.text); add(`${l.who}: ${l.text}`); }
+}
+for (const deck of Object.values(DECKS)) deck.forEach(add);
+
+// warm-ups, sounds, stress
+MOUTH_GYM.forEach((g) => { add(g.say); add(g.say.replace(/\[p\]|\[P\]/g, " ")); });
+TONGUE_TWISTERS.forEach(add);
+for (const p of Object.values(SOUND_PATTERNS)) {
+  add(p.sentence); (p.more || []).forEach(add); p.words.forEach(add);
+  add(`${p.name.replace(/\(.*\)/, "")}. ${p.tip}`);
+  add(`Key words: ${p.words.join(", ")}.`);
+}
+COGNATES.forEach((c) => add(c.word));
+Object.values(LEADER_LINES).forEach(add);
+Object.values(LINES2).forEach(add);
+
+// every lesson step
+for (const D of [...WEEK1, ...WEEKS234]) {
+  const P = D.prompt || {};
+  add(P.text);
+  (P.examples || []).forEach((e) => add(stripBlanks(e)));
+  (P.suggestions || []).forEach(add);
+  for (const st of D.steps) {
+    if (Array.isArray(st.cards)) st.cards.forEach(add);
+    (st.repeat || []).forEach((r) => add(typeof r === "string" ? r : r.text));
+    for (const it of st.items || []) {
+      if (typeof it === "string") { add(it); continue; }
+      add(it.text); add(slashes(it.text || "").replace(/\s*\/\/?\s*/g, ", "));
+      if (it.cue) { const c = it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, ""); add(c); add(`Instead of: ${c}`); }
+    }
+    (st.interrupt?.lines || []).forEach(add);
+    (st.lines || []).forEach((l) => { add(l.text); add(`${l.who}: ${l.text}`); });
+  }
+}
+// Listen-mode narration that doesn't depend on the learner
+["Now repeat after me, in your head.", "A leader would say:", "Your Leader Line.", "Once more: warm, clear, ending down.",
+ "Listen to the text. After each sentence, repeat it in your head, at the same speed.",
+ "Silent Mouth Gym. Move your lips, jaw and tongue with big movements, but no voice.",
+ "Tongue twisters. Mouth each one silently: slow and huge, then natural.",
+ "Build your answer in your head: point, reason, example, point again.",
+ "Now close it in your head: let's wrap up, the decisions, owners and dates.",
+ "That's today's episode. Your speaking parts are saved in Speak Later. Next time you can speak out loud, start with them.",
+ "That's the preview. The Boss Challenge is waiting for you in Speak mode.",
+ "Thanks for waiting, everyone. [p] Here's where we are.", "Thanks for waiting, everyone.", "Here's where we are."].forEach(add);
+
+export function allSentences() {
+  const out = new Set();
+  for (const t of raw) if (!t.includes("{{")) for (const it of splitForSpeech(t)) if (it.text) out.add(it.text);
+  return [...out].sort();
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const s = allSentences();
+  const words = s.reduce((a, x) => a + x.split(/\s+/).length, 0);
+  console.log(`${s.length} unique sentences, ${words} words ≈ ${Math.round(words / 150)} minutes of audio per voice`);
+}
