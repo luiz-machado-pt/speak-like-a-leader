@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "4.7 (6 Dec)";
+export const APP_VERSION = "4.8 (6 Dec)";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -109,8 +109,8 @@ onProgress((m) => {
   dlFiles[m.file] = m;
   const total = Object.values(dlFiles).reduce((a, f) => a + f.total, 0);
   const loaded = Object.values(dlFiles).reduce((a, f) => a + f.loaded, 0);
-  document.querySelectorAll("[data-dl]").forEach((el) => {
-    el.innerHTML = `<span class="spinner"></span> Downloading the speech model (one time): ${Math.round(loaded / 1048576)} of ${Math.round(total / 1048576)} MB`;
+  document.querySelectorAll("[data-dlprog]").forEach((el) => {
+    el.textContent = `Downloading the speech model (one time): ${Math.round(loaded / 1048576)} of ${Math.round(total / 1048576)} MB`;
   });
 });
 
@@ -122,7 +122,7 @@ async function processBlob(blob, statusEl, opts = {}) {
   try { samples = await decodeTo16k(blob); sound = analyse(samples); }
   catch (e) { return { error: "Could not read the recording on this browser. Try Chrome or Safari." }; }
   try { sound.vm = voiceMeter(samples); } catch { sound.vm = null; }
-  set('<span class="spinner"></span> <span data-dl>Listening to what you said… (first time can take a minute)</span>');
+  set('<span class="spinner"></span> <span data-dlprog>Listening to what you said… (first time can take a minute)</span>');
   try {
     if (opts.words) { const out = await transcribeWords(samples, S.profile.model); return { sound, text: cleanText(out.text), chunks: (out.chunks || []).filter((c) => cleanText(c.text)), samples }; }
     const text = cleanText(await transcribe(samples, S.profile.model));
@@ -420,7 +420,7 @@ function onboarding() {
     catch { q("[data-micres]").textContent = "Blocked. Allow the microphone in your browser settings."; }
   };
   q("[data-model]").onclick = async () => {
-    const box = q("[data-dlbox]"); box.innerHTML = '<span class="spinner"></span> <span data-dl>Starting download…</span>';
+    const box = q("[data-dlbox]"); box.innerHTML = '<span class="spinner"></span> <span data-dlprog>Starting download…</span>';
     try { await warmUp(S.profile.model); box.textContent = "Ready. Works offline from now on."; S.profile.modelReady = true; persist(); }
     catch (e) { box.textContent = "Download failed: " + e.message + ". You can try again later in Settings."; }
   };
@@ -1284,7 +1284,7 @@ function settings() {
     b.disabled = false;
   };
   q("[data-model]").onchange = (e) => { S.profile.model = e.target.value; persist(); };
-  q("[data-dl]").onclick = async () => { const box = q("[data-dlbox]"); box.innerHTML = '<span class="spinner"></span> <span data-dl>Starting…</span>'; try { await warmUp(S.profile.model); box.textContent = "Ready for offline use."; } catch (e) { box.textContent = "Failed: " + e.message; } };
+  q("[data-dl]").onclick = async () => { const box = q("[data-dlbox]"); box.innerHTML = '<span class="spinner"></span> <span data-dlprog>Starting…</span>'; try { await warmUp(S.profile.model); box.textContent = "Ready for offline use."; } catch (e) { box.textContent = "Failed: " + e.message; } };
   q("[data-unlock]").onchange = (e) => { S.profile.unlockAll = e.target.checked; persist(); };
   const download = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); };
   q("[data-report]").onclick = () => download(`speak-leader-report-${new Date().toISOString().slice(0, 10)}.md`, exportReport(S), "text/markdown");
