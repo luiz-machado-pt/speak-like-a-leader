@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "4.8 (6 Dec)";
+export const APP_VERSION = "4.9 (6 Dec)";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -26,7 +26,7 @@ const nprogFiles = {};
 onNaturalProgress((m) => {
   nprogFiles[m.file] = m;
   const t = Object.values(nprogFiles).reduce((a, f) => a + f.total, 0), l = Object.values(nprogFiles).reduce((a, f) => a + f.loaded, 0);
-  document.querySelectorAll("[data-nprog]").forEach((el) => (el.innerHTML = `<span class="spinner"></span> Downloading the natural voice (one time): ${Math.round(l / 1048576)} of ${Math.round(t / 1048576)} MB`));
+  document.querySelectorAll("[data-nprog]").forEach((el) => (el.textContent = `Downloading the natural voice (one time): ${Math.round(l / 1048576)} of ${Math.round(t / 1048576)} MB`));
 });
 async function downloadNatural(box) {
   box.innerHTML = '<span class="spinner"></span> <span data-nprog>Starting download…</span>';

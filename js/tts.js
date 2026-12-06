@@ -55,7 +55,11 @@ export async function saveLessonAudioOffline(voice, onStep) {
   }
   return list.length;
 }
-export function setEngine(c) { Object.assign(cfg, c); }
+export function setEngine(c) {
+  Object.assign(cfg, c);
+  // start the downloaded engine in the background, so it's ready by the time a lesson needs it
+  if (cfg.engine === "natural" && cfg.live) setTimeout(() => warmOnce(), 1500);
+}
 export const engineInUse = () => cfg.engine;
 
 let kw = null, kseq = 0, kprog = () => {};
@@ -75,7 +79,7 @@ function kworker() {
   return kw;
 }
 const kcall = (msg) => new Promise((resolve, reject) => { const id = ++kseq; kpend.set(id, { resolve, reject }); kworker().postMessage({ id, ...msg }); });
-export const warmNatural = () => kcall({ warm: true });
+export const warmNatural = () => kcall({ warm: true }).then((r) => { kready = true; return r; });
 
 // cache of generated sentences (IndexedDB)
 let cdb;
@@ -92,8 +96,17 @@ async function naturalAudio(text, voice, speed) {
     try { const r = await fetch(`audio/${voice}/${h}.mp3`); if (r.ok) return { blob: await r.blob(), rate: speed }; } catch {}
   }
   if (!cfg.live) return null;
-  return { blob: await liveAudio(text, voice, speed), rate: 1 };
+  // The engine takes a while to start (longer on phones). Until it's ready, use the device voice.
+  if (!kready) { warmOnce(); return null; }
+  const blob = await Promise.race([liveAudio(text, voice, speed), wait(15000).then(() => null)]);
+  return blob ? { blob, rate: 1 } : null;
 }
+let kready = false, kwarming = null;
+function warmOnce() {
+  return (kwarming ||= Promise.race([warmNatural(), wait(120000).then(() => { throw new Error("timeout"); })])
+    .then(() => { kready = true; }).catch(() => { kwarming = null; }));
+}
+export function naturalReadyNow() { return kready; }
 async function liveAudio(text, voice, speed) {
   const key = `${voice}|${speed}|${text}`;
   const hit = await cacheGet(key);
@@ -106,23 +119,33 @@ async function liveAudio(text, voice, speed) {
 // One reusable <audio> element, unlocked on the first tap: phones allow it to play later,
 // even after waiting for the voice to be generated, and it plays with the silent switch on.
 const player = typeof Audio !== "undefined" ? new Audio() : null;
-let unlocked = false;
-if (player) document.addEventListener("pointerdown", () => {
-  if (unlocked) return; unlocked = true;
-  player.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
-  player.play().then(() => player.pause()).catch(() => {});
-}, { capture: true });
+// iPhone only counts a finished tap (touchend / click) as permission to play sound, not the touch-down.
+let unlocked = false, synthUnlocked = false;
+function unlock() {
+  if (player && !unlocked && player.paused) {
+    player.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
+    player.play().then(() => { unlocked = true; player.pause(); }).catch(() => {});
+  }
+  // speech synthesis on iOS also needs one utterance started inside a tap
+  if (!synthUnlocked && window.speechSynthesis && !speechSynthesis.speaking) {
+    synthUnlocked = true;
+    try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch {}
+  }
+}
+for (const ev of ["touchend", "click", "keydown"]) document.addEventListener(ev, unlock, { capture: true });
 let lastUrl = null;
 function playBlob(blob, my, rate = 1) {
   return new Promise((res) => {
-    if (my !== token || !player) return res();
+    if (my !== token || !player) return res(true);
     if (lastUrl) URL.revokeObjectURL(lastUrl);
     lastUrl = URL.createObjectURL(blob);
     player.src = lastUrl;
     player.playbackRate = rate; // slow version of pre-recorded audio (pitch is preserved)
-    const fin = () => { clearInterval(iv); player.onended = player.onerror = null; res(); };
+    let played = false;
+    const fin = () => { clearInterval(iv); player.onended = player.onerror = null; res(played); };
+    player.onplaying = () => (played = true);
     player.onended = fin; player.onerror = fin;
-    player.play().catch(fin);
+    player.play().then(() => (played = true)).catch(fin);
     const iv = setInterval(() => { if (my !== token) { player.pause(); fin(); } }, 120);
   });
 }
@@ -197,8 +220,9 @@ async function speakNatural(text, slow, voiceName, my) {
     const a = await get(i);
     const nxt = items.findIndex((x, k) => k > i && x.text);
     if (nxt > -1) get(nxt);
-    if (a) await playBlob(a.blob, my, a.rate);
-    else if (window.speechSynthesis) await sayOne(it.text, dev, slow, my); // no natural audio for this sentence
+    const played = a ? await playBlob(a.blob, my, a.rate) : false;
+    if (my !== token) return true;
+    if (!played && window.speechSynthesis) await sayOne(it.text, dev, slow, my); // no natural audio for this sentence, or it couldn't play
   }
   return true;
 }
