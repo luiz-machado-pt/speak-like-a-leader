@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "4.6 (6 Dec)";
+export const APP_VERSION = "4.7 (6 Dec)";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -1226,21 +1226,28 @@ function settings() {
     </details><details class="set" open><summary>Voice and speech</summary>
     <div class="seg2" role="radiogroup" aria-label="Voice type"><button class="${S.profile.engine !== "device" ? "on" : ""}" data-engine="natural">Natural voice</button><button class="${S.profile.engine === "device" ? "on" : ""}" data-engine="device">Device voice</button></div>
     ${S.profile.engine !== "device" ? `
-      <label>Natural voice
-        <div class="row"><select data-kvoice style="flex:1">${NATURAL_VOICES.map((v) => `<option value="${v.id}" ${(S.profile.kvoice || "af_heart") === v.id ? "selected" : ""}>${esc(v.label)}${PRERECORDED_VOICES.includes(v.id) || S.profile.naturalReady ? "" : " · after download"}</option>`).join("")}</select>
-        <button class="btn small ghost" type="button" data-ksample>${I.play} Sample</button></div></label>
-      <p class="small muted" data-preinfo>Lesson audio is pre-recorded in the natural voice: it plays instantly, with no download.</p>
-      <button class="btn small ghost" data-saveaudio style="align-self:flex-start">Save lesson audio for offline use</button>
-      ${S.profile.naturalReady ? `<p class="small muted"><b>Voice engine on this device:</b> your own edited words also use the natural voice. Works offline.</p>`
-        : `<p class="small"><b>Your own words in the natural voice:</b> download the voice engine (Kokoro, free and open source, about 90 MB, once; use Wi-Fi). Without it, your own edited words use the device voice.</p><button class="btn small primary" data-kdl style="align-self:flex-start">Download voice engine</button>`}
-      <span class="status" data-kbox></span>
-      <p class="small muted">The device voice below is used as a backup.</p>` : ""}
-    <label>${S.profile.engine === "natural" ? "Backup device voice" : "Device voice"}
-      <div class="row"><select data-voice style="flex:1">${voices.length ? voiceOptions(voices) : '<option value="">No English voices found</option>'}</select>
-      <button class="btn small ghost" type="button" data-sample aria-label="Hear a sample of the selected voice">${I.play} Sample</button></div></label>
-    <p class="small muted">Want more accents? Your device includes free English voices from many countries (for example Irish, Australian, South African, Indian or Scottish English). Download them, Enhanced or Premium if offered, in iPhone Settings → Accessibility → Spoken Content → Voices → English, or Mac System Settings → Accessibility → Spoken Content → System voice → Manage Voices → English. Then reopen this screen.</p>
-    <label>Speech model <select data-model><option value="tiny" ${S.profile.model === "tiny" ? "selected" : ""}>Fast (≈40 MB)</option><option value="base" ${S.profile.model === "base" ? "selected" : ""}>More accurate (≈80 MB)</option></select></label>
-    <button class="btn small ghost" data-dl style="align-self:flex-start">Download model for offline use</button><span class="status" data-dlbox></span>
+      <div class="sgroup"><h3>Natural voice</h3>
+        <div class="row"><select data-kvoice style="flex:1" aria-label="Natural voice">${NATURAL_VOICES.map((v) => `<option value="${v.id}" ${(S.profile.kvoice || "af_heart") === v.id ? "selected" : ""}>${esc(v.label)}${PRERECORDED_VOICES.includes(v.id) || S.profile.naturalReady ? "" : " · after download"}</option>`).join("")}</select>
+        <button class="btn small ghost" type="button" data-ksample>${I.play} Sample</button></div>
+        <p class="small muted" data-preinfo>Lesson audio is pre-recorded in the natural voice: it plays instantly, with no download.</p>
+        <button class="btn small ghost" data-saveaudio style="align-self:flex-start">Save lesson audio for offline use</button></div>
+      <div class="sgroup"><h3>Your own words</h3>
+      ${S.profile.naturalReady ? `<p class="small muted">The voice engine is on this device: your own edited words also use the natural voice. Works offline.</p>`
+        : `<p class="small muted">To hear your own edited words in the natural voice, download the voice engine once (Kokoro, free, about 90 MB; use Wi-Fi). Until then they use the device voice.</p><button class="btn small primary" data-kdl style="align-self:flex-start">Download voice engine</button>`}
+        <span class="status" data-kbox></span></div>` : ""}
+    <div class="sgroup"><h3>${S.profile.engine !== "device" ? "Backup device voice" : "Device voice"}</h3>
+      ${S.profile.engine !== "device" ? `<p class="small muted">Used when the natural voice isn't available.</p>` : ""}
+      <div class="row"><select data-voice style="flex:1" aria-label="Device voice">${voices.length ? voiceOptions(voices) : '<option value="">No English voices found</option>'}</select>
+      <button class="btn small ghost" type="button" data-sample aria-label="Hear a sample of the selected voice">${I.play} Sample</button></div>
+      <details class="hint"><summary>Want more accents?</summary>
+        <div class="hintbody">        <p class="small muted">Your device has free English voices from many countries (Irish, Australian, South African, Indian, Scottish…). Download them, Enhanced or Premium if offered:</p>
+        <p class="small muted"><b>iPhone:</b> Settings → Accessibility → Spoken Content → Voices → English</p>
+        <p class="small muted"><b>Mac:</b> System Settings → Accessibility → Spoken Content → System voice → Manage Voices → English</p>
+        <p class="small muted">Then reopen this screen.</p></div></details></div>
+    <div class="sgroup"><h3>Speech model</h3>
+      <p class="small muted">Turns your recordings into text, on this device.</p>
+      <select data-model aria-label="Speech model"><option value="tiny" ${S.profile.model === "tiny" ? "selected" : ""}>Fast (≈40 MB)</option><option value="base" ${S.profile.model === "base" ? "selected" : ""}>More accurate (≈80 MB)</option></select>
+      <button class="btn small ghost" data-dl style="align-self:flex-start">Download model for offline use</button><span class="status" data-dlbox></span></div>
     </details><details class="set"><summary>Testing and your data</summary>
     <label class="toggle"><input type="checkbox" data-unlock ${S.profile.unlockAll ? "checked" : ""}> Tester mode: unlock all days</label>
     <div class="card"><b>Send your test results</b><p class="small muted">Downloads a report with your scores, transcripts and notes (no audio). Send it to your course designer.</p>

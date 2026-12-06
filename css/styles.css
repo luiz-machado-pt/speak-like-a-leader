@@ -259,3 +259,15 @@ html[data-menu="green"] { --menu-bg: #0B7A4B; }
 html[data-menu="red"] { --menu-bg: #C8211B; }
 html[data-menu="black"] { --menu-bg: #0F1222; }
 html[data-menu="pink"] { --menu-bg: #C2185B; }
+/* settings: grouped, airy sections */
+details.set { gap: 14px; }
+details.set[open] { padding-bottom: 18px; }
+details.set .small { line-height: 1.55; }
+.sgroup { display: flex; flex-direction: column; gap: 10px; padding-top: 18px; margin-top: 4px; border-top: 1px solid var(--line); }
+.sgroup h3 { margin: 0; font-size: 16px; font-weight: 700; color: var(--ink); }
+.sgroup p { margin: 0; }
+.sgroup .row { gap: 10px; }
+.sgroup > .btn { margin-top: 4px; }
+details.hint > summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent); padding: 4px 0; }
+.hintbody { display: flex; flex-direction: column; gap: 10px; padding: 8px 0 4px; }
+details.set:not([open]) { gap: 0; padding-bottom: 4px; }
