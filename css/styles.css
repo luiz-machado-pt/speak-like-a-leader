@@ -275,3 +275,13 @@ details.set:not([open]) { gap: 0; padding-bottom: 4px; }
 .status > span:not(.spinner) { min-width: 0; overflow-wrap: anywhere; }
 .status .spinner { flex-shrink: 0; margin-top: 2px; }
 .btn.small { white-space: normal; height: auto; min-height: 40px; padding-top: 8px; padding-bottom: 8px; text-align: left; }
+/* voice loading / playing indicator (any button that plays a voice) */
+.spk { flex-shrink: 0; display: inline-flex; vertical-align: middle; }
+.spk.spinner { width: 16px; height: 16px; border-color: color-mix(in srgb, currentColor 25%, transparent); border-top-color: currentColor; }
+.btn.primary .spk.spinner { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+.spk.bars { width: 16px; height: 16px; align-items: flex-end; justify-content: space-between; }
+.spk.bars i { width: 3px; height: 100%; border-radius: 2px; background: currentColor; animation: spkbar .9s ease-in-out infinite; transform-origin: bottom; }
+.spk.bars i:nth-child(2) { animation-delay: -.3s; } .spk.bars i:nth-child(3) { animation-delay: -.6s; }
+@keyframes spkbar { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
+.spk-on:not(.btn.primary) { border-color: var(--accent) !important; color: var(--accent); }
+.item > .spk, .card > .spk { align-self: flex-start; color: var(--accent); }

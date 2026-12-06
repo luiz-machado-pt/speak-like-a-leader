@@ -143,7 +143,7 @@ function playBlob(blob, my, rate = 1) {
     player.playbackRate = rate; // slow version of pre-recorded audio (pitch is preserved)
     let played = false;
     const fin = () => { clearInterval(iv); player.onended = player.onerror = null; res(played); };
-    player.onplaying = () => (played = true);
+    player.onplaying = () => { played = true; if (my === token) setState("playing"); };
     player.onended = fin; player.onerror = fin;
     player.play().then(() => (played = true)).catch(fin);
     const iv = setInterval(() => { if (my !== token) { player.pause(); fin(); } }, 120);
@@ -171,7 +171,7 @@ function pickVoice(name) {
 let token = 0, current = null;
 // Only cancel when something is actually playing: in Chrome (especially with online
 // "Google" voices) a late cancel can cut off the next sentence.
-export function stop() {
+function halt() {
   token++;
   try { if (player && !player.paused) player.pause(); } catch {}
   try { if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); return true; } } catch {}
@@ -179,16 +179,26 @@ export function stop() {
 }
 
 // speak("Hello [p] world [P] again", {slow:true})
-export async function speak(text, { slow = false, voiceName = "" } = {}) {
+// Speech state for the "loading / playing" indicator: "loading" → "playing" → "idle".
+let stateFn = () => {}, speakSeq = 0, stateNow = "idle";
+export function onSpeechState(fn) { stateFn = fn; }
+const setState = (st) => { if (st !== stateNow) { stateNow = st; try { stateFn(st); } catch {} } };
+export function stop() { speakSeq++; setState("idle"); return halt(); }
+export async function speak(text, opts = {}) {
+  const mine = ++speakSeq;
+  setState("loading");
+  try { await speakInner(text, opts); } finally { if (mine === speakSeq) setState("idle"); }
+}
+async function speakInner(text, { slow = false, voiceName = "" } = {}) {
   if (cfg.engine === "natural") {
-    stop();
+    halt();
     const my = ++token;
     const ok = await speakNatural(text, slow, voiceName, my);
     if (ok || my !== token) return;
     // natural voice failed: fall back to the device voice
   }
   if (!window.speechSynthesis) return;
-  const cancelled = stop();
+  const cancelled = halt();
   const my = ++token;
   // Chrome drops or cuts an utterance queued right after cancel(): give it a moment.
   if (cancelled) await wait(300);
@@ -238,14 +248,14 @@ function sayOne(t, voice, slow, my) {
     current = u; // keep a reference: Chrome can garbage-collect a playing utterance and cut it off
     if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
     u.rate = slow ? 0.78 : 0.97;
-    u.onstart = () => (started = true);
+    u.onstart = () => { started = true; if (my === token) setState("playing"); };
     u.onend = done;
     u.onerror = done;
     speechSynthesis.speak(u);
     const t0 = Date.now();
     const poll = setInterval(() => {
       if (my !== token) return done();
-      if (speechSynthesis.speaking) started = true;
+      if (speechSynthesis.speaking) { started = true; setState("playing"); }
       else if (started || Date.now() - t0 > 4000) done();
     }, 150);
     const keep = setInterval(() => { if (speechSynthesis.speaking) { speechSynthesis.pause(); speechSynthesis.resume(); } }, 10000);

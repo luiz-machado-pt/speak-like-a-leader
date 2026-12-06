@@ -1,6 +1,6 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, exportReport } from "./store.js";
-import { speak, stop as stopSpeech, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
+import { speak, stop as stopSpeech, onSpeechState, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck } from "./score.js";
@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "4.9 (6 Dec)";
+export const APP_VERSION = "5.0 (6 Dec)";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -22,6 +22,28 @@ function applyMenuColor() { document.documentElement.dataset.menu = S.profile.me
 applyMenuColor();
 function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || "af_heart", live: !!S.profile.naturalReady }); }
 applyEngine();
+// Loading / playing indicator on whatever was tapped to start the voice (used everywhere).
+let lastTap = null, spkOwner = null, spkEl = null, spkIcon = null;
+document.addEventListener("click", (e) => { lastTap = { el: e.target.closest?.("button, a, [role=button], .item, .card"), t: Date.now() }; }, true);
+function clearSpk() {
+  spkEl?.remove(); if (spkIcon) spkIcon.style.display = "";
+  spkOwner?.classList.remove("spk-on"); spkEl = spkIcon = null;
+}
+onSpeechState((st) => {
+  if (st === "loading") {
+    if (lastTap && Date.now() - lastTap.t < 1500) spkOwner = lastTap.el; else if (lastTap) spkOwner = null;
+    lastTap = null;
+  }
+  clearSpk();
+  if (st === "idle" || !spkOwner?.isConnected) return;
+  spkEl = document.createElement("span");
+  spkEl.className = st === "loading" ? "spk spinner" : "spk bars";
+  spkEl.setAttribute("role", "status"); spkEl.setAttribute("aria-label", st === "loading" ? "Loading voice" : "Playing");
+  if (st === "playing") spkEl.innerHTML = "<i></i><i></i><i></i>";
+  const icon = spkOwner.matches("button, a") ? spkOwner.querySelector(":scope > svg") : null;
+  if (icon) { spkIcon = icon; icon.style.display = "none"; icon.after(spkEl); } else spkOwner.prepend(spkEl);
+  spkOwner.classList.add("spk-on");
+});
 const nprogFiles = {};
 onNaturalProgress((m) => {
   nprogFiles[m.file] = m;
