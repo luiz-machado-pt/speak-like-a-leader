@@ -141,11 +141,12 @@ function playBlob(blob, my, rate = 1) {
     lastUrl = URL.createObjectURL(blob);
     player.src = lastUrl;
     player.playbackRate = rate; // slow version of pre-recorded audio (pitch is preserved)
+    player.dataset.live = "1";
     let played = false;
-    const fin = () => { clearInterval(iv); player.onended = player.onerror = null; res(played); };
+    const fin = () => { clearInterval(iv); player.dataset.live = ""; player.onended = player.onerror = null; res(played); };
     player.onplaying = () => { played = true; if (my === token) setState("playing"); };
     player.onended = fin; player.onerror = fin;
-    player.play().then(() => (played = true)).catch(fin);
+    player.play().then(() => { played = true; if (paused) player.pause(); }).catch(fin);
     const iv = setInterval(() => { if (my !== token) { player.pause(); fin(); } }, 120);
   });
 }
@@ -181,15 +182,38 @@ function halt() {
 // speak("Hello [p] world [P] again", {slow:true})
 // Speech state for the "loading / playing" indicator: "loading" → "playing" → "idle".
 let stateFn = () => {}, speakSeq = 0, stateNow = "idle";
+const speakSeqNow = () => speakSeq;
 export function onSpeechState(fn) { stateFn = fn; }
-const setState = (st) => { if (st !== stateNow) { stateNow = st; try { stateFn(st); } catch {} } };
-export function stop() { speakSeq++; setState("idle"); return halt(); }
+const setState = (st, meta = {}) => { if (st !== stateNow) { stateNow = st; try { stateFn(st, meta); } catch {} } };
+export function stop() { speakSeq++; paused = false; setState("idle"); return halt(); }
+// Pause / resume the voice that is playing now.
+let paused = false, onResume = null;
+export const isPaused = () => paused;
+export function pause() {
+  if (paused || stateNow === "idle") return;
+  paused = true;
+  try { if (player && !player.paused) player.pause(); } catch {}
+  try { if (speechSynthesis.speaking) speechSynthesis.pause(); } catch {}
+  setState("paused");
+}
+export function resume() {
+  if (!paused) return;
+  paused = false;
+  try { if (player && player.src && player.paused && !player.ended && player.dataset.live === "1") player.play().catch(() => {}); } catch {}
+  try { speechSynthesis.resume(); } catch {}
+  setState("playing");
+  onResume && onResume();
+}
+// medium / long audio gets a pause button
+const isLong = (t) => /\[w:\d+\]/.test(t) || String(t).replace(/\[[^\]]*\]/g, " ").split(/\s+/).filter(Boolean).length >= 9 || splitForSpeech(t).filter((x) => x.text).length >= 3;
 export async function speak(text, opts = {}) {
   const mine = ++speakSeq;
-  setState("loading");
+  if (!opts.cont) paused = false; // a new tap plays at once; the next line of a dialogue respects Pause
+  setState(paused ? "paused" : "loading", { long: !!opts.long || isLong(text) });
   try { await speakInner(text, opts); } finally { if (mine === speakSeq) setState("idle"); }
 }
 async function speakInner(text, { slow = false, voiceName = "" } = {}) {
+  while (paused && speakSeq === speakSeqNow()) await wait(100);
   if (cfg.engine === "natural") {
     halt();
     const my = ++token;
@@ -203,12 +227,13 @@ async function speakInner(text, { slow = false, voiceName = "" } = {}) {
   // Chrome drops or cuts an utterance queued right after cancel(): give it a moment.
   if (cancelled) await wait(300);
   if (my !== token) return;
-  const parts = text.split(/(\[p\]|\[P\])/);
+  const parts = text.split(/(\[p\]|\[P\]|\[w:\d+\])/);
   const voice = pickVoice(voiceName);
   for (const part of parts) {
     if (my !== token) return;
-    if (part === "[p]") { await wait(400); continue; }
-    if (part === "[P]") { await wait(900); continue; }
+    if (part === "[p]") { await pwait(400); continue; }
+    if (part === "[P]") { await pwait(900); continue; }
+    const w = /^\[w:(\d+)\]$/.exec(part); if (w) { await pwait(+w[1]); continue; }
     const t = part.trim();
     if (!t) continue;
     await sayOne(t, voice, slow, my);
@@ -226,7 +251,7 @@ async function speakNatural(text, slow, voiceName, my) {
   for (let i = 0; i < items.length; i++) {
     if (my !== token) return true;
     const it = items[i];
-    if (it.pause) { await wait(it.pause); continue; }
+    if (it.pause) { await pwait(it.pause); continue; }
     const a = await get(i);
     const nxt = items.findIndex((x, k) => k > i && x.text);
     if (nxt > -1) get(nxt);
@@ -243,7 +268,7 @@ async function speakNatural(text, slow, voiceName, my) {
 function sayOne(t, voice, slow, my) {
   return new Promise((res) => {
     let finished = false, started = false;
-    const done = () => { if (finished) return; finished = true; clearInterval(poll); clearInterval(keep); clearTimeout(safety); res(); };
+    const done = () => { if (finished) return; finished = true; clearInterval(poll); clearInterval(keep); clearTimeout(safety); onResume = null; res(); };
     const u = new SpeechSynthesisUtterance(t);
     current = u; // keep a reference: Chrome can garbage-collect a playing utterance and cut it off
     if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
@@ -251,15 +276,31 @@ function sayOne(t, voice, slow, my) {
     u.onstart = () => { started = true; if (my === token) setState("playing"); };
     u.onend = done;
     u.onerror = done;
-    speechSynthesis.speak(u);
-    const t0 = Date.now();
-    const poll = setInterval(() => {
+    let active = 0, poll, keep, safety;
+    if (paused) { const wasPaused = setInterval(() => { if (!paused || my !== token) { clearInterval(wasPaused); go(); } }, 100); } else go();
+    function go() {
       if (my !== token) return done();
-      if (speechSynthesis.speaking) { started = true; setState("playing"); }
-      else if (started || Date.now() - t0 > 4000) done();
-    }, 150);
-    const keep = setInterval(() => { if (speechSynthesis.speaking) { speechSynthesis.pause(); speechSynthesis.resume(); } }, 10000);
-    const safety = setTimeout(done, 30000);
+      speechSynthesis.speak(u);
+      poll = setInterval(() => {
+        if (my !== token) return done();
+        if (paused) return;
+        active += 150;
+        if (speechSynthesis.speaking && !speechSynthesis.paused) { started = true; setState("playing"); }
+        else if (!speechSynthesis.speaking && (started || active > 4000)) done();
+        if (active > 30000) done();
+      }, 150);
+      keep = setInterval(() => { if (!paused && speechSynthesis.speaking) { speechSynthesis.pause(); speechSynthesis.resume(); } }, 10000);
+    }
+    // some phones forget a paused sentence: if it doesn't continue after resume, say it again
+    onResume = () => setTimeout(() => {
+      if (finished || my !== token || paused || speechSynthesis.speaking) return;
+      const again = new SpeechSynthesisUtterance(t); again.voice = u.voice; again.lang = u.lang; again.rate = u.rate;
+      again.onend = done; again.onerror = done; current = again; started = false; active = 0;
+      try { speechSynthesis.cancel(); } catch {}
+      speechSynthesis.speak(again);
+    }, 700);
   });
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
+// like wait(), but time stops while the voice is paused
+const pwait = (ms) => new Promise((r) => { let left = ms; const iv = setInterval(() => { if (!paused) left -= 100; if (left <= 0 || speakSeq !== seqAtWait) { clearInterval(iv); r(); } }, 100); const seqAtWait = speakSeq; });

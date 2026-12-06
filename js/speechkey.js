@@ -4,8 +4,10 @@
 // Split "Hello. [p] How are you?" into [{text:"Hello."},{pause:400},{text:"How are you?"}]
 export function splitForSpeech(text) {
   const items = [];
-  for (const part of String(text || "").split(/(\[p\]|\[P\])/)) {
-    if (part === "[p]") items.push({ pause: 400 });
+  for (const part of String(text || "").split(/(\[p\]|\[P\]|\[w:\d+\])/)) {
+    const w = /^\[w:(\d+)\]$/.exec(part);
+    if (w) items.push({ pause: +w[1] });
+    else if (part === "[p]") items.push({ pause: 400 });
     else if (part === "[P]") items.push({ pause: 900 });
     else (part.match(/[^.!?]+[.!?]*/g) || []).map((x) => normalize(x)).filter((x) => /[a-z0-9]/i.test(x)).forEach((t) => items.push({ text: t }));
   }

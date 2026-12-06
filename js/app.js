@@ -1,6 +1,6 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, exportReport } from "./store.js";
-import { speak, stop as stopSpeech, onSpeechState, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
+import { speak, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck } from "./score.js";
@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.0 (6 Dec)";
+export const APP_VERSION = "5.1 (6 Dec)";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -22,24 +22,44 @@ function applyMenuColor() { document.documentElement.dataset.menu = S.profile.me
 applyMenuColor();
 function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || "af_heart", live: !!S.profile.naturalReady }); }
 applyEngine();
-// Loading / playing indicator on whatever was tapped to start the voice (used everywhere).
-let lastTap = null, spkOwner = null, spkEl = null, spkIcon = null;
-document.addEventListener("click", (e) => { lastTap = { el: e.target.closest?.("button, a, [role=button], .item, .card"), t: Date.now() }; }, true);
-function clearSpk() {
-  spkEl?.remove(); if (spkIcon) spkIcon.style.display = "";
-  spkOwner?.classList.remove("spk-on"); spkEl = spkIcon = null;
+// Loading / playing indicator on whatever was tapped to start the voice (used everywhere),
+// plus a Pause / Stop bar next to it for medium and long audio.
+let lastTap = null, spkOwner = null, spkEl = null, spkIcon = null, pauseBar = null, idleTimer = null;
+document.addEventListener("click", (e) => { if (e.target.closest?.(".pausebar")) return; lastTap = { el: e.target.closest?.("button, a, [role=button], .item, .card"), t: Date.now() }; }, true);
+function clearSpk() { spkEl?.remove(); if (spkIcon) spkIcon.style.display = ""; spkOwner?.classList.remove("spk-on"); spkEl = spkIcon = null; }
+function removePauseBar() { pauseBar?.remove(); pauseBar = null; }
+const PAUSE_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+const STOP_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
+function showPauseBar() {
+  if (pauseBar || !spkOwner?.isConnected || spkOwner.closest("[data-nopause]")) return;
+  pauseBar = document.createElement("div");
+  pauseBar.className = "pausebar";
+  pauseBar.innerHTML = `<button class="btn small ghost" type="button" data-pz>${PAUSE_SVG} Pause</button><button class="btn small ghost" type="button" data-pzstop>${STOP_SVG} Stop</button>`;
+  pauseBar.querySelector("[data-pz]").onclick = () => (isPaused() ? resumeSpeech() : pauseSpeech());
+  pauseBar.querySelector("[data-pzstop]").onclick = () => { linesToken++; stopSpeech(); };
+  // inside a row of buttons it sits alongside; elsewhere just below what was tapped
+  spkOwner.after(pauseBar);
 }
-onSpeechState((st) => {
+onSpeechState((st, meta) => {
+  clearTimeout(idleTimer);
   if (st === "loading") {
-    if (lastTap && Date.now() - lastTap.t < 1500) spkOwner = lastTap.el; else if (lastTap) spkOwner = null;
+    if (lastTap && Date.now() - lastTap.t < 1500) { if (spkOwner !== lastTap.el) removePauseBar(); spkOwner = lastTap.el; }
+    else if (lastTap) { removePauseBar(); spkOwner = null; }
     lastTap = null;
+    if (meta?.long) showPauseBar();
+  }
+  if (st === "idle") {
+    // wait a moment: a sequence of lines (a dialogue) continues with the next one
+    idleTimer = setTimeout(() => { clearSpk(); removePauseBar(); }, 900);
+    return;
   }
   clearSpk();
-  if (st === "idle" || !spkOwner?.isConnected) return;
+  if (pauseBar) { const b = pauseBar.querySelector("[data-pz]"); b.innerHTML = st === "paused" ? `${I.play} Resume` : `${PAUSE_SVG} Pause`; }
+  if (!spkOwner?.isConnected) return;
   spkEl = document.createElement("span");
-  spkEl.className = st === "loading" ? "spk spinner" : "spk bars";
-  spkEl.setAttribute("role", "status"); spkEl.setAttribute("aria-label", st === "loading" ? "Loading voice" : "Playing");
-  if (st === "playing") spkEl.innerHTML = "<i></i><i></i><i></i>";
+  spkEl.className = st === "loading" ? "spk spinner" : "spk bars" + (st === "paused" ? " still" : "");
+  spkEl.setAttribute("role", "status"); spkEl.setAttribute("aria-label", st === "loading" ? "Loading voice" : st === "paused" ? "Paused" : "Playing");
+  if (st !== "loading") spkEl.innerHTML = "<i></i><i></i><i></i>";
   const icon = spkOwner.matches("button, a") ? spkOwner.querySelector(":scope > svg") : null;
   if (icon) { spkIcon = icon; icon.style.display = "none"; icon.after(spkEl); } else spkOwner.prepend(spkEl);
   spkOwner.classList.add("spk-on");
@@ -781,8 +801,9 @@ async function playLines(lines) {
   const vs = englishVoices(), who = [...new Set(lines.map((l) => l.who))];
   for (const l of lines) {
     if (my !== linesToken) return;
-    await speak(l.text, { voiceName: `@alt${who.indexOf(l.who) + 1}` });
+    await speak(l.text, { voiceName: `@alt${who.indexOf(l.who) + 1}`, long: lines.length > 1, cont: l !== lines[0] });
     await new Promise((r) => setTimeout(r, 350));
+    while (isPaused() && my === linesToken) await new Promise((r) => setTimeout(r, 150));
   }
 }
 function stepListen(day, idx, step) {
@@ -886,7 +907,8 @@ function stepGym(day, idx, step) {
     ${step.twisters ? `<button class="btn ghost" data-tw>Tongue twisters · 3 speeds</button>` : ""}
     ${continueBtn()}`, { session: true });
   app.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => speak(MOUTH_GYM[+b.dataset.g].say, { voiceName: S.profile.voice })));
-  app.querySelector("[data-all]").onclick = async () => { for (const g of MOUTH_GYM) { await speak(g.say, { voiceName: S.profile.voice }); await new Promise((r) => setTimeout(r, g.secs * 1000)); } };
+  // one continuous audio (with timed gaps) so Pause works across the whole routine
+  app.querySelector("[data-all]").onclick = () => speak(MOUTH_GYM.map((g) => `${g.say} [w:${g.secs * 1000}]`).join(" "), { voiceName: S.profile.voice });
   if (step.twisters) app.querySelector("[data-tw]").onclick = () => openSheet("Tongue twisters", `<p class="small muted">Slow and huge, then medium, then natural.</p><div data-pages>${repeatItems(TONGUE_TWISTERS, "t")}</div>`, (sh) => { paginate(sh); wireRepeatIn(sh, TONGUE_TWISTERS, "t"); });
 }
 
@@ -1454,7 +1476,7 @@ function listenEpisode(day) {
     <div class="card" data-stage style="min-height:120px"></div>
     <div class="row" style="justify-content:center;gap:18px">
       <button class="icon-btn" data-prev aria-label="Previous part">${I.back}</button>
-      <button class="recbtn" style="width:72px;height:72px" data-pp aria-label="Play">${I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"')}</button>
+      <button class="recbtn" style="width:72px;height:72px" data-pp data-nopause aria-label="Play">${I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"')}</button>
       <button class="icon-btn" data-nextseg aria-label="Next part" style="transform:rotate(180deg)">${I.back}</button></div>`, { session: true });
   const stage = app.querySelector("[data-stage]"), pp = app.querySelector("[data-pp]");
   const setPP = (on) => { playing = on; pp.innerHTML = on ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="#fff" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>' : I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"'); pp.setAttribute("aria-label", on ? "Pause" : "Play"); };

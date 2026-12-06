@@ -285,3 +285,10 @@ details.set:not([open]) { gap: 0; padding-bottom: 4px; }
 @keyframes spkbar { 0%, 100% { transform: scaleY(.3); } 50% { transform: scaleY(1); } }
 .spk-on:not(.btn.primary) { border-color: var(--accent) !important; color: var(--accent); }
 .item > .spk, .card > .spk { align-self: flex-start; color: var(--accent); }
+/* pause / stop next to medium and long audio */
+.pausebar { display: flex; gap: 8px; flex-wrap: wrap; align-self: flex-start; animation: pbIn .18s ease-out; }
+.row > .pausebar { align-self: center; }
+.pausebar .btn { gap: 6px; }
+.pausebar [data-pz] { border-color: var(--accent); color: var(--accent); }
+.spk.bars.still i { animation-play-state: paused; }
+@keyframes pbIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
