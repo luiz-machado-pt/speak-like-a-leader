@@ -245,3 +245,17 @@ nav.tabs .ver { padding: 8px 0 2px; font-size: 10px; line-height: 1; }
 .eblank:focus { background: #fff; outline: 2px solid var(--accent); }
 .recmini .stack .timer { min-width: 0; }
 .example { overflow-wrap: anywhere; }
+/* menu colours (Settings → Appearance) */
+.swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.swatch { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 12px; border: 1.5px solid var(--line); background: #fff; cursor: pointer; font-size: 13px; font-weight: 600; color: var(--ink); }
+.swatch i { width: 22px; height: 22px; border-radius: 999px; border: 1px solid rgba(15,18,34,.2); flex-shrink: 0; }
+.swatch.on { border-color: var(--accent); background: var(--accent-soft); }
+html[data-menu]:not([data-menu="white"]) nav.tabs { background: var(--menu-bg); backdrop-filter: none; border-top-color: var(--menu-bg); }
+html[data-menu]:not([data-menu="white"]) nav.tabs a { color: rgba(255,255,255,.72); }
+html[data-menu]:not([data-menu="white"]) nav.tabs a.on { color: #fff; font-weight: 700; }
+html[data-menu]:not([data-menu="white"]) nav.tabs .ver { color: rgba(255,255,255,.7); }
+html[data-menu="blue"] { --menu-bg: #2F5BFF; }
+html[data-menu="green"] { --menu-bg: #0B7A4B; }
+html[data-menu="red"] { --menu-bg: #C8211B; }
+html[data-menu="black"] { --menu-bg: #0F1222; }
+html[data-menu="pink"] { --menu-bg: #C2185B; }

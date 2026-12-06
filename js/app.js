@@ -8,11 +8,18 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "4.5 (6 Dec)";
+export const APP_VERSION = "4.6 (6 Dec)";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
 // (downloaded once) adds the natural voice for the learner's own edited words.
+// Bottom menu colour, chosen in Settings → Appearance.
+const MENU_COLORS = [
+  { id: "white", label: "White", sw: "#FFFFFF" }, { id: "blue", label: "Blue", sw: "#2F5BFF" }, { id: "green", label: "Green", sw: "#0B7A4B" },
+  { id: "red", label: "Red", sw: "#C8211B" }, { id: "black", label: "Black", sw: "#0F1222" }, { id: "pink", label: "Pink", sw: "#C2185B" }
+];
+function applyMenuColor() { document.documentElement.dataset.menu = S.profile.menu || "white"; }
+applyMenuColor();
 function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || "af_heart", live: !!S.profile.naturalReady }); }
 applyEngine();
 const nprogFiles = {};
@@ -1213,6 +1220,9 @@ function settings() {
     <label>Company <input type="text" data-company value="${esc(S.profile.company)}"></label>
     <label>Industry <select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>
     <p class="small muted">Changes reading texts, meetings and Director questions. Your Day 1 text stays the same so your progress is compared fairly.</p>
+    </details><details class="set"><summary>Appearance</summary>
+      <span class="small" style="font-weight:600">Menu colour</span>
+      <div class="swatches" role="radiogroup" aria-label="Menu colour">${MENU_COLORS.map((c) => `<button role="radio" aria-checked="${(S.profile.menu || "white") === c.id}" class="swatch ${(S.profile.menu || "white") === c.id ? "on" : ""}" data-menu="${c.id}"><i style="background:${c.sw}"></i><span>${c.label}</span></button>`).join("")}</div>
     </details><details class="set" open><summary>Voice and speech</summary>
     <div class="seg2" role="radiogroup" aria-label="Voice type"><button class="${S.profile.engine !== "device" ? "on" : ""}" data-engine="natural">Natural voice</button><button class="${S.profile.engine === "device" ? "on" : ""}" data-engine="device">Device voice</button></div>
     ${S.profile.engine !== "device" ? `
@@ -1249,6 +1259,7 @@ function settings() {
   if (!S.profile.voice && voices[0]) sel.value = voices[0].name;
   sel.onchange = () => { S.profile.voice = sel.value; persist(); speak("Thanks for waiting, everyone. [p] Here's where we are.", { voiceName: sel.value }); };
   q("[data-sample]").onclick = () => speak("Thanks for waiting, everyone. [p] Here's where we are.", { voiceName: sel.value });
+  app.querySelectorAll("[data-menu]").forEach((b) => (b.onclick = () => { S.profile.menu = b.dataset.menu; persist(); applyMenuColor(); app.querySelectorAll("[data-menu]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); }); }));
   app.querySelectorAll("[data-engine]").forEach((b) => (b.onclick = () => { S.profile.engine = b.dataset.engine; persist(); applyEngine(); settings(); }));
   if (q("[data-kvoice]")) q("[data-kvoice]").onchange = (e) => { S.profile.kvoice = e.target.value; persist(); applyEngine(); speak("Thanks for waiting, everyone. [p] Here's where we are."); };
   if (q("[data-ksample]")) q("[data-ksample]").onclick = async () => {
