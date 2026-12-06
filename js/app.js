@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "4.2 (4 Dec)";
+export const APP_VERSION = "4.3 (6 Dec)";
 const S = load();
 const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -144,7 +144,7 @@ function mountRecorder(el, { max = 60, target = 0, label = "Tap to record", onBl
   el.innerHTML = `
     <div class="stack" style="gap:8px">
       <div class="recmini"><button class="recbtn" data-rec aria-label="Start recording">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"')}</button>
-        <div class="stack" style="flex:1;gap:2px;min-width:0"><div class="row between"><span class="small muted" data-state>${esc(label)}</span><span class="timer" style="font-size:28px" data-timer>0:00</span></div>
+        <div class="stack" style="flex:1;gap:2px;min-width:0"><div class="row" style="gap:12px;align-items:baseline"><span class="timer" style="font-size:30px;text-align:left" data-timer>0:00</span><span class="small muted" data-state>${esc(label)}</span></div>
         <div class="wave grey" data-wave style="justify-content:flex-start">${"<i></i>".repeat(36)}</div></div></div>
       ${target ? `<div class="stack" style="width:100%;max-width:280px;gap:6px"><div class="bar"><i data-goal style="width:0%"></i></div>
         <span class="small muted" data-goaltxt style="text-align:center">Goal: speak for ${fmtTime(target)} · max ${fmtTime(max)}</span></div>` : `<span class="small muted">Max ${fmtTime(max)}</span>`}
@@ -233,7 +233,7 @@ function paginate(root) {
   root.querySelectorAll("[data-pages]").forEach((box) => {
     const pages = [...box.children];
     if (pages.length < 2) return;
-    let i = 0;
+    let i = Math.min(pages.length - 1, +box.dataset.start || 0);
     const nav = document.createElement("div");
     nav.className = "pager-nav";
     nav.innerHTML = `<button class="btn small ghost" data-pv>Back</button><span class="small muted" data-pc></span><button class="btn small primary" data-pn>Next</button>`;
@@ -437,13 +437,13 @@ function exampleHTML(t, { key = "", edit = false } = {}) {
   return t.split(/(\{name\}|\{role\}|\{company\}|\[[^\]]+\])/).map((part) => {
     const k = part.match(/^\{(\w+)\}$/);
     if (k) {
-      if (edit) return `<input class="blank" data-prof="${k[1]}" value="${esc(prof[k[1]] || "")}" placeholder="your ${k[1]}" size="${Math.max(6, (prof[k[1]] || "your " + k[1]).length)}" aria-label="Your ${k[1]}">`;
+      if (edit) return `<span class="eblank" contenteditable="true" role="textbox" data-prof="${k[1]}" data-ph="your ${k[1]}" aria-label="Your ${k[1]}">${esc(prof[k[1]] || "")}</span>`;
       return prof[k[1]] ? `<span class="filled">${esc(prof[k[1]])}</span>` : `<mark class="blank">your ${k[1]}</mark>`;
     }
     const h = part.match(/^\[(.+)\]$/);
     if (h) {
       b++; const v = fills[b] || "";
-      if (edit) return `<input class="blank" data-bk="${b}" value="${esc(v)}" placeholder="${esc(h[1])}" size="${Math.max(4, (v || h[1]).length)}" aria-label="${esc(h[1])}">`;
+      if (edit) return `<span class="eblank" contenteditable="true" role="textbox" data-bk="${b}" data-ph="${esc(h[1])}" aria-label="${esc(h[1])}">${esc(v)}</span>`;
       return v ? `<span class="filled">${esc(v)}</span>` : `<mark class="blank">${esc(h[1])}</mark>`;
     }
     return esc(part);
@@ -456,24 +456,28 @@ function exampleSpeech(t, key = "") {
   return t.replace(/\{(\w+)\}|\[[^\]]+\]/g, (m, k) => (k ? prof[k] || "[p]" : (b++, fills[b] || "[p]")));
 }
 function wireBlanks(root, key, onChange) {
-  root.querySelectorAll("input.blank").forEach((inp) => {
-    inp.oninput = () => {
-      inp.size = Math.max(4, (inp.value || inp.placeholder).length);
-      if (inp.dataset.prof) S.profile[inp.dataset.prof] = inp.value.trim();
-      else fillsFor(key)[inp.dataset.bk] = inp.value;
+  root.querySelectorAll(".eblank").forEach((el) => {
+    const save = () => {
+      const v = el.textContent.replace(/\s+/g, " ").trim();
+      if (el.dataset.prof) S.profile[el.dataset.prof] = v;
+      else fillsFor(key)[el.dataset.bk] = v;
       persist(); onChange && onChange();
     };
+    el.addEventListener("input", save);
+    el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); el.blur(); } });
+    el.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text").replace(/\s+/g, " ")); });
+    el.addEventListener("blur", () => { if (!el.textContent.trim()) el.textContent = ""; });
   });
 }
 
-function examplesSheet(day, P, onPick) {
+function examplesSheet(day, P, onPick, start = 0) {
   const ex = P.examples || [];
   const keyOf = (i) => `d${day}e${i}`;
   openSheet("Ready-to-use examples", `
     <span class="label">Follow the frame</span><div class="frame">${P.frame.map((f) => `<div>${esc(f)}</div>`).join("")}</div>
     ${P.wordBank ? `<div class="chips">${P.wordBank.map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div>` : ""}
-    <p class="small muted">Tap a <mark class="blank">yellow space</mark> and type your own details. They're saved, so when you record you only read.</p>
-    <div data-pages>${ex.map((t, i) => `<div class="card accent"><b>${esc(tok(P.suggestions[i] || "Example " + (i + 1)))}</b>
+    <p class="small muted">Tap a <mark class="blank">yellow space</mark> and type your own words. They're saved, so when you record you only read.</p>
+    <div data-pages data-start="${start}">${ex.map((t, i) => `<div class="card accent"><b>${esc(tok(P.suggestions[i] || "Example " + (i + 1)))}</b>
       <p class="example" data-ex="${i}">${exampleHTML(t, { key: keyOf(i), edit: true })}</p>
       <div class="btnrow"><button class="btn small ghost" style="background:#fff" data-exlisten="${i}">${I.speaker} Listen</button><button class="btn small primary" data-exuse="${i}">Use as my guide</button></div></div>`).join("")}</div>`,
     (sh, close) => {
@@ -526,7 +530,7 @@ function stepRecord(day, idx, step) {
       ? `<div class="textbox"><p class="script" data-script>${(script.match(/[^.!?]+[.!?]+/g) || [script]).map((t, i) => `<span class="sent" role="button" tabindex="0" data-sent="${i}">${esc(t.trim())}</span>`).join(" ")}</p></div>
          <div class="btnrow" style="align-items:center"><button class="btn small ghost" data-model>${I.speaker} Hear the text</button><label class="toggle small"><input type="checkbox" data-slowmodel> Slow</label><span class="small muted">Tap a sentence to hear it.</span></div>`
       : question ? "" : `<div class="card"><span class="label">Your prompt</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${P.starter && !card ? `<p class="small muted">Starter: “${esc(P.starter)}”</p>` : ""}</div>`}
-    ${hasExamples ? `<div class="textbox" data-guide ${ds.guide != null ? "" : "hidden"}></div><div class="btnrow"><button class="btn small ghost" data-examples>Ready-to-use examples</button>${ds.guide != null ? `<button class="btn small ghost" data-noguide>Hide my guide</button>` : ""}</div>` : ""}
+    ${hasExamples ? `<div class="textbox" data-guide ${ds.guide != null ? "" : "hidden"}></div><div class="btnrow"><button class="btn small ghost" data-examples>Ready-to-use examples</button>${ds.guide != null ? `<button class="btn small ghost" data-editguide>Edit my words</button><button class="btn small ghost" data-noguide>Hide</button>` : ""}</div>` : ""}
     ${listenStep ? `<button class="btn small ghost" style="align-self:flex-start" data-replay>${I.speaker} Replay the meeting</button>` : ""}
     ${isHot ? `<p class="small muted">Same prompt as your Cold Take. Today's skill: <b>${esc(D.summary)}</b></p>` : ""}
     ${step.interrupt ? DOJO_HINT : ""}
@@ -543,6 +547,7 @@ function stepRecord(day, idx, step) {
   const showGuide = () => { const g = q("[data-guide]"); if (!g || ds.guide == null || !P.examples?.[ds.guide]) return; g.hidden = false; g.innerHTML = `<span class="label">Your guide</span><p class="example">${exampleHTML(P.examples[ds.guide], { key: `d${day}e${ds.guide}` })}</p>`; };
   showGuide();
   if (q("[data-examples]")) q("[data-examples]").onclick = () => examplesSheet(day, P, (i) => { ds.guide = i; persist(); stepRecord(day, idx, step); });
+  if (q("[data-editguide]")) q("[data-editguide]").onclick = () => examplesSheet(day, P, (i) => { ds.guide = i; persist(); stepRecord(day, idx, step); }, ds.guide);
   if (q("[data-noguide]")) q("[data-noguide]").onclick = () => { ds.guide = null; persist(); stepRecord(day, idx, step); };
   if (q("[data-ask]")) q("[data-ask]").onclick = () => speak(question, { voiceName: directorVoice() });
   if (q("[data-newcard]")) q("[data-newcard]").onclick = () => { q("[data-card]").textContent = cardFor(day, step, true); };

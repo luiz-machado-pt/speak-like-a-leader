@@ -239,3 +239,9 @@ nav.tabs .ver { position: static; left: auto; bottom: auto; background: none; pa
 nav.tabs .ver { padding: 8px 0 2px; font-size: 10px; line-height: 1; }
 [data-ptabbody] { display: flex; flex-direction: column; gap: 16px; }
 [data-ptabbody][hidden] { display: none; }
+.sheet { overflow-x: hidden; }
+.eblank { display: inline; background: #FFE9B8; color: #5A3A00; border-bottom: 2px solid #E0A400; border-radius: 4px; padding: 1px 4px; outline: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; word-break: break-word; cursor: text; }
+.eblank:empty::before { content: attr(data-ph); color: #A87B2E; }
+.eblank:focus { background: #fff; outline: 2px solid var(--accent); }
+.recmini .stack .timer { min-width: 0; }
+.example { overflow-wrap: anywhere; }
