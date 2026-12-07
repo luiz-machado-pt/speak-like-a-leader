@@ -1,6 +1,6 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, exportReport } from "./store.js";
-import { speak, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
+import { speak, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, setSpeed, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck } from "./score.js";
@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.1 (6 Dec)";
+export const APP_VERSION = "5.2 (7 Dec)";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -22,6 +22,10 @@ function applyMenuColor() { document.documentElement.dataset.menu = S.profile.me
 applyMenuColor();
 function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || "af_heart", live: !!S.profile.naturalReady }); }
 applyEngine();
+// Listening speed (speed button next to Pause), remembered on this device.
+const TTS_SPEEDS = [1, 0.75, 1.25];
+setSpeed(TTS_SPEEDS.includes(S.profile.ttsSpeed) ? S.profile.ttsSpeed : 1);
+const speedLabel = () => `${S.profile.ttsSpeed || 1}× speed`;
 // Loading / playing indicator on whatever was tapped to start the voice (used everywhere),
 // plus a Pause / Stop bar next to it for medium and long audio.
 let lastTap = null, spkOwner = null, spkEl = null, spkIcon = null, pauseBar = null, idleTimer = null;
@@ -34,11 +38,18 @@ function showPauseBar() {
   if (pauseBar || !spkOwner?.isConnected || spkOwner.closest("[data-nopause]")) return;
   pauseBar = document.createElement("div");
   pauseBar.className = "pausebar";
-  pauseBar.innerHTML = `<button class="btn small ghost" type="button" data-pz>${PAUSE_SVG} Pause</button><button class="btn small ghost" type="button" data-pzstop>${STOP_SVG} Stop</button>`;
+  pauseBar.innerHTML = `<button class="btn small ghost" type="button" data-pz>${PAUSE_SVG} Pause</button><button class="btn small ghost" type="button" data-pzspeed aria-label="Listening speed">${speedLabel()}</button><button class="btn small ghost" type="button" data-pzstop>${STOP_SVG} Stop</button>`;
   pauseBar.querySelector("[data-pz]").onclick = () => (isPaused() ? resumeSpeech() : pauseSpeech());
+  pauseBar.querySelector("[data-pzspeed]").onclick = (e) => {
+    const cur = TTS_SPEEDS.indexOf(S.profile.ttsSpeed || 1);
+    S.profile.ttsSpeed = TTS_SPEEDS[(cur + 1) % TTS_SPEEDS.length]; persist();
+    setSpeed(S.profile.ttsSpeed); e.currentTarget.textContent = speedLabel();
+  };
   pauseBar.querySelector("[data-pzstop]").onclick = () => { linesToken++; stopSpeech(); };
-  // inside a row of buttons it sits alongside; elsewhere just below what was tapped
-  spkOwner.after(pauseBar);
+  // a row marked data-pausebelow gets the bar on its own line underneath;
+  // inside other rows of buttons it sits alongside; elsewhere just below what was tapped
+  const host = spkOwner.closest("[data-pausebelow]");
+  (host || spkOwner).after(pauseBar);
 }
 onSpeechState((st, meta) => {
   clearTimeout(idleTimer);
@@ -605,7 +616,9 @@ function stepRecord(day, idx, step) {
       ? `<div class="textbox"><p class="script" data-script>${(script.match(/[^.!?]+[.!?]+/g) || [script]).map((t, i) => `<span class="sent" role="button" tabindex="0" data-sent="${i}">${esc(t.trim())}</span>`).join(" ")}</p></div>
          <div class="btnrow" style="align-items:center"><button class="btn small ghost" data-model>${I.speaker} Hear the text</button><label class="toggle small"><input type="checkbox" data-slowmodel> Slow</label><span class="small muted">Tap a sentence to hear it.</span></div>`
       : question ? "" : `<div class="card"><span class="label">Your prompt</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${P.starter && !card ? `<p class="small muted">Starter: “${esc(P.starter)}”</p>` : ""}</div>`}
-    ${hasExamples ? `<div class="textbox" data-guide ${ds.guide != null ? "" : "hidden"}></div><div class="btnrow"><button class="btn small ghost" data-examples>Ready-to-use examples</button>${ds.guide != null ? `<button class="btn small ghost" data-editguide>Edit my words</button><button class="btn small ghost" data-noguide>Hide</button>` : ""}</div>` : ""}
+    ${hasExamples ? `${ds.guide != null ? `<div class="stack guidebox"><div class="textbox" data-guide></div>
+        <div class="btnrow" data-pausebelow><button class="btn small ghost" data-guidelisten>${I.speaker} Listen</button><button class="btn small ghost" data-editguide>Edit my words</button><button class="btn small ghost" data-noguide>Hide</button></div></div>` : ""}
+      <div class="btnrow exrow"><button class="btn small ghost" data-examples>Ready-to-use examples</button></div>` : ""}
     ${listenStep ? `<button class="btn small ghost" style="align-self:flex-start" data-replay>${I.speaker} Replay the meeting</button>` : ""}
     ${isHot ? `<p class="small muted">Same prompt as your Cold Take. Today's skill: <b>${esc(D.summary)}</b></p>` : ""}
     ${step.interrupt ? DOJO_HINT : ""}
@@ -623,6 +636,7 @@ function stepRecord(day, idx, step) {
   showGuide();
   if (q("[data-examples]")) q("[data-examples]").onclick = () => examplesSheet(day, P, (i) => { ds.guide = i; persist(); stepRecord(day, idx, step); });
   if (q("[data-editguide]")) q("[data-editguide]").onclick = () => examplesSheet(day, P, (i) => { ds.guide = i; persist(); stepRecord(day, idx, step); }, ds.guide);
+  if (q("[data-guidelisten]")) q("[data-guidelisten]").onclick = () => speak(exampleSpeech(P.examples[ds.guide], `d${day}e${ds.guide}`), { voiceName: S.profile.voice, long: true });
   if (q("[data-noguide]")) q("[data-noguide]").onclick = () => { ds.guide = null; persist(); stepRecord(day, idx, step); };
   if (q("[data-ask]")) q("[data-ask]").onclick = () => speak(question, { voiceName: directorVoice() });
   if (q("[data-newcard]")) q("[data-newcard]").onclick = () => { q("[data-card]").textContent = cardFor(day, step, true); };

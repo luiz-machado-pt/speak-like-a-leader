@@ -133,6 +133,14 @@ function unlock() {
   }
 }
 for (const ev of ["touchend", "click", "keydown"]) document.addEventListener(ev, unlock, { capture: true });
+// Listening speed chosen by the learner (the speed button next to Pause). Multiplies every voice.
+let speedMul = 1;
+export const getSpeed = () => speedMul;
+export function setSpeed(r) {
+  speedMul = r;
+  // change the sentence that is playing now too (device voice picks it up from the next sentence)
+  try { if (player && player.dataset.live === "1") player.playbackRate = (+player.dataset.base || 1) * r; } catch {}
+}
 let lastUrl = null;
 function playBlob(blob, my, rate = 1) {
   return new Promise((res) => {
@@ -140,7 +148,8 @@ function playBlob(blob, my, rate = 1) {
     if (lastUrl) URL.revokeObjectURL(lastUrl);
     lastUrl = URL.createObjectURL(blob);
     player.src = lastUrl;
-    player.playbackRate = rate; // slow version of pre-recorded audio (pitch is preserved)
+    player.dataset.base = rate;
+    player.playbackRate = rate * speedMul; // slow version / chosen speed (pitch is preserved)
     player.dataset.live = "1";
     let played = false;
     const fin = () => { clearInterval(iv); player.dataset.live = ""; player.onended = player.onerror = null; res(played); };
@@ -272,7 +281,7 @@ function sayOne(t, voice, slow, my) {
     const u = new SpeechSynthesisUtterance(t);
     current = u; // keep a reference: Chrome can garbage-collect a playing utterance and cut it off
     if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
-    u.rate = slow ? 0.78 : 0.97;
+    u.rate = (slow ? 0.78 : 0.97) * speedMul;
     u.onstart = () => { started = true; if (my === token) setState("playing"); };
     u.onend = done;
     u.onerror = done;

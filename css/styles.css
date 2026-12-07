@@ -289,6 +289,8 @@ details.set:not([open]) { gap: 0; padding-bottom: 4px; }
 .pausebar { display: flex; gap: 8px; flex-wrap: wrap; align-self: flex-start; animation: pbIn .18s ease-out; }
 .row > .pausebar { align-self: center; }
 .pausebar .btn { gap: 6px; }
+.guidebox { gap: 10px; }
+.exrow { margin-top: 10px; padding-top: 14px; border-top: 1px solid var(--line); }
 .pausebar [data-pz] { border-color: var(--accent); color: var(--accent); }
 .spk.bars.still i { animation-play-state: paused; }
 @keyframes pbIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
