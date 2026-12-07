@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.16";
+export const APP_VERSION = "5.17";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -658,7 +658,8 @@ function karaoke(box, text) {
     const first = ph.indexOf(p), last = ph.lastIndexOf(p);
     if (p !== curP) {
       fadeOut(band);
-      els.forEach((e) => e.classList.remove("lit"));
+      const old = els.filter((e) => e.classList.contains("lit"));
+      setTimeout(() => old.forEach((e) => { if (ph[els.indexOf(e)] !== curP) e.classList.remove("lit"); }), 120);
       band = document.createElement("div"); band.className = "kband";
       band.innerHTML = lines(first, last).map((l) => `<div class="kline" style="left:${l.x1 - 4}px;top:${l.y1 - 1}px;width:${l.x2 - l.x1 + 8}px;height:${l.y2 - l.y1 + 2}px"><i></i></div>`).join("");
       layer.append(band); void band.offsetWidth; band.classList.add("in");

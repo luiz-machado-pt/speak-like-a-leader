@@ -304,7 +304,11 @@ details.set:not([open]) { gap: 0; padding-bottom: 4px; }
 .kara.playing:not(.textbox) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--hl) 55%, transparent), 0 10px 30px -12px color-mix(in srgb, var(--hl) 60%, transparent); animation: kGlow 2.4s ease-in-out infinite; }
 @keyframes kGlow { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hl) 30%, transparent), 0 14px 36px -12px color-mix(in srgb, var(--hl) 75%, transparent); } }
 .kw { position: relative; z-index: 1; display: inline-block; transition: color .15s ease; }
-.kara .kw.lit { color: #fff; transition: color .2s ease .3s; }
+/* Words inside the coloured fill turn white from left to right, in step with the fill,
+   so a word is never dark on the colour (or white on the page). */
+.kara .kw { background-size: 200% 100%; background-position: 100% 0; background-repeat: no-repeat; }
+.kara .kw.lit { background-image: linear-gradient(90deg, #fff 50%, currentColor 50%); -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; background-position: 0 0; transition: background-position .45s cubic-bezier(.35,.1,.25,1); }
 .klayer { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
 .kband { position: absolute; inset: 0; opacity: 0; transition: opacity .4s ease; }
 .kband.in { opacity: 1; }
