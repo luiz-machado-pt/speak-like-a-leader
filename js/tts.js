@@ -19,7 +19,7 @@ if (window.speechSynthesis) { refresh(); speechSynthesis.onvoiceschanged = refre
 
 export function englishVoices() { refresh(); return voices; }
 
-import { splitForSpeech, hashKey, PRERECORDED_VOICES } from "./speechkey.js";
+import { splitForSpeech, hashKey, normalize, PRERECORDED_VOICES } from "./speechkey.js";
 // ---------- natural voice (Kokoro) ----------
 export const NATURAL_VOICES = [
   { id: "af_heart", label: "Heart · American, female (best)" },
@@ -133,6 +133,19 @@ function unlock() {
   }
 }
 for (const ev of ["touchend", "click", "keydown"]) document.addEventListener(ev, unlock, { capture: true });
+// ---------- word-by-word progress (for highlighting the words being said) ----------
+// Words are whitespace-separated tokens of each spoken sentence, as split by splitForSpeech.
+const wordsOf = (t) => normalize(t).split(/\s+/).filter(Boolean);
+export const spokenWords = (text) => splitForSpeech(text).filter((x) => x.text).flatMap((x) => wordsOf(x.text));
+// Estimate which word is playing from how far through the sentence we are (0..1):
+// longer words and words before punctuation take more time.
+function wordAtFraction(ws, frac) {
+  const wt = ws.map((w) => w.length + 1 + (/[.!?]["']?$/.test(w) ? 4 : /[,;:—-]$/.test(w) ? 3 : 0));
+  const total = wt.reduce((a, b) => a + b, 0) || 1;
+  let acc = 0; const at = Math.max(0, Math.min(1, frac)) * total;
+  for (let i = 0; i < wt.length; i++) { acc += wt[i]; if (at < acc) return i; }
+  return ws.length - 1;
+}
 // Listening speed chosen by the learner (the speed button next to Pause). Multiplies every voice.
 let speedMul = 1;
 export const getSpeed = () => speedMul;
@@ -142,7 +155,7 @@ export function setSpeed(r) {
   try { if (player && player.dataset.live === "1") player.playbackRate = (+player.dataset.base || 1) * r; } catch {}
 }
 let lastUrl = null;
-function playBlob(blob, my, rate = 1) {
+function playBlob(blob, my, rate = 1, track = null) {
   return new Promise((res) => {
     if (my !== token || !player) return res(true);
     if (lastUrl) URL.revokeObjectURL(lastUrl);
@@ -156,7 +169,12 @@ function playBlob(blob, my, rate = 1) {
     player.onplaying = () => { played = true; if (my === token) setState("playing"); };
     player.onended = fin; player.onerror = fin;
     player.play().then(() => { played = true; if (paused) player.pause(); }).catch(fin);
-    const iv = setInterval(() => { if (my !== token) { player.pause(); fin(); } }, 120);
+    const iv = setInterval(() => {
+      if (my !== token) { player.pause(); fin(); return; }
+      // the audio starts and ends with a little silence: map the middle part to the words
+      const d = player.duration;
+      if (track && played && isFinite(d) && d > 0) track((player.currentTime / d - 0.03) / 0.92);
+    }, 50);
   });
 }
 const ALT = ["am_michael", "bf_emma", "bm_george", "af_bella", "am_fenrir"];
@@ -219,14 +237,16 @@ export async function speak(text, opts = {}) {
   const mine = ++speakSeq;
   if (!opts.cont) paused = false; // a new tap plays at once; the next line of a dialogue respects Pause
   setState(paused ? "paused" : "loading", { long: !!opts.long || isLong(text) });
-  try { await speakInner(text, opts); } finally { if (mine === speakSeq) setState("idle"); }
+  try { await speakInner(text, opts); } finally { if (mine === speakSeq) setState("idle"); try { opts.onWord?.(-1); } catch {} }
 }
-async function speakInner(text, { slow = false, voiceName = "" } = {}) {
+async function speakInner(text, { slow = false, voiceName = "", onWord = null } = {}) {
+  let lastWord = -2;
+  const emit = onWord ? (i) => { if (i !== lastWord) { lastWord = i; try { onWord(i); } catch {} } } : null;
   while (paused && speakSeq === speakSeqNow()) await wait(100);
   if (cfg.engine === "natural") {
     halt();
     const my = ++token;
-    const ok = await speakNatural(text, slow, voiceName, my);
+    const ok = await speakNatural(text, slow, voiceName, my, emit);
     if (ok || my !== token) return;
     // natural voice failed: fall back to the device voice
   }
@@ -238,6 +258,7 @@ async function speakInner(text, { slow = false, voiceName = "" } = {}) {
   if (my !== token) return;
   const parts = text.split(/(\[p\]|\[P\]|\[w:\d+\])/);
   const voice = pickVoice(voiceName);
+  let base = 0;
   for (const part of parts) {
     if (my !== token) return;
     if (part === "[p]") { await pwait(400); continue; }
@@ -245,18 +266,21 @@ async function speakInner(text, { slow = false, voiceName = "" } = {}) {
     const w = /^\[w:(\d+)\]$/.exec(part); if (w) { await pwait(+w[1]); continue; }
     const t = part.trim();
     if (!t) continue;
-    await sayOne(t, voice, slow, my);
+    const n = spokenWords(t).length, b0 = base; base += n;
+    await sayOne(t, voice, slow, my, emit && ((i) => emit(b0 + Math.min(i, n - 1))));
   }
 }
 
 // Natural voice: split into pauses and sentences, generate the next sentence while the
 // current one plays. Returns false if the voice could not be generated.
-async function speakNatural(text, slow, voiceName, my) {
+async function speakNatural(text, slow, voiceName, my, emit = null) {
   const voice = naturalVoiceFor(voiceName), speed = slow ? 0.8 : 1;
   const items = splitForSpeech(text);
   const gen = items.map(() => null);
   const get = (i) => (gen[i] ||= naturalAudio(items[i].text, voice, speed).catch(() => null));
   const dev = pickVoice(voiceName);
+  let base = 0;
+  items.forEach((it) => { if (it.text) { it.w0 = base; it.words = wordsOf(it.text); base += it.words.length; } });
   for (let i = 0; i < items.length; i++) {
     if (my !== token) return true;
     const it = items[i];
@@ -264,9 +288,11 @@ async function speakNatural(text, slow, voiceName, my) {
     const a = await get(i);
     const nxt = items.findIndex((x, k) => k > i && x.text);
     if (nxt > -1) get(nxt);
-    const played = a ? await playBlob(a.blob, my, a.rate) : false;
+    const track = emit && ((f) => emit(it.w0 + wordAtFraction(it.words, f)));
+    if (emit) emit(it.w0);
+    const played = a ? await playBlob(a.blob, my, a.rate, track) : false;
     if (my !== token) return true;
-    if (!played && window.speechSynthesis) await sayOne(it.text, dev, slow, my); // no natural audio for this sentence, or it couldn't play
+    if (!played && window.speechSynthesis) await sayOne(it.text, dev, slow, my, emit && ((k) => emit(it.w0 + Math.min(k, it.words.length - 1)))); // no natural audio for this sentence, or it couldn't play
   }
   return true;
 }
@@ -274,7 +300,7 @@ async function speakNatural(text, slow, voiceName, my) {
 // Speak one chunk and resolve when it has really finished.
 // Online voices (e.g. "Google UK English Male") don't always fire onend, and Chrome
 // pauses long utterances after ~15 s, so we also watch speechSynthesis.speaking.
-function sayOne(t, voice, slow, my) {
+function sayOne(t, voice, slow, my, track = null) {
   return new Promise((res) => {
     let finished = false, started = false;
     const done = () => { if (finished) return; finished = true; clearInterval(poll); clearInterval(keep); clearTimeout(safety); onResume = null; res(); };
@@ -285,6 +311,11 @@ function sayOne(t, voice, slow, my) {
     u.onstart = () => { started = true; if (my === token) setState("playing"); };
     u.onend = done;
     u.onerror = done;
+    // word boundaries from the voice when it reports them; otherwise estimate from the time spoken
+    let gotBoundary = false, spokenMs = 0;
+    const ws = track ? wordsOf(t) : [];
+    const onB = (e) => { if (!track || (e.name && e.name !== "word")) return; gotBoundary = true; track(wordsOf(t.slice(0, e.charIndex + 1)).length - 1); };
+    u.onboundary = onB;
     let active = 0, poll, keep, safety;
     if (paused) { const wasPaused = setInterval(() => { if (!paused || my !== token) { clearInterval(wasPaused); go(); } }, 100); } else go();
     function go() {
@@ -295,6 +326,7 @@ function sayOne(t, voice, slow, my) {
         if (paused) return;
         active += 150;
         if (speechSynthesis.speaking && !speechSynthesis.paused) { started = true; setState("playing"); }
+        if (track && started && !gotBoundary) { spokenMs += 150; track(wordAtFraction(ws, (spokenMs / 1000) * 13 * u.rate / Math.max(1, t.length))); }
         else if (!speechSynthesis.speaking && (started || active > 4000)) done();
         if (active > 30000) done();
       }, 150);
@@ -304,7 +336,7 @@ function sayOne(t, voice, slow, my) {
     onResume = () => setTimeout(() => {
       if (finished || my !== token || paused || speechSynthesis.speaking) return;
       const again = new SpeechSynthesisUtterance(t); again.voice = u.voice; again.lang = u.lang; again.rate = u.rate;
-      again.onend = done; again.onerror = done; current = again; started = false; active = 0;
+      again.onend = done; again.onerror = done; again.onboundary = onB; spokenMs = 0; current = again; started = false; active = 0;
       try { speechSynthesis.cancel(); } catch {}
       speechSynthesis.speak(again);
     }, 700);

@@ -1,6 +1,6 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, exportReport } from "./store.js";
-import { speak, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, setSpeed, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
+import { speak, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck } from "./score.js";
@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.2 (7 Dec)";
+export const APP_VERSION = "5.3 (7 Dec)";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -535,6 +535,63 @@ function exampleHTML(t, { key = "", edit = false } = {}) {
     return esc(part);
   }).join("");
 }
+// Karaoke: highlight, word by word, the text being read aloud. `box` is the scrolling text box,
+// `text` what is spoken. Returns the onWord callback to pass to speak().
+const normWord = (w) => w.toLowerCase().replace(/[^a-z0-9]/g, "");
+function karaoke(box, text) {
+  const host = box.querySelector(".example, .script") || box;
+  // wrap every word of the text in a span (keeping the green "filled" spans around them)
+  if (!host.querySelector(".kw")) {
+    const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT), nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    nodes.forEach((n) => {
+      if (!n.textContent.trim()) return;
+      const frag = document.createDocumentFragment();
+      n.textContent.split(/(\s+)/).forEach((part) => {
+        if (!part) return;
+        if (/^\s+$/.test(part)) frag.append(part);
+        else { const sp = document.createElement("span"); sp.className = "kw"; sp.textContent = part; frag.append(sp); }
+      });
+      n.replaceWith(frag);
+    });
+  }
+  const els = [...host.querySelectorAll(".kw")];
+  // match spoken words to words on screen (blanks that are not filled in are on screen but not spoken)
+  const map = []; let j = 0;
+  for (const w of spokenWords(text)) {
+    const nw = normWord(w); let hit = -1;
+    for (let k = j; k < Math.min(els.length, j + 12); k++) if (normWord(els[k].textContent) === nw) { hit = k; break; }
+    if (hit < 0 && !nw) hit = -1;
+    if (hit >= 0) j = hit + 1;
+    map.push(hit);
+  }
+  box.classList.add("kara");
+  let pill = box.querySelector(":scope > .kpill");
+  if (!pill) { pill = document.createElement("span"); pill.className = "kpill"; pill.setAttribute("aria-hidden", "true"); box.prepend(pill); }
+  let cur = -1;
+  const place = (el) => {
+    const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+    const x = r.left - b.left + box.scrollLeft - 4, y = r.top - b.top + box.scrollTop - 2;
+    pill.style.width = r.width + 8 + "px"; pill.style.height = r.height + 4 + "px";
+    pill.style.transform = `translate(${x}px, ${y}px)`;
+    // keep the word in view, a third of the way down the box
+    const top = r.top - b.top;
+    if (top < 8 || top + r.height > box.clientHeight - 8) box.scrollTo({ top: box.scrollTop + top - box.clientHeight / 3, behavior: "smooth" });
+  };
+  return (i) => {
+    if (!box.isConnected) return;
+    if (i < 0) { box.classList.remove("playing"); els.forEach((e) => e.classList.remove("now", "done")); pill.classList.remove("on"); cur = -1; return; }
+    const k = map[i];
+    if (k == null || k < 0 || k === cur) return;
+    box.classList.add("playing");
+    els.forEach((e, n) => { e.classList.toggle("done", n < k); e.classList.toggle("now", n === k); });
+    const el = els[k];
+    el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+    if (!pill.classList.contains("on")) { pill.style.transition = "none"; place(el); void pill.offsetWidth; pill.style.transition = ""; pill.classList.add("on"); }
+    else place(el);
+    cur = k;
+  };
+}
 function exampleSpeech(t, key = "") {
   const prof = { name: S.profile.name, role: S.profile.role, company: S.profile.company };
   const fills = key ? fillsFor(key) : {};
@@ -636,7 +693,10 @@ function stepRecord(day, idx, step) {
   showGuide();
   if (q("[data-examples]")) q("[data-examples]").onclick = () => examplesSheet(day, P, (i) => { ds.guide = i; persist(); stepRecord(day, idx, step); });
   if (q("[data-editguide]")) q("[data-editguide]").onclick = () => examplesSheet(day, P, (i) => { ds.guide = i; persist(); stepRecord(day, idx, step); }, ds.guide);
-  if (q("[data-guidelisten]")) q("[data-guidelisten]").onclick = () => speak(exampleSpeech(P.examples[ds.guide], `d${day}e${ds.guide}`), { voiceName: S.profile.voice, long: true });
+  if (q("[data-guidelisten]")) q("[data-guidelisten]").onclick = () => {
+    const text = exampleSpeech(P.examples[ds.guide], `d${day}e${ds.guide}`);
+    speak(text, { voiceName: S.profile.voice, long: true, onWord: karaoke(q("[data-guide]"), text) });
+  };
   if (q("[data-noguide]")) q("[data-noguide]").onclick = () => { ds.guide = null; persist(); stepRecord(day, idx, step); };
   if (q("[data-ask]")) q("[data-ask]").onclick = () => speak(question, { voiceName: directorVoice() });
   if (q("[data-newcard]")) q("[data-newcard]").onclick = () => { q("[data-card]").textContent = cardFor(day, step, true); };
