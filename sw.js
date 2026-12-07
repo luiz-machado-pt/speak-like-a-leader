@@ -1,12 +1,28 @@
-// Offline support: cache the app shell. The speech model is cached by Transformers.js itself.
-const CACHE = "sll-v48";
+// Offline support. The app's own files are stored as ONE matching set per version:
+// a new version is downloaded completely in the background, and only then replaces the old one.
+// (Before, files were fetched one by one, so a phone could get a new app.js with an older tts.js
+// right after an update, and show a blank screen.)
+// The speech model is cached by Transformers.js itself.
+const CACHE = "sll-v49";
 const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/content.js", "js/store.js", "js/tts.js", "js/audio.js", "js/asr.js", "js/asr-worker.js", "js/score.js", "js/coach.js", "js/content2.js", "js/industries.js", "js/kokoro-worker.js", "js/speechkey.js", "js/studio.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
-self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
+const abs = (u) => new URL(u, self.registration.scope).href;
+const SHELL_SET = new Set(SHELL.map(abs));
+
+self.addEventListener("install", (e) => {
+  e.waitUntil((async () => {
+    const c = await caches.open(CACHE);
+    // "?v=" gives every file a fresh address, so no server or browser cache can hand back an old copy
+    await Promise.all(SHELL.map(async (u) => {
+      const res = await fetch(abs(u) + "?v=" + CACHE, { cache: "no-store", credentials: "same-origin" });
+      if (!res.ok) throw new Error("update: " + u + " " + res.status);
+      await c.put(abs(u), res);
+    }));
+    await self.skipWaiting();
+  })());
+});
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 
-// Network first for app files (so updates arrive), cache fallback when offline.
-// Cache first for third-party libraries and fonts.
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET") return;
@@ -17,6 +33,12 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; })));
     return;
   }
-  // cache: "no-cache" makes the browser check GitHub for a newer file every time (GitHub Pages otherwise allows 10-minute stale copies).
+  // App files: always from this version's stored set (the page itself counts as "./").
+  const key = e.request.mode === "navigate" ? abs("./") : url.origin + url.pathname;
+  if (SHELL_SET.has(key)) {
+    e.respondWith(caches.open(CACHE).then((c) => c.match(key)).then((hit) => hit || fetch(e.request)));
+    return;
+  }
+  // Everything else on this site (lesson audio…): network first, stored copy when offline.
   e.respondWith(fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" }).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });

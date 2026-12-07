@@ -9,7 +9,7 @@ import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 
-export const APP_VERSION = "6.2";
+export const APP_VERSION = "6.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2190,25 +2190,7 @@ function route() {
 window.addEventListener("hashchange", route);
 route();
 
-// Updates: when a new version has been fetched, offer it with one tap (no need to reopen the app twice).
-function updateBanner() {
-  if (document.querySelector(".updbar")) return;
-  const b = document.createElement("button"); b.className = "updbar"; b.type = "button";
-  b.innerHTML = "<b>Update ready</b> · tap to refresh";
-  b.onclick = () => location.reload();
-  document.body.append(b);
-}
-if ("serviceWorker" in navigator && location.protocol === "https:") {
-  const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
-    reg.update().catch(() => {});
-    reg.addEventListener("updatefound", () => {
-      const nw = reg.installing; if (!nw) return;
-      nw.addEventListener("statechange", () => { if (nw.state === "activated" && hadController) updateBanner(); });
-    });
-    // look for a new version whenever the app comes back to the front
-    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
-  }).catch(() => {});
-}
+// (Updates and the "Update ready" banner are handled in index.html, so they work even if this file fails to start.)
+window.__appStarted = true;
 // recordings waiting for a score from an earlier visit
 if (S.profile.modelReady && ALL.some((d) => Object.values(S.days[d.day]?.steps || {}).some((r) => r?.pending))) setTimeout(ensureModel, 1500);
