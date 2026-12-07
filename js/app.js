@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.9";
+export const APP_VERSION = "5.10";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -35,7 +35,7 @@ function removePauseBar() { pauseBar?.remove(); pauseBar = null; }
 const PAUSE_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 const STOP_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
 function showPauseBar() {
-  if (pauseBar || !spkOwner?.isConnected || spkOwner.closest("[data-nopause]")) return;
+  if (pauseBar || !spkOwner?.isConnected || spkOwner.closest("[data-nopause], [data-selfui]")) return;
   pauseBar = document.createElement("div");
   pauseBar.className = "pausebar";
   pauseBar.innerHTML = `<button class="btn small ghost" type="button" data-pz>${PAUSE_SVG} Pause</button><button class="btn small ghost" type="button" data-pzspeed aria-label="Listening speed">${speedLabel()}</button><button class="btn small ghost" type="button" data-pzstop>${STOP_SVG} Stop</button>`;
@@ -51,7 +51,11 @@ function showPauseBar() {
   const host = spkOwner.closest("[data-pausebelow]");
   (host || spkOwner).after(pauseBar);
 }
+// extra listeners (e.g. the guide player); [data-selfui] elements draw their own state
+const speechListeners = new Set();
 onSpeechState((st, meta) => {
+  speechListeners.forEach((f) => { try { f(st); } catch {} });
+  if (st !== "idle" && spkOwner?.closest?.("[data-selfui]")) { clearSpk(); return; }
   clearTimeout(idleTimer);
   if (st === "loading" && !meta?.cont) {
     if (lastTap && Date.now() - lastTap.t < 1500) { if (spkOwner !== lastTap.el) removePauseBar(); spkOwner = lastTap.el; }
@@ -106,6 +110,7 @@ const lineFor = (n) => LEADER_LINES[n] || LINES2[n] || "Here's what matters.";
 const rankNow = () => RANKS[[6, 12, 18, 24].filter((b) => S.days[b]?.done).length] || "Leader";
 
 const I = {
+  pen: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',
@@ -721,8 +726,16 @@ function stepRecord(day, idx, step) {
       ? `<div class="textbox"><p class="script" data-script>${(script.match(/[^.!?]+[.!?]+/g) || [script]).map((t, i) => `<span class="sent" role="button" tabindex="0" data-sent="${i}">${esc(t.trim())}</span>`).join(" ")}</p></div>
          <div class="btnrow" style="align-items:center"><button class="btn small ghost" data-model>${I.speaker} Hear the text</button><label class="toggle small"><input type="checkbox" data-slowmodel> Slow</label><span class="small muted">Tap a sentence to hear it.</span></div>`
       : question ? "" : `<div class="card"><span class="label">Your prompt</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${P.starter && !card ? `<p class="small muted">Starter: “${esc(P.starter)}”</p>` : ""}</div>`}
-    ${hasExamples ? `${ds.guide != null ? `<div class="stack guidebox"><div class="textbox" data-guide></div>
-        <div class="btnrow" data-pausebelow><button class="btn small ghost" data-guidelisten>${I.speaker} Listen</button><button class="btn small ghost" data-editguide>Edit my words</button><button class="btn small ghost" data-noguide>Hide</button></div></div>` : ""}
+    ${hasExamples ? `${ds.guide != null ? `<div class="guidecard" data-guidecard>
+        <div class="guidehead"><span class="label">Your guide</span>
+          <div class="gactions"><button class="gbtn" data-editguide>${I.pen} Edit my words</button><button class="gbtn" data-noguide aria-label="Hide the guide">Hide</button></div></div>
+        <div class="textbox" data-guide></div>
+        <div class="gplayer" data-selfui>
+          <button class="gplay" data-guidelisten aria-label="Listen to your guide">${I.play}</button>
+          <div class="gmeta"><b data-gstate>Listen to your guide</b><div class="gprog"><i data-gprog></i></div></div>
+          <button class="gchip" data-gspeed aria-label="Listening speed">${S.profile.ttsSpeed || 1}×</button>
+          <button class="gstop" data-gstop aria-label="Stop" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
+        </div></div>` : ""}
       <div class="btnrow exrow"><button class="btn small ghost" data-examples>Ready-to-use examples</button></div>` : ""}
     ${listenStep ? `<button class="btn small ghost" style="align-self:flex-start" data-replay>${I.speaker} Replay the meeting</button>` : ""}
     ${isHot ? `<p class="small muted">Same prompt as your Cold Take. Today's skill: <b>${esc(D.summary)}</b></p>` : ""}
@@ -737,19 +750,43 @@ function stepRecord(day, idx, step) {
     const go = () => { app.querySelectorAll(".sent.on").forEach((x) => x.classList.remove("on")); el.classList.add("on"); speak(sents[+el.dataset.sent], { slow: slowModel(), voiceName: S.profile.voice }); };
     el.onclick = go; el.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go());
   });
-  const showGuide = () => { const g = q("[data-guide]"); if (!g || ds.guide == null || !P.examples?.[ds.guide]) return; g.hidden = false; g.innerHTML = `<span class="label">Your guide</span><p class="example">${exampleHTML(P.examples[ds.guide], { key: `d${day}e${ds.guide}` })}</p>`; };
+  const showGuide = () => { const g = q("[data-guide]"); if (!g || ds.guide == null || !P.examples?.[ds.guide]) return; g.hidden = false; g.innerHTML = `<p class="example">${exampleHTML(P.examples[ds.guide], { key: `d${day}e${ds.guide}` })}</p>`; };
   showGuide();
   if (q("[data-examples]")) q("[data-examples]").onclick = () => examplesSheet(day, P, (i) => { ds.guide = i; persist(); stepRecord(day, idx, step); });
   if (q("[data-editguide]")) q("[data-editguide]").onclick = () => examplesSheet(day, P, (i) => { ds.guide = i; persist(); stepRecord(day, idx, step); }, ds.guide);
-  // Listen: tap while the guide is playing to pause, tap again to continue where it stopped.
-  let guideOn = false;
-  if (q("[data-guidelisten]")) q("[data-guidelisten]").onclick = () => {
-    if (guideOn && isSpeaking()) return isPaused() ? resumeSpeech() : pauseSpeech();
-    const text = exampleSpeech(P.examples[ds.guide], `d${day}e${ds.guide}`);
-    const hl = karaoke(q("[data-guide]"), text);
-    guideOn = true;
-    speak(text, { voiceName: S.profile.voice, long: true, onWord: (i) => { if (i < 0) guideOn = false; hl(i); } });
-  };
+  // Guide player: one round button plays / pauses / resumes; speed and stop sit beside it.
+  const gp = q("[data-guidecard]");
+  if (gp) {
+    let guideOn = false;
+    const play = gp.querySelector("[data-guidelisten]"), gst = gp.querySelector("[data-gstate]"), prog = gp.querySelector("[data-gprog]"), stopB = gp.querySelector("[data-gstop]");
+    const PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+    const show = (st) => {
+      if (!gp.isConnected) return speechListeners.delete(show);
+      const on = guideOn && st !== "idle";
+      gp.dataset.state = on ? st : "idle";
+      play.innerHTML = on && st === "loading" ? '<span class="spinner"></span>' : on && st === "playing" ? PAUSE : I.play;
+      play.setAttribute("aria-label", on && st === "playing" ? "Pause" : on && st === "paused" ? "Continue" : "Listen to your guide");
+      gst.textContent = !on ? "Listen to your guide" : st === "loading" ? "Getting the voice ready…" : st === "paused" ? "Paused" : "Playing your guide";
+      stopB.hidden = !on;
+    };
+    speechListeners.add(show);
+    play.onclick = () => {
+      if (guideOn && isSpeaking()) return isPaused() ? resumeSpeech() : pauseSpeech();
+      const text = exampleSpeech(P.examples[ds.guide], `d${day}e${ds.guide}`);
+      const hl = karaoke(q("[data-guide]"), text), total = spokenWords(text).length || 1;
+      guideOn = true; prog.style.width = "0%"; show("loading");
+      speak(text, { voiceName: S.profile.voice, long: true, onWord: (i) => {
+        if (i < 0) { guideOn = false; prog.style.width = "0%"; show("idle"); } else prog.style.width = ((i + 1) / total) * 100 + "%";
+        hl(i);
+      } });
+    };
+    stopB.onclick = () => { linesToken++; stopSpeech(); };
+    gp.querySelector("[data-gspeed]").onclick = (e) => {
+      const cur = TTS_SPEEDS.indexOf(S.profile.ttsSpeed || 1);
+      S.profile.ttsSpeed = TTS_SPEEDS[(cur + 1) % TTS_SPEEDS.length]; persist();
+      setSpeed(S.profile.ttsSpeed); e.currentTarget.textContent = S.profile.ttsSpeed + "×";
+    };
+  }
   if (q("[data-noguide]")) q("[data-noguide]").onclick = () => { ds.guide = null; persist(); stepRecord(day, idx, step); };
   if (q("[data-ask]")) q("[data-ask]").onclick = () => speak(question, { voiceName: directorVoice() });
   if (q("[data-newcard]")) q("[data-newcard]").onclick = () => { q("[data-card]").textContent = cardFor(day, step, true); };

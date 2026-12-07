@@ -58,7 +58,7 @@ export async function saveLessonAudioOffline(voice, onStep) {
 export function setEngine(c) {
   Object.assign(cfg, c);
   // start the downloaded engine in the background, so it's ready by the time a lesson needs it
-  if (cfg.engine === "natural" && cfg.live) setTimeout(() => warmOnce(), 1500);
+  if (cfg.engine === "natural" && cfg.live) setTimeout(() => warmOnce(), 300);
 }
 export const engineInUse = () => cfg.engine;
 
@@ -277,6 +277,15 @@ async function speakNatural(text, slow, voiceName, my, emit = null) {
   const voice = naturalVoiceFor(voiceName), speed = slow ? 0.8 : 1;
   const items = splitForSpeech(text);
   const gen = items.map(() => null);
+  // Not every sentence is pre-recorded and the downloaded engine is still starting (e.g. just after
+  // opening the app): wait for it, with "loading" showing, rather than use the robotic device voice.
+  if (cfg.live && !kready) {
+    const pre = await prerecorded();
+    if (!items.every((it) => !it.text || pre[voice]?.has(hashKey(voice, it.text)))) {
+      await Promise.race([warmOnce(), wait(90000)]);
+      if (my !== token) return true;
+    }
+  }
   const patient = cfg.live && kready; // the whole text is in the natural voice: never switch mid-way
   const get = (i) => (gen[i] ||= naturalAudio(items[i].text, voice, speed, patient).catch(() => null));
   const dev = pickVoice(voiceName);
