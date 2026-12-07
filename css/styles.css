@@ -64,13 +64,13 @@ p { margin: 0; line-height: 1.5; }
 .dots { display: grid; gap: 4px; flex: 1; }
 .dots span { height: 5px; border-radius: 3px; background: var(--line); }
 .dots span.done { background: var(--accent); }
-.dots span.now { background: #A9BBFF; }
+.dots span.now { background: color-mix(in srgb, var(--accent) 40%, #fff); }
 
 /* home */
 .days { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 4px; }
 .days span { height: 6px; border-radius: 3px; background: var(--line); }
 .days span.done { background: var(--accent); }
-.days span.now { background: #A9BBFF; }
+.days span.now { background: color-mix(in srgb, var(--accent) 40%, #fff); }
 ol.steps { list-style: none; margin: 0; padding: 0; }
 ol.steps li { display: flex; align-items: center; gap: 14px; min-height: 44px; border-bottom: 1px solid var(--line-soft); }
 ol.steps .n { width: 26px; height: 26px; border-radius: 999px; border: 1.5px solid #D5D8E0; display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 600; color: var(--muted); flex-shrink: 0; }
@@ -94,7 +94,7 @@ nav.tabs svg { width: 22px; height: 22px; }
 .wave { display: flex; align-items: center; justify-content: center; gap: 3px; height: 64px; }
 .wave i { display: block; width: 3px; border-radius: 2px; background: var(--accent); min-height: 3px; }
 .wave.grey i { background: #CDD1DA; }
-.recbtn { width: 84px; height: 84px; border-radius: 999px; border: 4px solid #DDE4FF; background: var(--accent); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 24px rgba(47,91,255,.28); margin: 0 auto; }
+.recbtn { width: 84px; height: 84px; border-radius: 999px; border: 4px solid color-mix(in srgb, var(--accent) 18%, #fff); background: var(--accent); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 28%, transparent); margin: 0 auto; }
 .recbtn .sq { width: 26px; height: 26px; border-radius: 6px; background: #fff; }
 .recbtn svg { width: 30px; height: 30px; }
 .frame { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
@@ -134,7 +134,7 @@ dialog { border: none; border-radius: 20px; padding: 20px; width: min(92vw, 420p
 dialog::backdrop { background: rgba(15,18,34,.35); }
 .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 100px; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; z-index: 30; }
 .hero-dark { background: var(--ink); color: #fff; border-radius: 0 0 28px 28px; margin: -20px -20px 0; padding: 28px 20px 24px; display: flex; flex-direction: column; gap: 10px; }
-.hero-dark .label { color: #A9BBFF; }
+.hero-dark .label { color: color-mix(in srgb, var(--accent) 40%, #fff); }
 .hero-dark p { color: #C9D2EE; }
 .star { width: 22px; height: 22px; }
 .btn svg { width: 16px; height: 16px; flex-shrink: 0; }
@@ -143,7 +143,7 @@ mark.blank { background: #FFE9B8; color: #5A3A00; border-radius: 4px; padding: 0
 .example { font-size: 16px; line-height: 1.6; }
 .sent { cursor: pointer; border-radius: 4px; transition: background .15s; }
 .sent:hover, .sent:focus { background: var(--accent-soft); outline: none; }
-.sent.on { background: #DDE4FF; }
+.sent.on { background: color-mix(in srgb, var(--accent) 18%, #fff); }
 .player { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; }
 .player input[type=range] { margin: 0; }
 .voice { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; border: 1px solid var(--line); }
@@ -185,7 +185,7 @@ nav.tabs .ver { display: block; text-align: center; font-size: 10px; color: #8A9
 .notebtn { position: fixed; top: calc(10px + env(safe-area-inset-top)); right: 12px; z-index: 25; width: 36px; height: 36px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255,255,255,.95); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(15,18,34,.08); }
 .topbar { padding-right: 44px; }
 .pagehead { padding-right: 44px; }
-[data-next] { position: sticky; bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 6px 18px rgba(47,91,255,.25); }
+[data-next] { position: sticky; bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 25%, transparent); }
 .textbox { max-height: 34vh; overflow-y: auto; border-radius: 14px; background: var(--surface); padding: 14px 16px; }
 .textbox .script { font-size: 16px; line-height: 1.6; }
 .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -358,3 +358,8 @@ html[data-menu]:not([data-menu="white"]) nav.tabs .brandline { color: rgba(255,2
 .gchip { flex: none; height: 32px; min-width: 44px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: 600 13px var(--body); color: var(--ink); cursor: pointer; }
 .gstop { flex: none; width: 32px; height: 32px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); display: grid; place-items: center; cursor: pointer; }
 .gstop[hidden] { display: none; }
+
+/* The colour chosen in Settings themes the whole app: buttons, links, progress, highlights. */
+html[data-menu]:not([data-menu="white"]) { --accent: var(--menu-bg); --accent-ink: color-mix(in srgb, var(--menu-bg) 80%, #000); --accent-soft: color-mix(in srgb, var(--menu-bg) 9%, #fff); }
+/* green / red themes: the recording bar starts dark, so the green / red phases still stand out */
+html[data-menu="green"] .timebar[data-phase=""] i, html[data-menu="red"] .timebar[data-phase=""] i { background: var(--ink); }

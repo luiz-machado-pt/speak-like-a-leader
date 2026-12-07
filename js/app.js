@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.14";
+export const APP_VERSION = "5.15";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -754,7 +754,7 @@ function stepRecord(day, idx, step) {
   shell(`${sessionHeader(day, idx)}
     <h2>${esc(step.title)}</h2>
     ${step.note ? `<p class="small muted">${esc(step.note)}</p>` : ""}
-    ${question ? `<div class="card" style="background:var(--ink);color:#fff"><span class="label" style="color:#A9BBFF">The Director asks</span><h3 style="font-size:19px;line-height:1.3">“${esc(question)}”</h3>
+    ${question ? `<div class="card" style="background:var(--ink);color:#fff"><span class="label" style="color:color-mix(in srgb, var(--accent) 40%, #fff)">The Director asks</span><h3 style="font-size:19px;line-height:1.3">“${esc(question)}”</h3>
         <button class="btn small" style="align-self:flex-start;background:#1F2338;color:#fff" data-ask>${I.speaker} Hear the question</button></div>` : ""}
     ${card ? `<div class="card accent"><div class="row between"><span class="label">Your card</span>${step.sameCardAs ? "" : `<button class="btn small ghost" style="background:#fff" data-newcard>New card</button>`}</div><h3 style="font-size:18px" data-card>${esc(card)}</h3></div>` : ""}
     ${step.mode === "read"
@@ -1063,7 +1063,7 @@ function radarSVG(a, b) {
   const labels = keys.map((k, i) => { const [x, y] = pt(k, 6.1, i); return `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="#0F1222">${k}</text>`; }).join("");
   return `<svg viewBox="0 0 300 262" width="100%" role="img" aria-label="Leader Score, Day 1 compared with today: ${keys.map((k) => `${k} ${a[k]} to ${b[k]}`).join(", ")}">${grid}
     <polygon points="${poly(a)}" fill="#9AA1B2" fill-opacity=".2" stroke="#8A91A3" stroke-width="1.5" stroke-dasharray="4 3"/>
-    <polygon points="${poly(b)}" fill="#2F5BFF" fill-opacity=".16" stroke="#2F5BFF" stroke-width="2.5" stroke-linejoin="round"/>${labels}</svg>`;
+    <polygon points="${poly(b)}" fill="var(--accent)" fill-opacity=".16" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${labels}</svg>`;
 }
 function finalData() {
   const st = Object.values(dayState(24).steps || {});
@@ -1079,7 +1079,7 @@ function stepFinal(day, idx) {
   shell(`${sessionHeader(day, idx)}
     <div class="hero-dark"><span class="label">Final Boss</span><h1>Your Leader Score</h1><p>Every star is an improvement over your own Day 1.</p></div>
     <div class="card outline" style="align-items:center">${radarSVG(day1, now)}
-      <div class="row small muted" style="gap:16px"><span class="row" style="gap:6px"><i class="dot" style="background:#9AA1B2"></i>Day 1</span><span class="row" style="gap:6px"><i class="dot" style="background:#2F5BFF"></i>Today</span></div></div>
+      <div class="row small muted" style="gap:16px"><span class="row" style="gap:6px"><i class="dot" style="background:#9AA1B2"></i>Day 1</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent)"></i>Today</span></div></div>
     <div class="card outline">${Object.keys(now).map((k) => `<div class="row" style="align-items:center">${I.star(now[k] > day1[k])}<span style="flex:1">${k}</span><span class="small muted">${day1[k]} → <b style="color:var(--ink)">${now[k]}</b> / 5</span></div>`).join("")}</div>
     <p class="small muted">Day 1 scores come from your first recordings. Skills measured only from Week 2 (volume, melody) start at a neutral 2.5.</p>
     <a class="btn ghost block" href="#/certificate">View your certificate</a>
@@ -1333,14 +1333,14 @@ function matchChart(rs) {
   const grid = [lo, (lo + hi) / 2, hi].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#EEF0F3"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="#5B6070">${v}%</text>`).join("");
   const goal = `<line x1="${L}" x2="${W - R}" y1="${y(95)}" y2="${y(95)}" stroke="#0B7A4B" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${L + 4}" y="${y(95) + 13}" font-size="10" font-weight="600" fill="#0B7A4B">Goal 95%</text>`;
   const area = pts.length > 1 ? `<path d="M${x(0)},${y(lo)} ${pts.map((p, i) => `L${x(i)},${y(p.metrics.match)}`).join(" ")} L${x(pts.length - 1)},${y(lo)} Z" fill="url(#mm)" />` : "";
-  const line = pts.length > 1 ? `<polyline points="${pts.map((p, i) => `${x(i)},${y(p.metrics.match)}`).join(" ")}" fill="none" stroke="#2F5BFF" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : "";
-  const dots = pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.metrics.match)}" r="5" fill="#2F5BFF" stroke="#fff" stroke-width="2"/>
+  const line = pts.length > 1 ? `<polyline points="${pts.map((p, i) => `${x(i)},${y(p.metrics.match)}`).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : "";
+  const dots = pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.metrics.match)}" r="5" fill="var(--accent)" stroke="#fff" stroke-width="2"/>
     <circle cx="${x(i)}" cy="${y(p.metrics.match)}" r="16" fill="transparent" data-tip="${dayName(p)} · ${roleName(p)}: ${p.metrics.match}% understood"/>
     <text x="${x(i)}" y="${H - 22}" text-anchor="middle" font-size="10" font-weight="600" fill="#3B4150">${shortName(p)}</text><text x="${x(i)}" y="${H - 9}" text-anchor="middle" font-size="9" fill="#5B6070">${roleName(p).toLowerCase()}</text>`).join("");
   const last = pts[pts.length - 1];
   const lastLbl = `<text x="${x(pts.length - 1)}" y="${y(last.metrics.match) - 12}" text-anchor="${pts.length > 1 ? "end" : "middle"}" font-size="12" font-weight="700" fill="#0F1222">${last.metrics.match}%</text>`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Machine Match for each reading: ${pts.map((p) => `${dayName(p)} ${p.metrics.match}%`).join(", ")}">
-    <defs><linearGradient id="mm" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2F5BFF" stop-opacity=".18"/><stop offset="1" stop-color="#2F5BFF" stop-opacity="0"/></linearGradient></defs>
+    <defs><linearGradient id="mm" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".18"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
     ${grid}${goal}${area}${line}${dots}${lastLbl}</svg>`;
 }
 
@@ -1359,11 +1359,11 @@ function paceChart(rs) {
     const cy = T + i * rowH + rowH / 2 - 6, inZone = p.metrics.wpm >= 120 && p.metrics.wpm <= 160;
     return `<text x="0" y="${cy + 4}" font-size="11" fill="#3B4150">${dayName(p)} · ${roleName(p)}</text>
       <line x1="${L}" x2="${W - R}" y1="${cy}" y2="${cy}" stroke="#EEF0F3"/>
-      <circle cx="${x(p.metrics.wpm)}" cy="${cy}" r="6" fill="${inZone ? "#0B7A4B" : "#2F5BFF"}" stroke="#fff" stroke-width="2"/>
+      <circle cx="${x(p.metrics.wpm)}" cy="${cy}" r="6" fill="${inZone ? "#0B7A4B" : "var(--accent)"}" stroke="#fff" stroke-width="2"/>
       <circle cx="${x(p.metrics.wpm)}" cy="${cy}" r="15" fill="transparent" data-tip="${dayName(p)} · ${roleName(p)}: ${p.metrics.wpm} words per minute${inZone ? " (in the zone)" : p.metrics.wpm > 160 ? " (a bit fast)" : " (a bit slow)"}"/>`;
   }).join("");
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Pace of each recording in words per minute: ${rows.map((p) => `${dayName(p)} ${roleName(p)} ${p.metrics.wpm}`).join(", ")}">${zone}${marks}${axis}</svg>
-    <div class="row small muted" style="gap:14px"><span class="row" style="gap:6px"><i class="dot" style="background:#0B7A4B"></i>In the zone</span><span class="row" style="gap:6px"><i class="dot" style="background:#2F5BFF"></i>Outside the zone</span></div>`;
+    <div class="row small muted" style="gap:14px"><span class="row" style="gap:6px"><i class="dot" style="background:#0B7A4B"></i>In the zone</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent)"></i>Outside the zone</span></div>`;
 }
 
 // Bars: speaking minutes per day.
@@ -1373,7 +1373,7 @@ function talkChart(rs, week) {
   const W = 340, H = 170, L = 8, R = 8, T = 28, B = 24, bw = (W - L - R) / per.length;
   const bars = per.map((p, i) => {
     const h = (p.min / max) * (H - T - B), bx = L + i * bw + 8, w = bw - 16, by = H - B - h;
-    return `${p.min > 0 ? `<path d="M${bx},${H - B} V${by + 4} a4,4 0 0 1 4,-4 h${w - 8} a4,4 0 0 1 4,4 V${H - B} Z" fill="#2F5BFF"/>
+    return `${p.min > 0 ? `<path d="M${bx},${H - B} V${by + 4} a4,4 0 0 1 4,-4 h${w - 8} a4,4 0 0 1 4,4 V${H - B} Z" fill="var(--accent)"/>
       <text x="${bx + w / 2}" y="${by - 6}" text-anchor="middle" font-size="11" font-weight="600" fill="#0F1222">${p.min < 1 ? Math.round(p.min * 60) + "s" : p.min.toFixed(1) + "m"}</text>` : `<rect x="${bx}" y="${H - B - 3}" width="${w}" height="3" rx="1.5" fill="#E6E8EE"/>`}
       <rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T}" fill="transparent" data-tip="${esc(p.d.label)}: ${Math.round(p.min * 60)} seconds of speaking"/>
       <text x="${bx + w / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#5B6070">${esc(p.d.label.replace("Day ", "D"))}</text>`;
@@ -1392,7 +1392,7 @@ function progress() {
   const doneDays = ALL.filter((d) => S.days[d.day]?.done).length;
   const wk = dayDef(currentDay()).week;
   const talkMin = S.talkSeconds / 60;
-  const ring = (frac) => { const C = 2 * Math.PI * 26; return `<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#E6E8EE" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="#2F5BFF" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 32 32)"/></svg>`; };
+  const ring = (frac) => { const C = 2 * Math.PI * 26; return `<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#E6E8EE" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 32 32)"/></svg>`; };
   shell(`<div class="stack pagehead" style="gap:4px;padding-top:6px"><span class="label" style="color:var(--accent)">Module 1 · 4 weeks</span><h1 style="font-size:28px">Your progress</h1></div>
     <div class="seg2" role="tablist">${["Overview", "Clarity", "Pace", "Time"].map((t) => `<button class="${progTab === t ? "on" : ""}" data-ptab="${t}">${t}</button>`).join("")}</div>
     <div data-ptabbody="Overview">
@@ -1468,8 +1468,8 @@ function settings() {
     <label>Industry <select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>
     <p class="small muted">Changes reading texts, meetings and Director questions. Your Day 1 text stays the same so your progress is compared fairly.</p>
     </details><details class="set"><summary>Appearance</summary>
-      <span class="small" style="font-weight:600">Menu colour</span>
-      <div class="swatches" role="radiogroup" aria-label="Menu colour">${MENU_COLORS.map((c) => `<button role="radio" aria-checked="${(S.profile.menu || "white") === c.id}" class="swatch ${(S.profile.menu || "white") === c.id ? "on" : ""}" data-menu="${c.id}"><i style="background:${c.sw}"></i><span>${c.label}</span></button>`).join("")}</div>
+      <span class="small" style="font-weight:600">App colour</span>
+      <div class="swatches" role="radiogroup" aria-label="App colour">${MENU_COLORS.map((c) => `<button role="radio" aria-checked="${(S.profile.menu || "white") === c.id}" class="swatch ${(S.profile.menu || "white") === c.id ? "on" : ""}" data-menu="${c.id}"><i style="background:${c.sw}"></i><span>${c.label}</span></button>`).join("")}</div>
     </details><details class="set" open><summary>Voice and speech</summary>
     <div class="seg2" role="radiogroup" aria-label="Voice type"><button class="${S.profile.engine !== "device" ? "on" : ""}" data-engine="natural">Natural voice</button><button class="${S.profile.engine === "device" ? "on" : ""}" data-engine="device">Device voice</button></div>
     ${S.profile.engine !== "device" ? `
