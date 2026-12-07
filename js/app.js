@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.7";
+export const APP_VERSION = "5.8";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -53,7 +53,7 @@ function showPauseBar() {
 }
 onSpeechState((st, meta) => {
   clearTimeout(idleTimer);
-  if (st === "loading") {
+  if (st === "loading" && !meta?.cont) {
     if (lastTap && Date.now() - lastTap.t < 1500) { if (spkOwner !== lastTap.el) removePauseBar(); spkOwner = lastTap.el; }
     else if (lastTap) { removePauseBar(); spkOwner = null; }
     lastTap = null;

@@ -90,7 +90,8 @@ function tdb() {
 async function cacheGet(k) { try { const d = await tdb(); return await new Promise((res) => { const q = d.transaction("audio").objectStore("audio").get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); }); } catch { return null; } }
 async function cachePut(k, v) { try { const d = await tdb(); d.transaction("audio", "readwrite").objectStore("audio").put(v, k); } catch {} }
 // Returns { blob, rate } or null when no natural audio is available for this sentence.
-async function naturalAudio(text, voice, speed) {
+// `patient`: in the middle of a text, wait for the engine instead of switching to the device voice.
+async function naturalAudio(text, voice, speed, patient = false) {
   const pre = await prerecorded(), h = hashKey(voice, text);
   if (pre[voice]?.has(h)) {
     try { const r = await fetch(`audio/${voice}/${h}.mp3`); if (r.ok) return { blob: await r.blob(), rate: speed }; } catch {}
@@ -98,7 +99,7 @@ async function naturalAudio(text, voice, speed) {
   if (!cfg.live) return null;
   // The engine takes a while to start (longer on phones). Until it's ready, use the device voice.
   if (!kready) { warmOnce(); return null; }
-  const blob = await Promise.race([liveAudio(text, voice, speed), wait(15000).then(() => null)]);
+  const blob = await Promise.race([liveAudio(text, voice, speed), wait(patient ? 120000 : 15000).then(() => null)]);
   return blob ? { blob, rate: 1 } : null;
 }
 let kready = false, kwarming = null;
@@ -276,7 +277,8 @@ async function speakNatural(text, slow, voiceName, my, emit = null) {
   const voice = naturalVoiceFor(voiceName), speed = slow ? 0.8 : 1;
   const items = splitForSpeech(text);
   const gen = items.map(() => null);
-  const get = (i) => (gen[i] ||= naturalAudio(items[i].text, voice, speed).catch(() => null));
+  const patient = cfg.live && kready; // the whole text is in the natural voice: never switch mid-way
+  const get = (i) => (gen[i] ||= naturalAudio(items[i].text, voice, speed, patient).catch(() => null));
   const dev = pickVoice(voiceName);
   // One voice for the whole text: if some sentences have no natural audio (e.g. the learner's own
   // words, not pre-recorded) and the natural engine isn't ready to make them, use the device voice
@@ -292,9 +294,13 @@ async function speakNatural(text, slow, voiceName, my, emit = null) {
     if (my !== token) return true;
     const it = items[i];
     if (it.pause) { await pwait(it.pause); continue; }
-    const a = await get(i);
-    const nxt = items.findIndex((x, k) => k > i && x.text);
-    if (nxt > -1) get(nxt);
+    // prepare the next two sentences while this one is made / plays
+    items.forEach((x, k) => { if (k > i && x.text && items.slice(i + 1, k).filter((y) => y.text).length < 2) get(k); });
+    // a long sentence can take a while on a phone (more when it's also recording): show "loading"
+    let ready = false;
+    const slowT = setTimeout(() => { if (!ready && my === token && !paused) setState("loading", { cont: true }); }, 400);
+    let a = await get(i); ready = true; clearTimeout(slowT);
+    if (!a && patient && my === token) { gen[i] = null; a = await get(i); } // one more try before the device voice
     const track = emit && ((f) => emit(it.w0 + wordAtFraction(it.words, f)));
     if (emit) emit(it.w0);
     const played = a ? await playBlob(a.blob, my, a.rate, track) : false;
