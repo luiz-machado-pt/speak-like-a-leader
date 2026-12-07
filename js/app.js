@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.11";
+export const APP_VERSION = "5.12";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -649,7 +649,7 @@ function karaoke(box, text) {
   const fadeOut = (g) => { if (!g) return; g.classList.remove("in"); setTimeout(() => g.remove(), 450); };
   return (i) => {
     if (!box.isConnected) return;
-    if (i < 0) { box.classList.remove("playing"); fadeOut(band); band = null; cur = curP = -1; return; }
+    if (i < 0) { box.classList.remove("playing"); fadeOut(band); band = null; els.forEach((e) => e.classList.remove("lit")); cur = curP = -1; return; }
     const k = map[i];
     if (k == null || k < 0 || k === cur) return;
     box.classList.add("playing");
@@ -657,6 +657,7 @@ function karaoke(box, text) {
     const first = ph.indexOf(p), last = ph.lastIndexOf(p);
     if (p !== curP) {
       fadeOut(band);
+      els.forEach((e) => e.classList.remove("lit"));
       band = document.createElement("div"); band.className = "kband";
       band.innerHTML = lines(first, last).map((l) => `<div class="kline" style="left:${l.x1 - 4}px;top:${l.y1 - 1}px;width:${l.x2 - l.x1 + 8}px;height:${l.y2 - l.y1 + 2}px"><i></i></div>`).join("");
       layer.append(band); void band.offsetWidth; band.classList.add("in");
@@ -672,6 +673,8 @@ function karaoke(box, text) {
       const width = s ? (lastSaid ? s.x2 - s.x1 + 8 : w) : said.length && said[said.length - 1].y1 - 1 > top + 8 ? w : 0;
       ln.firstChild.style.width = Math.min(w, width) + "px";
     });
+    // words inside the coloured fill turn white (only while their phrase is being read)
+    for (let n = first; n <= last; n++) els[n].classList.toggle("lit", n <= k);
     keepInView(els[k]);
     cur = k;
   };

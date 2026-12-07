@@ -300,12 +300,13 @@ details.set:not([open]) { gap: 0; padding-bottom: 4px; }
 .kara { position: relative; transition: box-shadow .35s ease; }
 .kara.playing:not(.textbox) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--hl) 55%, transparent), 0 10px 30px -12px color-mix(in srgb, var(--hl) 60%, transparent); animation: kGlow 2.4s ease-in-out infinite; }
 @keyframes kGlow { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hl) 30%, transparent), 0 14px 36px -12px color-mix(in srgb, var(--hl) 75%, transparent); } }
-.kw { position: relative; z-index: 1; display: inline-block; }
+.kw { position: relative; z-index: 1; display: inline-block; transition: color .15s ease; }
+.kara .kw.lit { color: #fff; transition: color .2s ease .3s; }
 .klayer { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
 .kband { position: absolute; inset: 0; opacity: 0; transition: opacity .4s ease; }
 .kband.in { opacity: 1; }
-.kline { position: absolute; border-radius: 7px; overflow: hidden; background: color-mix(in srgb, var(--hl) 13%, transparent); }
-.kline i { display: block; height: 100%; width: 0; background: color-mix(in srgb, var(--hl) 26%, transparent); border-radius: 7px;
+.kline { position: absolute; border-radius: 7px; overflow: hidden; background: color-mix(in srgb, var(--hl) 16%, transparent); }
+.kline i { display: block; height: 100%; width: 0; background: var(--hl); border-radius: 7px; box-shadow: 0 3px 10px -4px var(--hl);
   transition: width .45s cubic-bezier(.35,.1,.25,1); }
 @media (prefers-reduced-motion: reduce) { .kband, .kline i { transition: none; } .kara.playing, .guidecard { animation: none !important; } }
 
