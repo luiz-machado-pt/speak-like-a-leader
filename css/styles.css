@@ -321,6 +321,8 @@ details.set:not([open]) { gap: 0; padding-bottom: 4px; }
 .timebar[data-phase="good"] i { background: var(--good); }
 .timebar[data-phase="wrap"] i { background: #F2B705; }
 .timebar[data-phase="end"] i { background: #D92D20; animation: tbPulse 1s ease-in-out infinite; }
+.inlinetb { width: 100%; animation: pbIn .18s ease-out; }
+.inlinetb .timebar { height: 8px; }
 @keyframes tbPulse { 50% { opacity: .55; } }
 [data-goaltxt] { transition: color .5s ease; }
 [data-goaltxt][data-phase="good"] { color: var(--good); }
@@ -333,3 +335,5 @@ nav.tabs .brandline { text-align: center; font-size: 10px; line-height: 1; lette
   padding: 6px 0 2px; margin: 4px -8px 0; border-top: 1px solid var(--line-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 nav.tabs .brandline span { opacity: .6; margin: 0 3px; }
 html[data-menu]:not([data-menu="white"]) nav.tabs .brandline { color: rgba(255,255,255,.75); border-top-color: rgba(255,255,255,.18); }
+.btn.primary .recdot { color: #fff; }
+.btn.primary .recdot::before { background: #fff; }

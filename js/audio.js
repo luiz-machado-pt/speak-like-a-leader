@@ -29,8 +29,10 @@ export class Recorder {
   async stop() {
     if (!this.rec) return null;
     const done = new Promise(res => (this.rec.onstop = res));
-    this.rec.stop();
-    await done;
+    try { this.rec.requestData?.(); } catch {}
+    try { this.rec.stop(); } catch {}
+    // some phones (iPhone) don't always fire "stop": don't wait forever, use what was recorded
+    await Promise.race([done, new Promise(res => setTimeout(res, 2500))]);
     this.stream.getTracks().forEach(t => t.stop());
     try { await this.ctx.close(); } catch {}
     const blob = new Blob(this.chunks, { type: this.rec.mimeType || "audio/webm" });

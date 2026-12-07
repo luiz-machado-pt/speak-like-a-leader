@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.8";
+export const APP_VERSION = "5.9";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -224,33 +224,48 @@ function wirePlayers(root) {
 }
 
 // ---------- recorder widget ----------
+// Time bar used by every recorder in the app: full width over the whole recording time.
+// With a goal: blue until the goal, green at the goal, yellow 15 s after it (wrap up), red at the end.
+// Without a goal: blue, then red at the end. Recording stops by itself at the limit.
+function timeBar(max, target = 0) {
+  const endS = max >= 40 ? 10 : Math.max(1, Math.round(max * 0.25));
+  const redAt = max - endS > target ? max - endS : max, yellowAt = target ? Math.min(target + 15, redAt) : max;
+  const idle = target ? `Goal: speak for ${fmtTime(target)} · max ${fmtTime(max)}` : `Max ${fmtTime(max)}`;
+  const TXT = { "": idle, good: "Goal reached. Keep going or tap stop.", wrap: "Time to wrap up.",
+    end: endS >= 5 ? `Finish your sentence: ${endS} seconds left.` : "Time's almost up." };
+  const html = `<div class="stack tbwrap" style="width:100%;gap:6px"><div class="bar timebar" data-tbar><i data-goal style="width:0%"></i>${target ? `<b class="goalmark" style="left:${(target / max) * 100}%" aria-hidden="true"></b>` : ""}</div>
+    <span class="small muted" data-goaltxt style="text-align:center">${idle}</span></div>`;
+  let root = null, phase = null;
+  const set = (p) => {
+    if (p === phase || !root) return; phase = p;
+    const bar = root.querySelector("[data-tbar]"), gt = root.querySelector("[data-goaltxt]");
+    bar.dataset.phase = p; gt.dataset.phase = p; gt.textContent = TXT[p];
+  };
+  return {
+    html,
+    mount(el) { root = el; phase = null; set(""); },
+    update(t) {
+      if (!root) return;
+      root.querySelector("[data-goal]").style.width = Math.min(100, (t / max) * 100) + "%";
+      set(t >= redAt && redAt < max ? "end" : t >= yellowAt && yellowAt > target && target ? "wrap" : target && t >= target ? "good" : "");
+    },
+    reset() { if (!root) return; root.querySelector("[data-goal]").style.width = "0%"; set(""); }
+  };
+}
+
 function mountRecorder(el, { max = 60, target = 0, label = "Tap to record", onBlob, onTick = null }) {
+  const tb = timeBar(max, target);
   el.innerHTML = `
     <div class="stack" style="gap:8px">
       <div class="recmini"><button class="recbtn" data-rec aria-label="Start recording">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"')}</button>
         <div class="stack" style="flex:1;gap:2px;min-width:0"><div class="row" style="gap:12px;align-items:baseline"><span class="timer" style="font-size:30px;text-align:left" data-timer>0:00</span><span class="small muted" data-state>${esc(label)}</span></div>
         <div class="wave grey" data-wave style="justify-content:flex-start">${"<i></i>".repeat(36)}</div></div></div>
-      ${target ? `<div class="stack" style="width:100%;gap:6px"><div class="bar timebar" data-tbar><i data-goal style="width:0%"></i><b class="goalmark" style="left:${(target / max) * 100}%" aria-hidden="true"></b></div>
-        <span class="small muted" data-goaltxt style="text-align:center">Goal: speak for ${fmtTime(target)} · max ${fmtTime(max)}</span></div>` : `<span class="small muted">Max ${fmtTime(max)}</span>`}
+      ${tb.html}
     </div>`;
+  tb.mount(el);
   const btn = el.querySelector("[data-rec]"), timer = el.querySelector("[data-timer]"), wave = el.querySelector("[data-wave]"), st = el.querySelector("[data-state]");
   const bars = [...wave.children];
-  let rec = null, raf = 0, hist = new Array(36).fill(0);
-  // Time bar over the whole recording time (max): blue until the goal, green at the goal,
-  // yellow 15 s after the goal (time to wrap up), red for the last 10 s.
-  const redAt = max - 10 > target ? max - 10 : max, yellowAt = Math.min(target + 15, redAt);
-  const PHASES = {
-    go: ["", `Goal: speak for ${fmtTime(target)} · max ${fmtTime(max)}`],
-    good: ["good", "Goal reached. Keep going or tap stop."],
-    wrap: ["wrap", "Time to wrap up."],
-    end: ["end", "Finish your sentence: 10 seconds left."]
-  };
-  let phase = "go";
-  function setPhase(p) {
-    if (p === phase) return; phase = p;
-    const bar = el.querySelector("[data-tbar]"), gt = el.querySelector("[data-goaltxt]");
-    bar.dataset.phase = PHASES[p][0]; gt.dataset.phase = PHASES[p][0]; gt.textContent = PHASES[p][1];
-  }
+  let rec = null, raf = 0, limit = 0, hist = new Array(36).fill(0);
   async function begin() {
     stopSpeech();
     rec = new Recorder();
@@ -258,14 +273,14 @@ function mountRecorder(el, { max = 60, target = 0, label = "Tap to record", onBl
     btn.innerHTML = '<span class="sq"></span>'; btn.setAttribute("aria-label", "Stop recording");
     wave.classList.remove("grey");
     st.className = "recdot"; st.textContent = "Recording";
-    if (target) setPhase("go");
+    tb.reset();
+    // stop at the limit even if the screen stops drawing frames
+    clearTimeout(limit); limit = setTimeout(() => end(), max * 1000 + 150);
     const loop = () => {
-      const t = rec.elapsed();
+      if (!rec) return;
+      const t = Math.min(max, rec.elapsed());
       timer.textContent = fmtTime(t);
-      if (target) {
-        el.querySelector("[data-goal]").style.width = Math.min(100, (t / max) * 100) + "%";
-        setPhase(t >= redAt && redAt < max ? "end" : t >= yellowAt && yellowAt > target ? "wrap" : t >= target ? "good" : "go");
-      }
+      tb.update(t);
       hist.push(rec.level()); hist = hist.slice(-36);
       bars.forEach((b, i) => (b.style.height = 3 + hist[i] * 40 + "px"));
       if (onTick) onTick(t);
@@ -275,30 +290,46 @@ function mountRecorder(el, { max = 60, target = 0, label = "Tap to record", onBl
     loop();
   }
   async function end() {
-    cancelAnimationFrame(raf);
+    cancelAnimationFrame(raf); clearTimeout(limit);
     if (!rec) return;
-    const secs = rec.elapsed();
-    const blob = await rec.stop(); rec = null;
+    const r = rec; rec = null; // stop at once: the button and label change straight away
+    const secs = Math.min(max, r.elapsed());
+    timer.textContent = fmtTime(secs);
     btn.innerHTML = I.mic.replace('stroke="currentColor"', 'stroke="#fff"'); btn.setAttribute("aria-label", "Record again");
-    st.className = "small muted"; st.textContent = "Tap to record again";
+    st.className = "small muted"; st.textContent = secs >= max ? "Time's up. Tap to record again" : "Tap to record again";
     wave.classList.add("grey");
-    if (secs < 1) return toast("Too short — hold on a bit longer");
+    const blob = await r.stop();
+    if (secs < 1 || !blob) return toast("Too short — hold on a bit longer");
     onBlob(blob, secs);
   }
   btn.onclick = () => (rec ? end() : begin());
-  return { cancel: () => { cancelAnimationFrame(raf); rec?.cancel(); rec = null; } };
+  return { cancel: () => { cancelAnimationFrame(raf); clearTimeout(limit); rec?.cancel(); rec = null; } };
 }
 
-// small inline recorder for repeat items (button toggles)
+// small inline recorder for repeat items (button toggles); same time bar, same auto-stop
 function inlineRecord(button, { max = 15, onBlob }) {
-  let rec = null, timer = 0;
+  let rec = null, limit = 0, raf = 0, label = "", box = null;
+  const tb = timeBar(max);
+  async function end() {
+    cancelAnimationFrame(raf); clearTimeout(limit);
+    if (!rec) return;
+    const r = rec; rec = null;
+    button.innerHTML = label; box?.remove(); box = null;
+    const b = await r.stop();
+    if (b) onBlob(b);
+  }
   button.onclick = async () => {
-    if (rec) { clearTimeout(timer); const b = await rec.stop(); rec = null; button.innerHTML = `${I.mic} Say it`; return onBlob(b); }
+    if (rec) return end();
     stopSpeech();
-    rec = new Recorder();
-    try { await rec.start(); } catch { rec = null; return toast("Allow microphone access for this site"); }
+    const r = new Recorder();
+    try { await r.start(); } catch { return toast("Allow microphone access for this site"); }
+    rec = r; label = button.innerHTML;
     button.innerHTML = '<span class="recdot">Stop</span>';
-    timer = setTimeout(() => button.click(), max * 1000);
+    box = document.createElement("div"); box.className = "inlinetb"; box.innerHTML = tb.html;
+    (button.closest(".row, .btnrow") || button).after(box); tb.mount(box);
+    limit = setTimeout(() => end(), max * 1000 + 150);
+    const loop = () => { if (rec !== r) return; const t = Math.min(max, r.elapsed()); tb.update(t); if (t >= max) return end(); raf = requestAnimationFrame(loop); };
+    loop();
   };
 }
 
