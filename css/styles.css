@@ -370,3 +370,12 @@ html[data-menu]:not([data-menu="white"]) nav.tabs .brandline { color: rgba(255,2
 html[data-menu]:not([data-menu="white"]) { --accent: var(--menu-bg); --accent-ink: color-mix(in srgb, var(--menu-bg) 80%, #000); --accent-soft: color-mix(in srgb, var(--menu-bg) 9%, #fff); }
 /* green / red themes: the recording bar starts dark, so the green / red phases still stand out */
 html[data-menu="green"] .timebar[data-phase=""] i, html[data-menu="red"] .timebar[data-phase=""] i { background: var(--ink); }
+
+/* "Converting to audio…" over the guide text while the voice is being made */
+.gtextwrap { position: relative; border-radius: 14px; overflow: hidden; }
+.gover { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center;
+  background: rgba(255,255,255,.72); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); color: var(--ink); animation: pbIn .2s ease-out; }
+.gover[hidden] { display: none; }
+.gover b { font-size: 16px; font-weight: 600; }
+.gover .spinner { width: 26px; height: 26px; border-width: 3px; border-top-color: var(--accent); }
+.gover .small { color: var(--accent); font-weight: 700; font-size: 15px; min-height: 18px; }

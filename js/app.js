@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.17";
+export const APP_VERSION = "5.18";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -778,7 +778,8 @@ function stepRecord(day, idx, step) {
     ${hasExamples ? `${ds.guide != null ? `<div class="guidecard" data-guidecard>
         <div class="guidehead"><span class="label">Your guide</span>
           <div class="gactions"><button class="gbtn" data-editguide>${I.pen} Edit my words</button><button class="gbtn" data-noguide aria-label="Hide the guide">Hide</button></div></div>
-        <div class="textbox" data-guide></div>
+        <div class="gtextwrap"><div class="textbox" data-guide></div>
+          <div class="gover" data-gover hidden><span class="spinner"></span><b>Converting to audio…</b><span class="small" data-goverpct></span></div></div>
         <div class="gplayer" data-selfui>
           <button class="gplay" data-guidelisten aria-label="Listen to your guide">${I.play}</button>
           <div class="gmeta"><b data-gstate>Listen to your guide</b><div class="gprog"><i data-gprog></i></div></div>
@@ -815,7 +816,9 @@ function stepRecord(day, idx, step) {
       gp.dataset.state = on ? st : "idle";
       play.innerHTML = on && st === "loading" ? '<span class="spinner"></span>' : on && st === "playing" ? PAUSE : I.play;
       play.setAttribute("aria-label", on && st === "playing" ? "Pause" : on && st === "paused" ? "Continue" : "Listen to your guide");
-      gst.textContent = !on ? "Listen to your guide" : st === "loading" ? "Getting the voice ready…" : st === "paused" ? "Paused" : "Playing your guide";
+      gst.textContent = !on ? "Listen to your guide" : st === "loading" ? "Converting…" : st === "paused" ? "Paused" : "Playing your guide";
+      const over = gp.querySelector("[data-gover]");
+      over.hidden = !(on && st === "loading"); if (over.hidden) gp.querySelector("[data-goverpct]").textContent = "";
       stopB.hidden = !on;
     };
     speechListeners.add(show);
@@ -825,7 +828,7 @@ function stepRecord(day, idx, step) {
       const hl = karaoke(q("[data-guide]"), text), total = spokenWords(text).length || 1;
       guideOn = true; prog.style.width = "0%"; show("loading");
       speak(text, { voiceName: S.profile.voice, long: true,
-        onPrepare: (d, t) => { if (guideOn && d < t) gst.textContent = `Getting the voice ready… ${Math.round((d / t) * 100)}%`; },
+        onPrepare: (d, t) => { if (guideOn && d < t) { const pc = Math.round((d / t) * 100) + "%"; gst.textContent = `Converting… ${pc}`; gp.querySelector("[data-goverpct]").textContent = pc; } },
         onWord: (i) => {
         if (i < 0) { guideOn = false; prog.style.width = "0%"; show("idle"); } else prog.style.width = ((i + 1) / total) * 100 + "%";
         hl(i);
