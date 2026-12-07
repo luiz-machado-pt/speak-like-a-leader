@@ -154,6 +154,28 @@ for (const ev of ["touchend", "click", "keydown"]) document.addEventListener(ev,
 // Words are whitespace-separated tokens of each spoken sentence, as split by splitForSpeech.
 const wordsOf = (t) => normalize(t).split(/\s+/).filter(Boolean);
 export const spokenWords = (text) => splitForSpeech(text).filter((x) => x.text).flatMap((x) => wordsOf(x.text));
+// Where the speech really starts and ends inside a clip (clips begin and end with silence),
+// as fractions of its length. Measured once per clip, so the highlight starts and stops on time.
+const boundsOf = new WeakMap();
+let decodeCtx = null;
+async function speechBounds(blob) {
+  if (boundsOf.has(blob)) return boundsOf.get(blob);
+  let b = { lead: 0.03, tail: 0.05 };
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    decodeCtx ||= new AC();
+    const buf = await decodeCtx.decodeAudioData(await blob.arrayBuffer());
+    const d = buf.getChannelData(0), win = Math.max(1, Math.round(buf.sampleRate * 0.01));
+    let peak = 0; for (let i = 0; i < d.length; i += 4) { const v = Math.abs(d[i]); if (v > peak) peak = v; }
+    const thr = Math.max(0.01, peak * 0.06);
+    const loud = (from) => { let s2 = 0; for (let i = from; i < Math.min(d.length, from + win); i++) s2 += d[i] * d[i]; return Math.sqrt(s2 / win) > thr; };
+    let a = 0; while (a < d.length - win && !loud(a)) a += win;
+    let z = d.length - win; while (z > a && !loud(z)) z -= win;
+    if (z > a) b = { lead: a / d.length, tail: 1 - (z + win) / d.length };
+  } catch {}
+  boundsOf.set(blob, b);
+  return b;
+}
 // Estimate which word is playing from how far through the sentence we are (0..1):
 // longer words and words before punctuation take more time.
 function wordAtFraction(ws, frac) {
@@ -190,7 +212,7 @@ function playBlob(blob, my, rate = 1, track = null) {
       if (my !== token) { player.pause(); fin(); return; }
       // the audio starts and ends with a little silence: map the middle part to the words
       const d = player.duration;
-      if (track && played && isFinite(d) && d > 0) track((player.currentTime / d - 0.03) / 0.92);
+      if (track && played && isFinite(d) && d > 0) track(player.currentTime / d);
     }, 50);
   });
 }
@@ -324,6 +346,7 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
     if (my !== token) return true;
     let a = await get(i);
     if (!a && patient && my === token) { gen[i] = null; a = await get(i); } // one more try
+    if (a && emit) a.bounds = await speechBounds(a.blob);
     done++; try { onPrepare && onPrepare(done, todo.length); } catch {}
   }
   if (my !== token) return true;
@@ -332,7 +355,8 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
     const it = items[i];
     if (it.pause) { await pwait(it.pause); continue; }
     const a = await get(i); // already made above
-    const track = emit && ((f) => emit(it.w0 + wordAtFraction(it.words, f)));
+    const bd = a?.bounds || { lead: 0.03, tail: 0.05 };
+    const track = emit && ((f) => emit(it.w0 + wordAtFraction(it.words, (f - bd.lead) / Math.max(0.2, 1 - bd.lead - bd.tail))));
     if (emit) emit(it.w0);
     const played = a ? await playBlob(a.blob, my, a.rate, track) : false;
     if (my !== token) return true;

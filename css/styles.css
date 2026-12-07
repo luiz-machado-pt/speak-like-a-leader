@@ -379,3 +379,23 @@ html[data-menu="green"] .timebar[data-phase=""] i, html[data-menu="red"] .timeba
 .gover b { font-size: 16px; font-weight: 600; }
 .gover .spinner { width: 26px; height: 26px; border-width: 3px; border-top-color: var(--accent); }
 .gover .small { color: var(--accent); font-weight: 700; font-size: 15px; min-height: 18px; }
+
+/* v6: own words, you-vs-start, keywords, celebration, update bar */
+.ownwords { background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
+.ownwords p { margin: 0; font-size: 15px; line-height: 1.45; }
+.ownwords mark { background: #FFE9B8; color: #5A3A00; border-radius: 4px; padding: 0 3px; font-weight: 600; }
+a.card.vs { text-decoration: none; color: inherit; gap: 4px; background: var(--accent-soft); }
+.vsrow { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.vsrow .vsname { font-weight: 600; font-size: 14px; color: var(--muted); margin-right: 2px; }
+.vsrow s { color: var(--muted); font-size: 18px; }
+.vsrow .vsarrow { color: var(--muted); }
+.vsrow b { font-family: var(--head); font-size: 28px; letter-spacing: -.02em; }
+.vsrow b.up, .cmp b.up { color: var(--good); }
+.kwlist { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; font-size: 16px; line-height: 1.5; }
+.kwlist b { font-weight: 600; }
+.gbtn[aria-pressed="true"] { background: var(--accent-soft); }
+.confetti { position: fixed; inset: 0; pointer-events: none; z-index: 100; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 13px; border-radius: 2px; animation: cfFall 2.4s cubic-bezier(.2,.6,.4,1) forwards; }
+@keyframes cfFall { to { transform: translate(var(--x), 105vh) rotate(var(--r)); opacity: .9; } }
+.updbar { position: fixed; left: 50%; transform: translateX(-50%); top: calc(10px + env(safe-area-inset-top)); z-index: 90; border: 0; border-radius: 999px; padding: 10px 16px;
+  background: var(--ink); color: #fff; font: 500 14px var(--body); box-shadow: 0 8px 24px rgba(15,18,34,.3); cursor: pointer; animation: pbIn .25s ease-out; }

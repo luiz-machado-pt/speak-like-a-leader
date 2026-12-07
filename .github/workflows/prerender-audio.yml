@@ -42,7 +42,10 @@ jobs:
     if: always()
     runs-on: ubuntu-latest
     steps:
+      # always the newest main: the app is updated often while the voices record (hours)
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -59,5 +62,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add audio
-          git diff --cached --quiet || git commit -m "Update pre-recorded lesson audio"
-          git push
+          git diff --cached --quiet && exit 0
+          git commit -m "Update pre-recorded lesson audio"
+          # main may have moved while this ran: rebase and try again instead of losing hours of audio
+          for i in 1 2 3 4 5; do git push origin HEAD:main && exit 0; git pull --rebase origin main; sleep 5; done
+          exit 1

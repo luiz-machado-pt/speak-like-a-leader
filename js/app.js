@@ -8,8 +8,13 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.18";
+export const APP_VERSION = "6.0";
 const S = load();
+// People who used the test version keep the tester tools; new learners don't see them.
+// (Tap the version line at the bottom five times to turn tester tools on or off.)
+if (S.profile.tester == null) { S.profile.tester = !!S.profile.onboarded; if (!S.profile.onboarded) S.profile.unlockAll = false; }
+// On faster phones, new learners get the more accurate speech model (fewer mis-heard words).
+if (!S.profile.onboarded && !S.profile.modelChosen && (navigator.hardwareConcurrency || 0) >= 6 && (navigator.deviceMemory == null || navigator.deviceMemory >= 4)) S.profile.model = "base";
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
 // (downloaded once) adds the natural voice for the learner's own edited words.
@@ -162,6 +167,30 @@ async function playClip(id) {
   player.play().catch(() => toast("Tap again to play"));
 }
 
+// ---------- small sounds and celebration (Settings → Appearance → Sounds) ----------
+let sfxCtx = null;
+function sfx(kind) {
+  if (S.profile.sounds === false) return;
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext; sfxCtx ||= new AC(); if (sfxCtx.state === "suspended") sfxCtx.resume();
+    const notes = { ding: [[880, 0, .12], [1320, .09, .2]], win: [[523, 0, .12], [659, .1, .12], [784, .2, .12], [1047, .3, .35]], best: [[784, 0, .1], [988, .09, .1], [1319, .18, .3]], tap: [[660, 0, .06]] }[kind] || [];
+    const t0 = sfxCtx.currentTime + 0.02;
+    for (const [f, at, len] of notes) {
+      const o = sfxCtx.createOscillator(), g = sfxCtx.createGain();
+      o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(sfxCtx.destination);
+      g.gain.setValueAtTime(0.0001, t0 + at); g.gain.exponentialRampToValueAtTime(0.16, t0 + at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
+      o.start(t0 + at); o.stop(t0 + at + len + 0.02);
+    }
+  } catch {}
+}
+function confetti() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const box = document.createElement("div"); box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+  const cols = ["var(--accent)", "#FFC83D", "#0B7A4B", "#E5484D", "#7C5CFF"];
+  box.innerHTML = Array.from({ length: 46 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${(Math.random() * 0.5).toFixed(2)}s;animation-duration:${(1.8 + Math.random() * 1.4).toFixed(2)}s;--r:${Math.round(Math.random() * 720 - 360)}deg;--x:${Math.round(Math.random() * 120 - 60)}px"></i>`).join("");
+  document.body.append(box); setTimeout(() => box.remove(), 3800);
+}
+
 // model download progress (shown wherever #dl exists)
 const dlFiles = {};
 onProgress((m) => {
@@ -191,6 +220,55 @@ async function processBlob(blob, statusEl, opts = {}) {
   }
 }
 
+
+// Scores for one recording, from what was heard (r.text) and the sound.
+function scoreMetrics(step, script, r) {
+  const metrics = step.mode === "read" ? readMetrics(script, r.text, r.sound) : freeMetrics(r.text, r.sound);
+  if (r.error) delete metrics.match;
+  metrics.vm = r.sound.vm;
+  if (r.text) { const pl = powerLanguage(r.text); metrics.power = pl.score; metrics.powerFlags = pl.flags; }
+  if (step.checks && r.text) metrics.checks = runChecks(step.checks, r.text);
+  return metrics;
+}
+// The speech model: fetched in the background as soon as it's needed (first screen, first session).
+// Recordings made before it was ready are kept and scored as soon as it is.
+let modelP = null;
+function ensureModel() {
+  return (modelP ||= warmUp(S.profile.model).then(() => { S.profile.modelReady = true; persist(); rescorePending(); return true; }).catch(() => { modelP = null; return false; }));
+}
+let rescoring = false;
+async function rescorePending() {
+  if (rescoring) return; rescoring = true;
+  try {
+    for (const d of ALL) for (const [i, res] of Object.entries(S.days[d.day]?.steps || {})) {
+      if (!res?.pending || !res.clipId) continue;
+      const step = d.steps[+i]; if (!step) continue;
+      const blob = await getClip(res.clipId); if (!blob) { delete res.pending; continue; }
+      const r = await processBlob(blob, null);
+      if (!r.sound || r.error) return; // still not available: try again next time
+      const script = step.mode === "read" ? scriptFor(step.script) : "";
+      res.metrics = scoreMetrics(step, script, r); res.transcript = r.text; delete res.pending;
+      for (const k of Object.keys(S.baseline)) if (S.baseline[k]?.at === res.at) { S.baseline[k].metrics = res.metrics; S.baseline[k].transcript = r.text; delete S.baseline[k].pending; }
+      persist();
+      // show the new score if that step (or a summary screen) is open and nobody is recording
+      if (!document.querySelector(".recdot") && /^#\/(day\/|done\/|progress|$)/.test(location.hash || "#/")) { toast("Your recording has been scored"); route(); }
+    }
+  } finally { rescoring = false; }
+}
+// In the learner's own words: the part of what they said that the feedback is about.
+function ownWords(text, m) {
+  const t = (text || "").trim(); if (!t) return null;
+  const around = (re) => {
+    const x = re.exec(t); if (!x) return null;
+    const pre = t.slice(0, x.index).trim().split(/\s+/).slice(-5).join(" "), post = t.slice(x.index + x[0].length).trim().split(/\s+/).slice(0, 6).join(" ");
+    return `${pre ? "…" + esc(pre) + " " : ""}<mark>${esc(x[0])}</mark>${post ? " " + esc(post) + "…" : ""}`;
+  };
+  if (m.fillers > 0) { const q = around(/\b(um+|uh+|erm?|ah+|hmm+|you know|i mean|kind of|sort of)\b/i); if (q) return { label: "You said", html: q, tip: "Try the same sentence with a silent pause instead." }; }
+  if (m.powerFlags?.length) { const ph = m.powerFlags[0].phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); const q = around(new RegExp(ph, "i")); if (q) return { label: "You said", html: q, tip: "Say it again without the marked words." }; }
+  const sents = (t.match(/[^.!?]+[.!?]+/g) || [t]).map((x) => x.trim()).filter((x) => { const n = x.split(/\s+/).length; return n >= 6 && n <= 20 && !/\b(um+|uh+|erm?|i think|maybe|sorry|kind of|sort of)\b/i.test(x); });
+  if (sents.length) return { label: "Your strongest sentence", html: esc(sents.sort((a, b) => b.length - a.length)[0]), tip: "Clear and complete. Keep sentences like this one." };
+  return null;
+}
 
 // Audio player for your recordings: play/pause, back/forward 10 s, speed.
 const SPEEDS = [1, 0.75, 1.25];
@@ -340,15 +418,19 @@ function inlineRecord(button, { max = 15, onBlob }) {
 }
 
 // ---------- layout ----------
+let verTaps = 0, verTapAt = 0;
 function shell(inner, { tab = "", session = false } = {}) {
   app.innerHTML = `<main class="${session ? "insession" : ""}">${inner}</main>
-    <button class="notebtn" data-fb aria-label="Note an improvement" title="Note an improvement">${I.note}</button>
+    ${S.profile.tester ? `<button class="notebtn" data-fb aria-label="Note an improvement" title="Note an improvement">${I.note}</button>` : ""}
     <nav class="tabs" aria-label="Main"><div class="inner">
       <a href="#/" class="${tab === "home" ? "on" : ""}">${I.home}Today</a>
       <a href="#/calendar" class="${tab === "calendar" ? "on" : ""}">${I.cal}Calendar</a>
       <a href="#/progress" class="${tab === "progress" ? "on" : ""}">${I.chart}Progress</a>
       <a href="#/settings" class="${tab === "settings" ? "on" : ""}">${I.gear}Settings</a></div><div class="brandline" aria-label="Speak Like a Leader, version ${APP_VERSION}">Speak Like a Leader <span aria-hidden="true">·</span> v${APP_VERSION}</div></nav>`;
-  app.querySelector("[data-fb]").onclick = openFeedback;
+  if (app.querySelector("[data-fb]")) app.querySelector("[data-fb]").onclick = openFeedback;
+  // five quick taps on the version line turn the tester tools on or off
+  const bl = app.querySelector(".brandline");
+  if (bl) bl.onclick = () => { const now = Date.now(); verTaps = now - verTapAt < 600 ? verTaps + 1 : 1; verTapAt = now; if (verTaps >= 5) { verTaps = 0; S.profile.tester = !S.profile.tester; persist(); toast(S.profile.tester ? "Tester tools on" : "Tester tools off"); route(); } };
   paginate(app);
   window.scrollTo(0, 0);
 }
@@ -441,7 +523,8 @@ function home() {
     <div role="group" aria-label="Session mode" class="modes"><button class="${S.profile.mode !== "listen" ? "on" : ""}" data-mode="speak">${I.mic} Speak mode</button><button class="${S.profile.mode === "listen" ? "on" : ""}" data-mode="listen">${I.headphones} Listen · quiet</button></div>
     ${S.profile.mode === "listen"
       ? `<a class="btn primary block" href="#/listen/${n}">${I.headphones} ${D.boss ? "Play the Boss Preview" : "Play today's episode"} · ${episodeMinutes(D)} min</a>`
-      : `<a class="btn primary block" href="#/day/${n}/0">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} Start</a>`}
+      : `<a class="btn primary block" href="#/day/${n}/${resumeAt(n)}">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} ${resumeAt(n) ? `Continue · step ${resumeAt(n) + 1} of ${D.steps.length}` : "Start"}</a>`}
+    ${vsStartCard()}
     ${speakLaterCard()}
     <div class="card" style="flex-direction:row;align-items:center;gap:12px;padding:12px 14px"><button class="icon-btn" style="background:#fff" data-line aria-label="Play Leader Line">${I.play}</button>
       <div class="stack" style="gap:0"><span class="small muted">Leader Line of the day</span><b style="font-family:var(--head)">“${esc(lineFor(n).replace(/\s*\[p\]\s*/g, " "))}”</b></div></div>`, { tab: "home" });
@@ -451,6 +534,26 @@ function home() {
   app.querySelector("[data-steps]").onclick = () => openSheet("Today's plan", `<ol class="steps">${stepNames.map((x, i) => `<li><span class="n">${i + 1}</span><span style="flex:1">${esc(x)}</span></li>`).join("")}</ol>
     <p class="small muted">${S.profile.mode === "listen" ? "Listen mode turns these into a quiet audio episode." : "About " + D.minutes + " minutes, most of it speaking out loud."}</p>`);
   app.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { S.profile.mode = b.dataset.mode; persist(); home(); }));
+}
+
+const resumeAt = (n) => { const d = S.days[n]; return d && !d.done && d.at > 0 && d.at < dayDef(n).steps.length ? d.at : 0; };
+// "You vs. your start": one number that shows the learner their own change since Day 1.
+function vsStart() {
+  const rs = allResults().filter((r) => !r.pending);
+  const b = S.baseline;
+  const reads = rs.filter((r) => r.metrics.match != null), frees = rs.filter((r) => r.metrics.match == null && r.metrics.words > 40);
+  const out = [];
+  if (b.read?.metrics?.match != null && reads.length > 1) { const now = reads[reads.length - 1].metrics.match, was = b.read.metrics.match; out.push({ name: "Clarity", was: was + "%", now: now + "%", better: now > was, same: now === was, note: "of your words understood" }); }
+  if (b.free?.metrics?.fillersPerMin != null && frees.length > 1) { const now = frees[frees.length - 1].metrics.fillersPerMin, was = b.free.metrics.fillersPerMin; out.push({ name: "Fillers", was: String(was), now: String(now), better: now < was, same: now === was, note: "per minute" }); }
+  if (b.free?.metrics?.wpm && frees.length > 1) { const now = frees[frees.length - 1].metrics.wpm, was = b.free.metrics.wpm; const dist = (x) => Math.abs(x - 140); out.push({ name: "Pace", was: was + "", now: now + "", better: dist(now) < dist(was), same: now === was, note: "words per minute (goal 130–150)" }); }
+  return out;
+}
+function vsStartCard() {
+  const v = vsStart(), top = v.find((x) => x.better) || v[0];
+  if (!top) return S.talkSeconds > 30 ? `<a class="card vs" href="#/progress"><span class="label">You so far</span><div class="vsrow"><b>${Math.round(S.talkSeconds / 60)} min</b><span class="small muted">spoken out loud. Each minute counts.</span></div></a>` : "";
+  return `<a class="card vs" href="#/progress"><span class="label">You vs. your Day 1</span>
+    <div class="vsrow"><span class="vsname">${top.name}</span><s>${esc(top.was)}</s><span class="vsarrow">→</span><b class="${top.better ? "up" : ""}">${esc(top.now)}</b></div>
+    <span class="small muted">${esc(top.note)}${top.better ? " · you're improving" : ""}</span></a>`;
 }
 
 // ---------------- Calendar (month + course map) ----------------
@@ -508,7 +611,7 @@ function stepLabel(s) {
 
 function onboarding() {
   shell(`
-    <div class="stack" style="gap:8px;padding-top:24px"><span class="label" style="color:var(--accent)">Speak Like a Leader · Test version</span>
+    <div class="stack" style="gap:8px;padding-top:24px"><span class="label" style="color:var(--accent)">Speak Like a Leader</span>
       <h1>Sound clear. Be seen as a leader.</h1>
       <p class="muted">15–20 minutes a day of speaking out loud. You record, you listen, you compare. Everything stays on this device.</p></div>
     <label>Your first name <input type="text" data-name autocomplete="given-name" placeholder="Ana" value="${esc(S.profile.name)}"></label>
@@ -534,8 +637,32 @@ function onboarding() {
   q("[data-kdl]").onclick = async (e) => { e.currentTarget.disabled = true; await downloadNatural(q("[data-kbox]")); };
   q("[data-go]").onclick = () => {
     S.profile.name = q("[data-name]").value.trim(); S.profile.role = q("[data-role]").value.trim(); S.profile.company = q("[data-company]").value.trim(); S.profile.industry = q("[data-industry]").value;
-    S.profile.onboarded = true; persist(); location.hash = "#/day/1/0";
+    S.profile.onboarded = true; persist(); location.hash = "#/hello";
   };
+}
+// First win: 10 seconds, one sentence, hear yourself. Also gets the microphone permission and
+// starts fetching the speech model, so Day 1 begins without waiting.
+function hello() {
+  const line = "Thanks for waiting. Here's where we are.";
+  shell(`<div class="stack" style="gap:8px;padding-top:28px"><span class="label" style="color:var(--accent)">Your first 10 seconds</span>
+      <h1>Say one sentence${S.profile.name ? ", " + esc(S.profile.name.split(" ")[0]) : ""}.</h1>
+      <p class="muted">Listen, then say it out loud. That's all it takes to start.</p></div>
+    <div class="card accent" style="padding:22px"><p class="leaderline">“${esc(line)}”</p>
+      <button class="btn small ghost" style="align-self:flex-start;background:#fff" data-l>${I.speaker} Listen</button></div>
+    <button class="btn primary block" data-say>${I.mic} Say it</button>
+    <div class="stack" data-hout style="gap:10px"></div>
+    <div class="status small muted" data-hmodel></div>
+    <a class="btn ghost block" href="#/day/1/0" data-skip>Skip for now</a>`, { session: true });
+  const q = (x) => app.querySelector(x);
+  q("[data-l]").onclick = () => speak(line, { voiceName: S.profile.voice });
+  q("[data-hmodel]").innerHTML = S.profile.modelReady ? "" : '<span class="spinner"></span> <span data-dlprog>Getting the speech model ready in the background (one time)…</span>';
+  ensureModel().then((ok) => { const el = document.querySelector("[data-hmodel]"); if (el) el.textContent = ok ? "Speech model ready. It works offline from now on." : ""; });
+  inlineRecord(q("[data-say]"), { max: 10, onBlob: async (blob) => {
+    await putClip("hello", blob); addXP(5); sfx("win"); confetti();
+    q("[data-hout]").innerHTML = `<div class="card outline"><b>That's your voice. You've started.</b><p class="small muted">Every day you'll record, listen and compare, and hear yourself get clearer.</p>${playerHTML("hello", "Your first recording")}</div>
+      <a class="btn primary block" href="#/day/1/0">Start Day 1</a>`;
+    wirePlayers(q("[data-hout]")); q("[data-skip]").remove(); q("[data-say]").classList.replace("primary", "ghost");
+  } });
 }
 
 function sessionHeader(day, idx) {
@@ -559,6 +686,8 @@ function session(day, idx) {
   const D = dayDef(day);
   if (!D || !D.steps[idx]) return (location.hash = "#/");
   const step = D.steps[idx];
+  const dst = dayState(day); if (!dst.done && dst.at !== idx) { dst.at = idx; persist(); }
+  if (step.type !== "learn") ensureModel();
   const fn = { drill: stepDrill, listen: stepListen, summary: stepSummary, final: stepFinal, record: stepRecord, gym: stepGym, learn: stepLearn, repeat: stepRepeat, rate: stepRate, line: stepLine, pick: stepPick, sounds: stepSounds, duel: stepDuel, stress: stepStress, boss: stepBoss }[step.type];
   fn(day, idx, step);
   const nb = app.querySelector("[data-next]");
@@ -570,24 +699,57 @@ function session(day, idx) {
 // Example texts: {name}/{role}/{company} come from the profile; [hints] are blanks the learner fills in.
 // Edits are saved per example, so the learner only reads when recording.
 const fillsFor = (key) => ((S.fills ||= {})[key] ||= {});
+// The phone's keyboard starts every blank with a capital ("my job is To show…"). In the middle of
+// a sentence, a first word that is an everyday word (the, to, we, planning…) goes back to lower case.
+const LOWER_START = /^(The|A|An|To|We|Our|My|In|On|For|With|By|At|Of|And|It|This|That|These|Those|They|He|She|Is|Are|Was|Were|Some|All|Many|New|More|Their|His|Her|Your|From|When|How|What)$/;
+function fixFill(v, before) {
+  v = String(v || "").replace(/\s+/g, " ").trim();
+  if (!v) return v;
+  const mid = before.trim() && !/[.!?]["”']?\s*$/.test(before);
+  const w = v.split(" ")[0];
+  if (mid && (LOWER_START.test(w) || /^[A-Z][a-z]+(ing|ed)$/.test(w))) v = v[0].toLowerCase() + v.slice(1);
+  return v;
+}
 function exampleHTML(t, { key = "", edit = false } = {}) {
   const prof = { name: S.profile.name, role: S.profile.role, company: S.profile.company };
   const fills = key ? fillsFor(key) : {};
-  let b = -1;
+  let b = -1, before = "";
   return t.split(/(\{name\}|\{role\}|\{company\}|\[[^\]]+\])/).map((part) => {
     const k = part.match(/^\{(\w+)\}$/);
     if (k) {
-      if (edit) return `<span class="eblank" contenteditable="true" role="textbox" data-prof="${k[1]}" data-ph="your ${k[1]}" aria-label="Your ${k[1]}">${esc(prof[k[1]] || "")}</span>`;
+      if (edit) return `<span class="eblank" contenteditable="true" spellcheck="true" lang="en" role="textbox" data-prof="${k[1]}" data-ph="your ${k[1]}" aria-label="Your ${k[1]}">${esc(prof[k[1]] || "")}</span>`;
       return prof[k[1]] ? `<span class="filled">${esc(prof[k[1]])}</span>` : `<mark class="blank">your ${k[1]}</mark>`;
     }
     const h = part.match(/^\[(.+)\]$/);
     if (h) {
-      b++; const v = fills[b] || "";
-      if (edit) return `<span class="eblank" contenteditable="true" role="textbox" data-bk="${b}" data-ph="${esc(h[1])}" aria-label="${esc(h[1])}">${esc(v)}</span>`;
+      b++; const v = edit ? fills[b] || "" : fixFill(fills[b], before);
+      if (edit) return `<span class="eblank" contenteditable="true" autocapitalize="none" spellcheck="true" lang="en" role="textbox" data-bk="${b}" data-ph="${esc(h[1])}" aria-label="${esc(h[1])}">${esc(v)}</span>`;
       return v ? `<span class="filled">${esc(v)}</span>` : `<mark class="blank">${esc(h[1])}</mark>`;
     }
+    before = part;
     return esc(part);
   }).join("");
+}
+// Keywords view of a guide: the opening words of each sentence and the learner's own words,
+// so they speak from notes instead of reading a script.
+function keywordsHTML(t, key = "") {
+  const prof = { name: S.profile.name, role: S.profile.role, company: S.profile.company };
+  const fills = key ? fillsFor(key) : {};
+  let b = -1, before = "";
+  const segs = [];
+  t.split(/(\{name\}|\{role\}|\{company\}|\[[^\]]+\])/).forEach((part) => {
+    const k = part.match(/^\{(\w+)\}$/), h = part.match(/^\[(.+)\]$/);
+    if (k) { if (prof[k[1]]) segs.push({ fill: prof[k[1]] }); }
+    else if (h) { b++; const v = fixFill(fills[b], before); segs.push(v ? { fill: v } : { blank: h[1] }); }
+    else { before = part; (part.match(/[^.!?]+[.!?]*\s*|[.!?]+\s*/g) || []).forEach((x) => { if (x.trim()) segs.push({ text: x.trim() }); if (/[.!?]\s*$/.test(x)) segs.push({ brk: true }); }); }
+  });
+  const lines = [[]];
+  segs.forEach((x) => (x.brk ? lines.push([]) : lines[lines.length - 1].push(x)));
+  return `<ol class="kwlist">${lines.filter((l) => l.length).map((l) => {
+    const first = l.find((x) => x.text), start = first ? first.text.split(/\s+/).slice(0, 3).join(" ").replace(/[,.;:]$/, "") : "";
+    const keys = l.filter((x) => x.fill || x.blank).map((x) => (x.fill ? `<span class="filled">${esc(x.fill)}</span>` : `<mark class="blank">${esc(x.blank)}</mark>`)).join(" ");
+    return `<li>${l[0].text ? `<b>${esc(start)}…</b> ` : ""}${keys}</li>`;
+  }).join("")}</ol>`;
 }
 // Karaoke: highlight, word by word, the text being read aloud. `box` is the scrolling text box,
 // `text` what is spoken. Returns the onWord callback to pass to speak().
@@ -685,7 +847,7 @@ function exampleSpeech(t, key = "") {
   const prof = { name: S.profile.name, role: S.profile.role, company: S.profile.company };
   const fills = key ? fillsFor(key) : {};
   let b = -1;
-  return t.replace(/\{(\w+)\}|\[[^\]]+\]/g, (m, k) => (k ? prof[k] || "[p]" : (b++, fills[b] || "[p]")));
+  return t.replace(/\{(\w+)\}|\[[^\]]+\]/g, (m, k, off) => (k ? prof[k] || "[p]" : (b++, fixFill(fills[b], t.slice(0, off).replace(/\[[^\]]+\]|\{\w+\}/g, "x")) || "[p]")));
 }
 function wireBlanks(root, key, onChange) {
   root.querySelectorAll(".eblank").forEach((el) => {
@@ -777,7 +939,7 @@ function stepRecord(day, idx, step) {
       : question ? "" : `<div class="card"><span class="label">Your prompt</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${P.starter && !card ? `<p class="small muted">Starter: “${esc(P.starter)}”</p>` : ""}</div>`}
     ${hasExamples ? `${ds.guide != null ? `<div class="guidecard" data-guidecard>
         <div class="guidehead"><span class="label">Your guide</span>
-          <div class="gactions"><button class="gbtn" data-editguide>${I.pen} Edit my words</button><button class="gbtn" data-noguide aria-label="Hide the guide">Hide</button></div></div>
+          <div class="gactions"><button class="gbtn" data-kwview aria-pressed="${ds.kw ? "true" : "false"}">${ds.kw ? "Full text" : "Keywords"}</button><button class="gbtn" data-editguide>${I.pen} Edit</button><button class="gbtn" data-noguide aria-label="Hide the guide">Hide</button></div></div>
         <div class="gtextwrap"><div class="textbox" data-guide></div>
           <div class="gover" data-gover hidden><span class="spinner"></span><b>Converting to audio…</b><span class="small" data-goverpct></span></div></div>
         <div class="gplayer" data-selfui>
@@ -800,7 +962,7 @@ function stepRecord(day, idx, step) {
     const go = () => { app.querySelectorAll(".sent.on").forEach((x) => x.classList.remove("on")); el.classList.add("on"); speak(sents[+el.dataset.sent], { slow: slowModel(), voiceName: S.profile.voice }); };
     el.onclick = go; el.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go());
   });
-  const showGuide = () => { const g = q("[data-guide]"); if (!g || ds.guide == null || !P.examples?.[ds.guide]) return; g.hidden = false; g.innerHTML = `<p class="example">${exampleHTML(P.examples[ds.guide], { key: `d${day}e${ds.guide}` })}</p>`; };
+  const showGuide = () => { const g = q("[data-guide]"); if (!g || ds.guide == null || !P.examples?.[ds.guide]) return; g.hidden = false; g.innerHTML = ds.kw ? keywordsHTML(P.examples[ds.guide], `d${day}e${ds.guide}`) + `<p class="small muted" style="margin-top:8px">Speak from these notes. Don't read: look up and talk.</p>` : `<p class="example">${exampleHTML(P.examples[ds.guide], { key: `d${day}e${ds.guide}` })}</p>`; };
   showGuide();
   if (q("[data-examples]")) q("[data-examples]").onclick = () => examplesSheet(day, P, (i) => { ds.guide = i; persist(); stepRecord(day, idx, step); });
   if (q("[data-editguide]")) q("[data-editguide]").onclick = () => examplesSheet(day, P, (i) => { ds.guide = i; persist(); stepRecord(day, idx, step); }, ds.guide);
@@ -825,7 +987,7 @@ function stepRecord(day, idx, step) {
     play.onclick = () => {
       if (guideOn && isSpeaking()) return isPaused() ? resumeSpeech() : pauseSpeech();
       const text = exampleSpeech(P.examples[ds.guide], `d${day}e${ds.guide}`);
-      const hl = karaoke(q("[data-guide]"), text), total = spokenWords(text).length || 1;
+      const hl = ds.kw ? () => {} : karaoke(q("[data-guide]"), text), total = spokenWords(text).length || 1;
       guideOn = true; prog.style.width = "0%"; show("loading");
       speak(text, { voiceName: S.profile.voice, long: true,
         onPrepare: (d, t) => { if (guideOn && d < t) { const pc = Math.round((d / t) * 100) + "%"; gst.textContent = `Converting… ${pc}`; gp.querySelector("[data-goverpct]").textContent = pc; } },
@@ -843,6 +1005,7 @@ function stepRecord(day, idx, step) {
       setSpeed(S.profile.ttsSpeed); e.currentTarget.textContent = S.profile.ttsSpeed + "×";
     };
   }
+  if (q("[data-kwview]")) q("[data-kwview]").onclick = () => { stopSpeech(); ds.kw = !ds.kw; persist(); stepRecord(day, idx, step); };
   if (q("[data-noguide]")) q("[data-noguide]").onclick = () => { ds.guide = null; persist(); stepRecord(day, idx, step); };
   if (q("[data-ask]")) q("[data-ask]").onclick = () => speak(question, { voiceName: directorVoice() });
   if (q("[data-newcard]")) q("[data-newcard]").onclick = () => { q("[data-card]").textContent = cardFor(day, step, true); };
@@ -868,20 +1031,18 @@ function stepRecord(day, idx, step) {
       if (!r.sound) { q("[data-out]").innerHTML = `<div class="alert">${esc(r.error || "Something went wrong. Please try again.")}</div>`; return; }
       if (noVoice(r)) { q("[data-out]").innerHTML = NO_VOICE; q("[data-out]").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       if (r.error) q("[data-status]").innerHTML = `<span class="small">${esc(r.error)}</span>`;
-      const metrics = step.mode === "read" ? readMetrics(script, r.text, r.sound) : freeMetrics(r.text, r.sound);
-      if (r.error) delete metrics.match;
-      metrics.vm = r.sound.vm;
-      if (r.text) { const pl = powerLanguage(r.text); metrics.power = pl.score; metrics.powerFlags = pl.flags; }
-      if (step.checks && r.text) metrics.checks = runChecks(step.checks, r.text);
+      const metrics = scoreMetrics(step, script, r);
       const clipId = `d${day}s${idx}`;
       await putClip(clipId, blob);
       const result = { role: step.role, transcript: r.text, metrics, peaks: r.sound.peaks, at: Date.now(), clipId, card, question };
+      if (r.error) { result.pending = true; q("[data-status]").innerHTML = ""; ensureModel(); }
       ds.steps[idx] = result;
       if (step.baseline && !S.baseline[step.baseline]) { await putClip("baseline-" + step.baseline, blob); S.baseline[step.baseline] = { ...result, clipId: "baseline-" + step.baseline, script: step.mode === "read" ? script : undefined, industry: S.profile.industry || "general" }; }
       addTalk(r.sound.speakSeconds);
       addXP(xpFor(result));
       persist();
       showResult(result, false);
+      if (!result.pending) sfx(isBest(result) ? "best" : "ding");
       q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
@@ -897,11 +1058,26 @@ function stepRecord(day, idx, step) {
     const headline = m.match != null ? `${m.match}% understood` : step.buzzer ? `${Math.max(0, 100 - 5 * (m.fillers || 0))} Filler Buzzer points` : m.checks?.length ? `Structure ${okChecks}/${m.checks.length}` : `${Math.round(m.speakSeconds)} seconds of speaking`;
     const delta = ref && m.match != null && ref.metrics.match != null ? ` <span class="chip on">${m.match - ref.metrics.match >= 0 ? "+" : ""}${m.match - ref.metrics.match} vs ${cold ? "Round 1" : "Day 1"}</span>` : "";
     const k3 = showPower ? `<div><b>${m.power}</b><span>power language</span></div>` : showVoice ? `<div><b>${vm.falling}%</b><span>falling endings</span></div>` : D.focus === "endings" ? `<div><b>${m.pastVerbs?.length ?? 0}</b><span>past verbs heard</span></div>` : `<div><b>${Math.round(m.speakSeconds)}s</b><span>speaking</span></div>`;
+    if (res.pending) {
+      q("[data-out]").innerHTML = `<div class="resultcard">
+        <span class="label">Recording saved</span>
+        <div><b style="font-family:var(--head);font-size:24px">${Math.round(m.speakSeconds)} seconds of speaking</b></div>
+        <div class="status"><span class="spinner"></span> <span data-dlprog>Your score is on its way: the speech model is getting ready (one time).</span></div>
+        <p class="small muted">You can continue. This card fills in by itself, and the score also appears in Progress.</p>
+        <div class="btnrow"><button class="btn small ghost" data-playme>${I.play.replace("<svg", '<svg width="12" height="12"')} Play</button></div>
+      </div>${continueBtn()}`;
+      q("[data-playme]").onclick = () => playClip(res.clipId);
+      q("[data-next]").onclick = () => next(day, idx);
+      ensureModel();
+      return;
+    }
+    const own = ownWords(res.transcript, m), best = isBest(res);
     q("[data-out]").innerHTML = `<div class="resultcard">
-        <span class="label">${old ? "Your last attempt" : "Your result"}</span>
+        <span class="label">${old ? "Your last attempt" : "Your result"}${best ? ` <span class="chip on" style="margin-left:6px">★ Personal best</span>` : ""}</span>
         <div><b style="font-family:var(--head);font-size:24px">${esc(headline)}</b>${delta}</div>
         <div class="kpis"><div><b>${m.wpm || "–"}</b><span>words per minute</span></div><div><b>${m.fillersPerMin ?? "–"}</b><span>fillers per minute</span></div>${k3}</div>
         <p class="small"><b>Well done:</b> ${esc(c.strength)}</p><p class="small"><b>One fix:</b> ${esc(c.fix)}</p>
+        ${own ? `<div class="ownwords"><span class="label">${own.label}</span><p>“${own.html}”</p><span class="small muted">${own.tip}</span></div>` : ""}
         <div class="btnrow"><button class="btn small ghost" data-details>See details</button><button class="btn small ghost" data-playme>${I.play.replace("<svg", '<svg width="12" height="12"')} Play</button></div>
       </div>${continueBtn()}`;
     q("[data-playme]").onclick = () => playClip(res.clipId);
@@ -1300,6 +1476,7 @@ function stepBoss(day, idx) {
 // ----- day complete -----
 function done(day) {
   const ds = dayState(day);
+  const justDone = !ds.done;
   if (!ds.done) {
     ds.done = true; ds.completedAt = Date.now(); addXP(50);
     const today = new Date().toDateString(), y = new Date(Date.now() - 864e5).toDateString();
@@ -1309,16 +1486,45 @@ function done(day) {
   S.speakLater = (S.speakLater || []).filter((d) => d !== day); persist();
   const nextDay = dayDef(day + 1);
   const DD = dayDef(day), todayMin = (ds.talk || 0) / 60;
+  if (justDone) { sfx("win"); confetti(); }
+  // Today against Day 1: the same kind of recording, side by side.
+  const todays = Object.values(ds.steps).filter((r) => r?.metrics).sort((a, b) => a.at - b.at);
+  const scored = todays.filter((r) => !r.pending), waiting = todays.length - scored.length;
+  const main = scored.filter((r) => r.role === "hot").pop() || scored[scored.length - 1];
+  const base = main ? (main.metrics.match != null ? S.baseline.read : S.baseline.free) : null;
+  const rows = [];
+  if (main && base?.metrics && base.at !== main.at && !base.pending) {
+    const m = main.metrics, bm = base.metrics, dist = (x) => Math.abs(x - 140);
+    if (m.match != null && bm.match != null) rows.push({ n: "Clarity", was: bm.match + "%", now: m.match + "%", up: m.match > bm.match });
+    if (m.wpm && bm.wpm) rows.push({ n: "Pace", was: bm.wpm + " wpm", now: m.wpm + " wpm", up: dist(m.wpm) < dist(bm.wpm) });
+    if (m.match == null && m.fillersPerMin != null && bm.fillersPerMin != null) rows.push({ n: "Fillers per minute", was: bm.fillersPerMin, now: m.fillersPerMin, up: m.fillersPerMin < bm.fillersPerMin });
+    if (m.match == null && m.speakSeconds && bm.speakSeconds) rows.push({ n: "Time speaking", was: Math.round(bm.speakSeconds) + " s", now: Math.round(m.speakSeconds) + " s", up: m.speakSeconds > bm.speakSeconds });
+  }
+  const ups = rows.filter((r) => r.up).length, bests = scored.filter(isBest).length;
+  const compare = rows.length
+    ? `<div class="card outline"><span class="label">You today vs. your Day 1</span>
+        <b style="font-family:var(--head);font-size:18px">${ups ? `Better on ${ups} of ${rows.length}` : "Holding steady"}${bests ? ` <span class="chip on">★ ${bests} personal best${bests > 1 ? "s" : ""}</span>` : ""}</b>
+        <div class="cmp">${rows.map((r) => `<div><span>${r.n}</span><span><s>${esc(r.was)}</s><b class="${r.up ? "up" : ""}">${esc(r.now)}${r.up ? " ↑" : ""}</b></span></div>`).join("")}</div>
+        <p class="small muted">Listen to both. Your ears are the best judge.</p>
+        ${base.clipId ? playerHTML(base.clipId, "Day 1") : ""}${playerHTML(main.clipId, "Today")}</div>`
+    : S.baseline.free?.clipId
+      ? `<div class="card outline"><span class="label">Your starting line</span><p class="small">This is how you sound today. Every week you'll compare a new recording with this one, and hear the change yourself.</p>${playerHTML(S.baseline.free.clipId, "Day 1")}</div>`
+      : "";
   shell(`<div class="stack" style="padding-top:32px;gap:10px"><span class="label" style="color:var(--good)">${DD.final ? "Course complete" : DD.boss ? `Week ${DD.week} complete` : esc(DD.label) + " complete"}</span>
       <h1>${DD.final ? "You are a Leader." : DD.boss ? `You finished Week ${DD.week}.` : "Nice work."}</h1>
       ${DD.boss ? `<div class="card accent"><b>Rank: ${esc(rankNow())}</b><p class="small">${DD.final ? "Four weeks, done. Keep the habit: one Cold Take a day." : `Week ${DD.week + 1}, ${WEEK_NAMES[DD.week + 1]}, is unlocked.`}</p></div>` : ""}
-      <p class="muted">Today you spoke for ${todayMin < 1 ? Math.round(todayMin * 60) + " seconds" : todayMin.toFixed(1) + " minutes"}${todayMin >= 7 ? " — daily goal reached!" : " (daily goal: 7 minutes)"}. In total: ${Math.round(S.talkSeconds / 60)} minutes.</p></div>
+      <p class="muted">Today you spoke for ${todayMin < 1 ? Math.round(todayMin * 60) + " seconds" : todayMin.toFixed(1) + " minutes"}${todayMin >= 7 ? " — daily goal reached!" : " (daily goal: 7 minutes)."} In total: ${Math.round(S.talkSeconds / 60)} minutes.</p></div>
+    ${compare}
+    ${waiting ? `<p class="small muted"><span class="spinner" style="display:inline-block;vertical-align:-3px"></span> ${waiting} recording${waiting > 1 ? "s are" : " is"} still being scored. The numbers appear here and in Progress.</p>` : ""}
     <div class="metrics"><div class="metric"><span>Points</span><b>${S.xp}</b></div><div class="metric"><span>Days in a row</span><b>${S.streak}</b></div><div class="metric"><span>Cards</span><b>${S.cards.length}</b></div></div>
-    <div class="card"><b>How was today? (helps improve the course)</b>
+    ${S.profile.tester ? `<div class="card"><b>How was today? (helps improve the course)</b>
       <div class="row">${[1, 2, 3, 4, 5].map((n) => `<button class="btn small ghost" data-r="${n}">${n}</button>`).join("")}</div>
       <textarea rows="3" placeholder="What would you change about today's session?" data-dnote></textarea>
-      <button class="btn small ghost" data-savenote style="align-self:flex-start">Save feedback</button></div>
+      <button class="btn small ghost" data-savenote style="align-self:flex-start">Save feedback</button></div>` : ""}
     ${nextDay ? `<a class="btn primary block" href="#/">Back to Today · next: ${esc(nextDay.title)}</a>` : `<a class="btn primary block" href="#/progress">See your progress</a>`}`, { session: true });
+  wirePlayers(app);
+  if (waiting) ensureModel();
+  if (!S.profile.tester) return;
   let rating = null;
   app.querySelectorAll("[data-r]").forEach((b) => (b.onclick = () => { rating = +b.dataset.r; app.querySelectorAll("[data-r]").forEach((x) => x.classList.toggle("primary", x === b)); }));
   app.querySelector("[data-savenote]").onclick = () => {
@@ -1334,6 +1540,14 @@ function allResults() {
   const out = [];
   for (const d of ALL) for (const [i, r] of Object.entries(S.days[d.day]?.steps || {})) if (r?.metrics) out.push({ day: d.day, boss: !!d.boss, label: d.label, week: d.week, idx: +i, ...r });
   return out.sort((a, b) => a.at - b.at);
+}
+// Is this result the best so far on its main number (clarity for readings, fillers for free talks)?
+function isBest(res) {
+  const m = res.metrics; if (!m || res.pending) return false;
+  const others = allResults().filter((r) => r.at !== res.at && !r.pending);
+  if (m.match != null) { const prev = others.filter((r) => r.metrics.match != null); return prev.length >= 1 && m.match > Math.max(...prev.map((r) => r.metrics.match)); }
+  if (m.words > 40 && m.fillersPerMin != null) { const prev = others.filter((r) => r.metrics.match == null && r.metrics.words > 40); return prev.length >= 1 && m.fillersPerMin < Math.min(...prev.map((r) => r.metrics.fillersPerMin)); }
+  return false;
 }
 const dayName = (r) => (r.boss ? `W${r.week} Boss` : r.label || "Day " + r.day);
 const shortName = (r) => (r.boss ? (r.day === 24 ? "Final" : "Boss") : (r.label || "Day " + r.day).replace("Day ", "D"));
@@ -1485,6 +1699,7 @@ function settings() {
     <label>Industry <select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>
     <p class="small muted">Changes reading texts, meetings and Director questions. Your Day 1 text stays the same so your progress is compared fairly.</p>
     </details><details class="set"><summary>Appearance</summary>
+      <label class="toggle"><input type="checkbox" data-sounds ${S.profile.sounds === false ? "" : "checked"}> Sounds and celebrations</label>
       <span class="small" style="font-weight:600">App colour</span>
       <div class="swatches" role="radiogroup" aria-label="App colour">${MENU_COLORS.map((c) => `<button role="radio" aria-checked="${(S.profile.menu || "white") === c.id}" class="swatch ${(S.profile.menu || "white") === c.id ? "on" : ""}" data-menu="${c.id}"><i style="background:${c.sw}"></i><span>${c.label}</span></button>`).join("")}</div>
     </details><details class="set" open><summary>Voice and speech</summary>
@@ -1512,10 +1727,10 @@ function settings() {
       <p class="small muted">Turns your recordings into text, on this device.</p>
       <select data-model aria-label="Speech model"><option value="tiny" ${S.profile.model === "tiny" ? "selected" : ""}>Fast (≈40 MB)</option><option value="base" ${S.profile.model === "base" ? "selected" : ""}>More accurate (≈80 MB)</option></select>
       <button class="btn small ghost" data-dl style="align-self:flex-start">Download model for offline use</button><span class="status" data-dlbox></span></div>
-    </details><details class="set"><summary>Testing and your data</summary>
-    <label class="toggle"><input type="checkbox" data-unlock ${S.profile.unlockAll ? "checked" : ""}> Tester mode: unlock all days</label>
+    </details><details class="set"><summary>${S.profile.tester ? "Testing and your data" : "Your data"}</summary>
+    <div ${S.profile.tester ? "" : "hidden"}><label class="toggle"><input type="checkbox" data-unlock ${S.profile.unlockAll ? "checked" : ""}> Tester mode: unlock all days</label>
     <div class="card"><b>Send your test results</b><p class="small muted">Downloads a report with your scores, transcripts and notes (no audio). Send it to your course designer.</p>
-      <button class="btn small primary" data-report style="align-self:flex-start">Download test report</button></div>
+      <button class="btn small primary" data-report style="align-self:flex-start">Download test report</button></div></div>
     <div class="card outline"><b>Backup</b><p class="small muted">Your progress lives only on this device. Save a backup file now and then.</p>
       <div class="row"><button class="btn small ghost" data-export>Save backup</button><label class="btn small ghost" style="flex-direction:row">Restore<input type="file" accept="application/json" data-import hidden></label></div></div>
     <button class="btn small ghost" data-reset style="align-self:flex-start;color:#B42318">Reset everything</button></details>`, { tab: "settings" });
@@ -1547,8 +1762,9 @@ function settings() {
     q("[data-kbox]").textContent = n ? `Saved ${n} lesson recordings for offline use.` : "Lesson audio isn't ready yet. Try again later.";
     b.disabled = false;
   };
-  q("[data-model]").onchange = (e) => { S.profile.model = e.target.value; persist(); };
+  q("[data-model]").onchange = (e) => { S.profile.model = e.target.value; S.profile.modelChosen = true; S.profile.modelReady = false; modelP = null; persist(); };
   q("[data-dl]").onclick = async () => { const box = q("[data-dlbox]"); box.innerHTML = '<span class="spinner"></span> <span data-dlprog>Starting…</span>'; try { await warmUp(S.profile.model); box.textContent = "Ready for offline use."; } catch (e) { box.textContent = "Failed: " + e.message; } };
+  q("[data-sounds]").onchange = (e) => { S.profile.sounds = e.target.checked; persist(); if (e.target.checked) sfx("ding"); };
   q("[data-unlock]").onchange = (e) => { S.profile.unlockAll = e.target.checked; persist(); };
   const download = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); };
   q("[data-report]").onclick = () => download(`speak-leader-report-${new Date().toISOString().slice(0, 10)}.md`, exportReport(S), "text/markdown");
@@ -1789,6 +2005,7 @@ function route() {
   let m;
   if ((m = h.match(/^\/day\/(\d+)\/(\d+)$/))) return session(+m[1], +m[2]);
   if ((m = h.match(/^\/done\/(\d+)$/))) return done(+m[1]);
+  if (h === "/hello") return hello();
   if (h === "/progress") return progress();
   if (h === "/settings") return settings();
   if (h === "/calendar") return calendar();
@@ -1799,4 +2016,25 @@ function route() {
 window.addEventListener("hashchange", route);
 route();
 
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
+// Updates: when a new version has been fetched, offer it with one tap (no need to reopen the app twice).
+function updateBanner() {
+  if (document.querySelector(".updbar")) return;
+  const b = document.createElement("button"); b.className = "updbar"; b.type = "button";
+  b.innerHTML = "<b>Update ready</b> · tap to refresh";
+  b.onclick = () => location.reload();
+  document.body.append(b);
+}
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    reg.update().catch(() => {});
+    reg.addEventListener("updatefound", () => {
+      const nw = reg.installing; if (!nw) return;
+      nw.addEventListener("statechange", () => { if (nw.state === "activated" && hadController) updateBanner(); });
+    });
+    // look for a new version whenever the app comes back to the front
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
+// recordings waiting for a score from an earlier visit
+if (S.profile.modelReady && ALL.some((d) => Object.values(S.days[d.day]?.steps || {}).some((r) => r?.pending))) setTimeout(ensureModel, 1500);
