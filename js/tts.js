@@ -201,6 +201,7 @@ let token = 0, current = null;
 // "Google" voices) a late cancel can cut off the next sentence.
 function halt() {
   token++;
+  try { activeSay?.end(); } catch {}
   try { if (player && !player.paused) player.pause(); } catch {}
   try { if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); return true; } } catch {}
   return false;
@@ -214,22 +215,25 @@ export function onSpeechState(fn) { stateFn = fn; }
 const setState = (st, meta = {}) => { if (st !== stateNow) { stateNow = st; try { stateFn(st, meta); } catch {} } };
 export function stop() { speakSeq++; paused = false; setState("idle"); return halt(); }
 // Pause / resume the voice that is playing now.
-let paused = false, onResume = null;
+// The device voice is not paused with speechSynthesis.pause(): phones (iPhone especially) often
+// drop the sentence or report it finished, so playback jumped ahead. Instead the sentence is
+// cancelled and, on resume, said again from the word where it stopped (see sayOne).
+let paused = false, activeSay = null;
 export const isPaused = () => paused;
+export const isSpeaking = () => stateNow !== "idle";
 export function pause() {
   if (paused || stateNow === "idle") return;
   paused = true;
   try { if (player && !player.paused) player.pause(); } catch {}
-  try { if (speechSynthesis.speaking) speechSynthesis.pause(); } catch {}
+  try { activeSay?.pause(); } catch {}
   setState("paused");
 }
 export function resume() {
   if (!paused) return;
   paused = false;
   try { if (player && player.src && player.paused && !player.ended && player.dataset.live === "1") player.play().catch(() => {}); } catch {}
-  try { speechSynthesis.resume(); } catch {}
   setState("playing");
-  onResume && onResume();
+  try { activeSay?.resume(); } catch {}
 }
 // medium / long audio gets a pause button
 const isLong = (t) => /\[w:\d+\]/.test(t) || String(t).replace(/\[[^\]]*\]/g, " ").split(/\s+/).filter(Boolean).length >= 9 || splitForSpeech(t).filter((x) => x.text).length >= 3;
@@ -256,18 +260,13 @@ async function speakInner(text, { slow = false, voiceName = "", onWord = null } 
   // Chrome drops or cuts an utterance queued right after cancel(): give it a moment.
   if (cancelled) await wait(300);
   if (my !== token) return;
-  const parts = text.split(/(\[p\]|\[P\]|\[w:\d+\])/);
   const voice = pickVoice(voiceName);
   let base = 0;
-  for (const part of parts) {
+  for (const it of splitForSpeech(text)) {
     if (my !== token) return;
-    if (part === "[p]") { await pwait(400); continue; }
-    if (part === "[P]") { await pwait(900); continue; }
-    const w = /^\[w:(\d+)\]$/.exec(part); if (w) { await pwait(+w[1]); continue; }
-    const t = part.trim();
-    if (!t) continue;
-    const n = spokenWords(t).length, b0 = base; base += n;
-    await sayOne(t, voice, slow, my, emit && ((i) => emit(b0 + Math.min(i, n - 1))));
+    if (it.pause) { await pwait(it.pause); continue; }
+    const n = wordsOf(it.text).length, b0 = base; base += n;
+    await sayOne(it.text, voice, slow, my, emit && ((i) => emit(b0 + Math.min(i, n - 1))));
   }
 }
 
@@ -279,6 +278,14 @@ async function speakNatural(text, slow, voiceName, my, emit = null) {
   const gen = items.map(() => null);
   const get = (i) => (gen[i] ||= naturalAudio(items[i].text, voice, speed).catch(() => null));
   const dev = pickVoice(voiceName);
+  // One voice for the whole text: if some sentences have no natural audio (e.g. the learner's own
+  // words, not pre-recorded) and the natural engine isn't ready to make them, use the device voice
+  // for everything instead of switching voices from sentence to sentence.
+  if (!(cfg.live && kready)) {
+    const pre = await prerecorded();
+    const all = items.every((it) => !it.text || pre[voice]?.has(hashKey(voice, it.text)));
+    if (!all) { if (cfg.live) warmOnce(); return false; }
+  }
   let base = 0;
   items.forEach((it) => { if (it.text) { it.w0 = base; it.words = wordsOf(it.text); base += it.words.length; } });
   for (let i = 0; i < items.length; i++) {
@@ -297,49 +304,57 @@ async function speakNatural(text, slow, voiceName, my, emit = null) {
   return true;
 }
 
-// Speak one chunk and resolve when it has really finished.
+// Speak one sentence and resolve when it has really finished.
 // Online voices (e.g. "Google UK English Male") don't always fire onend, and Chrome
 // pauses long utterances after ~15 s, so we also watch speechSynthesis.speaking.
+// Pause cancels the utterance; resume speaks the rest of the sentence from the current word.
 function sayOne(t, voice, slow, my, track = null) {
   return new Promise((res) => {
-    let finished = false, started = false;
-    const done = () => { if (finished) return; finished = true; clearInterval(poll); clearInterval(keep); clearTimeout(safety); onResume = null; res(); };
-    const u = new SpeechSynthesisUtterance(t);
-    current = u; // keep a reference: Chrome can garbage-collect a playing utterance and cut it off
-    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = "en-US";
-    u.rate = (slow ? 0.78 : 0.97) * speedMul;
-    u.onstart = () => { started = true; if (my === token) setState("playing"); };
-    u.onend = done;
-    u.onerror = done;
-    // word boundaries from the voice when it reports them; otherwise estimate from the time spoken
-    let gotBoundary = false, spokenMs = 0;
-    const ws = track ? wordsOf(t) : [];
-    const onB = (e) => { if (!track || (e.name && e.name !== "word")) return; gotBoundary = true; track(wordsOf(t.slice(0, e.charIndex + 1)).length - 1); };
-    u.onboundary = onB;
-    let active = 0, poll, keep, safety;
-    if (paused) { const wasPaused = setInterval(() => { if (!paused || my !== token) { clearInterval(wasPaused); go(); } }, 100); } else go();
-    function go() {
+    let finished = false, u = null, poll = null, keep = null, cutAt = 0;
+    let wordAt = 0; // character index (in t) of the word being said now
+    const starts = [...t.matchAll(/\S+/g)].map((m) => m.index);
+    const setWord = (charIdx) => {
+      let k = 0; while (k + 1 < starts.length && starts[k + 1] <= charIdx) k++;
+      wordAt = starts[k] ?? 0; track && track(k);
+    };
+    const done = () => { if (finished) return; finished = true; u = null; clearInterval(poll); clearInterval(keep); if (activeSay === ctl) activeSay = null; res(); };
+    function start() {
+      if (finished) return;
       if (my !== token) return done();
-      speechSynthesis.speak(u);
+      const offset = wordAt, rest = t.slice(offset);
+      if (!rest.trim()) return done();
+      const utt = new SpeechSynthesisUtterance(rest);
+      u = utt; current = utt; // keep a reference: Chrome can garbage-collect a playing utterance and cut it off
+      if (voice) { utt.voice = voice; utt.lang = voice.lang; } else utt.lang = "en-US";
+      utt.rate = (slow ? 0.78 : 0.97) * speedMul;
+      let started = false, active = 0, spokenMs = 0, gotBoundary = false;
+      utt.onstart = () => { if (utt !== u) return; started = true; if (my === token) setState("playing"); };
+      // an utterance cancelled by Pause also ends: ignore it (utt !== u)
+      utt.onend = utt.onerror = () => { if (utt === u && !paused) done(); };
+      utt.onboundary = (e) => { if (utt !== u || (e.name && e.name !== "word")) return; gotBoundary = true; setWord(offset + e.charIndex); };
+      speechSynthesis.speak(utt);
+      clearInterval(poll); clearInterval(keep);
       poll = setInterval(() => {
         if (my !== token) return done();
-        if (paused) return;
+        if (paused || utt !== u) return;
         active += 150;
-        if (speechSynthesis.speaking && !speechSynthesis.paused) { started = true; setState("playing"); }
-        if (track && started && !gotBoundary) { spokenMs += 150; track(wordAtFraction(ws, (spokenMs / 1000) * 13 * u.rate / Math.max(1, t.length))); }
-        else if (!speechSynthesis.speaking && (started || active > 4000)) done();
+        if (speechSynthesis.speaking) { started = true; setState("playing"); }
+        else if (started || active > 4000) return done();
+        // no word boundaries from this voice: estimate the word from the time spoken
+        if (started && !gotBoundary) { spokenMs += 150; setWord(offset + Math.min(rest.length - 1, Math.floor((spokenMs / 1000) * 13 * utt.rate))); }
         if (active > 30000) done();
       }, 150);
-      keep = setInterval(() => { if (!paused && speechSynthesis.speaking) { speechSynthesis.pause(); speechSynthesis.resume(); } }, 10000);
+      keep = setInterval(() => { if (!paused && utt === u && speechSynthesis.speaking) { speechSynthesis.pause(); speechSynthesis.resume(); } }, 10000);
     }
-    // some phones forget a paused sentence: if it doesn't continue after resume, say it again
-    onResume = () => setTimeout(() => {
-      if (finished || my !== token || paused || speechSynthesis.speaking) return;
-      const again = new SpeechSynthesisUtterance(t); again.voice = u.voice; again.lang = u.lang; again.rate = u.rate;
-      again.onend = done; again.onerror = done; again.onboundary = onB; spokenMs = 0; current = again; started = false; active = 0;
-      try { speechSynthesis.cancel(); } catch {}
-      speechSynthesis.speak(again);
-    }, 700);
+    const ctl = {
+      end() { done(); },
+      pause() { if (!u) return; u = null; cutAt = Date.now(); try { speechSynthesis.cancel(); } catch {} },
+      // Chrome drops an utterance queued right after cancel(): leave a moment in between
+      resume() { if (finished) return; setTimeout(() => { if (!paused) start(); }, Math.max(0, 350 - (Date.now() - cutAt))); }
+    };
+    activeSay = ctl;
+    if (track) track(0);
+    if (!paused) start(); // if paused already, resume() starts it
   });
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
