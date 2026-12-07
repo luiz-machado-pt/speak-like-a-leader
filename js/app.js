@@ -9,7 +9,7 @@ import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 
-export const APP_VERSION = "6.3";
+export const APP_VERSION = "6.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1973,7 +1973,7 @@ function buildEpisode(D) {
   const quiz = [];
   for (const st of D.steps) {
     if (st.type === "learn") {
-      seg.push({ kind: "audio", title: st.title || "Listen & Learn", lines: [...st.cards.map((c) => ({ text: c })), ...(st.repeat?.length ? [{ text: "Now repeat after me, in your head." }, ...st.repeat.map((r) => shadow(r))] : [])] });
+      seg.push({ kind: "audio", title: st.title || "Listen & Learn", lines: [...st.cards.map((c) => ({ text: c })), ...(st.repeat?.length ? [{ text: "Now repeat after me, in your head." }, ...st.repeat.map((r) => shadow(typeof r === "string" ? r : r.text))] : [])] });
     } else if (st.type === "gym") {
       seg.push({ kind: "audio", title: "Silent Mouth Gym", lines: [
         { text: "Silent Mouth Gym. Move your lips, jaw and tongue with big movements, but no voice." },
@@ -2050,10 +2050,12 @@ function buildEpisode(D) {
   const line = lineFor(D.day).replace(/\s*\[p\]\s*/g, " ");
   if (!D.boss) seg.push({ kind: "audio", title: "Leader Line flash", lines: [{ text: "Your Leader Line." }, shadow(line), { text: "Once more: warm, clear, ending down." }, shadow(line)] });
   seg.push({ kind: "audio", title: "Wrap-up", lines: [{ text: D.boss ? "That's the preview. The Boss Challenge is waiting for you in Speak mode." : `That's today's episode. Your speaking parts are saved in Speak Later. Next time you can speak out loud, start with them.` }] });
+  // every spoken line must be plain text (some lesson items are { cue, text } pairs)
+  for (const x of seg) if (x.lines) x.lines = x.lines.filter((l) => l && l.text != null).map((l) => (typeof l.text === "string" ? l : { ...l, text: String(l.text.text ?? "") })).filter((l) => l.text.trim());
   return seg;
 }
 function episodeMinutes(D) {
-  const seg = buildEpisode(D);
+  let seg; try { seg = buildEpisode(D); } catch { return 10; }
   let words = 0, gaps = 0;
   for (const s of seg) if (s.kind === "audio") for (const l of s.lines) { const w = l.text.split(/\s+/).length; words += w * (l.shadow ? 2 : 1); gaps += (l.gap || 600) / 1000; }
   const q = seg.find((s) => s.kind === "quiz")?.questions.length || 0;
