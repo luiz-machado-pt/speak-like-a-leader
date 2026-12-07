@@ -1,6 +1,6 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, exportReport } from "./store.js";
-import { speak, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
+import { speak, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck } from "./score.js";
@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.12";
+export const APP_VERSION = "5.13";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -809,12 +809,16 @@ function stepRecord(day, idx, step) {
       const text = exampleSpeech(P.examples[ds.guide], `d${day}e${ds.guide}`);
       const hl = karaoke(q("[data-guide]"), text), total = spokenWords(text).length || 1;
       guideOn = true; prog.style.width = "0%"; show("loading");
-      speak(text, { voiceName: S.profile.voice, long: true, onWord: (i) => {
+      speak(text, { voiceName: S.profile.voice, long: true,
+        onPrepare: (d, t) => { if (guideOn && d < t) gst.textContent = `Getting the voice ready… ${Math.round((d / t) * 100)}%`; },
+        onWord: (i) => {
         if (i < 0) { guideOn = false; prog.style.width = "0%"; show("idle"); } else prog.style.width = ((i + 1) / total) * 100 + "%";
         hl(i);
       } });
     };
     stopB.onclick = () => { linesToken++; stopSpeech(); };
+    // get the guide ready in the natural voice in the background, so Listen starts at once
+    setTimeout(() => { if (gp.isConnected) prepareSpeech(exampleSpeech(P.examples[ds.guide], `d${day}e${ds.guide}`), { voiceName: S.profile.voice }); }, 800);
     gp.querySelector("[data-gspeed]").onclick = (e) => {
       const cur = TTS_SPEEDS.indexOf(S.profile.ttsSpeed || 1);
       S.profile.ttsSpeed = TTS_SPEEDS[(cur + 1) % TTS_SPEEDS.length]; persist();

@@ -108,13 +108,29 @@ function warmOnce() {
     .then(() => { kready = true; }).catch(() => { kwarming = null; }));
 }
 export function naturalReadyNow() { return kready; }
-async function liveAudio(text, voice, speed) {
+const inflight = new Map(); // the same sentence asked twice (e.g. prepared, then played) is made once
+function liveAudio(text, voice, speed) {
   const key = `${voice}|${speed}|${text}`;
-  const hit = await cacheGet(key);
-  if (hit) return hit;
-  const blob = await kcall({ text, voice, speed });
-  cachePut(key, blob);
-  return blob;
+  if (inflight.has(key)) return inflight.get(key);
+  const p = (async () => {
+    const hit = await cacheGet(key);
+    if (hit) return hit;
+    const blob = await kcall({ text, voice, speed });
+    cachePut(key, blob);
+    return blob;
+  })().finally(() => inflight.delete(key));
+  inflight.set(key, p);
+  return p;
+}
+// Make (and save on the device) every sentence of a text in the natural voice, without playing it,
+// so that Listen starts at once later. Used for the guide as soon as it is on screen.
+export async function prepare(text, { slow = false, voiceName = "", onProgress = null } = {}) {
+  if (cfg.engine !== "natural" || !cfg.live) return;
+  await Promise.race([warmOnce(), wait(90000)]);
+  if (!kready) return;
+  const voice = naturalVoiceFor(voiceName), speed = slow ? 0.8 : 1;
+  const items = splitForSpeech(text).filter((x) => x.text);
+  for (let i = 0; i < items.length; i++) { await naturalAudio(items[i].text, voice, speed, true).catch(() => null); onProgress && onProgress(i + 1, items.length); }
 }
 
 // One reusable <audio> element, unlocked on the first tap: phones allow it to play later,
@@ -244,14 +260,14 @@ export async function speak(text, opts = {}) {
   setState(paused ? "paused" : "loading", { long: !!opts.long || isLong(text) });
   try { await speakInner(text, opts); } finally { if (mine === speakSeq) setState("idle"); try { opts.onWord?.(-1); } catch {} }
 }
-async function speakInner(text, { slow = false, voiceName = "", onWord = null } = {}) {
+async function speakInner(text, { slow = false, voiceName = "", onWord = null, onPrepare = null } = {}) {
   let lastWord = -2;
   const emit = onWord ? (i) => { if (i !== lastWord) { lastWord = i; try { onWord(i); } catch {} } } : null;
   while (paused && speakSeq === speakSeqNow()) await wait(100);
   if (cfg.engine === "natural") {
     halt();
     const my = ++token;
-    const ok = await speakNatural(text, slow, voiceName, my, emit);
+    const ok = await speakNatural(text, slow, voiceName, my, emit, onPrepare);
     if (ok || my !== token) return;
     // natural voice failed: fall back to the device voice
   }
@@ -273,7 +289,7 @@ async function speakInner(text, { slow = false, voiceName = "", onWord = null } 
 
 // Natural voice: split into pauses and sentences, generate the next sentence while the
 // current one plays. Returns false if the voice could not be generated.
-async function speakNatural(text, slow, voiceName, my, emit = null) {
+async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = null) {
   const voice = naturalVoiceFor(voiceName), speed = slow ? 0.8 : 1;
   const items = splitForSpeech(text);
   const gen = items.map(() => null);
@@ -299,17 +315,23 @@ async function speakNatural(text, slow, voiceName, my, emit = null) {
   }
   let base = 0;
   items.forEach((it) => { if (it.text) { it.w0 = base; it.words = wordsOf(it.text); base += it.words.length; } });
+  // Get the whole text ready before the first word, so playback never stops mid-way to load
+  // (sentences already made are saved on the device and come back at once).
+  const todo = items.map((it, i) => (it.text ? i : -1)).filter((i) => i >= 0);
+  let done = 0;
+  setState("loading", { cont: true });
+  for (const i of todo) {
+    if (my !== token) return true;
+    let a = await get(i);
+    if (!a && patient && my === token) { gen[i] = null; a = await get(i); } // one more try
+    done++; try { onPrepare && onPrepare(done, todo.length); } catch {}
+  }
+  if (my !== token) return true;
   for (let i = 0; i < items.length; i++) {
     if (my !== token) return true;
     const it = items[i];
     if (it.pause) { await pwait(it.pause); continue; }
-    // prepare the next two sentences while this one is made / plays
-    items.forEach((x, k) => { if (k > i && x.text && items.slice(i + 1, k).filter((y) => y.text).length < 2) get(k); });
-    // a long sentence can take a while on a phone (more when it's also recording): show "loading"
-    let ready = false;
-    const slowT = setTimeout(() => { if (!ready && my === token && !paused) setState("loading", { cont: true }); }, 400);
-    let a = await get(i); ready = true; clearTimeout(slowT);
-    if (!a && patient && my === token) { gen[i] = null; a = await get(i); } // one more try before the device voice
+    const a = await get(i); // already made above
     const track = emit && ((f) => emit(it.w0 + wordAtFraction(it.words, f)));
     if (emit) emit(it.w0);
     const played = a ? await playBlob(a.blob, my, a.rate, track) : false;
