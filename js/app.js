@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.13";
+export const APP_VERSION = "5.14";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -55,7 +55,6 @@ function showPauseBar() {
 const speechListeners = new Set();
 onSpeechState((st, meta) => {
   speechListeners.forEach((f) => { try { f(st); } catch {} });
-  if (st !== "idle" && spkOwner?.closest?.("[data-selfui]")) { clearSpk(); return; }
   clearTimeout(idleTimer);
   if (st === "loading" && !meta?.cont) {
     if (lastTap && Date.now() - lastTap.t < 1500) { if (spkOwner !== lastTap.el) removePauseBar(); spkOwner = lastTap.el; }
@@ -63,6 +62,8 @@ onSpeechState((st, meta) => {
     lastTap = null;
     if (meta?.long) showPauseBar();
   }
+  // buttons that draw their own state (the guide player): no extra spinner / bars on them
+  if (st !== "idle" && spkOwner?.closest?.("[data-selfui]")) { clearSpk(); return; }
   if (st === "idle") {
     // wait a moment: a sequence of lines (a dialogue) continues with the next one
     idleTimer = setTimeout(() => { clearSpk(); removePauseBar(); }, 900);
