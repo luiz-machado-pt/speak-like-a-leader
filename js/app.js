@@ -1,14 +1,15 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, exportReport } from "./store.js";
-import { speak, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
+import { speak, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck } from "./score.js";
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
+import { SPEECHES, TECHNIQUES } from "./studio.js";
 
-export const APP_VERSION = "6.0";
+export const APP_VERSION = "6.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -39,22 +40,74 @@ function clearSpk() { spkEl?.remove(); if (spkIcon) spkIcon.style.display = ""; 
 function removePauseBar() { pauseBar?.remove(); pauseBar = null; }
 const PAUSE_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 const STOP_SVG = '<svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg>';
+// The standard player, used everywhere audio plays: round play / pause button, what's happening
+// with a progress line, the speed chip and Stop. `PLAYER_INNER` is shared by the bar that appears
+// under a tapped Listen button and by the players that are always on screen.
+const PLAY_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>';
+const playerInner = (title) => `<button class="gplay" type="button" data-pz aria-label="${esc(title)}">${PLAY_SVG}</button>
+  <div class="gmeta"><b data-pzstate>${esc(title)}</b><div class="gprog"><i data-pzprog></i></div></div>
+  <button class="gchip" type="button" data-pzspeed aria-label="Listening speed">${S.profile.ttsSpeed || 1}×</button>
+  <button class="gstop" type="button" data-pzstop aria-label="Stop" hidden>${STOP_SVG}</button>`;
+function nextSpeed(btn) {
+  const cur = TTS_SPEEDS.indexOf(S.profile.ttsSpeed || 1);
+  S.profile.ttsSpeed = TTS_SPEEDS[(cur + 1) % TTS_SPEEDS.length]; persist();
+  setSpeed(S.profile.ttsSpeed);
+  document.querySelectorAll("[data-pzspeed], [data-gspeed]").forEach((x) => (x.textContent = S.profile.ttsSpeed + "×"));
+}
+// draw a player's state: st = "idle" | "loading" | "playing" | "paused"
+function paintPlayer(el, st, idleTitle) {
+  const play = el.querySelector("[data-pz]"), label = el.querySelector("[data-pzstate]"), stop = el.querySelector("[data-pzstop]");
+  if (!play) return;
+  el.dataset.state = st;
+  play.innerHTML = st === "loading" ? '<span class="spinner"></span>' : st === "playing" ? PAUSE_SVG : PLAY_SVG;
+  play.setAttribute("aria-label", st === "playing" ? "Pause" : st === "paused" ? "Continue" : idleTitle || "Play");
+  label.textContent = st === "loading" ? "Getting the voice ready…" : st === "playing" ? "Playing" : st === "paused" ? "Paused" : idleTitle || "Listen";
+  stop.hidden = st === "idle";
+  if (st === "idle") el.querySelector("[data-pzprog]").style.width = "0%";
+}
+// several lines played one after another (a dialogue) share one progress line
+let seqProg = null;
+onSpeechProgress((f) => {
+  const v = (seqProg ? (seqProg.i + f) / seqProg.n : f) * 100 + "%";
+  document.querySelectorAll('.gplayer[data-state="playing"] [data-pzprog], .gplayer[data-state="paused"] [data-pzprog]').forEach((x) => (x.style.width = v));
+});
 function showPauseBar() {
   if (pauseBar || !spkOwner?.isConnected || spkOwner.closest("[data-nopause], [data-selfui]")) return;
   pauseBar = document.createElement("div");
-  pauseBar.className = "pausebar";
-  pauseBar.innerHTML = `<button class="btn small ghost" type="button" data-pz>${PAUSE_SVG} Pause</button><button class="btn small ghost" type="button" data-pzspeed aria-label="Listening speed">${speedLabel()}</button><button class="btn small ghost" type="button" data-pzstop>${STOP_SVG} Stop</button>`;
+  pauseBar.className = "pausebar gplayer";
+  pauseBar.innerHTML = playerInner("Listen");
+  paintPlayer(pauseBar, "loading");
   pauseBar.querySelector("[data-pz]").onclick = () => (isPaused() ? resumeSpeech() : pauseSpeech());
-  pauseBar.querySelector("[data-pzspeed]").onclick = (e) => {
-    const cur = TTS_SPEEDS.indexOf(S.profile.ttsSpeed || 1);
-    S.profile.ttsSpeed = TTS_SPEEDS[(cur + 1) % TTS_SPEEDS.length]; persist();
-    setSpeed(S.profile.ttsSpeed); e.currentTarget.textContent = speedLabel();
-  };
+  pauseBar.querySelector("[data-pzspeed]").onclick = (e) => nextSpeed(e.currentTarget);
   pauseBar.querySelector("[data-pzstop]").onclick = () => { linesToken++; stopSpeech(); };
-  // a row marked data-pausebelow gets the bar on its own line underneath;
-  // inside other rows of buttons it sits alongside; elsewhere just below what was tapped
-  const host = spkOwner.closest("[data-pausebelow]");
-  (host || spkOwner).after(pauseBar);
+  // the bar takes its own line under the row (or the control) that was tapped
+  const host = spkOwner.closest("[data-pausebelow], .btnrow, .row, .ab") || spkOwner;
+  host.after(pauseBar);
+}
+// A player that is always on screen (listening steps, model texts, speech rhythm).
+// `start()` begins the audio (speak / playLines); the button then pauses and continues it.
+const voicePlayerHTML = (title, extra = "") => `<div class="gplayer" data-selfui data-vp data-title="${esc(title)}">${playerInner(title)}</div>${extra}`;
+function wireVoicePlayer(el, start) {
+  if (!el) return;
+  let mine = false, idleT = 0;
+  const title = el.dataset.title;
+  const onState = (st) => {
+    if (!el.isConnected) return speechListeners.delete(onState);
+    if (!mine) return;
+    clearTimeout(idleT);
+    if (st === "idle") { idleT = setTimeout(() => { if (!isSpeaking()) { mine = false; paintPlayer(el, "idle", title); } }, 900); return; }
+    paintPlayer(el, st, title);
+  };
+  speechListeners.add(onState);
+  el.querySelector("[data-pz]").onclick = () => {
+    if (mine && isSpeaking()) return isPaused() ? resumeSpeech() : pauseSpeech();
+    // another player may be running: it goes back to idle
+    document.querySelectorAll("[data-vp]").forEach((x) => x !== el && x.dispatchEvent(new Event("vp-release")));
+    mine = true; paintPlayer(el, "loading", title); start();
+  };
+  el.addEventListener("vp-release", () => { mine = false; clearTimeout(idleT); paintPlayer(el, "idle", title); });
+  el.querySelector("[data-pzspeed]").onclick = (e) => nextSpeed(e.currentTarget);
+  el.querySelector("[data-pzstop]").onclick = () => { linesToken++; stopSpeech(); };
 }
 // extra listeners (e.g. the guide player); [data-selfui] elements draw their own state
 const speechListeners = new Set();
@@ -68,14 +121,14 @@ onSpeechState((st, meta) => {
     if (meta?.long) showPauseBar();
   }
   // buttons that draw their own state (the guide player): no extra spinner / bars on them
-  if (st !== "idle" && spkOwner?.closest?.("[data-selfui]")) { clearSpk(); return; }
+  if (st !== "idle" && spkOwner?.closest?.("[data-selfui]")) { clearSpk(); removePauseBar(); return; }
   if (st === "idle") {
     // wait a moment: a sequence of lines (a dialogue) continues with the next one
     idleTimer = setTimeout(() => { clearSpk(); removePauseBar(); }, 900);
     return;
   }
   clearSpk();
-  if (pauseBar) { const b = pauseBar.querySelector("[data-pz]"); b.innerHTML = st === "paused" ? `${I.play} Resume` : `${PAUSE_SVG} Pause`; }
+  if (pauseBar) paintPlayer(pauseBar, st);
   if (!spkOwner?.isConnected) return;
   spkEl = document.createElement("span");
   spkEl.className = st === "loading" ? "spk spinner" : "spk bars" + (st === "paused" ? " still" : "");
@@ -273,26 +326,26 @@ function ownWords(text, m) {
 // Audio player for your recordings: play/pause, back/forward 10 s, speed.
 const SPEEDS = [1, 0.75, 1.25];
 function playerHTML(clipId, label) {
-  return `<div class="player" data-player="${esc(clipId)}">
-    <button class="icon-btn accent" data-pp aria-label="Play ${esc(label)}">${I.play.replace("<svg", '<svg style="color:#fff"')}</button>
-    <div class="stack" style="flex:1;gap:6px;min-width:0">
-      <div class="row between"><b class="small">${esc(label)}</b><span class="small muted" data-pt>0:00</span></div>
-      <input type="range" min="0" max="100" step="0.1" value="0" data-seek aria-label="Position in ${esc(label)}">
-      <div class="row" style="gap:6px"><button class="btn small ghost" data-jump="-10">−10s</button><button class="btn small ghost" data-jump="10">+10s</button><button class="btn small ghost" data-speed>1×</button></div>
+  return `<div class="gplayer clip" data-player="${esc(clipId)}">
+    <button class="gplay" type="button" data-pp aria-label="Play ${esc(label)}">${PLAY_SVG}</button>
+    <div class="gmeta"><div class="row between" style="gap:8px"><b>${esc(label)}</b><span class="small muted" data-pt>0:00</span></div>
+      <input type="range" class="gseek" min="0" max="100" step="0.1" value="0" data-seek aria-label="Position in ${esc(label)}">
+      <div class="gchips"><button class="gchip" type="button" data-jump="-10">−10s</button><button class="gchip" type="button" data-jump="10">+10s</button><button class="gchip" type="button" data-speed aria-label="Playback speed">1×</button></div>
     </div></div>`;
 }
 function wirePlayers(root) {
   root.querySelectorAll("[data-player]").forEach((el) => {
     let audio = null, si = 0;
     const pp = el.querySelector("[data-pp]"), seek = el.querySelector("[data-seek]"), pt = el.querySelector("[data-pt]");
-    const icon = (playing) => (pp.innerHTML = playing ? '<svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>' : I.play.replace("<svg", '<svg style="color:#fff"'));
+    const paintSeek = () => seek.style.setProperty("--p", seek.value + "%");
+    const icon = (playing) => (pp.innerHTML = playing ? PAUSE_SVG : PLAY_SVG);
     async function ensure() {
       if (audio) return audio;
       const blob = await getClip(el.dataset.player);
       if (!blob) { toast("Recording not found on this device"); return null; }
       audio = new Audio(URL.createObjectURL(blob));
       audio.playbackRate = SPEEDS[si];
-      audio.ontimeupdate = () => { const d = audio.duration || 0; pt.textContent = `${fmtTime(audio.currentTime)} / ${isFinite(d) ? fmtTime(d) : "–"}`; if (isFinite(d) && d) seek.value = (audio.currentTime / d) * 100; };
+      audio.ontimeupdate = () => { const d = audio.duration || 0; pt.textContent = `${fmtTime(audio.currentTime)} / ${isFinite(d) ? fmtTime(d) : "–"}`; if (isFinite(d) && d) { seek.value = (audio.currentTime / d) * 100; paintSeek(); } };
       audio.onended = () => icon(false);
       return audio;
     }
@@ -303,7 +356,7 @@ function wirePlayers(root) {
     };
     el.querySelectorAll("[data-jump]").forEach((b) => (b.onclick = async () => { const a = await ensure(); if (!a) return; a.currentTime = Math.max(0, Math.min((a.duration || 1e9) - 0.05, a.currentTime + +b.dataset.jump)); }));
     el.querySelector("[data-speed]").onclick = async (e) => { si = (si + 1) % SPEEDS.length; e.target.textContent = SPEEDS[si] + "×"; const a = await ensure(); if (a) a.playbackRate = SPEEDS[si]; };
-    seek.oninput = async () => { const a = await ensure(); if (a && isFinite(a.duration)) a.currentTime = (seek.value / 100) * a.duration; };
+    seek.oninput = async () => { paintSeek(); const a = await ensure(); if (a && isFinite(a.duration)) a.currentTime = (seek.value / 100) * a.duration; };
   });
 }
 
@@ -526,7 +579,9 @@ function home() {
       : `<a class="btn primary block" href="#/day/${n}/${resumeAt(n)}">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} ${resumeAt(n) ? `Continue · step ${resumeAt(n) + 1} of ${D.steps.length}` : "Start"}</a>`}
     ${vsStartCard()}
     ${speakLaterCard()}
-    <div class="card" style="flex-direction:row;align-items:center;gap:12px;padding:12px 14px"><button class="icon-btn" style="background:#fff" data-line aria-label="Play Leader Line">${I.play}</button>
+    <a class="card studiocard" href="#/studio"><div class="stack" style="gap:2px"><span class="label">Leader Studio</span><b style="font-family:var(--head);font-size:17px">Learn from great speeches</b>
+      <span class="small muted">${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done · 3 minutes each</span></div><span class="chev" aria-hidden="true">›</span></a>
+    <div class="card" style="flex-direction:row;align-items:center;gap:12px;padding:12px 14px"><button class="gplay" data-line aria-label="Play Leader Line">${I.play}</button>
       <div class="stack" style="gap:0"><span class="small muted">Leader Line of the day</span><b style="font-family:var(--head)">“${esc(lineFor(n).replace(/\s*\[p\]\s*/g, " "))}”</b></div></div>`, { tab: "home" });
   app.querySelector("[data-line]").onclick = () => speak(lineFor(n), { voiceName: S.profile.voice });
   app.querySelector("[data-ptsinfo]").onclick = pointsInfo;
@@ -554,6 +609,123 @@ function vsStartCard() {
   return `<a class="card vs" href="#/progress"><span class="label">You vs. your Day 1</span>
     <div class="vsrow"><span class="vsname">${top.name}</span><s>${esc(top.was)}</s><span class="vsarrow">→</span><b class="${top.better ? "up" : ""}">${esc(top.now)}</b></div>
     <span class="small muted">${esc(top.note)}${top.better ? " · you're improving" : ""}</span></a>`;
+}
+
+// ---------------- Leader Studio ----------------
+const studioState = () => (S.studio ||= {});
+const studioDone = () => Object.values(studioState()).filter((x) => x?.done).length;
+const passageSpeech = (p) => p.replace(/\s*\/\/\s*/g, " [P] ").replace(/\s*\/\s*/g, " [p] ");
+const passagePlain = (p) => p.replace(/\s*\/+\s*/g, " ");
+const passageHTML = (p) => esc(p).replace(/\s*(\/\/|\/)\s*/g, (m, x) => (x === "//" ? ' <span class="pm long" aria-label="long pause">//</span> ' : ' <span class="pm" aria-label="short pause">/</span> '));
+const studioTop = (label) => `<div class="topbar"><a class="icon-btn" href="#/studio" aria-label="Back to Leader Studio">${I.back}</a><span class="label" style="flex:1">${esc(label)}</span></div>`;
+function studio() {
+  const st = studioState();
+  const tick = (id) => (st[id]?.done ? `<span class="tag done">Done</span>` : `<span class="chev" aria-hidden="true">›</span>`);
+  shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="Back to Today">${I.back}</a><span class="label" style="flex:1">Leader Studio</span></div>
+    <div class="stack" style="gap:6px"><h1 style="font-size:28px">Learn from great speeches</h1>
+      <p class="muted">Watch how a leader delivers one line. Notice the technique. Then use it in your own words.</p></div>
+    <span class="label">Study a speech</span>
+    <div class="stack" style="gap:10px">${SPEECHES.map((x) => `<a class="card studiocard" href="#/studio/s/${x.id}"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:17px">${esc(x.speaker)}</b>
+      <span class="small muted">${esc(x.country)} · ${esc(x.title)}, ${esc(x.date.split(" ").pop())}</span><span class="small" style="color:var(--accent);font-weight:600">${esc(x.focus)}</span></div>${tick(x.id)}</a>`).join("")}</div>
+    <span class="label">Speak in the style</span>
+    <div class="stack" style="gap:10px">${TECHNIQUES.map((x) => `<a class="card studiocard" href="#/studio/t/${x.id}"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:17px">${esc(x.name)}</b>
+      <span class="small muted">${esc(x.line)}</span></div>${tick("t-" + x.id)}</a>`).join("")}</div>
+    <p class="small muted">The voice in this app is the app's own voice. It never imitates a speaker: you watch the real recording on the official archive.</p>`, { tab: "home" });
+}
+function studioSpeech(id) {
+  const sp = SPEECHES.find((x) => x.id === id); if (!sp) return (location.hash = "#/studio");
+  const st = studioState(), tech = TECHNIQUES.find((t) => t.id === sp.technique);
+  const marks = (sp.passage.match(/\/+/g) || []).length, plain = passagePlain(sp.passage);
+  shell(`${studioTop("Study a speech")}
+    <div class="stack" style="gap:4px"><h2>${esc(sp.speaker)}</h2><p class="muted">${esc(sp.title)} · ${esc(sp.where)}, ${esc(sp.date)}</p></div>
+    <div class="card"><span class="label">1 · ${sp.kind === "video" ? "Watch the original" : "Read the original"}</span>
+      <p class="small">${sp.kind === "video" ? "Find the line below and listen two or three times. Listen to the silences, not only the words." : "Read the line in its place in the speech. If you can find a recording, listen to the silences, not only the words."}</p>
+      ${sp.embed ? `<div class="vidwrap"><iframe src="https://www.youtube-nocookie.com/embed/${esc(sp.embed)}?rel=0&modestbranding=1&playsinline=1" title="${esc(sp.speaker)}: ${esc(sp.title)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+        <span class="small muted">The official video from ${esc(sp.source)}, played here. Needs an internet connection. <a href="${esc(sp.url)}" target="_blank" rel="noopener">Open the official page ↗</a></span>`
+      : `<a class="btn small primary" style="align-self:flex-start" href="${esc(sp.url)}" target="_blank" rel="noopener">${esc(sp.linkLabel)} ↗</a>
+      <span class="small muted">Opens ${esc(sp.source)}.</span>`}</div>
+    <div class="card accent"><span class="label">2 · The line · ${esc(sp.focus)}</span>
+      <p class="leaderline passage" data-passage>${passageHTML(sp.passage)}</p>
+      <span class="small muted"><span class="pm">/</span> short pause &nbsp; <span class="pm long">//</span> long pause</span>
+      ${voicePlayerHTML("Hear the rhythm")}
+      <label class="toggle small"><input type="checkbox" data-slow checked> Slow voice</label>
+      <span class="small muted">This is the app's voice showing the pauses, not the speaker.</span></div>
+    <div class="card outline"><span class="label">3 · What to notice</span><ul class="notice">${sp.notice.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>
+    <div class="stack" style="gap:8px"><span class="label">4 · Your turn: say the line with the pauses</span><div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div></div>
+    ${tech ? `<a class="btn ghost block" href="#/studio/t/${tech.id}">Next: use ${esc(tech.name)} in your own words</a>` : ""}`, { session: true });
+  const q = (x) => app.querySelector(x);
+  wireVoicePlayer(q("[data-vp]"), () => speak(passageSpeech(sp.passage), { slow: q("[data-slow]").checked, voiceName: S.profile.voice, long: true }));
+  const show = (r) => {
+    const paceOk = r.wpm <= 125, pauseOk = r.pauses >= Math.ceil(marks / 2);
+    q("[data-out]").innerHTML = `<div class="resultcard"><span class="label">Your delivery</span>
+      <div class="cmp">
+        ${r.match != null ? `<div><span>Clarity</span><span><b class="${r.match >= 85 ? "up" : ""}">${r.match}% understood</b></span></div>` : ""}
+        <div><span>Pace</span><span><b class="${paceOk ? "up" : ""}">${r.wpm || "–"} wpm</b> <span class="small muted">${paceOk ? "slow and sure" : "slower: aim under 125"}</span></span></div>
+        <div><span>Pauses</span><span><b class="${pauseOk ? "up" : ""}">${r.pauses} of ${marks}</b> <span class="small muted">${pauseOk ? "they heard the silence" : "hold each pause longer"}</span></span></div></div>
+      <p class="small">${paceOk && pauseOk ? "<b>That's the rhythm.</b> Now use it in your own sentence." : "<b>One more time:</b> take a breath at every mark, and wait a little longer than feels natural."}</p>
+      ${playerHTML("studio-" + sp.id, "Your recording")}</div>`;
+    wirePlayers(q("[data-out]"));
+  };
+  if (st[id]?.last) show(st[id].last);
+  mountRecorder(q("[data-recbox]"), { max: 40, label: "Tap and say the line", onBlob: async (blob) => {
+    q("[data-out]").innerHTML = "";
+    const r = await processBlob(blob, q("[data-status]")); q("[data-status]").innerHTML = "";
+    if (!r.sound) return (q("[data-out]").innerHTML = `<div class="alert">${esc(r.error || "Something went wrong. Please try again.")}</div>`);
+    if (noVoice(r)) return (q("[data-out]").innerHTML = NO_VOICE);
+    const m = readMetrics(plain, r.text, r.sound);
+    await putClip("studio-" + sp.id, blob);
+    const last = { match: r.error ? null : m.match, wpm: r.error ? Math.round(words(plain).length / (Math.max(r.sound.speakSeconds, 1) / 60)) : m.wpm, pauses: r.sound.pauses, at: Date.now() };
+    const first = !st[id]?.done;
+    st[id] = { done: true, last }; addTalk(r.sound.speakSeconds); if (first) addXP(15); persist();
+    show(last); sfx(first ? "win" : "ding");
+    q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
+  } });
+}
+function studioTechnique(id) {
+  const t = TECHNIQUES.find((x) => x.id === id); if (!t) return (location.hash = "#/studio");
+  const st = studioState(), key = "t-" + id, from = SPEECHES.find((x) => x.technique === id);
+  shell(`${studioTop("Speak in the style")}
+    <div class="stack" style="gap:4px"><h2>${esc(t.name)}</h2><p class="muted">${esc(t.line)}</p></div>
+    <div class="card"><span class="label">How it works</span><p class="small">${esc(t.how)}</p>
+      ${from ? `<a class="small" href="#/studio/s/${from.id}">Hear it in ${esc(from.speaker)}'s ${esc(from.title)} ›</a>` : ""}</div>
+    <div class="card accent"><span class="label">Hear the difference</span>
+      <div class="ab"><button class="btn small ghost" style="background:#fff" data-flat>${I.speaker} Without</button><span class="small">${esc(t.flat)}</span></div>
+      <div class="ab"><button class="btn small primary" data-styled>${I.speaker} With ${esc(t.name)}</button><span class="small"><b>${esc(t.styled.replace(/\s*\[[pP]\]\s*/g, " ").trim())}</b></span></div></div>
+    <div class="card outline"><span class="label">Your turn: a sentence from your work</span>
+      <p class="example" style="font-weight:600">${esc(t.frame)}</p><span class="small muted">For example: “${esc(t.example)}”</span></div>
+    <div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div>`, { session: true });
+  const q = (x) => app.querySelector(x);
+  q("[data-flat]").onclick = () => speak(t.flat, { voiceName: S.profile.voice });
+  q("[data-styled]").onclick = () => speak(t.styled, { voiceName: S.profile.voice, slow: id === "pause" });
+  const judge = (text, sound) => {
+    const tx = " " + (text || "").toLowerCase() + " ";
+    if (t.check === "pause") return sound.pauses >= 1 ? { ok: true, msg: `We heard ${sound.pauses} clear pause${sound.pauses > 1 ? "s" : ""}. Silence is working for you.` } : { ok: false, msg: "No clear pause heard yet. Stop completely and count “one, two” before your point." };
+    if (t.check === "three") { const ok = /[^,.]+,\s*[^,.]+,?\s*(and|or)\s+[^,.]+/.test(tx) || sound.pauses >= 2; return ok ? { ok, msg: "Three items, clearly separated. The last one lands." } : { ok, msg: "Make the three items shorter, and leave a small gap between them." }; }
+    if (t.check === "contrast") { const ok = /\b(not|isn't|aren't|don't|won't)\b[^.?!]*[.?!,;]?\s*(but|it's|it is|we|this is|they)\b/.test(tx); return ok ? { ok, msg: "Clear contrast: what it is not, then what it is." } : { ok, msg: "Use the frame: “This is not ___. It's ___.”" }; }
+    const vm = sound.vm; const ok = !!vm && vm.falling >= 60;
+    return ok ? { ok, msg: `Your sentences ended down (${vm.falling}%). You sound sure.` } : { ok, msg: "Let your voice fall on the last word, like a full stop you can hear." };
+  };
+  const show = (r) => {
+    q("[data-out]").innerHTML = `<div class="resultcard"><span class="label">${r.ok ? "You've got it" : "Almost"}</span>
+      <p class="small"><b>${esc(r.msg)}</b></p>
+      ${r.text ? `<div class="ownwords"><span class="label">You said</span><p>“${esc(r.text)}”</p></div>` : ""}
+      ${playerHTML("studio-" + key, "Your recording")}
+      <a class="btn ${r.ok ? "primary" : "ghost"} block" href="#/studio">Back to Leader Studio</a></div>`;
+    wirePlayers(q("[data-out]"));
+  };
+  if (st[key]?.last) show(st[key].last);
+  mountRecorder(q("[data-recbox]"), { max: 30, label: "Tap and say your sentence", onBlob: async (blob) => {
+    q("[data-out]").innerHTML = "";
+    const r = await processBlob(blob, q("[data-status]")); q("[data-status]").innerHTML = "";
+    if (!r.sound) return (q("[data-out]").innerHTML = `<div class="alert">${esc(r.error || "Something went wrong. Please try again.")}</div>`);
+    if (noVoice(r)) return (q("[data-out]").innerHTML = NO_VOICE);
+    await putClip("studio-" + key, blob);
+    const j = judge(r.text, r.sound), last = { ...j, text: r.text || "", at: Date.now() };
+    const first = !st[key]?.done && j.ok;
+    st[key] = { done: st[key]?.done || j.ok, last }; addTalk(r.sound.speakSeconds); if (first) addXP(15); persist();
+    show(last); sfx(j.ok ? (first ? "win" : "ding") : "tap");
+    q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
+  } });
 }
 
 // ---------------- Calendar (month + course map) ----------------
@@ -935,7 +1107,8 @@ function stepRecord(day, idx, step) {
     ${card ? `<div class="card accent"><div class="row between"><span class="label">Your card</span>${step.sameCardAs ? "" : `<button class="btn small ghost" style="background:#fff" data-newcard>New card</button>`}</div><h3 style="font-size:18px" data-card>${esc(card)}</h3></div>` : ""}
     ${step.mode === "read"
       ? `<div class="textbox"><p class="script" data-script>${(script.match(/[^.!?]+[.!?]+/g) || [script]).map((t, i) => `<span class="sent" role="button" tabindex="0" data-sent="${i}">${esc(t.trim())}</span>`).join(" ")}</p></div>
-         <div class="btnrow" style="align-items:center"><button class="btn small ghost" data-model>${I.speaker} Hear the text</button><label class="toggle small"><input type="checkbox" data-slowmodel> Slow</label><span class="small muted">Tap a sentence to hear it.</span></div>`
+         ${voicePlayerHTML("Hear the text")}
+         <div class="btnrow" style="align-items:center"><label class="toggle small"><input type="checkbox" data-slowmodel> Slow voice</label><span class="small muted">Tap a sentence to hear only that one.</span></div>`
       : question ? "" : `<div class="card"><span class="label">Your prompt</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${P.starter && !card ? `<p class="small muted">Starter: “${esc(P.starter)}”</p>` : ""}</div>`}
     ${hasExamples ? `${ds.guide != null ? `<div class="guidecard" data-guidecard>
         <div class="guidehead"><span class="label">Your guide</span>
@@ -956,7 +1129,7 @@ function stepRecord(day, idx, step) {
     <div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div>`, { session: true });
   const q = (sel) => app.querySelector(sel);
   const slowModel = () => !!q("[data-slowmodel]")?.checked;
-  if (q("[data-model]")) q("[data-model]").onclick = () => speak(script, { slow: slowModel(), voiceName: S.profile.voice });
+  if (step.mode === "read") wireVoicePlayer(q("[data-vp]"), () => speak(script, { slow: slowModel(), voiceName: S.profile.voice, long: true }));
   const sents = script.match(/[^.!?]+[.!?]+/g) || [script];
   app.querySelectorAll("[data-sent]").forEach((el) => {
     const go = () => { app.querySelectorAll(".sent.on").forEach((x) => x.classList.remove("on")); el.classList.add("on"); speak(sents[+el.dataset.sent], { slow: slowModel(), voiceName: S.profile.voice }); };
@@ -999,11 +1172,7 @@ function stepRecord(day, idx, step) {
     stopB.onclick = () => { linesToken++; stopSpeech(); };
     // get the guide ready in the natural voice in the background, so Listen starts at once
     setTimeout(() => { if (gp.isConnected) prepareSpeech(exampleSpeech(P.examples[ds.guide], `d${day}e${ds.guide}`), { voiceName: S.profile.voice }); }, 800);
-    gp.querySelector("[data-gspeed]").onclick = (e) => {
-      const cur = TTS_SPEEDS.indexOf(S.profile.ttsSpeed || 1);
-      S.profile.ttsSpeed = TTS_SPEEDS[(cur + 1) % TTS_SPEEDS.length]; persist();
-      setSpeed(S.profile.ttsSpeed); e.currentTarget.textContent = S.profile.ttsSpeed + "×";
-    };
+    gp.querySelector("[data-gspeed]").onclick = (e) => nextSpeed(e.currentTarget);
   }
   if (q("[data-kwview]")) q("[data-kwview]").onclick = () => { stopSpeech(); ds.kw = !ds.kw; persist(); stepRecord(day, idx, step); };
   if (q("[data-noguide]")) q("[data-noguide]").onclick = () => { ds.guide = null; persist(); stepRecord(day, idx, step); };
@@ -1064,9 +1233,9 @@ function stepRecord(day, idx, step) {
         <div><b style="font-family:var(--head);font-size:24px">${Math.round(m.speakSeconds)} seconds of speaking</b></div>
         <div class="status"><span class="spinner"></span> <span data-dlprog>Your score is on its way: the speech model is getting ready (one time).</span></div>
         <p class="small muted">You can continue. This card fills in by itself, and the score also appears in Progress.</p>
-        <div class="btnrow"><button class="btn small ghost" data-playme>${I.play.replace("<svg", '<svg width="12" height="12"')} Play</button></div>
+        ${playerHTML(res.clipId, "Your recording")}
       </div>${continueBtn()}`;
-      q("[data-playme]").onclick = () => playClip(res.clipId);
+      wirePlayers(q("[data-out]"));
       q("[data-next]").onclick = () => next(day, idx);
       ensureModel();
       return;
@@ -1078,9 +1247,10 @@ function stepRecord(day, idx, step) {
         <div class="kpis"><div><b>${m.wpm || "–"}</b><span>words per minute</span></div><div><b>${m.fillersPerMin ?? "–"}</b><span>fillers per minute</span></div>${k3}</div>
         <p class="small"><b>Well done:</b> ${esc(c.strength)}</p><p class="small"><b>One fix:</b> ${esc(c.fix)}</p>
         ${own ? `<div class="ownwords"><span class="label">${own.label}</span><p>“${own.html}”</p><span class="small muted">${own.tip}</span></div>` : ""}
-        <div class="btnrow"><button class="btn small ghost" data-details>See details</button><button class="btn small ghost" data-playme>${I.play.replace("<svg", '<svg width="12" height="12"')} Play</button></div>
+        ${playerHTML(res.clipId, "Your recording")}
+        <div class="btnrow"><button class="btn small ghost" data-details>See details</button></div>
       </div>${continueBtn()}`;
-    q("[data-playme]").onclick = () => playClip(res.clipId);
+    wirePlayers(q("[data-out]"));
     q("[data-next]").onclick = () => next(day, idx);
     q("[data-details]").onclick = () => {
       const missed = new Set(m.missed || []);
@@ -1195,12 +1365,14 @@ let linesToken = 0;
 async function playLines(lines) {
   const my = ++linesToken;
   const vs = englishVoices(), who = [...new Set(lines.map((l) => l.who))];
-  for (const l of lines) {
-    if (my !== linesToken) return;
+  for (const [li, l] of lines.entries()) {
+    if (my !== linesToken) { seqProg = null; return; }
+    seqProg = { i: li, n: lines.length };
     await speak(l.text, { voiceName: `@alt${who.indexOf(l.who) + 1}`, long: lines.length > 1, cont: l !== lines[0] });
     await new Promise((r) => setTimeout(r, 350));
     while (isPaused() && my === linesToken) await new Promise((r) => setTimeout(r, 150));
   }
+  if (my === linesToken) seqProg = null;
 }
 function stepListen(day, idx, step) {
   const text = step.script ? scriptFor(step.script) : "";
@@ -1208,10 +1380,9 @@ function stepListen(day, idx, step) {
   shell(`${sessionHeader(day, idx)}<h2>${esc(step.title)}</h2><p class="muted">${esc(step.note || "")}</p>
     ${step.lines ? `<div class="card">${step.lines.map((l) => `<p><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join("")}</div>
       <p class="small muted">Tip: hide the text and just listen the first time. You can replay it while you speak.</p>` : `<div class="card"><p class="script">${esc(text)}</p></div>`}
-    <div class="row"><button class="btn primary" data-play>${I.play} Play</button><button class="btn ghost" data-stop>Stop</button></div>
+    ${voicePlayerHTML(step.lines ? "Listen to the meeting" : "Listen to the text")}
     ${continueBtn()}`, { session: true });
-  app.querySelector("[data-play]").onclick = () => (step.lines ? playLines(step.lines) : speak(text, { slow: step.slow, voiceName: S.profile.voice }));
-  app.querySelector("[data-stop]").onclick = () => { linesToken++; stopSpeech(); };
+  wireVoicePlayer(app.querySelector("[data-vp]"), () => (step.lines ? playLines(step.lines) : speak(text, { slow: step.slow, voiceName: S.profile.voice, long: true })));
 }
 
 // ----- summary step: stars from this session's recordings -----
@@ -2006,6 +2177,9 @@ function route() {
   if ((m = h.match(/^\/day\/(\d+)\/(\d+)$/))) return session(+m[1], +m[2]);
   if ((m = h.match(/^\/done\/(\d+)$/))) return done(+m[1]);
   if (h === "/hello") return hello();
+  if (h === "/studio") return studio();
+  if ((m = h.match(/^\/studio\/s\/([\w-]+)$/))) return studioSpeech(m[1]);
+  if ((m = h.match(/^\/studio\/t\/([\w-]+)$/))) return studioTechnique(m[1]);
   if (h === "/progress") return progress();
   if (h === "/settings") return settings();
   if (h === "/calendar") return calendar();

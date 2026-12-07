@@ -251,6 +251,10 @@ function halt() {
 let stateFn = () => {}, speakSeq = 0, stateNow = "idle";
 const speakSeqNow = () => speakSeq;
 export function onSpeechState(fn) { stateFn = fn; }
+// How far through the current text the voice is (0..1), for the player's progress line.
+let progFn = () => {};
+export function onSpeechProgress(fn) { progFn = fn; }
+const prog = (f) => { try { progFn(Math.max(0, Math.min(1, f))); } catch {} };
 const setState = (st, meta = {}) => { if (st !== stateNow) { stateNow = st; try { stateFn(st, meta); } catch {} } };
 export function stop() { speakSeq++; paused = false; setState("idle"); return halt(); }
 // Pause / resume the voice that is playing now.
@@ -301,12 +305,15 @@ async function speakInner(text, { slow = false, voiceName = "", onWord = null, o
   if (my !== token) return;
   const voice = pickVoice(voiceName);
   let base = 0;
-  for (const it of splitForSpeech(text)) {
+  const devItems = splitForSpeech(text);
+  for (const [di, it] of devItems.entries()) {
     if (my !== token) return;
+    prog(di / devItems.length);
     if (it.pause) { await pwait(it.pause); continue; }
     const n = wordsOf(it.text).length, b0 = base; base += n;
-    await sayOne(it.text, voice, slow, my, emit && ((i) => emit(b0 + Math.min(i, n - 1))));
+    await sayOne(it.text, voice, slow, my, (i) => { prog((di + Math.min(1, (i + 1) / Math.max(1, n))) / devItems.length); emit && emit(b0 + Math.min(i, n - 1)); });
   }
+  if (my === token) prog(1);
 }
 
 // Natural voice: split into pauses and sentences, generate the next sentence while the
@@ -353,10 +360,11 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
   for (let i = 0; i < items.length; i++) {
     if (my !== token) return true;
     const it = items[i];
-    if (it.pause) { await pwait(it.pause); continue; }
+    if (it.pause) { prog(i / items.length); await pwait(it.pause); continue; }
     const a = await get(i); // already made above
     const bd = a?.bounds || { lead: 0.03, tail: 0.05 };
-    const track = emit && ((f) => emit(it.w0 + wordAtFraction(it.words, (f - bd.lead) / Math.max(0.2, 1 - bd.lead - bd.tail))));
+    const track = (f) => { prog((i + f) / items.length); emit && emit(it.w0 + wordAtFraction(it.words, (f - bd.lead) / Math.max(0.2, 1 - bd.lead - bd.tail))); };
+    prog(i / items.length);
     if (emit) emit(it.w0);
     const played = a ? await playBlob(a.blob, my, a.rate, track) : false;
     if (my !== token) return true;
