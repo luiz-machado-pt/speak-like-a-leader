@@ -300,16 +300,14 @@ details.set:not([open]) { gap: 0; padding-bottom: 4px; }
 .kara { position: relative; transition: box-shadow .35s ease; }
 .kara.playing:not(.textbox) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--hl) 55%, transparent), 0 10px 30px -12px color-mix(in srgb, var(--hl) 60%, transparent); animation: kGlow 2.4s ease-in-out infinite; }
 @keyframes kGlow { 50% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--hl) 30%, transparent), 0 14px 36px -12px color-mix(in srgb, var(--hl) 75%, transparent); } }
-.kpill { position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; border-radius: 8px; opacity: 0;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--hl) 88%, #fff), var(--hl));
-  box-shadow: 0 4px 14px -2px color-mix(in srgb, var(--hl) 60%, transparent);
-  transition: transform .18s cubic-bezier(.3,.8,.25,1), width .18s cubic-bezier(.3,.8,.25,1), height .18s ease, opacity .25s ease; }
-.kpill.on { opacity: 1; }
-.kw { position: relative; z-index: 1; display: inline-block; transition: color .1s ease, transform .2s ease; }
-.kara.playing .kw.now { color: #fff; transition: color .12s ease .14s; }
-.kw.pop { animation: kPop .32s cubic-bezier(.3,1.6,.5,1); }
-@keyframes kPop { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-2px) scale(1.08); } 100% { transform: none; } }
-@media (prefers-reduced-motion: reduce) { .kpill, .kw { transition: none; } .kw.pop, .kara.playing { animation: none; } }
+.kw { position: relative; z-index: 1; display: inline-block; }
+.klayer { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.kband { position: absolute; inset: 0; opacity: 0; transition: opacity .4s ease; }
+.kband.in { opacity: 1; }
+.kline { position: absolute; border-radius: 7px; overflow: hidden; background: color-mix(in srgb, var(--hl) 13%, transparent); }
+.kline i { display: block; height: 100%; width: 0; background: color-mix(in srgb, var(--hl) 26%, transparent); border-radius: 7px;
+  transition: width .45s cubic-bezier(.35,.1,.25,1); }
+@media (prefers-reduced-motion: reduce) { .kband, .kline i { transition: none; } .kara.playing, .guidecard { animation: none !important; } }
 
 /* Recording time bar: full width, 0 → max; colour shows where you are against the goal. */
 .timebar { position: relative; height: 10px; border-radius: 5px; overflow: visible; }

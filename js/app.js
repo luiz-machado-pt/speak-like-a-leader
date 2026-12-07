@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.10";
+export const APP_VERSION = "5.11";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -619,29 +619,60 @@ function karaoke(box, text) {
     map.push(hit);
   }
   box.classList.add("kara");
-  let pill = box.querySelector(":scope > .kpill");
-  if (!pill) { pill = document.createElement("span"); pill.className = "kpill"; pill.setAttribute("aria-hidden", "true"); box.prepend(pill); }
-  let cur = -1;
-  const place = (el) => {
-    const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
-    const x = r.left - b.left + box.scrollLeft - 4, y = r.top - b.top + box.scrollTop - 2;
-    pill.style.width = r.width + 8 + "px"; pill.style.height = r.height + 4 + "px";
-    pill.style.transform = `translate(${x}px, ${y}px)`;
-    // keep the word in view, a third of the way down the box
-    const top = r.top - b.top;
+  // Phrases: the highlight is one connected band over the phrase being read (up to a comma or
+  // full stop, max 7 words); a darker fill sweeps through it as the words are said.
+  const ph = []; let pid = 0, cnt = 0;
+  els.forEach((e, n) => {
+    ph[n] = pid; cnt++;
+    if (/[,.;:!?—–]["'”’)]*$/.test(e.textContent) || cnt >= 7) { pid++; cnt = 0; }
+  });
+  let layer = box.querySelector(":scope > .klayer");
+  if (!layer) { layer = document.createElement("div"); layer.className = "klayer"; layer.setAttribute("aria-hidden", "true"); box.prepend(layer); }
+  // one rectangle per line of a run of words, relative to the box
+  const lines = (from, to) => {
+    const rg = document.createRange(); rg.setStartBefore(els[from]); rg.setEndAfter(els[to]);
+    const b = box.getBoundingClientRect(), out = [];
+    for (const r of rg.getClientRects()) {
+      if (r.width < 1) continue;
+      const cy = r.top + r.height / 2, L = out.find((l) => Math.abs(l.cy - cy) < 8);
+      const x1 = r.left - b.left + box.scrollLeft, x2 = r.right - b.left + box.scrollLeft, y1 = r.top - b.top + box.scrollTop, y2 = r.bottom - b.top + box.scrollTop;
+      if (L) { L.x1 = Math.min(L.x1, x1); L.x2 = Math.max(L.x2, x2); L.y1 = Math.min(L.y1, y1); L.y2 = Math.max(L.y2, y2); }
+      else out.push({ cy, x1, x2, y1, y2 });
+    }
+    return out;
+  };
+  let cur = -1, curP = -1, band = null;
+  const keepInView = (el) => {
+    const b = box.getBoundingClientRect(), r = el.getBoundingClientRect(), top = r.top - b.top;
     if (top < 8 || top + r.height > box.clientHeight - 8) box.scrollTo({ top: box.scrollTop + top - box.clientHeight / 3, behavior: "smooth" });
   };
+  const fadeOut = (g) => { if (!g) return; g.classList.remove("in"); setTimeout(() => g.remove(), 450); };
   return (i) => {
     if (!box.isConnected) return;
-    if (i < 0) { box.classList.remove("playing"); els.forEach((e) => e.classList.remove("now", "done")); pill.classList.remove("on"); cur = -1; return; }
+    if (i < 0) { box.classList.remove("playing"); fadeOut(band); band = null; cur = curP = -1; return; }
     const k = map[i];
     if (k == null || k < 0 || k === cur) return;
     box.classList.add("playing");
-    els.forEach((e, n) => { e.classList.toggle("done", n < k); e.classList.toggle("now", n === k); });
-    const el = els[k];
-    el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
-    if (!pill.classList.contains("on")) { pill.style.transition = "none"; place(el); void pill.offsetWidth; pill.style.transition = ""; pill.classList.add("on"); }
-    else place(el);
+    const p = ph[k];
+    const first = ph.indexOf(p), last = ph.lastIndexOf(p);
+    if (p !== curP) {
+      fadeOut(band);
+      band = document.createElement("div"); band.className = "kband";
+      band.innerHTML = lines(first, last).map((l) => `<div class="kline" style="left:${l.x1 - 4}px;top:${l.y1 - 1}px;width:${l.x2 - l.x1 + 8}px;height:${l.y2 - l.y1 + 2}px"><i></i></div>`).join("");
+      layer.append(band); void band.offsetWidth; band.classList.add("in");
+      curP = p; keepInView(els[first]);
+    }
+    // the fill reaches the end of the word being said now, line by line
+    const said = lines(first, k), parts = band.querySelectorAll(".kline");
+    parts.forEach((ln, n) => {
+      const top = parseFloat(ln.style.top), w = parseFloat(ln.style.width);
+      const s = said.find((l) => Math.abs(l.y1 - 1 - top) < 8);
+      const lastSaid = said.length && Math.abs(said[said.length - 1].y1 - 1 - top) < 8;
+      const prior = !s && said.some((l) => l.y1 - 1 < top - 8) ? 0 : null;
+      const width = s ? (lastSaid ? s.x2 - s.x1 + 8 : w) : said.length && said[said.length - 1].y1 - 1 > top + 8 ? w : 0;
+      ln.firstChild.style.width = Math.min(w, width) + "px";
+    });
+    keepInView(els[k]);
     cur = k;
   };
 }
