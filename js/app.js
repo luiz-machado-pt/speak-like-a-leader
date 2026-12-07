@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.4 (7 Dec)";
+export const APP_VERSION = "5.5 (7 Dec)";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -230,12 +230,27 @@ function mountRecorder(el, { max = 60, target = 0, label = "Tap to record", onBl
       <div class="recmini"><button class="recbtn" data-rec aria-label="Start recording">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"')}</button>
         <div class="stack" style="flex:1;gap:2px;min-width:0"><div class="row" style="gap:12px;align-items:baseline"><span class="timer" style="font-size:30px;text-align:left" data-timer>0:00</span><span class="small muted" data-state>${esc(label)}</span></div>
         <div class="wave grey" data-wave style="justify-content:flex-start">${"<i></i>".repeat(36)}</div></div></div>
-      ${target ? `<div class="stack" style="width:100%;max-width:280px;gap:6px"><div class="bar"><i data-goal style="width:0%"></i></div>
+      ${target ? `<div class="stack" style="width:100%;gap:6px"><div class="bar timebar" data-tbar><i data-goal style="width:0%"></i><b class="goalmark" style="left:${(target / max) * 100}%" aria-hidden="true"></b></div>
         <span class="small muted" data-goaltxt style="text-align:center">Goal: speak for ${fmtTime(target)} · max ${fmtTime(max)}</span></div>` : `<span class="small muted">Max ${fmtTime(max)}</span>`}
     </div>`;
   const btn = el.querySelector("[data-rec]"), timer = el.querySelector("[data-timer]"), wave = el.querySelector("[data-wave]"), st = el.querySelector("[data-state]");
   const bars = [...wave.children];
   let rec = null, raf = 0, hist = new Array(36).fill(0);
+  // Time bar over the whole recording time (max): blue until the goal, green at the goal,
+  // yellow when it's time to wrap up (halfway between the goal and the last 10 s), red for the last 10 s.
+  const redAt = max - 10 > target ? max - 10 : max, yellowAt = target + (redAt - target) / 2;
+  const PHASES = {
+    go: ["", `Goal: speak for ${fmtTime(target)} · max ${fmtTime(max)}`],
+    good: ["good", "Goal reached. Keep going or tap stop."],
+    wrap: ["wrap", "Time to wrap up."],
+    end: ["end", "Finish your sentence: 10 seconds left."]
+  };
+  let phase = "go";
+  function setPhase(p) {
+    if (p === phase) return; phase = p;
+    const bar = el.querySelector("[data-tbar]"), gt = el.querySelector("[data-goaltxt]");
+    bar.dataset.phase = PHASES[p][0]; gt.dataset.phase = PHASES[p][0]; gt.textContent = PHASES[p][1];
+  }
   async function begin() {
     stopSpeech();
     rec = new Recorder();
@@ -243,11 +258,14 @@ function mountRecorder(el, { max = 60, target = 0, label = "Tap to record", onBl
     btn.innerHTML = '<span class="sq"></span>'; btn.setAttribute("aria-label", "Stop recording");
     wave.classList.remove("grey");
     st.className = "recdot"; st.textContent = "Recording";
+    if (target) setPhase("go");
     const loop = () => {
       const t = rec.elapsed();
       timer.textContent = fmtTime(t);
-      if (target) { const g = el.querySelector("[data-goal]"), gt = el.querySelector("[data-goaltxt]"); g.style.width = Math.min(100, (t / target) * 100) + "%";
-        if (t >= target && !g.dataset.hit) { g.dataset.hit = 1; g.style.background = "var(--good)"; gt.textContent = "Goal reached. Keep going or tap stop."; gt.style.color = "var(--good)"; } }
+      if (target) {
+        el.querySelector("[data-goal]").style.width = Math.min(100, (t / max) * 100) + "%";
+        setPhase(t >= redAt && redAt < max ? "end" : t >= yellowAt && yellowAt > target ? "wrap" : t >= target ? "good" : "go");
+      }
       hist.push(rec.level()); hist = hist.slice(-36);
       bars.forEach((b, i) => (b.style.height = 3 + hist[i] * 40 + "px"));
       if (onTick) onTick(t);

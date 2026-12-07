@@ -313,3 +313,17 @@ details.set:not([open]) { gap: 0; padding-bottom: 4px; }
 .kw.pop { animation: kPop .32s cubic-bezier(.3,1.6,.5,1); }
 @keyframes kPop { 0% { transform: translateY(0) scale(1); } 40% { transform: translateY(-2px) scale(1.08); } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .kpill, .kw { transition: none; } .kw.pop, .kara.playing { animation: none; } }
+
+/* Recording time bar: full width, 0 → max; colour shows where you are against the goal. */
+.timebar { position: relative; height: 10px; border-radius: 5px; overflow: visible; }
+.timebar i { border-radius: 5px; transition: background-color .5s ease; }
+.timebar .goalmark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); opacity: .25; }
+.timebar[data-phase="good"] i { background: var(--good); }
+.timebar[data-phase="wrap"] i { background: #F2B705; }
+.timebar[data-phase="end"] i { background: #D92D20; animation: tbPulse 1s ease-in-out infinite; }
+@keyframes tbPulse { 50% { opacity: .55; } }
+[data-goaltxt] { transition: color .5s ease; }
+[data-goaltxt][data-phase="good"] { color: var(--good); }
+[data-goaltxt][data-phase="wrap"] { color: #8A6500; }
+[data-goaltxt][data-phase="end"] { color: #D92D20; font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .timebar[data-phase="end"] i { animation: none; } }
