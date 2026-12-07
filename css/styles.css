@@ -327,3 +327,9 @@ details.set:not([open]) { gap: 0; padding-bottom: 4px; }
 [data-goaltxt][data-phase="wrap"] { color: #8A6500; }
 [data-goaltxt][data-phase="end"] { color: #D92D20; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .timebar[data-phase="end"] i { animation: none; } }
+
+/* Brand + version: a thin line across the top of the bottom menu. */
+nav.tabs .brandline { text-align: center; font-size: 10px; line-height: 1; letter-spacing: .04em; color: #8A91A3;
+  padding: 6px 0 2px; margin: 4px -8px 0; border-top: 1px solid var(--line-soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+nav.tabs .brandline span { opacity: .6; margin: 0 3px; }
+html[data-menu]:not([data-menu="white"]) nav.tabs .brandline { color: rgba(255,255,255,.75); border-top-color: rgba(255,255,255,.18); }

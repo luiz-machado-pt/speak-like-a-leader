@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.6 (7 Dec)";
+export const APP_VERSION = "5.7";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -310,8 +310,7 @@ function shell(inner, { tab = "", session = false } = {}) {
       <a href="#/" class="${tab === "home" ? "on" : ""}">${I.home}Today</a>
       <a href="#/calendar" class="${tab === "calendar" ? "on" : ""}">${I.cal}Calendar</a>
       <a href="#/progress" class="${tab === "progress" ? "on" : ""}">${I.chart}Progress</a>
-      <a href="#/settings" class="${tab === "settings" ? "on" : ""}">${I.gear}Settings</a></div>
-      <span class="ver" aria-label="App version ${APP_VERSION}">v${APP_VERSION}</span></nav>`;
+      <a href="#/settings" class="${tab === "settings" ? "on" : ""}">${I.gear}Settings</a></div><div class="brandline" aria-label="Speak Like a Leader, version ${APP_VERSION}">Speak Like a Leader <span aria-hidden="true">·</span> v${APP_VERSION}</div></nav>`;
   app.querySelector("[data-fb]").onclick = openFeedback;
   paginate(app);
   window.scrollTo(0, 0);
