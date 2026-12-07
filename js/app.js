@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.5 (7 Dec)";
+export const APP_VERSION = "5.6 (7 Dec)";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -237,8 +237,8 @@ function mountRecorder(el, { max = 60, target = 0, label = "Tap to record", onBl
   const bars = [...wave.children];
   let rec = null, raf = 0, hist = new Array(36).fill(0);
   // Time bar over the whole recording time (max): blue until the goal, green at the goal,
-  // yellow when it's time to wrap up (halfway between the goal and the last 10 s), red for the last 10 s.
-  const redAt = max - 10 > target ? max - 10 : max, yellowAt = target + (redAt - target) / 2;
+  // yellow 15 s after the goal (time to wrap up), red for the last 10 s.
+  const redAt = max - 10 > target ? max - 10 : max, yellowAt = Math.min(target + 15, redAt);
   const PHASES = {
     go: ["", `Goal: speak for ${fmtTime(target)} · max ${fmtTime(max)}`],
     good: ["good", "Goal reached. Keep going or tap stop."],
