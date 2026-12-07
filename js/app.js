@@ -8,7 +8,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 
-export const APP_VERSION = "5.15";
+export const APP_VERSION = "5.16";
 const S = load();
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
@@ -694,10 +694,23 @@ function wireBlanks(root, key, onChange) {
       else fillsFor(key)[el.dataset.bk] = v;
       persist(); onChange && onChange();
     };
+    // "empty" also when the phone leaves a stray line break behind after deleting
+    const isEmpty = () => !el.textContent.replace(/\u200B/g, "").trim();
+    const tidy = () => { if (isEmpty() && el.childNodes.length) el.textContent = ""; };
+    tidy();
+    el.addEventListener("focus", () => {
+      tidy();
+      if (isEmpty()) {
+        el.classList.add("boxed");
+        // put the cursor inside the blank (some phones leave it outside an empty one)
+        try { const r = document.createRange(); r.selectNodeContents(el); r.collapse(true); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch {}
+      }
+    });
+    el.addEventListener("input", () => { if (isEmpty()) tidy(); });
     el.addEventListener("input", save);
     el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); el.blur(); } });
     el.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text").replace(/\s+/g, " ")); });
-    el.addEventListener("blur", () => { if (!el.textContent.trim()) el.textContent = ""; });
+    el.addEventListener("blur", () => { tidy(); el.classList.remove("boxed"); });
   });
 }
 

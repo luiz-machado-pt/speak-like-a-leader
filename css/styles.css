@@ -241,7 +241,10 @@ nav.tabs .ver { padding: 8px 0 2px; font-size: 10px; line-height: 1; }
 [data-ptabbody][hidden] { display: none; }
 .sheet { overflow-x: hidden; }
 .eblank { display: inline; background: #FFE9B8; color: #5A3A00; border-bottom: 2px solid #E0A400; border-radius: 4px; padding: 1px 4px; outline: none; -webkit-box-decoration-break: clone; box-decoration-break: clone; word-break: break-word; cursor: text; }
-.eblank:empty::before { content: attr(data-ph); color: #A87B2E; }
+/* An empty blank is a real box (inline-block): iPhones can't type into an empty inline blank whose
+   hint wraps over two lines. It stays a box while it is being filled in, then flows with the text. */
+.eblank:empty, .eblank.boxed { display: inline-block; max-width: 100%; min-width: 2.5em; vertical-align: baseline; white-space: normal; -webkit-user-select: text; user-select: text; }
+.eblank:empty::before { content: attr(data-ph); color: #A87B2E; pointer-events: none; }
 .eblank:focus { background: #fff; outline: 2px solid var(--accent); }
 .recmini .stack .timer { min-width: 0; }
 .example { overflow-wrap: anywhere; }
