@@ -484,3 +484,7 @@ details.week summary .wk { display: flex; justify-content: space-between; align-
 .daylist .tag { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .daylist .tag svg { width: 13px; height: 13px; }
 .daylist .tag.now { color: var(--hl); }
+/* "Converting to audio…" over any text box while its voice is made */
+.hasover { position: relative; }
+.hasover > .gover { border-radius: inherit; background: color-mix(in srgb, #fff 82%, transparent); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); animation: fadein .2s ease; }
+.item.hasover > .gover { border-radius: 14px; }

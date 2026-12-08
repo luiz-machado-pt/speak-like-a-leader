@@ -3,6 +3,7 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES } from "../js/content.js";
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "../js/content2.js";
 import { INDUSTRIES } from "../js/industries.js";
+import { SPEECHES, TECHNIQUES } from "../js/studio.js";
 import { splitForSpeech } from "../js/speechkey.js";
 
 const raw = new Set();
@@ -50,6 +51,9 @@ for (const D of [...WEEK1, ...WEEKS234]) {
     (st.lines || []).forEach((l) => { add(l.text); add(`${l.who}: ${l.text}`); });
   }
 }
+// Leader Studio: the passages (with their pause marks) and the technique examples
+for (const sp of SPEECHES) add(sp.passage.replace(/\s*\/\/\s*/g, " [P] ").replace(/\s*\/\s*/g, " [p] "));
+for (const t of TECHNIQUES) { add(t.flat); add(t.styled); }
 // Listen-mode narration that doesn't depend on the learner
 ["Now repeat after me, in your head.", "A leader would say:", "Your Leader Line.", "Once more: warm, clear, ending down.",
  "Listen to the text. After each sentence, repeat it in your head, at the same speed.",

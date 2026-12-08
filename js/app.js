@@ -9,7 +9,7 @@ import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 
-export const APP_VERSION = "6.6";
+export const APP_VERSION = "6.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1052,10 +1052,26 @@ function karaoke(box, text, from = null) {
 }
 // Speak a text and light up its words on screen (the same highlight everywhere in the app).
 // `el` is the element that shows the text; `from` (optional) is where in it the spoken part starts.
+// While the voice is being made, the text box shows "Converting to audio…" with a percentage.
 function speakHL(el, text, opts = {}, from = null) {
   const hl = el && el.isConnected ? karaoke(el, text, from) : null;
-  const user = opts.onWord;
-  return speak(text, { ...opts, onWord: (i) => { try { hl && hl(i); } catch {} user && user(i); } });
+  const user = opts.onWord, userPrep = opts.onPrepare;
+  const box = el?.closest?.("[data-readbox], .textbox, .card, .item") || el;
+  let ov = null, pct = "";
+  const showOv = () => {
+    if (ov || !box?.isConnected) return;
+    ov = document.createElement("div"); ov.className = "gover"; ov.setAttribute("role", "status");
+    ov.innerHTML = `<span class="spinner"></span><b>Converting to audio…</b><span class="small" data-ovpct>${pct}</span>`;
+    box.classList.add("hasover"); box.append(ov);
+  };
+  const hideOv = () => { clearTimeout(ovT); ov?.remove(); ov = null; box?.classList.remove("hasover"); speechListeners.delete(lis); };
+  const ovT = setTimeout(showOv, 450); // quick ones (already made) never flash it
+  let seen = false;
+  const lis = (st) => { if (st === "loading" && !seen) { seen = true; return; } if (st !== "loading") hideOv(); };
+  speechListeners.add(lis);
+  return speak(text, { ...opts,
+    onPrepare: (d, t) => { pct = Math.round((d / t) * 100) + "%"; const x = ov?.querySelector("[data-ovpct]"); if (x) x.textContent = pct; try { userPrep && userPrep(d, t); } catch {} },
+    onWord: (i) => { try { hl && hl(i); } catch {} user && user(i); } }).finally(hideOv);
 }
 function exampleSpeech(t, key = "") {
   const prof = { name: S.profile.name, role: S.profile.role, company: S.profile.company };
@@ -1173,7 +1189,10 @@ function stepRecord(day, idx, step) {
   const sents = script.match(/[^.!?]+[.!?]+/g) || [script];
   const hint = q("[data-senthint]");
   const unselect = () => { app.querySelectorAll(".sent.on").forEach((x) => x.classList.remove("on")); if (hint) hint.textContent = "Tap a sentence to hear only that one."; };
-  if (step.mode === "read") wireVoicePlayer(q("[data-vp]"), () => { unselect(); speakHL(q("[data-readbox]"), script, { slow: slowModel(), voiceName: S.profile.voice, long: true }); });
+  if (step.mode === "read") {
+    wireVoicePlayer(q("[data-vp]"), () => { unselect(); speakHL(q("[data-readbox]"), script, { slow: slowModel(), voiceName: S.profile.voice, long: true }); });
+    setTimeout(() => { if (q("[data-readbox]")?.isConnected && !isSpeaking()) prepareSpeech(script, { voiceName: S.profile.voice }); }, 800);
+  }
   app.querySelectorAll("[data-sent]").forEach((el) => {
     const go = () => {
       // tapping the selected sentence again unselects it: Play then reads the whole text
@@ -1433,6 +1452,7 @@ function stepListen(day, idx, step) {
     ${voicePlayerHTML(step.lines ? "Listen to the meeting" : "Listen to the text")}
     ${continueBtn()}`, { session: true });
   wireVoicePlayer(app.querySelector("[data-vp]"), () => (step.lines ? playLines(step.lines, [...app.querySelectorAll("[data-lline]")]) : speakHL(app.querySelector("[data-ltext]"), text, { slow: step.slow, voiceName: S.profile.voice, long: true })));
+  if (!step.lines && !step.slow) setTimeout(() => { if (app.querySelector("[data-ltext]") && !isSpeaking()) prepareSpeech(text, { voiceName: S.profile.voice }); }, 800);
 }
 
 // ----- summary step: stars from this session's recordings -----

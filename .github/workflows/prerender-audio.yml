@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["js/content.js", "js/content2.js", "js/industries.js", "js/speechkey.js", "tools/**", ".github/workflows/prerender-audio.yml"]
+    paths: ["js/content.js", "js/content2.js", "js/industries.js", "js/studio.js", "js/speechkey.js", "tools/**", ".github/workflows/prerender-audio.yml"]
 permissions:
   contents: write
 concurrency:
@@ -26,7 +26,7 @@ jobs:
           node-version: 20
       - name: Install Kokoro and ffmpeg
         run: |
-          npm install --no-save kokoro-js@1.2.1
+          npm install --no-save kokoro-js@1.2.1 --onnxruntime-node-install-cuda=skip
           which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
       - name: Record ${{ matrix.voice }}
         env:

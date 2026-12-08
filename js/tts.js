@@ -172,6 +172,7 @@ async function speechBounds(blob) {
     let a = 0; while (a < d.length - win && !loud(a)) a += win;
     let z = d.length - win; while (z > a && !loud(z)) z -= win;
     if (z > a) b = { lead: a / d.length, tail: 1 - (z + win) / d.length };
+    b.dur = buf.duration;
   } catch {}
   boundsOf.set(blob, b);
   return b;
@@ -372,17 +373,28 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
   }
   let base = 0;
   items.forEach((it) => { if (it.text) { it.w0 = base; it.words = wordsOf(it.text); base += it.words.length; } });
-  // Get the whole text ready before the first word, so playback never stops mid-way to load
-  // (sentences already made are saved on the device and come back at once).
+  // Make the sentences in order in the background and start playing as soon as the part that is
+  // ready lasts longer than the time needed to make the rest: no long wait, and no stop mid-way.
+  // (Sentences already made are saved on the device and come back at once.)
   const todo = items.map((it, i) => (it.text ? i : -1)).filter((i) => i >= 0);
-  let done = 0;
+  let done = 0, readySecs = 0;
+  const t0 = performance.now();
   setState("loading", { cont: true });
-  for (const i of todo) {
-    if (my !== token) return true;
-    let a = await get(i);
-    if (!a && patient && my === token) { gen[i] = null; a = await get(i); } // one more try
-    if (a && emit) a.bounds = await speechBounds(a.blob);
-    done++; try { onPrepare && onPrepare(done, todo.length); } catch {}
+  const made = (async () => {
+    for (const i of todo) {
+      if (my !== token) return;
+      let a = await get(i);
+      if (!a && patient && my === token) { gen[i] = null; a = await get(i); } // one more try
+      if (a) { a.bounds = await speechBounds(a.blob); if (a.bounds.dur) items[i].dur = a.bounds.dur / (a.rate || 1); }
+      readySecs += estSecs(items[i]);
+      done++; try { onPrepare && onPrepare(done, todo.length); } catch {}
+    }
+  })();
+  while (my === token && done < todo.length) {
+    const left = todo.slice(done).reduce((x, k) => x + estSecs(items[k]), 0);
+    const speedNow = readySecs / Math.max(0.1, (performance.now() - t0) / 1000); // seconds of audio made per second
+    if (done >= 1 && left / Math.max(0.05, speedNow) * 1.2 <= readySecs) break;
+    await Promise.race([made, wait(150)]);
   }
   if (my !== token) return true;
   let i = 0, off = 0;
@@ -392,7 +404,8 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
     if (isPauseItem(it)) {
       prog(i / items.length); await pwait(it.pause, off * 1000 * speedMul);
     } else {
-      const a = await get(i); // already made above
+      let a = await Promise.race([get(i), wait(200).then(() => "wait")]);
+      if (a === "wait") { setState("loading", { cont: true }); a = await get(i); }
       const bd = a?.bounds || { lead: 0.03, tail: 0.05 };
       const track = (f) => { prog((i + f) / items.length); emit && emit(it.w0 + wordAtFraction(it.words, (f - bd.lead) / Math.max(0.2, 1 - bd.lead - bd.tail))); };
       prog(i / items.length);
