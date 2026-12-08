@@ -10,7 +10,7 @@ import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn } from "./access.js";
 
-export const APP_VERSION = "8.5";
+export const APP_VERSION = "8.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1515,7 +1515,7 @@ function stepDrill(day, idx, step) {
   step.items.forEach((it, i) => {
     let n = 0;
     const lb = app.querySelector(`[data-dl="${i}"]`);
-    if (lb) lb.onclick = () => (step.voiceCue ? speak(it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, ""), { voiceName: directorVoice() }) : speakHL(app.querySelector(`[data-dt="${i}"]`), it.text, { voiceName: S.profile.voice }));
+    if (lb) lb.onclick = () => speakHL(app.querySelector(`[data-dt="${i}"]`), it.text, { voiceName: S.profile.voice }); // the line to say, in the learner's voice
     const res = app.querySelector(`[data-dr="${i}"]`), btn = app.querySelector(`[data-ds="${i}"]`);
     inlineRecord(btn, {
       max: it.open ? 60 : 20,
