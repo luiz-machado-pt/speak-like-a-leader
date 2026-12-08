@@ -126,10 +126,12 @@ function liveAudio(text, voice, speed) {
 // so that Listen starts at once later. Used for the guide as soon as it is on screen.
 export async function prepare(text, { slow = false, voiceName = "", onProgress = null } = {}) {
   if (cfg.engine !== "natural" || !cfg.live) return;
+  const items = splitForSpeech(text).filter((x) => x.text);
+  const voice = await recordedVoice(naturalVoiceFor(voiceName), items), speed = slow ? 0.8 : 1;
+  const pre = await prerecorded();
+  if (items.every((it) => pre[voice]?.has(hashKey(voice, it.text)))) return; // all recorded: nothing to make
   await Promise.race([warmOnce(), wait(90000)]);
   if (!kready) return;
-  const voice = naturalVoiceFor(voiceName), speed = slow ? 0.8 : 1;
-  const items = splitForSpeech(text).filter((x) => x.text);
   for (let i = 0; i < items.length; i++) { await naturalAudio(items[i].text, voice, speed, true).catch(() => null); onProgress && onProgress(i + 1, items.length); }
 }
 
@@ -347,9 +349,17 @@ async function speakInner(text, { slow = false, voiceName = "", onWord = null, o
 
 // Natural voice: split into pauses and sentences, generate the next sentence while the
 // current one plays. Returns false if the voice could not be generated.
+// Voices without pre-recorded lessons borrow the closest recorded one when the whole text is
+// recorded there: lessons then start at once instead of being made on the phone (slow).
+const PRE_TWIN = { af_bella: "af_heart", am_fenrir: "am_michael", bm_fable: "bm_george" };
+async function recordedVoice(voice, items) {
+  if (PRERECORDED_VOICES.includes(voice) || !PRE_TWIN[voice]) return voice;
+  const pre = await prerecorded(), has = (v) => items.every((it) => !it.text || pre[v]?.has(hashKey(v, it.text)));
+  return !has(voice) && has(PRE_TWIN[voice]) ? PRE_TWIN[voice] : voice;
+}
 async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = null) {
-  const voice = naturalVoiceFor(voiceName), speed = slow ? 0.8 : 1;
   const items = splitForSpeech(text);
+  const voice = await recordedVoice(naturalVoiceFor(voiceName), items), speed = slow ? 0.8 : 1;
   const gen = items.map(() => null);
   // Not every sentence is pre-recorded and the downloaded engine is still starting (e.g. just after
   // opening the app): wait for it, with "loading" showing, rather than use the robotic device voice.
