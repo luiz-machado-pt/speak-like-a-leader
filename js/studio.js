@@ -51,15 +51,15 @@ export const SPEECHES = [
     passage: "Today I want to tell you three stories from my life. // That's it. / No big deal. // Just three stories."
   },
   {
-    id: "zelenskyy-congress", kind: "video", speaker: "Volodymyr Zelenskyy", country: "Ukraine", title: "Address to the US Congress", where: "by video, to Washington", date: "16 March 2022",
-    url: "https://www.c-span.org/program/public-affairs-event/ukrainian-president-zelensky-addresses-congress/609692", linkLabel: "Watch the full address on C-SPAN", source: "C-SPAN",
-    technique: "short", focus: "Short and sure, in his second language",
+    id: "gates-harvard", kind: "video", embed: "zPx5N6Lh3sw", clip: [0, 120], speaker: "Bill Gates", country: "United States · Microsoft", title: "Harvard Commencement Address", where: "Harvard University, Massachusetts", date: "7 June 2007",
+    url: "https://news.harvard.edu/gazette/story/2007/06/remarks-of-bill-gates-harvard-commencement-2007/", linkLabel: "Read Harvard's official text", source: "Harvard University",
+    technique: "pause", focus: "The pause before the punchline",
     notice: [
-      "Most of the address is in Ukrainian. He chose to say the ending in English, his second language, straight to the audience. Find it near the end of the video.",
-      "He has an accent, and it doesn't matter: short sentences, said slowly, carry the message.",
-      "The key word comes back: leader, leader. The last two words are the point: “of peace”."
+      "He left Harvard to start Microsoft and never finished his degree. That day Harvard gave him an honorary one, so he opens with a joke about himself.",
+      "Listen to the stop after “to say this”. He waits, and the room waits with him. The laugh comes because of the wait.",
+      "He is not a showman, and it doesn't matter: a clear setup, one pause, a short line to finish."
     ],
-    passage: "Being the leader of the world // means to be / the leader of peace."
+    passage: "I've been waiting more than thirty years to say this: // Dad, / I always told you / I'd come back and get my degree."
   }
 ];
 
