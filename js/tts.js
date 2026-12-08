@@ -194,7 +194,7 @@ export function setSpeed(r) {
   try { if (player && player.dataset.live === "1") player.playbackRate = (+player.dataset.base || 1) * r; } catch {}
 }
 let lastUrl = null;
-function playBlob(blob, my, rate = 1, track = null) {
+function playBlob(blob, my, rate = 1, track = null, from = 0) {
   return new Promise((res) => {
     if (my !== token || !player) return res(true);
     if (lastUrl) URL.revokeObjectURL(lastUrl);
@@ -207,9 +207,15 @@ function playBlob(blob, my, rate = 1, track = null) {
     const fin = () => { clearInterval(iv); player.dataset.live = ""; player.onended = player.onerror = null; res(played); };
     player.onplaying = () => { played = true; if (my === token) setState("playing"); };
     player.onended = fin; player.onerror = fin;
+    if (from > 0) player.addEventListener("loadedmetadata", () => { try { player.currentTime = Math.min(from * rate, (player.duration || 1) - 0.05); } catch {} }, { once: true });
     player.play().then(() => { played = true; if (paused) player.pause(); }).catch(fin);
     const iv = setInterval(() => {
       if (my !== token) { player.pause(); fin(); return; }
+      if (seekReq && isFinite(player.duration)) {
+        const r = player.playbackRate || 1, now = player.currentTime / r, to = now + seekReq, len = player.duration / r;
+        if (to >= 0 && to < len - 0.1) { player.currentTime = to * r; seekReq = 0; }
+        else { seekPos = now; player.pause(); fin(); return; } // outside this sentence: the loop moves on
+      }
       // the audio starts and ends with a little silence: map the middle part to the words
       const d = player.duration;
       if (track && played && isFinite(d) && d > 0) track(player.currentTime / d);
@@ -256,7 +262,21 @@ let progFn = () => {};
 export function onSpeechProgress(fn) { progFn = fn; }
 const prog = (f) => { try { progFn(Math.max(0, Math.min(1, f))); } catch {} };
 const setState = (st, meta = {}) => { if (st !== stateNow) { stateNow = st; try { stateFn(st, meta); } catch {} } };
-export function stop() { speakSeq++; paused = false; setState("idle"); return halt(); }
+export function stop() { speakSeq++; paused = false; seekReq = 0; setState("idle"); return halt(); }
+// 10 s back / forward: the playing loop picks up the request (seconds, + or -) and moves through
+// the sentences and gaps of the current text using their real or estimated lengths.
+let seekReq = 0, seekPos = 0;
+export function seek(sec) { if (stateNow === "idle") return; seekReq += sec; }
+const isPauseItem = (it) => it.pause != null;
+const estSecs = (it) => (isPauseItem(it) ? it.pause / 1000 : it.dur || Math.max(0.8, wordsOf(it.text).length / 2.6)) / speedMul;
+// From item i, `pos` seconds in, apply the pending seek: returns the item to play and the offset in it.
+function resolveSeek(items, i, pos) {
+  let t = pos + seekReq, j = i; seekReq = 0;
+  while (t < 0 && j > 0) { j--; t += estSecs(items[j]); }
+  if (t < 0) t = 0;
+  while (j < items.length && t >= estSecs(items[j]) - 0.05) { t -= estSecs(items[j]); j++; }
+  return { j, off: Math.max(0, t) };
+}
 // Pause / resume the voice that is playing now.
 // The device voice is not paused with speechSynthesis.pause(): phones (iPhone especially) often
 // drop the sentence or report it finished, so playback jumped ahead. Instead the sentence is
@@ -306,12 +326,20 @@ async function speakInner(text, { slow = false, voiceName = "", onWord = null, o
   const voice = pickVoice(voiceName);
   let base = 0;
   const devItems = splitForSpeech(text);
-  for (const [di, it] of devItems.entries()) {
+  devItems.forEach((it) => { if (!isPauseItem(it)) { it.w0 = base; base += wordsOf(it.text).length; } });
+  let di = 0, off = 0;
+  while (di < devItems.length) {
     if (my !== token) return;
+    const it = devItems[di];
     prog(di / devItems.length);
-    if (it.pause) { await pwait(it.pause); continue; }
-    const n = wordsOf(it.text).length, b0 = base; base += n;
-    await sayOne(it.text, voice, slow, my, (i) => { prog((di + Math.min(1, (i + 1) / Math.max(1, n))) / devItems.length); emit && emit(b0 + Math.min(i, n - 1)); });
+    if (isPauseItem(it)) await pwait(it.pause, off * 1000 * speedMul);
+    else {
+      const n = wordsOf(it.text).length, b0 = it.w0;
+      await sayOne(it.text, voice, slow, my, (i) => { prog((di + Math.min(1, (i + 1) / Math.max(1, n))) / devItems.length); emit && emit(b0 + Math.min(i, n - 1)); }, off / estSecs(it));
+    }
+    if (my !== token) return;
+    if (seekReq) { const r = resolveSeek(devItems, di, seekPos); di = r.j; off = r.off; continue; }
+    di++; off = 0;
   }
   if (my === token) prog(1);
 }
@@ -357,18 +385,26 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
     done++; try { onPrepare && onPrepare(done, todo.length); } catch {}
   }
   if (my !== token) return true;
-  for (let i = 0; i < items.length; i++) {
+  let i = 0, off = 0;
+  while (i < items.length) {
     if (my !== token) return true;
     const it = items[i];
-    if (it.pause) { prog(i / items.length); await pwait(it.pause); continue; }
-    const a = await get(i); // already made above
-    const bd = a?.bounds || { lead: 0.03, tail: 0.05 };
-    const track = (f) => { prog((i + f) / items.length); emit && emit(it.w0 + wordAtFraction(it.words, (f - bd.lead) / Math.max(0.2, 1 - bd.lead - bd.tail))); };
-    prog(i / items.length);
-    if (emit) emit(it.w0);
-    const played = a ? await playBlob(a.blob, my, a.rate, track) : false;
+    if (isPauseItem(it)) {
+      prog(i / items.length); await pwait(it.pause, off * 1000 * speedMul);
+    } else {
+      const a = await get(i); // already made above
+      const bd = a?.bounds || { lead: 0.03, tail: 0.05 };
+      const track = (f) => { prog((i + f) / items.length); emit && emit(it.w0 + wordAtFraction(it.words, (f - bd.lead) / Math.max(0.2, 1 - bd.lead - bd.tail))); };
+      prog(i / items.length);
+      if (emit) emit(it.w0);
+      const played = a ? await playBlob(a.blob, my, a.rate, track, off) : false;
+      if (my !== token) return true;
+      if (a && player && isFinite(player.duration) && player.duration > 0) it.dur = player.duration / (a.rate || 1);
+      if (!played && !seekReq && window.speechSynthesis) await sayOne(it.text, dev, slow, my, emit && ((k) => emit(it.w0 + Math.min(k, it.words.length - 1))), off / estSecs(it)); // no natural audio for this sentence, or it couldn't play
+    }
     if (my !== token) return true;
-    if (!played && window.speechSynthesis) await sayOne(it.text, dev, slow, my, emit && ((k) => emit(it.w0 + Math.min(k, it.words.length - 1)))); // no natural audio for this sentence, or it couldn't play
+    if (seekReq) { const r = resolveSeek(items, i, seekPos); i = r.j; off = r.off; continue; }
+    i++; off = 0;
   }
   return true;
 }
@@ -377,7 +413,7 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
 // Online voices (e.g. "Google UK English Male") don't always fire onend, and Chrome
 // pauses long utterances after ~15 s, so we also watch speechSynthesis.speaking.
 // Pause cancels the utterance; resume speaks the rest of the sentence from the current word.
-function sayOne(t, voice, slow, my, track = null) {
+function sayOne(t, voice, slow, my, track = null, fromFrac = 0) {
   return new Promise((res) => {
     let finished = false, u = null, poll = null, keep = null, cutAt = 0;
     let wordAt = 0; // character index (in t) of the word being said now
@@ -405,6 +441,10 @@ function sayOne(t, voice, slow, my, track = null) {
       clearInterval(poll); clearInterval(keep);
       poll = setInterval(() => {
         if (my !== token) return done();
+        if (seekReq && utt === u) { // 10 s back / forward: hand over to the loop with where we are
+          seekPos = (wordAt / Math.max(1, t.length)) * Math.max(0.8, wordsOf(t).length / 2.6) / speedMul;
+          u = null; try { speechSynthesis.cancel(); } catch {} return done();
+        }
         if (paused || utt !== u) return;
         active += 150;
         if (speechSynthesis.speaking) { started = true; setState("playing"); }
@@ -422,10 +462,10 @@ function sayOne(t, voice, slow, my, track = null) {
       resume() { if (finished) return; setTimeout(() => { if (!paused) start(); }, Math.max(0, 350 - (Date.now() - cutAt))); }
     };
     activeSay = ctl;
-    if (track) track(0);
+    if (fromFrac > 0) setWord(Math.floor(Math.min(0.95, fromFrac) * t.length)); else if (track) track(0);
     if (!paused) start(); // if paused already, resume() starts it
   });
 }
 const wait = ms => new Promise(r => setTimeout(r, ms));
 // like wait(), but time stops while the voice is paused
-const pwait = (ms) => new Promise((r) => { let left = ms; const iv = setInterval(() => { if (!paused) left -= 100; if (left <= 0 || speakSeq !== seqAtWait) { clearInterval(iv); r(); } }, 100); const seqAtWait = speakSeq; });
+const pwait = (ms, from = 0) => new Promise((r) => { let left = ms - from; const iv = setInterval(() => { if (!paused) left -= 100 * speedMul; if (seekReq) { seekPos = (ms - left) / 1000 / speedMul; clearInterval(iv); return r(); } if (left <= 0 || speakSeq !== seqAtWait) { clearInterval(iv); r(); } }, 100); const seqAtWait = speakSeq; });

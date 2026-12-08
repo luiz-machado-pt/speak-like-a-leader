@@ -1,0 +1,23 @@
+# Speak Like a Leader: notes for future work
+
+Static PWA (vanilla ES modules, no build step), hosted on GitHub Pages from `main`.
+Every release: bump `APP_VERSION` in `js/app.js` and `CACHE` in `sw.js`.
+
+## Design rules (from the course owner's feedback)
+
+- **Text boxes**: any text the learner reads or hears sits in a box with a soft background
+  and a soft shadow (`.textcard`, `.card.accent`, `[data-readbox]`, `.guidecard`).
+- **Highlight while playing**: whenever the voice reads a text that is on screen, use
+  `speakHL(element, text, opts)` (never plain `speak()`), so the words light up (karaoke band
+  in the menu colour) and the surrounding box glows. Same effect everywhere.
+- **One player**: audio uses the standard player (`voicePlayerHTML` / `wireVoicePlayer`, or the
+  bar from `showPauseBar`) with play/pause, progress, −10s / +10s, speed and Stop. Don't add a
+  second player for the same text: reuse the one on screen (e.g. `vp-claim` for one sentence).
+- **Loading feedback**: anything that starts audio shows a loading state at once.
+- **Recording requirements must be explicit**: if a button stays locked until the learner
+  records, say so right above it (`.howto` note: what to do and how many times), show the count,
+  and always offer a way forward when they can't speak (offline, on a plane).
+- **No hidden content** behind expand/collapse for examples: show them directly.
+- **Screens stay short and calm**: spacing over density; long help text goes in a sheet or a
+  "more" link; labels must fit their box on a 390 px wide phone.
+- Menu colour (Settings → Appearance) themes the app via `--hl` / `--menu-bg`.
