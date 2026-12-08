@@ -51,7 +51,7 @@ export const SPEECHES = [
     passage: "Today I want to tell you three stories from my life. // That's it. / No big deal. // Just three stories."
   },
   {
-    id: "gates-harvard", kind: "video", embed: "zPx5N6Lh3sw", clip: [0, 120], speaker: "Bill Gates", country: "United States · Microsoft", title: "Harvard Commencement Address", where: "Harvard University, Massachusetts", date: "7 June 2007",
+    id: "gates-harvard", kind: "video", embed: "zPx5N6Lh3sw", clip: [205, 229], speaker: "Bill Gates", country: "United States · Microsoft", title: "Harvard Commencement Address", where: "Harvard University, Massachusetts", date: "7 June 2007",
     url: "https://news.harvard.edu/gazette/story/2007/06/remarks-of-bill-gates-harvard-commencement-2007/", linkLabel: "Read Harvard's official text", source: "Harvard University",
     technique: "pause", focus: "The pause before the punchline",
     notice: [
