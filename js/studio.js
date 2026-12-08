@@ -29,8 +29,8 @@ export const SPEECHES = [
     passage: "Let there be justice / for all. // Let there be peace / for all."
   },
   {
-    id: "malala-un", kind: "video", speaker: "Malala Yousafzai", country: "Pakistan", title: "Address to the UN Youth Assembly", where: "United Nations, New York", date: "12 July 2013",
-    url: "https://media.un.org/unifeed/en/asset/u130/u130712b", linkLabel: "Watch the official UN video", source: "the United Nations media library",
+    id: "malala-un", kind: "video", embed: "3rNhZu3ttIU", clip: [975, 1010], speaker: "Malala Yousafzai", country: "Pakistan", title: "Address to the UN Youth Assembly", where: "United Nations, New York", date: "12 July 2013",
+    url: "https://media.un.org/unifeed/en/asset/u130/u130712b", linkLabel: "Watch the official UN video", source: "the United Nations",
     technique: "three", focus: "The list that builds",
     notice: [
       "A list of small, simple things, each starting with the same word: “one”.",
