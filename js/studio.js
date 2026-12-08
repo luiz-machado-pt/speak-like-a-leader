@@ -7,7 +7,7 @@
 // In a passage, "/" marks a short pause and "//" a long one.
 export const SPEECHES = [
   {
-    id: "obama-farewell", kind: "video", embed: "QDyjUIsD-wQ", speaker: "Barack Obama", country: "United States", title: "Farewell Address", where: "Chicago", date: "10 January 2017",
+    id: "obama-farewell", kind: "video", embed: "QDyjUIsD-wQ", clip: [3014, 3062], speaker: "Barack Obama", country: "United States", title: "Farewell Address", where: "Chicago", date: "10 January 2017",
     url: "https://obamawhitehouse.archives.gov/photos-and-video/video/2017/01/10/farewell-address-american-people", linkLabel: "Watch the official video", source: "the Obama White House archives",
     technique: "pause", focus: "The pause before the point",
     notice: [
