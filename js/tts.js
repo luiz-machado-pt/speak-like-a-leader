@@ -58,8 +58,8 @@ export async function saveLessonAudioOffline(voice, onStep) {
 }
 export function setEngine(c) {
   Object.assign(cfg, c);
-  // start the downloaded engine in the background, so it's ready by the time a lesson needs it
-  if (cfg.engine === "natural" && cfg.live) setTimeout(() => warmOnce(), 300);
+  // The downloaded engine is NOT started here: it is heavy on phones and slows down the
+  // pre-recorded lesson audio. It starts only when a text that isn't recorded needs it.
 }
 export const engineInUse = () => cfg.engine;
 
