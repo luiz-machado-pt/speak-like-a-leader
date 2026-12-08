@@ -3,7 +3,7 @@
 // (Before, files were fetched one by one, so a phone could get a new app.js with an older tts.js
 // right after an update, and show a blank screen.)
 // The speech model is cached by Transformers.js itself.
-const CACHE = "sll-v73";
+const CACHE = "sll-v74";
 const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/content.js", "js/store.js", "js/tts.js", "js/audio.js", "js/asr.js", "js/asr-worker.js", "js/score.js", "js/coach.js", "js/content2.js", "js/industries.js", "js/kokoro-worker.js", "js/speechkey.js", "js/studio.js", "js/access.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 const abs = (u) => new URL(u, self.registration.scope).href;
@@ -29,6 +29,7 @@ self.addEventListener("fetch", (e) => {
   const sameOrigin = url.origin === location.origin;
   const isLib = /cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(url.host);
   if (!sameOrigin && !isLib) return;
+  if (url.searchParams.has("check")) return; // "Check for updates": straight to the server
   if (isLib) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; })));
     return;

@@ -10,7 +10,7 @@ import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn } from "./access.js";
 
-export const APP_VERSION = "8.7";
+export const APP_VERSION = "8.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -487,14 +487,19 @@ async function checkForUpdate(btn, msg) {
   btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Checking…`;
   const reload = () => location.replace(location.pathname + "?u=" + Date.now() + location.hash);
   try {
-    // Ask the browser to fetch sw.js now: a different file there means a new version.
-    // (Reading js/app.js can't tell: the service worker answers it from the stored set.)
+    // Read the newest sw.js straight from the server (a unique address, so no cache in between)
+    // and compare its version with the one installed on this phone.
+    const txt = await (await fetch("sw.js?check=" + Date.now(), { cache: "no-store" })).text();
+    const latest = /const CACHE = "([^"]+)"/.exec(txt)?.[1];
+    if (!latest) throw new Error("no version");
+    const mine = (await caches.keys()).filter((k) => /^sll-v\d+$/.test(k)).sort((x, y) => +y.slice(5) - +x.slice(5))[0];
     if (!reg) return reload();
-    await reg.update();
-    const nw = reg.installing || reg.waiting;
-    if (!nw) { msg.textContent = `You have the latest version (${APP_VERSION}).`; return; }
+    if (latest === mine) { msg.textContent = `You have the latest version (${APP_VERSION}).`; return; }
     msg.textContent = "New version found. Installing…";
-    await new Promise((res) => { if (nw.state === "activated") return res(); nw.addEventListener("statechange", () => nw.state === "activated" && res()); setTimeout(res, 20000); });
+    // Install from an address made for this version: a server copy of plain "sw.js" can be minutes old.
+    const r2 = await navigator.serviceWorker.register("sw.js?v=" + latest, { updateViaCache: "none" });
+    const nw = r2.installing || r2.waiting;
+    if (nw) await new Promise((res) => { if (nw.state === "activated") return res(); nw.addEventListener("statechange", () => (nw.state === "activated" || nw.state === "redundant") && res()); setTimeout(res, 30000); });
     reload();
   } catch { msg.textContent = "No connection. Try again when you're online."; }
   finally { btn.disabled = false; btn.textContent = "Check for updates"; }

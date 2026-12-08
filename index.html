@@ -45,7 +45,8 @@
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     var had = !!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+    // keep the address the app was installed from (Check for updates may have set "sw.js?v=…")
+    navigator.serviceWorker.getRegistration().then(function (r) { return r && r.active ? r : navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }); }).then(function (reg) {
       reg.update().catch(function () {});
       reg.addEventListener("updatefound", function () {
         var nw = reg.installing; if (!nw) return;
