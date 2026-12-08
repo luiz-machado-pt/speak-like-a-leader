@@ -513,3 +513,15 @@ details.week summary .wk { display: flex; justify-content: space-between; align-
 .leadercard .lstep b { font-size: 15px; }
 .leadercard .lstep .tag.done { font-size: 12px; font-weight: 600; color: var(--good); }
 .leadercard .lstep .chev { font-size: 22px; color: var(--muted); }
+/* Full course: unlock screen, code form, locked days */
+.paycard { gap: 10px; }
+.paylist { margin: 4px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.price { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 6px 0 2px; }
+.price b { font-family: var(--head); font-size: 28px; }
+.price s { font-size: 16px; }
+.codeform { display: grid; gap: 8px; margin-top: 6px; }
+.codeform input { font-size: 17px; padding: 12px; border-radius: 12px; border: 1px solid var(--line, #d9dce3); background: #fff; }
+.codeform .bad { color: #B42318; }
+.tag.paytag { display: inline-flex; align-items: center; gap: 4px; }
+.tag.paytag svg { width: 12px; height: 12px; }
+.btn svg { vertical-align: -3px; }

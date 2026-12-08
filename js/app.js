@@ -8,8 +8,9 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
+import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn } from "./access.js";
 
-export const APP_VERSION = "7.9";
+export const APP_VERSION = "8.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -173,6 +174,7 @@ const lineFor = (n) => LEADER_LINES[n] || LINES2[n] || "Here's what matters.";
 const rankNow = () => RANKS[[6, 12, 18, 24].filter((b) => S.days[b]?.done).length] || "Leader";
 
 const I = {
+  lock: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
   pen: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>',
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>',
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
@@ -209,6 +211,9 @@ function scriptFor(key) {
 const tok = (str) => (str || "").replace(/\{\{(\w+)\}\}/g, (_, k) => scriptFor(k));
 function currentDay() { for (const d of ALL) if (!S.days[d.day]?.done) return d.day; return 24; }
 function unlocked(n) { return S.profile.unlockAll || n === 1 || S.days[n - 1]?.done; }
+// Paid course: Days 1–3 are free; Day 4 onward needs an access code (js/access.js).
+const hasAccess = () => !!S.profile.unlockAll || (!!S.license?.code && isValidCode(S.license.code));
+const needsCode = (n) => n > FREE_DAYS && !hasAccess();
 function fmtTime(s) { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 function addXP(n) { S.xp += n; persist(); }
 // Speaking time, in total and per day (every recording counts: takes, reads, drills, duels).
@@ -476,6 +481,44 @@ function inlineRecord(button, { max = 15, onBlob }) {
   };
 }
 
+// ---------- full course: access code ----------
+function accessCard() {
+  if (S.license?.code && isValidCode(S.license.code)) return `<div class="card outline"><b>${I.check} Full course unlocked</b><span class="small muted">Access code ${esc(formatCode(S.license.code))}. Keep it: you need it on a new phone.</span></div>`;
+  return `<div class="card outline"><b>Access code</b><span class="small muted">Days 1–${FREE_DAYS} are free. Enter your code to open Days ${FREE_DAYS + 1}–${ALL.length}.</span>${codeForm()}</div>`;
+}
+const codeForm = () => `<form class="codeform" data-codeform novalidate><label class="small" for="code-in">Access code <span class="muted" lang="pt">· código de acesso</span></label>
+  <div class="row" style="gap:8px"><input id="code-in" data-codein type="text" inputmode="text" autocomplete="one-time-code" autocapitalize="characters" spellcheck="false" placeholder="SLL-XXXX-XXXX" maxlength="20" style="flex:1;min-width:0;text-transform:uppercase;letter-spacing:.06em">
+  <button class="btn primary" type="submit">Unlock</button></div><span class="small" data-codemsg role="status"></span></form>`;
+function wireCodeForm(root, after) {
+  const f = root.querySelector("[data-codeform]"); if (!f) return;
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const v = f.querySelector("[data-codein]").value, msg = f.querySelector("[data-codemsg]");
+    if (!v.trim()) { msg.className = "small bad"; msg.textContent = "Type the code from your purchase email. · Digite o código do e-mail da compra."; return; }
+    if (!isValidCode(v)) { msg.className = "small bad"; msg.textContent = "That code doesn't work. Check the letters and try again. · Código inválido, confira e tente de novo."; return; }
+    saveCode(v); toast("Full course unlocked"); after ? after() : route();
+  };
+}
+function saveCode(v) { S.license = { code: formatCode(v), at: new Date().toISOString() }; persist(); }
+// Link from the purchase email or thank-you page: #/unlock/SLL-XXXX-XXXX
+function unlockWith(code) {
+  if (isValidCode(code)) { saveCode(code); history.replaceState(null, "", "#/"); route(); toast("Full course unlocked · Curso liberado"); }
+  else { history.replaceState(null, "", "#/unlock"); unlockScreen(); toast("That code doesn't work · Código inválido"); }
+}
+function unlockScreen(day) {
+  if (hasAccess()) { history.replaceState(null, "", "#/"); return home(); }
+  const promo = promoOn(), finished = S.days[FREE_DAYS]?.done;
+  shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="Back to Today">${I.back}</a><span class="label" style="flex:1">Full course</span></div>
+    <div class="stack" style="gap:6px"><h1 style="font-size:28px">${finished ? "You finished the free days" : day ? `Day ${day} is in the full course` : "Unlock the full course"}</h1>
+      <p class="muted">Keep going: Days ${FREE_DAYS + 1} to ${ALL.length}, 15 minutes a day. <span lang="pt">Continue o curso: dias ${FREE_DAYS + 1} a ${ALL.length}.</span></p></div>
+    <div class="card textcard"><span class="label">What you get</span>
+      <ul class="paylist"><li>${ALL.length - FREE_DAYS} more guided days: meetings, presentations, the Boss Challenges</li><li>Leader Lines and the before/after of your own voice</li><li>Listen mode for the car, and offline use</li><li>Pay once, keep it for good · 7-day money-back guarantee</li></ul>
+      <div class="price">${promo ? `<s class="muted">${PRICE.regular}</s> <b>${PRICE.promo}</b><span class="small muted">${PRICE.promoLabel}</span>` : `<b>${PRICE.regular}</b>`}</div>
+      ${CHECKOUT_URL ? `<a class="btn primary block" href="${esc(CHECKOUT_URL)}" target="_blank" rel="noopener">Buy the full course ↗</a><span class="small muted">You get your access code by email right after paying (Pix or card).</span>` : `<span class="small muted">Sales open soon. If you already paid, enter the code you received.</span>`}</div>
+    <div class="card"><b>I have a code</b><span class="small muted">From your purchase email or a gift card.</span>${codeForm()}</div>`, { tab: "home" });
+  wireCodeForm(app, () => { location.hash = day ? `#/day/${day}/${resumeAt(day)}` : "#/"; });
+}
+
 // ---------- layout ----------
 let verTaps = 0, verTapAt = 0;
 function shell(inner, { tab = "", session = false } = {}) {
@@ -582,7 +625,8 @@ function home() {
       <button class="btn small ghost" style="align-self:flex-start;background:#fff" data-steps>${stepNames.length} steps · see today's plan</button>
     </div>
     <div role="group" aria-label="Session mode" class="modes"><button class="${S.profile.mode !== "listen" ? "on" : ""}" data-mode="speak">${I.mic} Speak mode</button><button class="${S.profile.mode === "listen" ? "on" : ""}" data-mode="listen">${I.headphones} Listen · quiet</button></div>
-    ${S.profile.mode === "listen"
+    ${needsCode(n) ? `<div class="card accent paycard"><b>You finished the free days</b><span class="small">Days ${FREE_DAYS + 1} to ${ALL.length} are in the full course. <span lang="pt">Continue o curso com o seu código de acesso.</span></span>
+      <a class="btn primary block" href="#/unlock">${I.lock} Unlock the full course</a></div>` : S.profile.mode === "listen"
       ? `<a class="btn primary block" href="#/listen/${n}">${I.headphones} ${D.boss ? "Play the Boss Preview" : "Play today's episode"} · ${episodeMinutes(D)} min</a>`
       : `<a class="btn primary block" href="#/day/${n}/${resumeAt(n)}">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} ${resumeAt(n) ? `Continue · step ${resumeAt(n) + 1} of ${D.steps.length}` : "Start"}</a>`}
     ${vsStartCard()}
@@ -810,6 +854,7 @@ function courseMap() {
   const status = (d) => {
     const st = S.days[d.day];
     if (st?.done) return `<span class="tag done">${I.check}Done</span>`;
+    if (needsCode(d.day)) return `<span class="tag paytag">${I.lock}Full course</span>`;
     if (!unlocked(d.day)) return `<span class="tag">Locked</span>`;
     const r = resumeAt(d.day);
     if (r) return `<span class="tag now">Step ${r + 1}/${d.steps.length}</span>`;
@@ -825,7 +870,7 @@ function courseMap() {
         <a class="btn primary block" href="#/day/${cur}/${at}">${at ? "Continue where you left off" : "Start " + esc(CD.label)}</a></div></div>
     ${[1, 2, 3, 4].map((w) => { const ds = ALL.filter((d) => d.week === w); const done = ds.filter((d) => S.days[d.day]?.done).length;
       return `<details class="week" ${CD.week === w ? "open" : ""}><summary><span class="wk"><span>Week ${w} · ${WEEK_NAMES[w]}</span><span class="small muted">${done}/${ds.length}</span></span><div class="mbar"><i style="width:${Math.round((done / ds.length) * 100)}%"></i></div></summary>
-        <div class="daylist">${ds.map((d) => `<a class="${d.day === cur ? "here" : ""}" href="${unlocked(d.day) ? `#/day/${d.day}/${resumeAt(d.day)}` : "#/course"}" ${unlocked(d.day) ? "" : 'aria-disabled="true" style="opacity:.5"'}><b style="width:56px;flex:none;font-size:13px;color:var(--muted)">${esc(d.label)}</b><span style="flex:1;min-width:0">${esc(d.title)}${d.day === cur ? `<span class="herepill">You are here</span>` : ""}</span>${status(d)}</a>`).join("")}</div></details>`; }).join("")}
+        <div class="daylist">${ds.map((d) => `<a class="${d.day === cur ? "here" : ""}" href="${needsCode(d.day) ? "#/unlock" : unlocked(d.day) ? `#/day/${d.day}/${resumeAt(d.day)}` : "#/course"}" ${needsCode(d.day) || unlocked(d.day) ? "" : 'aria-disabled="true" style="opacity:.5"'}><b style="width:56px;flex:none;font-size:13px;color:var(--muted)">${esc(d.label)}</b><span style="flex:1;min-width:0">${esc(d.title)}${d.day === cur ? `<span class="herepill">You are here</span>` : ""}</span>${status(d)}</a>`).join("")}</div></details>`; }).join("")}
     <a class="card studiocard" href="#/studio"><div class="stack" style="gap:2px"><span class="label">Optional extra · any time</span><b style="font-family:var(--head);font-size:17px">Leader Studio: learn from great speeches</b>
       <span class="small muted">${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done · 3 minutes each · not needed to finish the course</span></div><span class="chev" aria-hidden="true">›</span></a>`;
 }
@@ -2035,10 +2080,12 @@ function settings() {
     <div ${S.profile.tester ? "" : "hidden"}><label class="toggle"><input type="checkbox" data-unlock ${S.profile.unlockAll ? "checked" : ""}> Tester mode: unlock all days</label>
     <div class="card"><b>Send your test results</b><p class="small muted">Downloads a report with your scores, transcripts and notes (no audio). Send it to your course designer.</p>
       <button class="btn small primary" data-report style="align-self:flex-start">Download test report</button></div></div>
+    ${accessCard()}
     <div class="card outline"><b>Backup</b><p class="small muted">Your progress lives only on this device. Save a backup file now and then.</p>
       <div class="row"><button class="btn small ghost" data-export>Save backup</button><label class="btn small ghost" style="flex-direction:row">Restore<input type="file" accept="application/json" data-import hidden></label></div></div>
     <button class="btn small ghost" data-reset style="align-self:flex-start;color:#B42318">Reset everything</button></details>`, { tab: "settings" });
   const q = (s) => app.querySelector(s);
+  wireCodeForm(app);
   q("[data-name]").onchange = (e) => { S.profile.name = e.target.value.trim(); persist(); };
   q("[data-role]").onchange = (e) => { S.profile.role = e.target.value.trim(); persist(); };
   q("[data-company]").onchange = (e) => { S.profile.company = e.target.value.trim(); persist(); };
@@ -2313,6 +2360,9 @@ function route() {
   stopSpeech(); epToken++;
   const h = location.hash.slice(1) || "/";
   let m;
+  if ((m = h.match(/^\/(?:day|listen)\/(\d+)/)) && needsCode(+m[1])) return unlockScreen(+m[1]);
+  if (h === "/unlock") return unlockScreen();
+  if ((m = h.match(/^\/unlock\/([\w-]+)$/))) return unlockWith(decodeURIComponent(m[1]));
   if ((m = h.match(/^\/day\/(\d+)\/(\d+)$/))) return session(+m[1], +m[2]);
   if ((m = h.match(/^\/done\/(\d+)$/))) return done(+m[1]);
   if (h === "/hello") return hello();

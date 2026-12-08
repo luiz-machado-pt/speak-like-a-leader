@@ -1,0 +1,42 @@
+// Access codes for the paid course (Days 4 onward).
+// A code is SLL-XXXX-XXXX: 6 random characters + 2 check characters. The app checks a code on the
+// phone, with no server, so it also works offline. This stops casual sharing of the app link, not a
+// determined person (the check is in public code): fine for launch; a server check can come later.
+// Make codes with: node tools/codes.mjs 20
+
+export const FREE_DAYS = 3;
+
+// Sales page / checkout. Empty until the Kiwify (or Hotmart) product exists: the Buy button is then hidden.
+export const CHECKOUT_URL = "";
+export const PRICE = { regular: "R$ 297", promo: "R$ 197", promoEnds: "2026-12-20T23:59:59-03:00", promoLabel: "Christmas price until 20 December" };
+
+const ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O, 1/I
+const SALT = "sll-access-2026:";
+
+function fnv(s) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h >>> 0;
+}
+function check(body) { const h = fnv(SALT + body); return ALPHA[h % 32] + ALPHA[(h >>> 5) % 32]; }
+
+// Accepts "sll-ab2c-d3ef", "AB2C D3EF", with or without the prefix, any case, spaces or dashes.
+export function normalize(input) {
+  let s = String(input || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (s.length === 11 && s.startsWith("SLL")) s = s.slice(3);
+  return s;
+}
+export function isValidCode(input) {
+  const s = normalize(input);
+  if (s.length !== 8 || [...s].some((c) => !ALPHA.includes(c))) return false;
+  return check(s.slice(0, 6)) === s.slice(6);
+}
+export function formatCode(input) { const s = normalize(input); return `SLL-${s.slice(0, 4)}-${s.slice(4, 8)}`; }
+
+export function makeCode(rand = Math.random) {
+  let body = "";
+  for (let i = 0; i < 6; i++) body += ALPHA[Math.floor(rand() * 32)];
+  return formatCode(body + check(body));
+}
+
+export const promoOn = (now = Date.now()) => now <= Date.parse(PRICE.promoEnds);

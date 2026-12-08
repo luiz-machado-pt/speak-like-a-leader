@@ -25,3 +25,10 @@ Every release: bump `APP_VERSION` in `js/app.js` and `CACHE` in `sw.js`.
 ## Backlog
 
 Agreed but not-yet-built work is in `BACKLOG.md`. Add new items there when the course owner asks.
+
+## Paid course (access codes)
+
+Days 1–3 are free; Day 4 onward needs an access code (`js/access.js`: `FREE_DAYS`, `CHECKOUT_URL`,
+`PRICE`). Codes are checked on the phone (checksum, no server). Make codes with
+`node tools/codes.mjs 20`. A link `#/unlock/SLL-XXXX-XXXX` unlocks in one tap (for the purchase email).
+Tester mode "unlock all days" also opens everything.
