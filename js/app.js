@@ -10,7 +10,7 @@ import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn } from "./access.js";
 
-export const APP_VERSION = "8.6";
+export const APP_VERSION = "8.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1504,7 +1504,8 @@ function stepDrill(day, idx, step) {
   const reps = step.reps || 1;
   shell(`${sessionHeader(day, idx)}<h2>${esc(step.title)}</h2><p class="muted">${esc(step.intro || "")}${reps > 1 ? ` Say each line <b>${reps} times</b>.` : ""}</p>
     <div data-pages>${step.items.map((it, i) => `<div class="item">
-      ${it.cue ? `<span class="small muted">${step.voiceCue ? "The situation" : "Instead of"}</span><span class="text" style="color:var(--muted)">${esc(it.cue)}</span>
+      ${it.cue ? `<span class="small muted">${step.voiceCue ? "The situation" : "Instead of"}</span><span class="text" style="color:var(--muted)" data-cu="${i}">${esc(it.cue)}</span>
+        ${step.voiceCue ? `<button class="btn small ghost" style="align-self:flex-start" data-cl="${i}">${I.speaker} Hear the situation</button>` : ""}
         <span class="small" style="font-weight:600;color:var(--good)">${step.voiceCue ? "You could say" : "A leader says"}</span><span class="text" data-dt="${i}">${esc(it.text)}</span>`
         : `<span class="text" data-dt="${i}">${esc(it.text)}</span>`}
       ${it.tag ? `<span class="chip" style="align-self:flex-start;background:var(--accent-soft);color:var(--accent)">${esc(it.tag)}</span>` : ""}
@@ -1514,6 +1515,8 @@ function stepDrill(day, idx, step) {
     ${continueBtn()}`, { session: true });
   step.items.forEach((it, i) => {
     let n = 0;
+    const cb = app.querySelector(`[data-cl="${i}"]`); // the colleague's line, in another voice
+    if (cb) cb.onclick = () => speakHL(app.querySelector(`[data-cu="${i}"]`), it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/\s*\([^)]*\)\s*$/, "").replace(/[“”]/g, ""), { voiceName: directorVoice() });
     const lb = app.querySelector(`[data-dl="${i}"]`);
     if (lb) lb.onclick = () => speakHL(app.querySelector(`[data-dt="${i}"]`), it.text, { voiceName: S.profile.voice }); // the line to say, in the learner's voice
     const res = app.querySelector(`[data-dr="${i}"]`), btn = app.querySelector(`[data-ds="${i}"]`);
