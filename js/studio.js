@@ -40,7 +40,7 @@ export const SPEECHES = [
     passage: "One child, / one teacher, / one book / and one pen // can change the world."
   },
   {
-    id: "jobs-stanford", kind: "video", embed: "UF8uR6Z6KLc", clip: [0, 60], speaker: "Steve Jobs", country: "United States · Apple", title: "Stanford Commencement Address", where: "Stanford University, California", date: "12 June 2005",
+    id: "jobs-stanford", kind: "video", embed: "UF8uR6Z6KLc", clip: [20, 55], speaker: "Steve Jobs", country: "United States · Apple", title: "Stanford Commencement Address", where: "Stanford University, California", date: "12 June 2005",
     url: "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says", linkLabel: "Read Stanford's official text", source: "Stanford University",
     technique: "signpost", focus: "Tell them the plan, then keep it",
     notice: [
