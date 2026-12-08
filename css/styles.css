@@ -491,3 +491,5 @@ details.week summary .wk { display: flex; justify-content: space-between; align-
 /* Home: Leader Studio info card */
 .homestudio .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
 .homestudio .chip { font-size: 12px; padding: 4px 10px; background: color-mix(in srgb, var(--hl, #2f6bff) 10%, #fff); }
+/* "Update ready" banner: just above the bottom menu, never over the page title */
+.updbar { top: auto; bottom: calc(var(--navh, 120px) + 12px); white-space: nowrap; max-width: calc(100vw - 32px); }

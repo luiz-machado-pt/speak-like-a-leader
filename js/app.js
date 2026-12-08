@@ -9,7 +9,7 @@ import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 
-export const APP_VERSION = "6.9";
+export const APP_VERSION = "7.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -492,6 +492,8 @@ function shell(inner, { tab = "", session = false } = {}) {
   if (bl) bl.onclick = () => { const now = Date.now(); verTaps = now - verTapAt < 600 ? verTaps + 1 : 1; verTapAt = now; if (verTaps >= 5) { verTaps = 0; S.profile.tester = !S.profile.tester; persist(); toast(S.profile.tester ? "Tester tools on" : "Tester tools off"); route(); } };
   paginate(app);
   window.scrollTo(0, 0);
+  // the "Update ready" banner sits just above the menu
+  const nv = app.querySelector("nav.tabs"); if (nv) document.documentElement.style.setProperty("--navh", nv.offsetHeight + "px");
 }
 
 // Bottom sheet for details, so screens stay short.
