@@ -9,7 +9,7 @@ import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 
-export const APP_VERSION = "6.5";
+export const APP_VERSION = "6.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -693,18 +693,24 @@ function studioTechnique(id) {
     <div class="card"><span class="label">How it works</span><p class="small">${esc(t.how)}</p>
       ${from ? `<a class="small" href="#/studio/s/${from.id}">Hear it in ${esc(from.speaker)}'s ${esc(from.title)} ›</a>` : ""}</div>
     <div class="card accent"><span class="label">Hear the difference</span>
-      <div class="ab"><button class="btn small ghost" style="background:#fff" data-flat>${I.speaker} Without</button><span class="small">${esc(t.flat)}</span></div>
-      <div class="ab"><button class="btn small primary" data-styled>${I.speaker} With ${esc(t.name)}</button><span class="small"><b>${esc(t.styled.replace(/\s*\[[pP]\]\s*/g, " ").trim())}</b></span></div></div>
+      <div class="ab"><button class="btn small ghost" style="background:#fff" data-flat>${I.speaker} Without</button><span class="small" data-flatt>${esc(t.flat)}</span></div>
+      <div class="ab"><button class="btn small primary" data-styled>${I.speaker} With ${esc(t.name)}</button><span class="small"><b data-styledt>${esc(t.styled.replace(/\s*\[[pP]\]\s*/g, " ").trim())}</b></span></div></div>
     <div class="card outline"><span class="label">Your turn: a sentence from your work</span>
       <p class="example" style="font-weight:600">${esc(t.frame)}</p><span class="small muted">For example: “${esc(t.example)}”</span></div>
     <div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div>`, { session: true });
   const q = (x) => app.querySelector(x);
-  q("[data-flat]").onclick = () => speak(t.flat, { voiceName: S.profile.voice });
-  q("[data-styled]").onclick = () => speak(t.styled, { voiceName: S.profile.voice, slow: id === "pause" });
+  q("[data-flat]").onclick = () => speakHL(q("[data-flatt]"), t.flat, { voiceName: S.profile.voice });
+  q("[data-styled]").onclick = () => speakHL(q("[data-styledt]"), t.styled, { voiceName: S.profile.voice, slow: id === "pause" || id === "short" });
   const judge = (text, sound) => {
     const tx = " " + (text || "").toLowerCase() + " ";
     if (t.check === "pause") return sound.pauses >= 1 ? { ok: true, msg: `We heard ${sound.pauses} clear pause${sound.pauses > 1 ? "s" : ""}. Silence is working for you.` } : { ok: false, msg: "No clear pause heard yet. Stop completely and count “one, two” before your point." };
     if (t.check === "three") { const ok = /[^,.]+,\s*[^,.]+,?\s*(and|or)\s+[^,.]+/.test(tx) || sound.pauses >= 2; return ok ? { ok, msg: "Three items, clearly separated. The last one lands." } : { ok, msg: "Make the three items shorter, and leave a small gap between them." }; }
+    if (t.check === "signpost") { const ok = /\b(two|three|four|five|2|3|4|5)\s+(\w+\s+)?(points?|things?|stories|reasons?|steps?|topics?|ideas?|updates?|questions?|options?)\b/.test(tx) || (/\bfirst\b/.test(tx) && /\bsecond\b/.test(tx)); return ok ? { ok, msg: "Clear signpost: people know your plan before you start." } : { ok, msg: "Start with the plan: “I have three points.” Then “First… Second… Third…”." }; }
+    if (t.check === "short") {
+      const ss = (text || "").split(/[.!?]+/).map((x) => x.trim()).filter(Boolean), n = ss.map((x) => x.split(/\s+/).length);
+      const avg = n.length ? Math.round(n.reduce((x, y) => x + y, 0) / n.length) : 0, ok = ss.length >= 2 && avg <= 12;
+      return ok ? { ok, msg: `${ss.length} short sentences, about ${avg} words each. Clear and sure.` } : { ok, msg: ss.length < 2 ? "Split it into two or three short sentences, with a stop after each." : `Your sentences are about ${avg} words long. Aim for 10 or fewer: one idea per sentence.` };
+    }
     if (t.check === "contrast") { const ok = /\b(not|isn't|aren't|don't|won't)\b[^.?!]*[.?!,;]?\s*(but|it's|it is|we|this is|they)\b/.test(tx); return ok ? { ok, msg: "Clear contrast: what it is not, then what it is." } : { ok, msg: "Use the frame: “This is not ___. It's ___.”" }; }
     const vm = sound.vm; const ok = !!vm && vm.falling >= 60;
     return ok ? { ok, msg: `Your sentences ended down (${vm.falling}%). You sound sure.` } : { ok, msg: "Let your voice fall on the last word, like a full stop you can hear." };

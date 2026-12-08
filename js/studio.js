@@ -38,6 +38,28 @@ export const SPEECHES = [
       "The list builds to a big ending. Slow down for the last four words."
     ],
     passage: "One child, / one teacher, / one book / and one pen // can change the world."
+  },
+  {
+    id: "jobs-stanford", kind: "text", speaker: "Steve Jobs", country: "United States · Apple", title: "Stanford Commencement Address", where: "Stanford University, California", date: "12 June 2005",
+    url: "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says", linkLabel: "Read Stanford's official text", source: "Stanford University's news site",
+    technique: "signpost", focus: "Tell them the plan, then keep it",
+    notice: [
+      "In his first minute he says exactly what is coming: three stories. The audience relaxes because they know the plan.",
+      "Then three tiny sentences: “That's it. No big deal. Just three stories.” Short sentences sound calm and sure.",
+      "He repeats the number at the end, so the plan sticks. Then he really tells three stories, and nothing else."
+    ],
+    passage: "Today I want to tell you three stories from my life. // That's it. / No big deal. // Just three stories."
+  },
+  {
+    id: "zelenskyy-congress", kind: "video", speaker: "Volodymyr Zelenskyy", country: "Ukraine", title: "Address to the US Congress", where: "by video, to Washington", date: "16 March 2022",
+    url: "https://www.c-span.org/program/public-affairs-event/ukrainian-president-zelensky-addresses-congress/609692", linkLabel: "Watch the full address on C-SPAN", source: "C-SPAN",
+    technique: "short", focus: "Short and sure, in his second language",
+    notice: [
+      "Most of the address is in Ukrainian. He chose to say the ending in English, his second language, straight to the audience. Find it near the end of the video.",
+      "He has an accent, and it doesn't matter: short sentences, said slowly, carry the message.",
+      "The key word comes back: leader, leader. The last two words are the point: “of peace”."
+    ],
+    passage: "Being the leader of the world // means to be / the leader of peace."
   }
 ];
 
@@ -71,5 +93,19 @@ export const TECHNIQUES = [
     flat: "We will deliver in March?", styled: "We will deliver in March. [P]",
     frame: "We will ___ by ___.", example: "We will finish the migration by Friday.",
     check: "landing"
+  },
+  {
+    id: "signpost", name: "The Signpost", line: "Say how many points you have. Then give them.",
+    how: "Start by telling people the plan: “I have three points.” They relax and follow you. Then say “First…”, “Second…”, “Third…”, and stop when you're done.",
+    flat: "So there are some things about the project, like the budget, and also the dates, and the team as well.", styled: "I have three points today. [P] The budget, [p] the dates, [p] and the team.",
+    frame: "I have ___ points today. First, ___. Second, ___. Third, ___.", example: "I have three points today. First, the budget. Second, the dates. Third, the team.",
+    check: "signpost"
+  },
+  {
+    id: "short", name: "Short and Sure", line: "Short sentences, said slowly. Your accent is fine.",
+    how: "Long sentences make you rush and lose the listener. Say one idea per sentence, about ten words or fewer, and let each one end down. Clear and calm beats a perfect accent.",
+    flat: "I think that maybe what we should probably try to do is to look again at the plan because the dates are not really working for everybody.", styled: "The dates don't work. [P] Let's change the plan. [P] I'll send a new one today.",
+    frame: "___ doesn't work. Let's ___. I'll ___ by ___.", example: "The current process doesn't work. Let's simplify it. I'll share a proposal by Monday.",
+    check: "short"
   }
 ];
