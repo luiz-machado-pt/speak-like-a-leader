@@ -18,8 +18,8 @@ export const SPEECHES = [
     passage: "I'm asking you to believe. // Not in my ability to bring about change // but in yours."
   },
   {
-    id: "mandela-inauguration", kind: "text", speaker: "Nelson Mandela", country: "South Africa", title: "Inauguration as President", where: "Pretoria", date: "10 May 1994",
-    url: "https://www.gov.za/news/speeches/president-nelson-mandela-1994-presidential-inauguration-10-may-1994", linkLabel: "Read the official transcript", source: "the South African Government website",
+    id: "mandela-inauguration", kind: "video", embed: "h6BNT25klgY", clip: [58, 83], speaker: "Nelson Mandela", country: "South Africa", title: "Inauguration as President", where: "Pretoria", date: "10 May 1994",
+    url: "https://www.gov.za/news/speeches/president-nelson-mandela-1994-presidential-inauguration-10-may-1994", linkLabel: "Read the official transcript", source: "the inauguration recording · official text on the South African Government website",
     technique: "landing", focus: "Repeat the frame, land the ending",
     notice: [
       "The same opening words start each sentence. The listener knows the frame, so only the new word matters.",
