@@ -9,7 +9,7 @@ import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 
-export const APP_VERSION = "6.7";
+export const APP_VERSION = "6.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -586,7 +586,8 @@ function home() {
     ${vsStartCard()}
     ${speakLaterCard()}
     <div class="card" style="flex-direction:row;align-items:center;gap:12px;padding:12px 14px"><button class="gplay" data-line aria-label="Play Leader Line">${I.play}</button>
-      <div class="stack" style="gap:0"><span class="small muted">Leader Line of the day</span><b style="font-family:var(--head)" data-hline>“${esc(lineFor(n).replace(/\s*\[p\]\s*/g, " "))}”</b></div></div>`, { tab: "home" });
+      <div class="stack" style="gap:0"><span class="small muted">Leader Line of the day</span><b style="font-family:var(--head)" data-hline>“${esc(lineFor(n).replace(/\s*\[p\]\s*/g, " "))}”</b></div></div>
+    ${studioHomeCard()}`, { tab: "home" });
   app.querySelector("[data-line]").onclick = () => speakHL(app.querySelector("[data-hline]"), lineFor(n), { voiceName: S.profile.voice });
   app.querySelector("[data-ptsinfo]").onclick = pointsInfo;
   app.querySelector("[data-rowinfo]").onclick = rowInfo;
@@ -595,6 +596,18 @@ function home() {
   app.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { S.profile.mode = b.dataset.mode; persist(); home(); }));
 }
 
+// Home: what Leader Studio is, who is in it, and how far the learner got.
+function studioHomeCard() {
+  const total = SPEECHES.length + TECHNIQUES.length, done = studioDone();
+  return `<a class="card studiocard homestudio" href="#/studio">
+    <div class="stack" style="gap:6px;min-width:0">
+      <span class="label">Optional extra · any time</span>
+      <b style="font-family:var(--head);font-size:18px">Leader Studio</b>
+      <span class="small">Hear how real leaders speak, spot the technique they use, then say it in your own words.</span>
+      <div class="chips">${SPEECHES.map((x) => `<span class="chip">${esc(x.speaker.split(" ").slice(-1)[0])}</span>`).join("")}</div>
+      <span class="small muted">${done ? `${done} of ${total} done` : `${SPEECHES.length} speeches · ${TECHNIQUES.length} techniques`} · 3 minutes each · not needed to finish the course</span>
+    </div><span class="chev" aria-hidden="true">›</span></a>`;
+}
 const resumeAt = (n) => { const d = S.days[n]; return d && !d.done && d.at > 0 && d.at < dayDef(n).steps.length ? d.at : 0; };
 // "You vs. your start": one number that shows the learner their own change since Day 1.
 function vsStart() {

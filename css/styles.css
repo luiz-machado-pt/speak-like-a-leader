@@ -488,3 +488,6 @@ details.week summary .wk { display: flex; justify-content: space-between; align-
 .hasover { position: relative; }
 .hasover > .gover { border-radius: inherit; background: color-mix(in srgb, #fff 82%, transparent); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); animation: fadein .2s ease; }
 .item.hasover > .gover { border-radius: 14px; }
+/* Home: Leader Studio info card */
+.homestudio .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0; }
+.homestudio .chip { font-size: 12px; padding: 4px 10px; background: color-mix(in srgb, var(--hl, #2f6bff) 10%, #fff); }
