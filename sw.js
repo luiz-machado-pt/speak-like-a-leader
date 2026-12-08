@@ -3,7 +3,7 @@
 // (Before, files were fetched one by one, so a phone could get a new app.js with an older tts.js
 // right after an update, and show a blank screen.)
 // The speech model is cached by Transformers.js itself.
-const CACHE = "sll-v68";
+const CACHE = "sll-v69";
 const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/content.js", "js/store.js", "js/tts.js", "js/audio.js", "js/asr.js", "js/asr-worker.js", "js/score.js", "js/coach.js", "js/content2.js", "js/industries.js", "js/kokoro-worker.js", "js/speechkey.js", "js/studio.js", "js/access.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 const abs = (u) => new URL(u, self.registration.scope).href;
@@ -21,7 +21,7 @@ self.addEventListener("install", (e) => {
     await self.skipWaiting();
   })());
 });
-self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== "sll-audio").map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
@@ -39,6 +39,11 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(caches.open(CACHE).then((c) => c.match(key)).then((hit) => hit || fetch(e.request)));
     return;
   }
-  // Everything else on this site (lesson audio…): network first, stored copy when offline.
+  // Recorded lesson audio never changes (the file name is a hash of voice + sentence): stored copy first.
+  if (/\/audio\/[a-z_]+\/[0-9a-f]{8}\.mp3$/.test(url.pathname)) {
+    e.respondWith(caches.open("sll-audio").then((c) => c.match(url.pathname).then((hit) => hit || fetch(e.request).then((res) => { if (res.ok) c.put(url.pathname, res.clone()); return res; }))));
+    return;
+  }
+  // Everything else on this site (the audio list…): network first, stored copy when offline.
   e.respondWith(fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" }).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });

@@ -44,6 +44,7 @@ function prerecorded() {
     return map;
   }).catch(() => ({})));
 }
+setTimeout(() => prerecorded(), 0); // load the list early: the first tap shouldn't wait for it
 export async function prerecordedInfo() { const m = await prerecorded(); return Object.fromEntries(Object.entries(m).map(([v, set]) => [v, set.size])); }
 // Save one voice's lesson audio for offline use (the service worker keeps every file it fetches).
 export async function saveLessonAudioOffline(voice, onStep) {
@@ -125,11 +126,15 @@ function liveAudio(text, voice, speed) {
 // Make (and save on the device) every sentence of a text in the natural voice, without playing it,
 // so that Listen starts at once later. Used for the guide as soon as it is on screen.
 export async function prepare(text, { slow = false, voiceName = "", onProgress = null } = {}) {
-  if (cfg.engine !== "natural" || !cfg.live) return;
+  if (cfg.engine !== "natural") return;
   const items = splitForSpeech(text).filter((x) => x.text);
   const voice = await recordedVoice(naturalVoiceFor(voiceName), items), speed = slow ? 0.8 : 1;
   const pre = await prerecorded();
-  if (items.every((it) => pre[voice]?.has(hashKey(voice, it.text)))) return; // all recorded: nothing to make
+  if (items.every((it) => pre[voice]?.has(hashKey(voice, it.text)))) { // all recorded: just download the files ahead
+    for (const it of items) { await fetch(`audio/${voice}/${hashKey(voice, it.text)}.mp3`).catch(() => {}); }
+    return;
+  }
+  if (!cfg.live) return;
   await Promise.race([warmOnce(), wait(90000)]);
   if (!kready) return;
   for (let i = 0; i < items.length; i++) { await naturalAudio(items[i].text, voice, speed, true).catch(() => null); onProgress && onProgress(i + 1, items.length); }
@@ -390,9 +395,12 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
   let done = 0, readySecs = 0;
   const t0 = performance.now();
   setState("loading", { cont: true });
+  const preNow = await prerecorded();
+  const allRec = todo.every((i) => preNow[voice]?.has(hashKey(voice, items[i].text)));
   const made = (async () => {
-    for (const i of todo) {
+    for (const [n, i] of todo.entries()) {
       if (my !== token) return;
+      if (allRec) todo.slice(n + 1, n + 4).forEach((k) => get(k)); // recorded files: download the next ones at the same time
       let a = await get(i);
       if (!a && patient && my === token) { gen[i] = null; a = await get(i); } // one more try
       if (a) { a.bounds = await speechBounds(a.blob); if (a.bounds.dur) items[i].dur = a.bounds.dur / (a.rate || 1); }
@@ -403,7 +411,7 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
   while (my === token && done < todo.length) {
     const left = todo.slice(done).reduce((x, k) => x + estSecs(items[k]), 0);
     const speedNow = readySecs / Math.max(0.1, (performance.now() - t0) / 1000); // seconds of audio made per second
-    if (done >= 1 && left / Math.max(0.05, speedNow) * 1.2 <= readySecs) break;
+    if (done >= 1 && (allRec || left / Math.max(0.05, speedNow) * 1.2 <= readySecs)) break;
     await Promise.race([made, wait(150)]);
   }
   if (my !== token) return true;

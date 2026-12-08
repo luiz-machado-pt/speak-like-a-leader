@@ -10,7 +10,7 @@ import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn } from "./access.js";
 
-export const APP_VERSION = "8.2";
+export const APP_VERSION = "8.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1714,6 +1714,7 @@ function stepLearn(day, idx, step) {
     <div data-pages>${step.cards.map((c, i) => `<div class="card textcard"><p style="font-size:17px;line-height:1.55" data-ct="${i}">${esc(c)}</p><button class="btn small ghost" style="align-self:flex-start;background:#fff" data-c="${i}">${I.speaker} Listen</button></div>`).join("")}${step.repeat?.length ? repeatItems(step.repeat, "l") : ""}</div>
     ${continueBtn()}`, { session: true });
   app.querySelectorAll("[data-c]").forEach((b) => (b.onclick = () => speakHL(app.querySelector(`[data-ct="${b.dataset.c}"]`), step.cards[+b.dataset.c], { voiceName: S.profile.voice })));
+  setTimeout(async () => { for (const c of step.cards) { if (!app.querySelector("[data-ct]") || isSpeaking()) return; await prepareSpeech(c, { voiceName: S.profile.voice }); } }, 500);
   if (step.repeat?.length) wireRepeat(step.repeat, "l");
 }
 
