@@ -10,7 +10,7 @@ import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn } from "./access.js";
 
-export const APP_VERSION = "8.1";
+export const APP_VERSION = "8.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -479,6 +479,25 @@ function inlineRecord(button, { max = 15, onBlob }) {
     const loop = () => { if (rec !== r) return; const t = Math.min(max, r.elapsed()); tb.update(t); if (t >= max) return end(); raf = requestAnimationFrame(loop); };
     loop();
   };
+}
+
+// Settings → Check for updates: ask the server for a new version now, install it, reload.
+async function checkForUpdate(btn, msg) {
+  const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
+  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Checking…`;
+  const reload = () => location.replace(location.pathname + "?u=" + Date.now() + location.hash);
+  try {
+    let latest = null;
+    try { const r = await fetch("js/app.js?check=" + Date.now(), { cache: "no-store" }); latest = /APP_VERSION = "([^"]+)"/.exec(await r.text())?.[1] || null; } catch {}
+    if (latest && latest === APP_VERSION) { msg.textContent = `You have the latest version (${APP_VERSION}).`; return; }
+    if (!reg) return reload();
+    msg.textContent = latest ? `Version ${latest} found. Installing…` : "Installing…";
+    await reg.update();
+    const nw = reg.installing || reg.waiting;
+    if (nw) await new Promise((res) => { if (nw.state === "activated") return res(); nw.addEventListener("statechange", () => nw.state === "activated" && res()); setTimeout(res, 20000); });
+    reload();
+  } catch { msg.textContent = "No connection. Try again when you're online."; }
+  finally { btn.disabled = false; btn.textContent = "Check for updates"; }
 }
 
 // ---------- full course: access code ----------
@@ -2083,7 +2102,9 @@ function settings() {
     ${accessCard()}
     <div class="card outline"><b>Backup</b><p class="small muted">Your progress lives only on this device. Save a backup file now and then.</p>
       <div class="row"><button class="btn small ghost" data-export>Save backup</button><label class="btn small ghost" style="flex-direction:row">Restore<input type="file" accept="application/json" data-import hidden></label></div></div>
-    <button class="btn small ghost" data-reset style="align-self:flex-start;color:#B42318">Reset everything</button></details>`, { tab: "settings" });
+    <button class="btn small ghost" data-reset style="align-self:flex-start;color:#B42318">Reset everything</button></details>
+    <div class="card outline updcard"><div class="stack" style="gap:2px"><b>App version ${APP_VERSION}</b><span class="small muted" data-updmsg>Updates install by themselves. To get one now, tap the button.</span></div>
+      <button class="btn small ghost" data-checkupd>Check for updates</button></div>`, { tab: "settings" });
   const q = (s) => app.querySelector(s);
   wireCodeForm(app);
   q("[data-name]").onchange = (e) => { S.profile.name = e.target.value.trim(); persist(); };
@@ -2121,6 +2142,7 @@ function settings() {
   q("[data-report]").onclick = () => download(`speak-leader-report-${new Date().toISOString().slice(0, 10)}.md`, exportReport(S), "text/markdown");
   q("[data-export]").onclick = () => download("speak-leader-backup.json", JSON.stringify(S), "application/json");
   q("[data-import]").onchange = async (e) => { try { Object.assign(S, JSON.parse(await e.target.files[0].text())); persist(); toast("Backup restored"); settings(); } catch { toast("That file didn't work"); } };
+  q("[data-checkupd]").onclick = () => checkForUpdate(q("[data-checkupd]"), q("[data-updmsg]"));
   q("[data-reset]").onclick = () => { if (confirm("Delete all progress on this device?")) { reset(); location.hash = "#/"; location.reload(); } };
 }
 

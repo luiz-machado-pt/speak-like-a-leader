@@ -525,3 +525,4 @@ details.week summary .wk { display: flex; justify-content: space-between; align-
 .tag.paytag { display: inline-flex; align-items: center; gap: 4px; }
 .tag.paytag svg { width: 12px; height: 12px; }
 .btn svg { vertical-align: -3px; }
+.updcard { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; } .updcard .btn { flex: none; }
