@@ -9,7 +9,7 @@ import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 
-export const APP_VERSION = "7.6";
+export const APP_VERSION = "7.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -653,7 +653,32 @@ function studio() {
 }
 // The video plays only the part of the speech the exercise is about (YouTube start/end).
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-const clipSrc = (sp, n = 0) => `https://www.youtube-nocookie.com/embed/${esc(sp.embed)}?rel=0&modestbranding=1&playsinline=1${sp.clip ? `&start=${sp.clip[0]}&end=${sp.clip[1]}` : ""}${n ? "&autoplay=1&r=" + n : ""}`;
+const clipSrc = (sp, n = 0) => `https://www.youtube-nocookie.com/embed/${esc(sp.embed)}?rel=0&modestbranding=1&playsinline=1${sp.clip ? `&start=${sp.clip[0]}&end=${sp.clip[1]}` : ""}&enablejsapi=1&origin=${encodeURIComponent(location.origin)}${n ? "&autoplay=1&r=" + n : ""}`;
+// Clip effects: fade in from black with the speaker's name, fade to black before the end, then an
+// end card (covers YouTube's suggested videos). The player tells us its state and time by postMessage.
+function wireClip(wrap, sp, replay) {
+  const fr = wrap.querySelector("iframe"), fade = wrap.querySelector(".vfade"), cap = wrap.querySelector(".vcap");
+  let started = false, out = false;
+  const hello = () => { try { fr.contentWindow.postMessage(JSON.stringify({ event: "listening", id: sp.id, channel: "widget" }), "*"); } catch {} };
+  const flash = () => { fade.style.transition = "none"; fade.style.opacity = "1"; requestAnimationFrame(() => requestAnimationFrame(() => { fade.style.transition = ""; fade.style.opacity = "0"; })); };
+  fr.addEventListener("load", () => { started = out = false; hello(); setTimeout(hello, 600); setTimeout(hello, 1500); });
+  const onMsg = (e) => {
+    if (!wrap.isConnected) return window.removeEventListener("message", onMsg);
+    if (e.source !== fr.contentWindow) return;
+    let d; try { d = typeof e.data === "string" ? JSON.parse(e.data) : e.data; } catch { return; }
+    if (!d || typeof d !== "object") return;
+    const info = d.info && typeof d.info === "object" ? d.info : {};
+    const st = d.event === "onStateChange" ? d.info : info.playerState, t = info.currentTime;
+    if (st === 1 && !started) { started = true; wrap.classList.remove("ended"); flash(); cap.classList.add("show"); setTimeout(() => cap.classList.remove("show"), 3200); }
+    if (sp.clip && typeof t === "number") {
+      if (!out && t >= sp.clip[1] - 1.1) { out = true; fade.style.opacity = "1"; }
+      else if (out && t < sp.clip[1] - 1.6) { out = false; fade.style.opacity = "0"; }
+    }
+    if (st === 0) { wrap.classList.add("ended"); fade.style.opacity = "1"; }
+  };
+  window.addEventListener("message", onMsg);
+  wrap.querySelector("[data-vreplay]").onclick = replay;
+}
 function studioSpeech(id) {
   const sp = SPEECHES.find((x) => x.id === id); if (!sp) return (location.hash = "#/studio");
   const st = studioState(), tech = TECHNIQUES.find((t) => t.id === sp.technique);
@@ -662,7 +687,9 @@ function studioSpeech(id) {
     <div class="stack" style="gap:4px"><h2>${esc(sp.speaker)}</h2><p class="muted">${esc(sp.title)} · ${esc(sp.where)}, ${esc(sp.date)}</p></div>
     <div class="card"><span class="label">1 · ${sp.kind === "video" ? "Watch the original" : "Read the original"}</span>
       <p class="small">${sp.kind === "video" ? "Find the line below and listen two or three times. Listen to the silences, not only the words." : "Read the line in its place in the speech. If you can find a recording, listen to the silences, not only the words."}</p>
-      ${sp.embed ? `<div class="vidwrap"><iframe data-vid src="${clipSrc(sp)}" title="${esc(sp.speaker)}: ${esc(sp.title)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+      ${sp.embed ? `<div class="vidwrap" data-vwrap><iframe data-vid src="${clipSrc(sp)}" title="${esc(sp.speaker)}: ${esc(sp.title)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="vfade" aria-hidden="true"></div>
+          <div class="vcap" aria-hidden="true"><b>${esc(sp.speaker)}</b><span>${esc(sp.title)} · ${esc(sp.date.slice(-4))}</span></div>
+          <div class="vend"><span class="small" style="opacity:.8">End of the clip</span><b>${esc(sp.speaker)}</b><button class="btn small primary" data-vreplay>${I.play} Watch again</button></div></div>
         ${sp.clip ? `<div class="row between" style="gap:10px;flex-wrap:wrap"><span class="small"><b>Only the part with the line</b> · ${mmss(sp.clip[0])}–${mmss(sp.clip[1])} (${sp.clip[1] - sp.clip[0]} s)</span><button class="btn small ghost" data-replay>Replay the clip</button></div>` : ""}
         <span class="small muted">From ${esc(sp.source)}. Needs an internet connection. <a href="${esc(sp.url)}" target="_blank" rel="noopener">Full speech ↗</a></span>`
       : `<a class="btn small primary" style="align-self:flex-start" href="${esc(sp.url)}" target="_blank" rel="noopener">${esc(sp.linkLabel)} ↗</a>
@@ -677,7 +704,9 @@ function studioSpeech(id) {
     <div class="stack" style="gap:8px"><span class="label">4 · Your turn: say the line with the pauses</span><div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div></div>
     ${tech ? `<a class="btn ghost block" href="#/studio/t/${tech.id}">Next: use ${esc(tech.name)} in your own words</a>` : ""}`, { session: true });
   const q = (x) => app.querySelector(x);
-  let replays = 0; const rp = q("[data-replay]"); if (rp) rp.onclick = () => { stopSpeech(); q("[data-vid]").src = clipSrc(sp, ++replays); };
+  let replays = 0; const replay = () => { stopSpeech(); q("[data-vwrap]").classList.remove("ended"); q("[data-vid]").src = clipSrc(sp, ++replays); };
+  const rp = q("[data-replay]"); if (rp) rp.onclick = replay;
+  if (q("[data-vwrap]")) wireClip(q("[data-vwrap]"), sp, replay);
   wireVoicePlayer(q("[data-vp]"), () => speakHL(q("[data-passage]"), passageSpeech(sp.passage), { slow: q("[data-slow]").checked, voiceName: S.profile.voice, long: true }));
   const show = (r) => {
     const paceOk = r.wpm <= 125, pauseOk = r.pauses >= Math.ceil(marks / 2);

@@ -493,3 +493,14 @@ details.week summary .wk { display: flex; justify-content: space-between; align-
 .homestudio .chip { font-size: 12px; padding: 4px 10px; background: color-mix(in srgb, var(--hl, #2f6bff) 10%, #fff); }
 /* "Update ready" banner: just above the bottom menu, never over the page title */
 .updbar { top: auto; bottom: calc(var(--navh, 120px) + 12px); white-space: nowrap; max-width: calc(100vw - 32px); }
+/* Leader Studio clips: fade in/out, name caption, end card */
+.vidwrap .vfade { position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; transition: opacity .9s ease; z-index: 2; }
+.vidwrap .vcap { position: absolute; left: 12px; bottom: 12px; z-index: 3; display: flex; flex-direction: column; gap: 1px; padding: 8px 12px; border-radius: 10px;
+  background: rgba(10,12,24,.72); color: #fff; font-size: 12px; opacity: 0; transform: translateY(6px); transition: opacity .6s ease, transform .6s ease; pointer-events: none; }
+.vidwrap .vcap b { font-family: var(--head); font-size: 15px; }
+.vidwrap .vcap.show { opacity: 1; transform: none; }
+.vidwrap .vend { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #fff; text-align: center;
+  background: radial-gradient(circle at 50% 40%, rgba(40,46,80,.96), rgba(8,10,20,.98)); opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility 0s linear .6s; }
+.vidwrap .vend b { font-family: var(--head); font-size: 20px; }
+.vidwrap.ended .vend { opacity: 1; visibility: visible; transition: opacity .6s ease .3s, visibility 0s; }
+.vidwrap .vend .btn svg { width: 16px; height: 16px; }
