@@ -3,7 +3,7 @@
 // site, and the app's own voice demonstrates the technique.
 // Passages are one short line from each speech, linked to an official source.
 // `embed` is the YouTube video the official archive itself embeds on its page (played in the app,
-// without leaving it). Speeches without a verified official video keep a link to the official source.
+// without leaving it). `clip: [start, end]` (seconds) plays only the part with the passage. Speeches without a verified official video keep a link to the official source.
 // In a passage, "/" marks a short pause and "//" a long one.
 export const SPEECHES = [
   {
@@ -40,8 +40,8 @@ export const SPEECHES = [
     passage: "One child, / one teacher, / one book / and one pen // can change the world."
   },
   {
-    id: "jobs-stanford", kind: "text", speaker: "Steve Jobs", country: "United States · Apple", title: "Stanford Commencement Address", where: "Stanford University, California", date: "12 June 2005",
-    url: "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says", linkLabel: "Read Stanford's official text", source: "Stanford University's news site",
+    id: "jobs-stanford", kind: "video", embed: "UF8uR6Z6KLc", clip: [0, 60], speaker: "Steve Jobs", country: "United States · Apple", title: "Stanford Commencement Address", where: "Stanford University, California", date: "12 June 2005",
+    url: "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says", linkLabel: "Read Stanford's official text", source: "Stanford University",
     technique: "signpost", focus: "Tell them the plan, then keep it",
     notice: [
       "In his first minute he says exactly what is coming: three stories. The audience relaxes because they know the plan.",

@@ -9,7 +9,7 @@ import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 
-export const APP_VERSION = "6.8";
+export const APP_VERSION = "6.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -649,6 +649,9 @@ function studio() {
       <span class="small muted">${esc(x.line)}</span></div>${tick("t-" + x.id)}</a>`).join("")}</div>
     <p class="small muted">The voice in this app is the app's own voice. It never imitates a speaker: you watch the real recording on the official archive.</p>`, { tab: "calendar" });
 }
+// The video plays only the part of the speech the exercise is about (YouTube start/end).
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const clipSrc = (sp, n = 0) => `https://www.youtube-nocookie.com/embed/${esc(sp.embed)}?rel=0&modestbranding=1&playsinline=1${sp.clip ? `&start=${sp.clip[0]}&end=${sp.clip[1]}` : ""}${n ? "&autoplay=1&r=" + n : ""}`;
 function studioSpeech(id) {
   const sp = SPEECHES.find((x) => x.id === id); if (!sp) return (location.hash = "#/studio");
   const st = studioState(), tech = TECHNIQUES.find((t) => t.id === sp.technique);
@@ -657,8 +660,9 @@ function studioSpeech(id) {
     <div class="stack" style="gap:4px"><h2>${esc(sp.speaker)}</h2><p class="muted">${esc(sp.title)} · ${esc(sp.where)}, ${esc(sp.date)}</p></div>
     <div class="card"><span class="label">1 · ${sp.kind === "video" ? "Watch the original" : "Read the original"}</span>
       <p class="small">${sp.kind === "video" ? "Find the line below and listen two or three times. Listen to the silences, not only the words." : "Read the line in its place in the speech. If you can find a recording, listen to the silences, not only the words."}</p>
-      ${sp.embed ? `<div class="vidwrap"><iframe src="https://www.youtube-nocookie.com/embed/${esc(sp.embed)}?rel=0&modestbranding=1&playsinline=1" title="${esc(sp.speaker)}: ${esc(sp.title)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
-        <span class="small muted">The official video from ${esc(sp.source)}, played here. Needs an internet connection. <a href="${esc(sp.url)}" target="_blank" rel="noopener">Open the official page ↗</a></span>`
+      ${sp.embed ? `<div class="vidwrap"><iframe data-vid src="${clipSrc(sp)}" title="${esc(sp.speaker)}: ${esc(sp.title)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+        ${sp.clip ? `<div class="row between" style="gap:10px;flex-wrap:wrap"><span class="small"><b>Only the part with the line</b> · ${mmss(sp.clip[0])}–${mmss(sp.clip[1])} (${sp.clip[1] - sp.clip[0]} s)</span><button class="btn small ghost" data-replay>Replay the clip</button></div>` : ""}
+        <span class="small muted">From ${esc(sp.source)}. Needs an internet connection. <a href="${esc(sp.url)}" target="_blank" rel="noopener">Full speech ↗</a></span>`
       : `<a class="btn small primary" style="align-self:flex-start" href="${esc(sp.url)}" target="_blank" rel="noopener">${esc(sp.linkLabel)} ↗</a>
       <span class="small muted">Opens ${esc(sp.source)}.</span>`}</div>
     <div class="card accent"><span class="label">2 · The line · ${esc(sp.focus)}</span>
@@ -671,6 +675,7 @@ function studioSpeech(id) {
     <div class="stack" style="gap:8px"><span class="label">4 · Your turn: say the line with the pauses</span><div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div></div>
     ${tech ? `<a class="btn ghost block" href="#/studio/t/${tech.id}">Next: use ${esc(tech.name)} in your own words</a>` : ""}`, { session: true });
   const q = (x) => app.querySelector(x);
+  let replays = 0; const rp = q("[data-replay]"); if (rp) rp.onclick = () => { stopSpeech(); q("[data-vid]").src = clipSrc(sp, ++replays); };
   wireVoicePlayer(q("[data-vp]"), () => speakHL(q("[data-passage]"), passageSpeech(sp.passage), { slow: q("[data-slow]").checked, voiceName: S.profile.voice, long: true }));
   const show = (r) => {
     const paceOk = r.wpm <= 125, pauseOk = r.pauses >= Math.ceil(marks / 2);
