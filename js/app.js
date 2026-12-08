@@ -9,7 +9,7 @@ import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 
-export const APP_VERSION = "7.7";
+export const APP_VERSION = "7.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -689,9 +689,10 @@ function studioSpeech(id) {
       <p class="small">${sp.kind === "video" ? "Find the line below and listen two or three times. Listen to the silences, not only the words." : "Read the line in its place in the speech. If you can find a recording, listen to the silences, not only the words."}</p>
       ${sp.embed ? `<div class="vidwrap" data-vwrap><iframe data-vid src="${clipSrc(sp)}" title="${esc(sp.speaker)}: ${esc(sp.title)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="vfade" aria-hidden="true"></div>
           <div class="vcap" aria-hidden="true"><b>${esc(sp.speaker)}</b><span>${esc(sp.title)} · ${esc(sp.date.slice(-4))}</span></div>
-          <div class="vend"><span class="small" style="opacity:.8">End of the clip</span><b>${esc(sp.speaker)}</b><button class="btn small primary" data-vreplay>${I.play} Watch again</button></div></div>
-        ${sp.clip ? `<div class="row between" style="gap:10px;flex-wrap:wrap"><span class="small"><b>Only the part with the line</b> · ${mmss(sp.clip[0])}–${mmss(sp.clip[1])} (${sp.clip[1] - sp.clip[0]} s)</span><button class="btn small ghost" data-replay>Replay the clip</button></div>` : ""}
-        <span class="small muted">From ${esc(sp.source)}. Needs an internet connection. <a href="${esc(sp.url)}" target="_blank" rel="noopener">Full speech ↗</a></span>`
+          <div class="vend"><span class="small" style="opacity:.8">End of the clip</span><b>${esc(sp.speaker)}</b><button class="btn small primary" data-vreplay>${I.play} Watch again</button><a class="small" style="color:#fff;opacity:.85" href="https://www.youtube.com/watch?v=${esc(sp.embed)}" target="_blank" rel="noopener">Watch the full video ↗</a></div></div>
+        ${sp.clip ? `<span class="small"><b>Only the part with the line</b> · ${mmss(sp.clip[0])}–${mmss(sp.clip[1])} (${sp.clip[1] - sp.clip[0]} s)</span>` : ""}
+        <div class="row vlinks">${sp.clip ? `<button class="btn small ghost" data-replay>Replay the clip</button>` : ""}<a class="btn small ghost" href="https://www.youtube.com/watch?v=${esc(sp.embed)}" target="_blank" rel="noopener">Full video ↗</a></div>
+        <span class="small muted">From ${esc(sp.source)}. Needs an internet connection. <a href="${esc(sp.url)}" target="_blank" rel="noopener">${/text|transcript/i.test(sp.linkLabel) ? "Read the full speech" : "Official page"} ↗</a></span>`
       : `<a class="btn small primary" style="align-self:flex-start" href="${esc(sp.url)}" target="_blank" rel="noopener">${esc(sp.linkLabel)} ↗</a>
       <span class="small muted">Opens ${esc(sp.source)}.</span>`}</div>
     <div class="card accent"><span class="label">2 · The line · ${esc(sp.focus)}</span>

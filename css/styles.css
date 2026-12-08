@@ -504,3 +504,5 @@ details.week summary .wk { display: flex; justify-content: space-between; align-
 .vidwrap .vend b { font-family: var(--head); font-size: 20px; }
 .vidwrap.ended .vend { opacity: 1; visibility: visible; transition: opacity .6s ease .3s, visibility 0s; }
 .vidwrap .vend .btn svg { width: 16px; height: 16px; }
+.vidwrap ~ .row .btn svg { width: 14px; height: 14px; }
+.vlinks { gap: 8px; flex-wrap: nowrap; } .vlinks .btn { flex: 1; justify-content: center; white-space: nowrap; }
