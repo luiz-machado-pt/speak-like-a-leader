@@ -9,7 +9,7 @@ import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 
-export const APP_VERSION = "7.8";
+export const APP_VERSION = "7.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -643,12 +643,14 @@ function studio() {
   shell(`<div class="topbar"><a class="icon-btn" href="#/course" aria-label="Back to the course map">${I.back}</a><span class="label" style="flex:1">Leader Studio · optional extra</span></div>
     <div class="stack" style="gap:6px"><h1 style="font-size:28px">Learn from great speeches</h1>
       <p class="muted">Watch how a leader delivers one line. Notice the technique. Then use it in your own words.</p></div>
-    <span class="label">Study a speech</span>
-    <div class="stack" style="gap:10px">${SPEECHES.map((x) => `<a class="card studiocard" href="#/studio/s/${x.id}"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:17px">${esc(x.speaker)}</b>
-      <span class="small muted">${esc(x.country)} · ${esc(x.title)}, ${esc(x.date.split(" ").pop())}</span><span class="small" style="color:var(--accent);font-weight:600">${esc(x.focus)}</span></div>${tick(x.id)}</a>`).join("")}</div>
-    <span class="label">Speak in the style</span>
-    <div class="stack" style="gap:10px">${TECHNIQUES.map((x) => `<a class="card studiocard" href="#/studio/t/${x.id}"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:17px">${esc(x.name)}</b>
-      <span class="small muted">${esc(x.line)}</span></div>${tick("t-" + x.id)}</a>`).join("")}</div>
+    <div class="stack" style="gap:14px">${SPEECHES.map((x) => { const t = TECHNIQUES.find((k) => k.id === x.technique);
+      return `<div class="card leadercard"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:19px">${esc(x.speaker)}</b>
+        <span class="small muted">${esc(x.country)} · ${esc(x.title)}, ${esc(x.date.split(" ").pop())}</span></div>
+        <a class="lstep" href="#/studio/s/${x.id}"><span class="n">1</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b>Study the speech</b><span class="small muted">${esc(x.focus)}</span></span>${tick(x.id)}</a>
+        ${t ? `<a class="lstep" href="#/studio/t/${t.id}?from=${x.id}"><span class="n">2</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b>Speak in the style · ${esc(t.name)}</b><span class="small muted">${esc(t.line)}</span></span>${tick("t-" + t.id)}</a>` : ""}</div>`; }).join("")}</div>
+    ${(() => { const more = TECHNIQUES.filter((t) => !SPEECHES.some((x) => x.technique === t.id)); return more.length ? `<span class="label">More styles to practise</span>
+    <div class="stack" style="gap:10px">${more.map((x) => `<a class="card studiocard" href="#/studio/t/${x.id}"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:17px">${esc(x.name)}</b>
+      <span class="small muted">${esc(x.line)}</span></div>${tick("t-" + x.id)}</a>`).join("")}</div>` : ""; })()}
     <p class="small muted">The voice in this app is the app's own voice. It never imitates a speaker: you watch the real recording on the official archive.</p>`, { tab: "calendar" });
 }
 // The video plays only the part of the speech the exercise is about (YouTube start/end).
@@ -703,7 +705,7 @@ function studioSpeech(id) {
       <span class="small muted">This is the app's voice showing the pauses, not the speaker.</span></div>
     <div class="card outline"><span class="label">3 · What to notice</span><ul class="notice">${sp.notice.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>
     <div class="stack" style="gap:8px"><span class="label">4 · Your turn: say the line with the pauses</span><div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div></div>
-    ${tech ? `<a class="btn ghost block" href="#/studio/t/${tech.id}">Next: use ${esc(tech.name)} in your own words</a>` : ""}`, { session: true });
+    ${tech ? `<a class="btn ghost block" href="#/studio/t/${tech.id}?from=${sp.id}">Next: use ${esc(tech.name)} in your own words</a>` : ""}`, { session: true });
   const q = (x) => app.querySelector(x);
   let replays = 0; const replay = () => { stopSpeech(); q("[data-vwrap]").classList.remove("ended"); q("[data-vid]").src = clipSrc(sp, ++replays); };
   const rp = q("[data-replay]"); if (rp) rp.onclick = replay;
@@ -735,9 +737,9 @@ function studioSpeech(id) {
     q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
   } });
 }
-function studioTechnique(id) {
+function studioTechnique(id, fromId) {
   const t = TECHNIQUES.find((x) => x.id === id); if (!t) return (location.hash = "#/studio");
-  const st = studioState(), key = "t-" + id, from = SPEECHES.find((x) => x.technique === id);
+  const st = studioState(), key = "t-" + id, from = SPEECHES.find((x) => x.id === fromId && x.technique === id) || SPEECHES.find((x) => x.technique === id);
   shell(`${studioTop("Speak in the style")}
     <div class="stack" style="gap:4px"><h2>${esc(t.name)}</h2><p class="muted">${esc(t.line)}</p></div>
     <div class="card"><span class="label">How it works</span><p class="small">${esc(t.how)}</p>
@@ -2316,7 +2318,7 @@ function route() {
   if (h === "/hello") return hello();
   if (h === "/studio") return studio();
   if ((m = h.match(/^\/studio\/s\/([\w-]+)$/))) return studioSpeech(m[1]);
-  if ((m = h.match(/^\/studio\/t\/([\w-]+)$/))) return studioTechnique(m[1]);
+  if ((m = h.match(/^\/studio\/t\/([\w-]+)(?:\?from=([\w-]+))?$/))) return studioTechnique(m[1], m[2]);
   if (h === "/progress") return progress();
   if (h === "/settings") return settings();
   if (h === "/calendar") return calendar("month");
