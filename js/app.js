@@ -10,7 +10,7 @@ import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn } from "./access.js";
 
-export const APP_VERSION = "8.4";
+export const APP_VERSION = "8.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -487,14 +487,14 @@ async function checkForUpdate(btn, msg) {
   btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Checking…`;
   const reload = () => location.replace(location.pathname + "?u=" + Date.now() + location.hash);
   try {
-    let latest = null;
-    try { const r = await fetch("js/app.js?check=" + Date.now(), { cache: "no-store" }); latest = /APP_VERSION = "([^"]+)"/.exec(await r.text())?.[1] || null; } catch {}
-    if (latest && latest === APP_VERSION) { msg.textContent = `You have the latest version (${APP_VERSION}).`; return; }
+    // Ask the browser to fetch sw.js now: a different file there means a new version.
+    // (Reading js/app.js can't tell: the service worker answers it from the stored set.)
     if (!reg) return reload();
-    msg.textContent = latest ? `Version ${latest} found. Installing…` : "Installing…";
     await reg.update();
     const nw = reg.installing || reg.waiting;
-    if (nw) await new Promise((res) => { if (nw.state === "activated") return res(); nw.addEventListener("statechange", () => nw.state === "activated" && res()); setTimeout(res, 20000); });
+    if (!nw) { msg.textContent = `You have the latest version (${APP_VERSION}).`; return; }
+    msg.textContent = "New version found. Installing…";
+    await new Promise((res) => { if (nw.state === "activated") return res(); nw.addEventListener("statechange", () => nw.state === "activated" && res()); setTimeout(res, 20000); });
     reload();
   } catch { msg.textContent = "No connection. Try again when you're online."; }
   finally { btn.disabled = false; btn.textContent = "Check for updates"; }
