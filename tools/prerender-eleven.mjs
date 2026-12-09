@@ -42,7 +42,7 @@ function wordTimes(al) {
 }
 
 async function one(s) {
-  const body = { text: s, model_id: conf.model, voice_settings: conf.settings, seed: conf.seed ?? 7 };
+  const body = { text: s, model_id: conf.model, seed: conf.seed ?? 7, ...(conf.settings ? { voice_settings: conf.settings } : {}) };
   for (let attempt = 1; attempt <= 5; attempt++) {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${conf.id}/with-timestamps?output_format=mp3_44100_128`, {
       method: "POST", headers: { "xi-api-key": KEY, "Content-Type": "application/json" }, body: JSON.stringify(body),

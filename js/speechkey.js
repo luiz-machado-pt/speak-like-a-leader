@@ -36,7 +36,9 @@ export function hashKey(voice, sentence) {
 }
 
 // Voices that get pre-recorded lesson audio (US/UK, female/male).
-export const PRERECORDED_VOICES = ["af_heart", "am_michael", "bf_emma", "bm_george"];
+// el_adam: the course's studio voice (ElevenLabs, tools/prerender-eleven.mjs), with word timings.
+export const PRERECORDED_VOICES = ["el_adam", "af_heart", "am_michael", "bf_emma", "bm_george"];
+export const DEFAULT_VOICE = "el_adam";
 
 // Example texts: {name}/{role}/{company} come from the profile, and [hint|example] is a blank the
 // learner can change. Until they change it, the example is shown and spoken, so a lesson example

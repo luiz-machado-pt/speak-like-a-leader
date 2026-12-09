@@ -59,4 +59,4 @@ async function record(voices) {
 
 const args = process.argv.slice(2);
 if (args[0] === "--manifest") writeManifest();
-else { await record(args[0] ? args[0].split(",") : PRERECORDED_VOICES); writeManifest(); }
+else { await record(args[0] ? args[0].split(",") : PRERECORDED_VOICES.filter((v) => !v.startsWith("el_"))); writeManifest(); } // el_* voices: tools/prerender-eleven.mjs
