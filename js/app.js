@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "10.8";
+export const APP_VERSION = "10.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1074,14 +1074,14 @@ function hello() {
   shell(`<div class="stack" style="gap:8px;padding-top:28px"><span class="label" style="color:var(--accent)">Your first 10 seconds</span>
       <h1>Say one sentence${S.profile.name ? ", " + esc(S.profile.name.split(" ")[0]) : ""}.</h1>
       <p class="muted">Listen, then say it out loud. That's all it takes to start.</p></div>
-    <div class="card accent" style="padding:22px"><p class="leaderline">“${esc(line)}”</p>
-      <button class="btn small ghost" style="align-self:flex-start;background:#fff" data-l>${I.speaker} Listen</button></div>
+    <div class="card accent" style="padding:22px"><p class="leaderline">“<span data-hl>${esc(line)}</span>”</p>
+      ${voicePlayerHTML("Listen")}</div>
     <button class="btn primary block" data-say>${I.mic} Say it</button>
     <div class="stack" data-hout style="gap:10px"></div>
     <div class="status small muted" data-hmodel></div>
     <a class="btn ghost block" href="#/day/1/0" data-skip>Skip for now</a>`, { session: true });
   const q = (x) => app.querySelector(x);
-  q("[data-l]").onclick = () => speak(line, { voiceName: S.profile.voice });
+  wireVoicePlayer(q("[data-vp]"), () => speakHL(q("[data-hl]"), line, { voiceName: S.profile.voice }));
   q("[data-hmodel]").innerHTML = S.profile.modelReady ? "" : '<span class="spinner"></span> <span data-dlprog>Getting the speech model ready in the background (one time)…</span>';
   ensureModel().then((ok) => { const el = document.querySelector("[data-hmodel]"); if (el) el.textContent = ok ? "Speech model ready. It works offline from now on." : ""; });
   inlineRecord(q("[data-say]"), { max: 10, onBlob: async (blob) => {
