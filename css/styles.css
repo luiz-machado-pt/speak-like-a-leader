@@ -565,3 +565,13 @@ details.week summary .wk { display: flex; justify-content: space-between; align-
 .freenote .linkish { display: inline-flex; align-items: center; gap: 4px; flex: none; font-weight: 600; color: var(--accent, #3b5bfd); }
 .freenote .linkish svg { width: 13px; height: 13px; }
 .lstep .tag.paytag, .studiocard .tag.paytag { font-size: 13px; flex: none; color: var(--muted); font-weight: 500; }
+/* Welcome page: test results stand out */
+.result { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; font-size: 15px; line-height: 1.45; }
+.result:empty { display: none; }
+.result svg { flex: none; width: 18px; height: 18px; margin-top: 2px; }
+.result .spinner { flex: none; margin-top: 2px; }
+.result.ok { background: var(--good-soft); color: var(--good); }
+.result.bad { background: #FDECEC; color: #B42318; }
+.result.busy { background: var(--accent-soft); color: var(--accent-ink); }
+.card.stepdone { box-shadow: 0 0 0 2px var(--good), 0 6px 18px rgba(11, 122, 75, .10); }
+.card.stepdone > b::after { content: " ✓"; color: var(--good); }

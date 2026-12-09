@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "10.7";
+export const APP_VERSION = "10.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1000,9 +1000,9 @@ function onboarding() {
     <label>Your company (optional) <input type="text" data-company placeholder="Acme" value="${esc(S.profile.company)}"></label>
     <label>Your industry <select data-industry><option value="" ${S.profile.industry ? "" : "selected"} disabled>Choose your industry</option>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${S.profile.industry === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>
     <p class="small muted">Used to fill in example texts and to choose reading texts, meetings and questions from your world. It stays on this device.</p>
-    <div class="card"><b>1. Allow the microphone</b><p class="small muted">You'll speak in every session.</p><button class="btn small ghost" data-mic>Test microphone</button><span class="small" data-micres>${S.profile.micOk ? "Microphone works." : ""}</span></div>
-    <div class="card"><b>2. Download the speech model (once)</b><p class="small muted">About 40 MB. Use Wi-Fi. After this, it works offline and your voice never leaves your phone.</p><button class="btn small ghost" data-model>Download now</button><span class="status" data-dlbox>${S.profile.modelReady ? "Ready. Works offline from now on." : ""}</span></div>
-    <div class="card"><b>3. Natural voice for your own words (optional)</b><p class="small muted">Lessons already use a natural, human-like voice. This one-time download (about 90 MB, on Wi-Fi) also reads <i>your own</i> edited examples in that voice. You can do it later in Settings.</p><button class="btn small ghost" data-kdl>Download voice engine</button><span class="status" data-kbox></span></div>
+    <div class="card" data-step="mic"><b>1. Allow the microphone</b><p class="small muted">You'll speak in every session.</p><button class="btn small ghost" data-mic>Test microphone</button><div class="result" data-micres></div></div>
+    <div class="card" data-step="model"><b>2. Download the speech model (once)</b><p class="small muted">About 40 MB. Use Wi-Fi. After this, it works offline and your voice never leaves your phone.</p><button class="btn small ghost" data-model>Download now</button><div class="result" data-dlbox></div></div>
+    <div class="card" data-step="voice"><b>3. Natural voice for your own words (optional)</b><p class="small muted">Lessons already use a natural, human-like voice. This one-time download (about 90 MB, on Wi-Fi) also reads <i>your own</i> edited examples in that voice. You can do it later in Settings.</p><button class="btn small ghost" data-kdl>Download voice engine</button><div class="result" data-kbox></div></div>
     <div class="howto" data-ready></div>
     <button class="btn primary block" data-go>Start Day 1</button>
     <button class="btn ghost block" data-anyway hidden>Continue anyway</button>
@@ -1028,18 +1028,38 @@ function onboarding() {
   const keep = () => { S.profile.name = q("[data-name]").value.trim(); S.profile.industry = q("[data-industry]").value; persist(); check(); }; // kept if the page reloads during the download
   q("[data-name]").oninput = keep; q("[data-industry]").onchange = keep;
   check();
+  // Test results: a coloured box with an icon (green done, red problem, blue working), and the
+  // step's card gets a green outline and a tick when it's done.
+  const result = (step, kind, html, btnLabel) => {
+    const card = q(`[data-step="${step}"]`), box = card.querySelector(".result"), btn = card.querySelector("button");
+    box.className = `result ${kind}`;
+    box.innerHTML = kind === "busy" ? `<span class="spinner"></span><span>${html}</span>` : `${kind === "ok" ? I.check : I.info}<span>${html}</span>`;
+    card.classList.toggle("stepdone", kind === "ok");
+    if (btnLabel) btn.textContent = btnLabel;
+  };
+  if (S.profile.micOk) result("mic", "ok", "<b>Microphone works.</b>", "Test again");
+  if (S.profile.modelReady) result("model", "ok", "<b>Speech model ready.</b> It works offline from now on.", "Downloaded");
+  if (S.profile.modelReady) q("[data-model]").disabled = true;
   q("[data-mic]").onclick = async () => {
-    try { const r = new Recorder(); await r.start(); setTimeout(() => r.cancel(), 400); q("[data-micres]").textContent = "Microphone works."; S.profile.micOk = true; persist(); }
-    catch { q("[data-micres]").textContent = "Blocked. On iPhone: Settings → Safari → Microphone → Allow (or tap \"aA\" in the address bar → Website Settings). Then tap Test microphone again."; }
+    result("mic", "busy", "Testing…");
+    try { const r = new Recorder(); await r.start(); setTimeout(() => r.cancel(), 400); S.profile.micOk = true; persist(); result("mic", "ok", "<b>Microphone works.</b>", "Test again"); }
+    catch { result("mic", "bad", "<b>Microphone blocked.</b> On iPhone: Settings → Safari → Microphone → Allow (or tap “aA” in the address bar → Website Settings). Then tap Try again.", "Try again"); }
     check();
   };
-  q("[data-model]").onclick = async () => {
-    const box = q("[data-dlbox]"); box.innerHTML = '<span class="spinner"></span> <span data-dlprog>Starting download…</span>';
-    try { await warmUp(S.profile.model); box.textContent = "Ready. Works offline from now on."; S.profile.modelReady = true; persist(); }
-    catch (e) { box.textContent = "Download failed: " + e.message + ". Check your internet connection and tap Download now again."; }
+  q("[data-model]").onclick = async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    result("model", "busy", '<span data-dlprog>Starting download…</span>');
+    try { await warmUp(S.profile.model); S.profile.modelReady = true; persist(); result("model", "ok", "<b>Speech model ready.</b> It works offline from now on.", "Downloaded"); }
+    catch (e) { b.disabled = false; result("model", "bad", `<b>Download failed.</b> ${esc(e.message)}. Check your Wi-Fi and tap Try again.`, "Try again"); }
     check();
   };
-  q("[data-kdl]").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; if (!(await downloadNatural(q("[data-kbox]")))) { b.disabled = false; b.textContent = "Try again"; } };
+  q("[data-kdl]").onclick = async (e) => {
+    const b = e.currentTarget; b.disabled = true;
+    const box = q("[data-kbox]"); box.className = "result busy";
+    const ok = await downloadNatural(box);
+    if (ok) { result("voice", "ok", "<b>Natural voice ready.</b> Your own words now use it too, also offline.", "Downloaded"); }
+    else { b.disabled = false; result("voice", "bad", "<b>Download failed.</b> Check your Wi-Fi, keep the screen on, and tap Try again. Until then your own words use the phone's voice; lessons keep Adam's voice.", "Try again"); }
+  };
   q("[data-anyway]").onclick = () => { S.profile.onboarded = true; persist(); location.hash = "#/hello"; };
   q("[data-go]").onclick = () => {
     if (todo().length) return check();
