@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "10.6";
+export const APP_VERSION = "10.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -162,7 +162,7 @@ async function downloadNatural(box) {
     speak("Thanks for waiting, everyone. [p] Here's where we are.");
     return true;
   } catch (e) {
-    box.textContent = "Download failed: " + e.message + ". Check your connection and try again. The device voice is used meanwhile.";
+    box.textContent = "Download failed: " + e.message + ". Check your Wi-Fi and tap Try again. Until then, your own words use the phone's voice (lessons keep Adam's voice).";
     return false;
   }
 }
@@ -1039,7 +1039,7 @@ function onboarding() {
     catch (e) { box.textContent = "Download failed: " + e.message + ". Check your internet connection and tap Download now again."; }
     check();
   };
-  q("[data-kdl]").onclick = async (e) => { e.currentTarget.disabled = true; await downloadNatural(q("[data-kbox]")); };
+  q("[data-kdl]").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; if (!(await downloadNatural(q("[data-kbox]")))) { b.disabled = false; b.textContent = "Try again"; } };
   q("[data-anyway]").onclick = () => { S.profile.onboarded = true; persist(); location.hash = "#/hello"; };
   q("[data-go]").onclick = () => {
     if (todo().length) return check();
@@ -2231,7 +2231,7 @@ function settings() {
     await speak("Thanks for waiting, everyone. [p] Here's where we are.");
     q("[data-kbox]").textContent = "";
   };
-  if (q("[data-kdl]")) q("[data-kdl]").onclick = async (e) => { e.currentTarget.disabled = true; if (await downloadNatural(q("[data-kbox]"))) settings(); };
+  if (q("[data-kdl]")) q("[data-kdl]").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; if (await downloadNatural(q("[data-kbox]"))) settings(); else { b.disabled = false; b.textContent = "Try again"; } };
   if (q("[data-preinfo]")) prerecordedInfo().then((m) => { const v = PRERECORDED_VOICES.includes(S.profile.kvoice || DEFAULT_VOICE) ? S.profile.kvoice || DEFAULT_VOICE : DEFAULT_VOICE; if (!m[v]) q("[data-preinfo]").textContent = "Recordings are being prepared"; });
   if (q("[data-saveaudio]")) q("[data-saveaudio]").onclick = async (e) => {
     const b = e.currentTarget; b.disabled = true;
