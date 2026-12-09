@@ -22,10 +22,13 @@ function writeManifest() {
     const wanted = new Set(sentences.map((s) => hashKey(v, s)));
     const have = [];
     for (const f of fs.readdirSync(dir)) {
+      if (!f.endsWith(".mp3")) continue; // words.json (word timings) stays
       const h = f.replace(/\.mp3$/, "");
       if (wanted.has(h)) have.push(h); else fs.unlinkSync(path.join(dir, f)); // sentence no longer in the course
     }
     voices[v] = have.sort();
+    const wf = path.join(dir, "words.json"); // drop timings of sentences no longer in the course
+    if (fs.existsSync(wf)) { const w = JSON.parse(fs.readFileSync(wf, "utf8")); for (const h of Object.keys(w)) if (!wanted.has(h)) delete w[h]; fs.writeFileSync(wf, JSON.stringify(w)); }
   }
   fs.mkdirSync(AUDIO, { recursive: true });
   fs.writeFileSync(path.join(AUDIO, "manifest.json"), JSON.stringify({ v: 1, format: "mp3", voices }));
