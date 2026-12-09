@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "9.2";
+export const APP_VERSION = "9.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -29,7 +29,7 @@ const MENU_COLORS = [
 function applyMenuColor() { document.documentElement.dataset.menu = S.profile.menu || "white"; }
 applyMenuColor();
 function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || DEFAULT_VOICE, live: !!S.profile.naturalReady }); }
-if (S.profile.voiceSet !== 2) { S.profile.kvoice = DEFAULT_VOICE; S.profile.voiceSet = 2; } // once: everyone moves to the studio voice (Adam); they can still pick another
+S.profile.kvoice = DEFAULT_VOICE; S.profile.engine = "natural"; // one course voice for the launch: Adam (ElevenLabs studio recordings)
 applyEngine();
 // Listening speed (speed button next to Pause), remembered on this device.
 const TTS_SPEEDS = [1, 0.75, 1.25];
@@ -2100,19 +2100,17 @@ function settings() {
       <span class="small" style="font-weight:600">App colour</span>
       <div class="swatches" role="radiogroup" aria-label="App colour">${MENU_COLORS.map((c) => `<button role="radio" aria-checked="${(S.profile.menu || "white") === c.id}" class="swatch ${(S.profile.menu || "white") === c.id ? "on" : ""}" data-menu="${c.id}"><i style="background:${c.sw}"></i><span>${c.label}</span></button>`).join("")}</div>
     </details><details class="set" open><summary>Voice and speech</summary>
-    <div class="seg2" role="radiogroup" aria-label="Voice type"><button class="${S.profile.engine !== "device" ? "on" : ""}" data-engine="natural">Natural voice</button><button class="${S.profile.engine === "device" ? "on" : ""}" data-engine="device">Device voice</button></div>
-    ${S.profile.engine !== "device" ? `
-      <div class="sgroup"><h3>Natural voice</h3>
-        <div class="row"><select data-kvoice style="flex:1" aria-label="Natural voice">${NATURAL_VOICES.map((v) => `<option value="${v.id}" ${(S.profile.kvoice || DEFAULT_VOICE) === v.id ? "selected" : ""}>${esc(v.label)}${PRERECORDED_VOICES.includes(v.id) || S.profile.naturalReady ? "" : " · after download"}</option>`).join("")}</select>
+      <div class="sgroup"><h3>Course voice</h3>
+        <div class="row"><span style="flex:1"><b>Adam</b> · American English, studio voice</span>
         <button class="btn small ghost" type="button" data-ksample>${I.play} Sample</button></div>
-        <p class="small muted" data-preinfo>Lesson audio is pre-recorded in the natural voice: it plays instantly, with no download.</p>
+        <p class="small muted" data-preinfo>All lesson audio is recorded in Adam's voice: it plays at once, with no download.</p>
         <button class="btn small ghost" data-saveaudio style="align-self:flex-start">Save lesson audio for offline use</button></div>
       <div class="sgroup"><h3>Your own words</h3>
-      ${S.profile.naturalReady ? `<p class="small muted">The voice engine is on this device: your own edited words also use the natural voice. Works offline.</p>`
-        : `<p class="small muted">To hear your own edited words in the natural voice, download the voice engine once (Kokoro, free, about 90 MB; use Wi-Fi). Until then they use the device voice.</p><button class="btn small primary" data-kdl style="align-self:flex-start">Download voice engine</button>`}
-        <span class="status" data-kbox></span></div>` : ""}
-    <div class="sgroup"><h3>${S.profile.engine !== "device" ? "Backup device voice" : "Device voice"}</h3>
-      ${S.profile.engine !== "device" ? `<p class="small muted">Used when the natural voice isn't available.</p>` : ""}
+      ${S.profile.naturalReady ? `<p class="small muted">The voice engine is on this device: your own edited words use a natural voice close to Adam's. Works offline.</p>`
+        : `<p class="small muted">To hear your own edited words in a natural voice close to Adam's, download the voice engine once (Kokoro, free, about 90 MB; use Wi-Fi). Until then they use the device voice.</p><button class="btn small primary" data-kdl style="align-self:flex-start">Download voice engine</button>`}
+        <span class="status" data-kbox></span></div>
+    <div class="sgroup"><h3>Backup device voice</h3>
+      <p class="small muted">Used only when Adam's recording and the voice engine aren't available.</p>
       <div class="row"><select data-voice style="flex:1" aria-label="Device voice">${voices.length ? voiceOptions(voices) : '<option value="">No English voices found</option>'}</select>
       <button class="btn small ghost" type="button" data-sample aria-label="Hear a sample of the selected voice">${I.play} Sample</button></div>
       <details class="hint"><summary>Want more accents?</summary>
