@@ -310,9 +310,9 @@ function wavBlob(samples) {
   for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
   return new Blob([buf], { type: "audio/wav" });
 }
-async function joinClips(items, todo, clips) {
+async function joinClips(items, todo, clips, leadSecs) {
   const bufs = await Promise.all(clips.map((a) => decodeClip(a.blob)));
-  const lead = Math.round(0.15 * JOIN_SR); // a little silence first: the very first start can lose a moment too
+  const lead = Math.round(leadSecs * JOIN_SR); // silence first: a sound output that was off loses the first moment
   let total = lead;
   items.forEach((it, i) => { if (isPauseItem(it)) total += Math.round((it.pause / 1000) * JOIN_SR); else { const k = todo.indexOf(i); if (k >= 0) total += bufs[k].length; } });
   const out = new Float32Array(total), segs = [];
@@ -329,14 +329,15 @@ async function joinClips(items, todo, clips) {
   return { blob: wavBlob(out), segs, dur: total / JOIN_SR, rate: clips[0].rate || 1 };
 }
 async function playJoined(items, todo, get, my, emit, onPrepare, voice) {
-  const key = `${voice}|${clipsKey(items)}`;
+  const leadSecs = outputWarm() ? 0.15 : 0.6; // the output was off: give it time to switch on
+  const key = `${voice}|${leadSecs}|${clipsKey(items)}`;
   let J = joinedCache.get(key);
   if (!J) {
     let done = 0;
     const clips = await Promise.all(todo.map((i) => get(i).then((a) => { done++; try { onPrepare && onPrepare(done, todo.length); } catch {} return a; })));
     if (my !== token) return true;
     if (clips.some((a) => !a)) return null; // a file is missing: play clip by clip instead
-    try { J = await joinClips(items, todo, clips); } catch { return null; }
+    try { J = await joinClips(items, todo, clips, leadSecs); } catch { return null; }
     if (my !== token) return true;
     joinedCache.set(key, J); if (joinedCache.size > 4) joinedCache.delete(joinedCache.keys().next().value);
   }
@@ -378,11 +379,38 @@ export function resume() {
 }
 // medium / long audio gets a pause button
 const isLong = (t) => /\[w:\d+\]/.test(t) || String(t).replace(/\[[^\]]*\]/g, " ").split(/\s+/).filter(Boolean).length >= 9 || splitForSpeech(t).filter((x) => x.text).length >= 3;
+// ---- keep the sound output awake ----
+// Phones, Macs and Bluetooth headphones switch the sound output off when nothing plays and need
+// a moment to switch it back on: the first part of the next audio is lost (the first word was cut
+// when a text started). A silent sound kept running while the learner uses audio keeps it on;
+// it stops a minute after the last audio. Before the very first start the track gets more silence.
+let wakeCtx = null, wakeSrc = null, wakeTimer = 0, lastSound = 0;
+function wakeAudio() {
+  clearTimeout(wakeTimer);
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    if (!wakeCtx) {
+      wakeCtx = new Ctx();
+      const b = wakeCtx.createBuffer(1, wakeCtx.sampleRate, wakeCtx.sampleRate);
+      const g = wakeCtx.createGain(); g.gain.value = 0.0001; g.connect(wakeCtx.destination);
+      wakeSrc = wakeCtx.createBufferSource(); wakeSrc.buffer = b; wakeSrc.loop = true; wakeSrc.connect(g); wakeSrc.start();
+    }
+    if (wakeCtx.state !== "running") wakeCtx.resume().catch(() => {});
+  } catch {}
+}
+function sleepAudioSoon() {
+  lastSound = performance.now();
+  clearTimeout(wakeTimer);
+  wakeTimer = setTimeout(() => { try { wakeCtx?.suspend(); } catch {} }, 60000);
+}
+const outputWarm = () => wakeCtx?.state === "running" && performance.now() - lastSound < 55000 && lastSound > 0;
 export async function speak(text, opts = {}) {
+  wakeAudio(); // in the tap itself: browsers only allow sound to start there
   const mine = ++speakSeq;
   if (!opts.cont) paused = false; // a new tap plays at once; the next line of a dialogue respects Pause
   setState(paused ? "paused" : "loading", { long: !!opts.long || isLong(text) });
-  try { await speakInner(text, opts); } finally { if (mine === speakSeq) setState("idle"); try { opts.onWord?.(-1); } catch {} }
+  try { await speakInner(text, opts); } finally { sleepAudioSoon(); if (mine === speakSeq) setState("idle"); try { opts.onWord?.(-1); } catch {} }
 }
 async function speakInner(text, { slow = false, voiceName = "", onWord = null, onPrepare = null } = {}) {
   let lastWord = -2;
@@ -470,7 +498,8 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
   // Every sentence is recorded: join them into ONE track and play it in one go. Phones (iPhone
   // Safari) lose the start of each new clip when one audio element switches from clip to clip,
   // which cut the first word after every full stop. One track has no switches.
-  if (allRec && todo.length > 1) { const r = await playJoined(items, todo, get, my, emit, onPrepare, `${voice}|${speed}`); if (r !== null) return r; }
+  // (One sentence too: it then gets the silence it needs before it.)
+  if (allRec && todo.length >= 1) { const r = await playJoined(items, todo, get, my, emit, onPrepare, `${voice}|${speed}`); if (r !== null) return r; }
   const made = (async () => {
     for (const [n, i] of todo.entries()) {
       if (my !== token) return;
