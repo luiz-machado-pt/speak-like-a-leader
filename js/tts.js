@@ -208,7 +208,7 @@ export function setSpeed(r) {
   try { if (player && player.dataset.live === "1") player.playbackRate = (+player.dataset.base || 1) * r; } catch {}
 }
 let lastUrl = null;
-function playBlob(blob, my, rate = 1, track = null, from = 0) {
+function playBlob(blob, my, rate = 1, track = null, from = 0, whole = false) {
   return new Promise((res) => {
     if (my !== token || !player) return res(true);
     if (lastUrl) URL.revokeObjectURL(lastUrl);
@@ -227,7 +227,8 @@ function playBlob(blob, my, rate = 1, track = null, from = 0) {
       if (my !== token) { player.pause(); fin(); return; }
       if (seekReq && isFinite(player.duration)) {
         const r = player.playbackRate || 1, now = player.currentTime / r, to = now + seekReq, len = player.duration / r;
-        if (to >= 0 && to < len - 0.1) { player.currentTime = to * r; seekReq = 0; }
+        if (whole) { player.currentTime = Math.max(0, Math.min(len - 0.1, to)) * r; seekReq = 0; } // one track for the whole text: stay inside it
+        else if (to >= 0 && to < len - 0.1) { player.currentTime = to * r; seekReq = 0; }
         else { seekPos = now; player.pause(); fin(); return; } // outside this sentence: the loop moves on
       }
       // the audio starts and ends with a little silence: map the middle part to the words
@@ -291,6 +292,69 @@ function resolveSeek(items, i, pos) {
   while (j < items.length && t >= estSecs(items[j]) - 0.05) { t -= estSecs(items[j]); j++; }
   return { j, off: Math.max(0, t) };
 }
+// ---- one track for a whole text ----
+const JOIN_SR = 24000;
+const joinedCache = new Map(); // text key → { blob, segs, dur, rate } (the last few, so replays start at once)
+async function decodeClip(blob) {
+  const Ctx = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const ctx = new Ctx(1, JOIN_SR, JOIN_SR); // decoding resamples to 24 kHz mono-friendly buffers
+  const ab = await blob.arrayBuffer();
+  return new Promise((res, rej) => { const p = ctx.decodeAudioData(ab, res, rej); if (p && p.then) p.then(res, rej); });
+}
+function wavBlob(samples) {
+  const n = samples.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+  const str = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); str(8, "WAVE"); str(12, "fmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, JOIN_SR, true); v.setUint32(28, JOIN_SR * 2, true);
+  v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, "data"); v.setUint32(40, n * 2, true);
+  for (let i = 0; i < n; i++) { const x = Math.max(-1, Math.min(1, samples[i])); v.setInt16(44 + i * 2, x < 0 ? x * 0x8000 : x * 0x7fff, true); }
+  return new Blob([buf], { type: "audio/wav" });
+}
+async function joinClips(items, todo, clips) {
+  const bufs = await Promise.all(clips.map((a) => decodeClip(a.blob)));
+  const lead = Math.round(0.15 * JOIN_SR); // a little silence first: the very first start can lose a moment too
+  let total = lead;
+  items.forEach((it, i) => { if (isPauseItem(it)) total += Math.round((it.pause / 1000) * JOIN_SR); else { const k = todo.indexOf(i); if (k >= 0) total += bufs[k].length; } });
+  const out = new Float32Array(total), segs = [];
+  let at = lead;
+  items.forEach((it, i) => {
+    if (isPauseItem(it)) { at += Math.round((it.pause / 1000) * JOIN_SR); return; }
+    const k = todo.indexOf(i); if (k < 0) return;
+    const b = bufs[k], d = b.getChannelData(0);
+    if (b.numberOfChannels > 1) { const d2 = b.getChannelData(1); for (let j = 0; j < d.length; j++) out[at + j] = (d[j] + d2[j]) / 2; } else out.set(d, at);
+    const start = at / JOIN_SR, len = b.length / JOIN_SR, t = clips[k].times;
+    segs.push({ i, start, len, times: t && t.length === it.words.length ? t.map(([s0, e0]) => [s0 + start, e0 + start]) : null });
+    at += b.length;
+  });
+  return { blob: wavBlob(out), segs, dur: total / JOIN_SR, rate: clips[0].rate || 1 };
+}
+async function playJoined(items, todo, get, my, emit, onPrepare, voice) {
+  const key = `${voice}|${clipsKey(items)}`;
+  let J = joinedCache.get(key);
+  if (!J) {
+    let done = 0;
+    const clips = await Promise.all(todo.map((i) => get(i).then((a) => { done++; try { onPrepare && onPrepare(done, todo.length); } catch {} return a; })));
+    if (my !== token) return true;
+    if (clips.some((a) => !a)) return null; // a file is missing: play clip by clip instead
+    try { J = await joinClips(items, todo, clips); } catch { return null; }
+    if (my !== token) return true;
+    joinedCache.set(key, J); if (joinedCache.size > 4) joinedCache.delete(joinedCache.keys().next().value);
+  }
+  const { segs, dur } = J;
+  const track = (f, ct) => {
+    prog(ct / dur);
+    if (!emit) return;
+    let s = segs[0]; for (const x of segs) if (x.start <= ct + 0.04) s = x;
+    const it = items[s.i];
+    const w = s.times ? Math.max(0, s.times.findLastIndex((x) => x[0] <= ct + 0.04)) : wordAtFraction(it.words, (ct - s.start) / Math.max(0.2, s.len));
+    emit(it.w0 + w);
+  };
+  if (emit) emit(items[segs[0].i].w0);
+  await playBlob(J.blob, my, J.rate, track, 0, true);
+  if (my === token) seekReq = 0;
+  return true;
+}
+const clipsKey = (items) => items.map((it) => (isPauseItem(it) ? `[${it.pause}]` : it.text)).join("|");
 // Pause / resume the voice that is playing now.
 // The device voice is not paused with speechSynthesis.pause(): phones (iPhone especially) often
 // drop the sentence or report it finished, so playback jumped ahead. Instead the sentence is
@@ -403,6 +467,10 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
   setState("loading", { cont: true });
   const preNow = await prerecorded();
   const allRec = todo.every((i) => preNow[voice]?.has(hashKey(voice, items[i].text)));
+  // Every sentence is recorded: join them into ONE track and play it in one go. Phones (iPhone
+  // Safari) lose the start of each new clip when one audio element switches from clip to clip,
+  // which cut the first word after every full stop. One track has no switches.
+  if (allRec && todo.length > 1) { const r = await playJoined(items, todo, get, my, emit, onPrepare, `${voice}|${speed}`); if (r !== null) return r; }
   const made = (async () => {
     for (const [n, i] of todo.entries()) {
       if (my !== token) return;
