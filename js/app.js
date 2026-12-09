@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "10.3";
+export const APP_VERSION = "10.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -998,25 +998,46 @@ function onboarding() {
     <label>Your first name <input type="text" data-name autocomplete="given-name" placeholder="Ana" value="${esc(S.profile.name)}"></label>
     <label>Your job role (optional) <input type="text" data-role placeholder="Project manager" value="${esc(S.profile.role)}"></label>
     <label>Your company (optional) <input type="text" data-company placeholder="Acme" value="${esc(S.profile.company)}"></label>
-    <label>Your industry <select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>
+    <label>Your industry <select data-industry><option value="" ${S.profile.industry ? "" : "selected"} disabled>Choose your industry</option>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${S.profile.industry === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>
     <p class="small muted">Used to fill in example texts and to choose reading texts, meetings and questions from your world. It stays on this device.</p>
-    <div class="card"><b>1. Allow the microphone</b><p class="small muted">You'll speak in every session.</p><button class="btn small ghost" data-mic>Test microphone</button><span class="small" data-micres></span></div>
-    <div class="card"><b>2. Download the speech model (once)</b><p class="small muted">About 40 MB. Use Wi-Fi. After this, it works offline and your voice never leaves your phone.</p><button class="btn small ghost" data-model>Download now</button><span class="status" data-dlbox></span></div>
+    <div class="card"><b>1. Allow the microphone</b><p class="small muted">You'll speak in every session.</p><button class="btn small ghost" data-mic>Test microphone</button><span class="small" data-micres>${S.profile.micOk ? "Microphone works." : ""}</span></div>
+    <div class="card"><b>2. Download the speech model (once)</b><p class="small muted">About 40 MB. Use Wi-Fi. After this, it works offline and your voice never leaves your phone.</p><button class="btn small ghost" data-model>Download now</button><span class="status" data-dlbox>${S.profile.modelReady ? "Ready. Works offline from now on." : ""}</span></div>
     <div class="card"><b>3. Natural voice for your own words (optional)</b><p class="small muted">Lessons already use a natural, human-like voice. This one-time download (about 90 MB, on Wi-Fi) also reads <i>your own</i> edited examples in that voice. You can do it later in Settings.</p><button class="btn small ghost" data-kdl>Download voice engine</button><span class="status" data-kbox></span></div>
     <div class="card warn"><p class="small"><b>iPhone tip:</b> in Safari tap Share → <b>Add to Home Screen</b>. It opens like an app and keeps your progress safer.</p></div>
+    <div class="howto" data-ready></div>
     <button class="btn primary block" data-go>Start Day 1</button>`, { session: true });
   const q = (s) => app.querySelector(s);
+  // Day 1 starts only when the form is filled and steps 1 and 2 are done: the first lesson records
+  // and scores the learner's voice, so it needs the microphone and the speech model.
+  const todo = () => [
+    !q("[data-name]").value.trim() && "type your first name",
+    !q("[data-industry]").value && "choose your industry",
+    !S.profile.micOk && "test the microphone (step 1)",
+    !S.profile.modelReady && "download the speech model (step 2)",
+  ].filter(Boolean);
+  const check = () => {
+    const t = todo(), box = q("[data-ready]"), go = q("[data-go]");
+    go.disabled = t.length > 0;
+    box.className = t.length ? "howto" : "howto ok";
+    box.innerHTML = t.length ? `${I.info}<span><b>To start Day 1:</b> ${t.join(", ")}.</span>` : `${I.check}<span><b>All set.</b> You can start Day 1.</span>`;
+  };
+  const keep = () => { S.profile.name = q("[data-name]").value.trim(); S.profile.industry = q("[data-industry]").value; persist(); check(); }; // kept if the page reloads during the download
+  q("[data-name]").oninput = keep; q("[data-industry]").onchange = keep;
+  check();
   q("[data-mic]").onclick = async () => {
-    try { const r = new Recorder(); await r.start(); setTimeout(() => r.cancel(), 400); q("[data-micres]").textContent = "Microphone works."; }
-    catch { q("[data-micres]").textContent = "Blocked. Allow the microphone in your browser settings."; }
+    try { const r = new Recorder(); await r.start(); setTimeout(() => r.cancel(), 400); q("[data-micres]").textContent = "Microphone works."; S.profile.micOk = true; persist(); }
+    catch { q("[data-micres]").textContent = "Blocked. On iPhone: Settings → Safari → Microphone → Allow (or tap \"aA\" in the address bar → Website Settings). Then tap Test microphone again."; }
+    check();
   };
   q("[data-model]").onclick = async () => {
     const box = q("[data-dlbox]"); box.innerHTML = '<span class="spinner"></span> <span data-dlprog>Starting download…</span>';
     try { await warmUp(S.profile.model); box.textContent = "Ready. Works offline from now on."; S.profile.modelReady = true; persist(); }
-    catch (e) { box.textContent = "Download failed: " + e.message + ". You can try again later in Settings."; }
+    catch (e) { box.textContent = "Download failed: " + e.message + ". Check your internet connection and tap Download now again."; }
+    check();
   };
   q("[data-kdl]").onclick = async (e) => { e.currentTarget.disabled = true; await downloadNatural(q("[data-kbox]")); };
   q("[data-go]").onclick = () => {
+    if (todo().length) return check();
     S.profile.name = q("[data-name]").value.trim(); S.profile.role = q("[data-role]").value.trim(); S.profile.company = q("[data-company]").value.trim(); S.profile.industry = q("[data-industry]").value;
     S.profile.onboarded = true; persist(); location.hash = "#/hello";
   };
@@ -2471,6 +2492,7 @@ function route() {
   stopSpeech(); epToken++;
   const h = location.hash.slice(1) || "/";
   let m;
+  if (!S.profile.onboarded && /^\/(day|listen|done|hello)\b/.test(h)) { history.replaceState(null, "", "#/"); return onboarding(); } // the welcome form comes first
   if ((m = h.match(/^\/(?:day|listen)\/(\d+)/)) && needsCode(+m[1])) return unlockScreen(+m[1]);
   if (h === "/unlock") return unlockScreen();
   if ((m = h.match(/^\/unlock\/([\w-]+)$/))) return unlockWith(decodeURIComponent(m[1]));
