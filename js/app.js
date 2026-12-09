@@ -9,9 +9,9 @@ import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn } from "./access.js";
-import { PROFILE_EX, blankOf, isMarker, isPauseMark } from "./speechkey.js";
+import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "9.0";
+export const APP_VERSION = "9.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -28,7 +28,8 @@ const MENU_COLORS = [
 ];
 function applyMenuColor() { document.documentElement.dataset.menu = S.profile.menu || "white"; }
 applyMenuColor();
-function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || "af_heart", live: !!S.profile.naturalReady }); }
+function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || DEFAULT_VOICE, live: !!S.profile.naturalReady }); }
+if (S.profile.voiceSet !== 2) { S.profile.kvoice = DEFAULT_VOICE; S.profile.voiceSet = 2; } // once: everyone moves to the studio voice (Adam); they can still pick another
 applyEngine();
 // Listening speed (speed button next to Pause), remembered on this device.
 const TTS_SPEEDS = [1, 0.75, 1.25];
@@ -2102,7 +2103,7 @@ function settings() {
     <div class="seg2" role="radiogroup" aria-label="Voice type"><button class="${S.profile.engine !== "device" ? "on" : ""}" data-engine="natural">Natural voice</button><button class="${S.profile.engine === "device" ? "on" : ""}" data-engine="device">Device voice</button></div>
     ${S.profile.engine !== "device" ? `
       <div class="sgroup"><h3>Natural voice</h3>
-        <div class="row"><select data-kvoice style="flex:1" aria-label="Natural voice">${NATURAL_VOICES.map((v) => `<option value="${v.id}" ${(S.profile.kvoice || "af_heart") === v.id ? "selected" : ""}>${esc(v.label)}${PRERECORDED_VOICES.includes(v.id) || S.profile.naturalReady ? "" : " · after download"}</option>`).join("")}</select>
+        <div class="row"><select data-kvoice style="flex:1" aria-label="Natural voice">${NATURAL_VOICES.map((v) => `<option value="${v.id}" ${(S.profile.kvoice || DEFAULT_VOICE) === v.id ? "selected" : ""}>${esc(v.label)}${PRERECORDED_VOICES.includes(v.id) || S.profile.naturalReady ? "" : " · after download"}</option>`).join("")}</select>
         <button class="btn small ghost" type="button" data-ksample>${I.play} Sample</button></div>
         <p class="small muted" data-preinfo>Lesson audio is pre-recorded in the natural voice: it plays instantly, with no download.</p>
         <button class="btn small ghost" data-saveaudio style="align-self:flex-start">Save lesson audio for offline use</button></div>
@@ -2154,10 +2155,10 @@ function settings() {
     q("[data-kbox]").textContent = "";
   };
   if (q("[data-kdl]")) q("[data-kdl]").onclick = async (e) => { e.currentTarget.disabled = true; if (await downloadNatural(q("[data-kbox]"))) settings(); };
-  if (q("[data-preinfo]")) prerecordedInfo().then((m) => { const v = PRERECORDED_VOICES.includes(S.profile.kvoice || "af_heart") ? S.profile.kvoice || "af_heart" : "af_heart"; if (!m[v]) q("[data-preinfo]").textContent = "Pre-recorded lesson audio is being prepared. Until it's ready, lessons use the device voice (or the voice engine, if downloaded)."; });
+  if (q("[data-preinfo]")) prerecordedInfo().then((m) => { const v = PRERECORDED_VOICES.includes(S.profile.kvoice || DEFAULT_VOICE) ? S.profile.kvoice || DEFAULT_VOICE : DEFAULT_VOICE; if (!m[v]) q("[data-preinfo]").textContent = "Pre-recorded lesson audio is being prepared. Until it's ready, lessons use the device voice (or the voice engine, if downloaded)."; });
   if (q("[data-saveaudio]")) q("[data-saveaudio]").onclick = async (e) => {
     const b = e.currentTarget; b.disabled = true;
-    const v = PRERECORDED_VOICES.includes(S.profile.kvoice || "af_heart") ? S.profile.kvoice || "af_heart" : "af_heart";
+    const v = PRERECORDED_VOICES.includes(S.profile.kvoice || DEFAULT_VOICE) ? S.profile.kvoice || DEFAULT_VOICE : DEFAULT_VOICE;
     const n = await saveLessonAudioOffline(v, (d, t) => (q("[data-kbox]").innerHTML = `<span class="spinner"></span> Saving lesson audio: ${d} of ${t}`));
     q("[data-kbox]").textContent = n ? `Saved ${n} lesson recordings for offline use.` : "Lesson audio isn't ready yet. Try again later.";
     b.disabled = false;

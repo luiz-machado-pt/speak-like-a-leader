@@ -19,10 +19,11 @@ if (window.speechSynthesis) { refresh(); speechSynthesis.onvoiceschanged = refre
 
 export function englishVoices() { refresh(); return voices; }
 
-import { splitForSpeech, hashKey, normalize, PRERECORDED_VOICES } from "./speechkey.js";
+import { splitForSpeech, hashKey, normalize, PRERECORDED_VOICES, DEFAULT_VOICE } from "./speechkey.js";
 // ---------- natural voice (Kokoro) ----------
 export const NATURAL_VOICES = [
-  { id: "af_heart", label: "Heart · American, female (best)" },
+  { id: "el_adam", label: "Adam · American, male (studio voice)" },
+  { id: "af_heart", label: "Heart · American, female" },
   { id: "af_bella", label: "Bella · American, female" },
   { id: "am_michael", label: "Michael · American, male" },
   { id: "am_fenrir", label: "Fenrir · American, male" },
@@ -32,7 +33,9 @@ export const NATURAL_VOICES = [
 ];
 // engine "natural": pre-recorded lesson audio first; live Kokoro (if downloaded) for anything else;
 // device voice for sentences that are neither. `live` = Kokoro engine downloaded on this device.
-const cfg = { engine: "device", kvoice: "af_heart", live: false };
+const cfg = { engine: "device", kvoice: DEFAULT_VOICE, live: false };
+// Studio voices can't be made on the phone: the learner's own words use the closest on-device voice.
+const LIVE_TWIN = { el_adam: "am_michael" };
 export { PRERECORDED_VOICES };
 
 // Pre-recorded lesson audio (made by tools/prerender.mjs), listed in audio/manifest.json.
@@ -95,14 +98,17 @@ async function cachePut(k, v) { try { const d = await tdb(); d.transaction("audi
 async function naturalAudio(text, voice, speed, patient = false) {
   const pre = await prerecorded(), h = hashKey(voice, text);
   if (pre[voice]?.has(h)) {
-    try { const r = await fetch(`audio/${voice}/${h}.mp3`); if (r.ok) return { blob: await r.blob(), rate: speed }; } catch {}
+    try { const [r, times] = await Promise.all([fetch(`audio/${voice}/${h}.mp3`), wordTimes(voice).then((w) => w[h] || null)]); if (r.ok) return { blob: await r.blob(), rate: speed, times }; } catch {}
   }
   if (!cfg.live) return null;
   // The engine takes a while to start (longer on phones). Until it's ready, use the device voice.
   if (!kready) { warmOnce(); return null; }
-  const blob = await Promise.race([liveAudio(text, voice, speed), wait(patient ? 120000 : 15000).then(() => null)]);
+  const blob = await Promise.race([liveAudio(text, LIVE_TWIN[voice] || voice, speed), wait(patient ? 120000 : 15000).then(() => null)]);
   return blob ? { blob, rate: 1 } : null;
 }
+// Word start/end times of the recorded sentences (audio/<voice>/words.json), for the highlight.
+const timesP = {};
+function wordTimes(voice) { return (timesP[voice] ||= fetch(`audio/${voice}/words.json`).then((r) => (r.ok ? r.json() : {})).catch(() => { delete timesP[voice]; return {}; })); }
 let kready = false, kwarming = null;
 function warmOnce() {
   return (kwarming ||= Promise.race([warmNatural(), wait(120000).then(() => { throw new Error("timeout"); })])
@@ -226,13 +232,13 @@ function playBlob(blob, my, rate = 1, track = null, from = 0) {
       }
       // the audio starts and ends with a little silence: map the middle part to the words
       const d = player.duration;
-      if (track && played && isFinite(d) && d > 0) track(player.currentTime / d);
+      if (track && played && isFinite(d) && d > 0) track(player.currentTime / d, player.currentTime);
     }, 50);
   });
 }
 const ALT = ["am_michael", "bf_emma", "bm_george", "af_bella", "am_fenrir"];
 function naturalVoiceFor(voiceName) {
-  const main = cfg.live || PRERECORDED_VOICES.includes(cfg.kvoice) ? cfg.kvoice : "af_heart";
+  const main = PRERECORDED_VOICES.includes(cfg.kvoice) || (cfg.live && !LIVE_TWIN[cfg.kvoice]) ? cfg.kvoice : DEFAULT_VOICE;
   const m = /^@alt(\d+)$/.exec(voiceName || "");
   if (!m) return main;
   const alts = (cfg.live ? ALT : PRERECORDED_VOICES).filter((v) => v !== main);
@@ -425,7 +431,8 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
       let a = await Promise.race([get(i), wait(200).then(() => "wait")]);
       if (a === "wait") { setState("loading", { cont: true }); a = await get(i); }
       const bd = a?.bounds || { lead: 0.03, tail: 0.05 };
-      const track = (f) => { prog((i + f) / items.length); emit && emit(it.w0 + wordAtFraction(it.words, (f - bd.lead) / Math.max(0.2, 1 - bd.lead - bd.tail))); };
+      const tm = a?.times?.length === it.words.length ? a.times : null; // measured word times (studio voice)
+      const track = (f, ct) => { prog((i + f) / items.length); emit && emit(it.w0 + (tm && ct != null ? Math.max(0, tm.findLastIndex((w) => w[0] <= ct + 0.04)) : wordAtFraction(it.words, (f - bd.lead) / Math.max(0.2, 1 - bd.lead - bd.tail)))); };
       prog(i / items.length);
       if (emit) emit(it.w0);
       const played = a ? await playBlob(a.blob, my, a.rate, track, off) : false;

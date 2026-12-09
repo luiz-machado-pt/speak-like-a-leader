@@ -1,9 +1,9 @@
 {
   "el_adam": {
     "name": "Adam - Narration, Storytelling, Business (ElevenLabs voice library)",
-    "id": "",
-    "model": "eleven_multilingual_v2",
-    "settings": { "stability": 0.5, "similarity_boost": 0.75, "style": 0, "use_speaker_boost": true, "speed": 0.95 },
-    "seed": 7
+    "id": "odA8FD1qaXhU4I3RXnQF",
+    "model": "eleven_v4",
+    "seed": 7,
+    "note": "No voice_settings: the voice's own defaults, as on the ElevenLabs website where it was chosen."
   }
 }
