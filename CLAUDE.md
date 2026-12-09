@@ -22,6 +22,14 @@ Every release: bump `APP_VERSION` in `js/app.js` and `CACHE` in `sw.js`.
   "more" link; labels must fit their box on a 390 px wide phone.
 - Menu colour (Settings → Appearance) themes the app via `--hl` / `--menu-bg`.
 
+## Voice
+
+The course voice is **Adam** (ElevenLabs library voice `odA8FD1qaXhU4I3RXnQF`, model Eleven v4, paid Creator plan),
+pre-recorded as `audio/el_adam/<hash>.mp3` with word timings in `audio/el_adam/words.json`.
+After changing lesson text, record the new sentences: `NODE_USE_ENV_PROXY=1 node tools/prerender-eleven.mjs el_adam`
+(only new sentences are recorded and paid), then `node tools/prerender.mjs --manifest`. The Kokoro voices are still
+recorded by the GitHub workflow. The learner's own edited words play in Kokoro Michael on the phone (`LIVE_TWIN` in js/tts.js).
+
 ## Backlog
 
 Agreed but not-yet-built work is in `BACKLOG.md`. Add new items there when the course owner asks.
