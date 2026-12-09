@@ -19,7 +19,7 @@ if (window.speechSynthesis) { refresh(); speechSynthesis.onvoiceschanged = refre
 
 export function englishVoices() { refresh(); return voices; }
 
-import { splitForSpeech, hashKey, normalize, PRERECORDED_VOICES, DEFAULT_VOICE } from "./speechkey.js";
+import { splitForSpeech, hashKey, normalize, PRERECORDED_VOICES, DEFAULT_VOICE, AUDIO_REV, audioUrl } from "./speechkey.js";
 // ---------- natural voice (Kokoro) ----------
 export const NATURAL_VOICES = [
   { id: "el_adam", label: "Adam · American, male (studio voice)" },
@@ -54,7 +54,7 @@ export async function saveLessonAudioOffline(voice, onStep) {
   const m = await prerecorded(); const list = [...(m[voice] || [])];
   let done = 0;
   for (let i = 0; i < list.length; i += 6) {
-    await Promise.all(list.slice(i, i + 6).map((h) => fetch(`audio/${voice}/${h}.mp3`).catch(() => {})));
+    await Promise.all(list.slice(i, i + 6).map((h) => fetch(audioUrl(voice, h)).catch(() => {})));
     done = Math.min(list.length, i + 6); onStep && onStep(done, list.length);
   }
   return list.length;
@@ -98,7 +98,7 @@ async function cachePut(k, v) { try { const d = await tdb(); d.transaction("audi
 async function naturalAudio(text, voice, speed, patient = false) {
   const pre = await prerecorded(), h = hashKey(voice, text);
   if (pre[voice]?.has(h)) {
-    try { const [r, times] = await Promise.all([fetch(`audio/${voice}/${h}.mp3`), wordTimes(voice).then((w) => w[h] || null)]); if (r.ok) return { blob: await r.blob(), rate: speed, times }; } catch {}
+    try { const [r, times] = await Promise.all([fetch(audioUrl(voice, h)), wordTimes(voice).then((w) => w[h] || null)]); if (r.ok) return { blob: await r.blob(), rate: speed, times }; } catch {}
   }
   if (!cfg.live) return null;
   // The engine takes a while to start (longer on phones). Until it's ready, use the device voice.
@@ -108,7 +108,7 @@ async function naturalAudio(text, voice, speed, patient = false) {
 }
 // Word start/end times of the recorded sentences (audio/<voice>/words.json), for the highlight.
 const timesP = {};
-function wordTimes(voice) { return (timesP[voice] ||= fetch(`audio/${voice}/words.json`).then((r) => (r.ok ? r.json() : {})).catch(() => { delete timesP[voice]; return {}; })); }
+function wordTimes(voice) { return (timesP[voice] ||= fetch(`audio/${voice}/words.json?r=${AUDIO_REV}`).then((r) => (r.ok ? r.json() : {})).catch(() => { delete timesP[voice]; return {}; })); }
 let kready = false, kwarming = null;
 function warmOnce() {
   return (kwarming ||= Promise.race([warmNatural(), wait(120000).then(() => { throw new Error("timeout"); })])
@@ -137,7 +137,7 @@ export async function prepare(text, { slow = false, voiceName = "", onProgress =
   const voice = await recordedVoice(naturalVoiceFor(voiceName), items), speed = slow ? 0.8 : 1;
   const pre = await prerecorded();
   if (items.every((it) => pre[voice]?.has(hashKey(voice, it.text)))) { // all recorded: just download the files ahead
-    for (const it of items) { await fetch(`audio/${voice}/${hashKey(voice, it.text)}.mp3`).catch(() => {}); }
+    for (const it of items) { await fetch(audioUrl(voice, hashKey(voice, it.text))).catch(() => {}); }
     return;
   }
   if (!cfg.live) return;

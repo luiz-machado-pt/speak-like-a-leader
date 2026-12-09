@@ -3,7 +3,7 @@
 // (Before, files were fetched one by one, so a phone could get a new app.js with an older tts.js
 // right after an update, and show a blank screen.)
 // The speech model is cached by Transformers.js itself.
-const CACHE = "sll-v82";
+const CACHE = "sll-v83";
 const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/content.js", "js/store.js", "js/tts.js", "js/audio.js", "js/asr.js", "js/asr-worker.js", "js/score.js", "js/coach.js", "js/content2.js", "js/industries.js", "js/kokoro-worker.js", "js/speechkey.js", "js/studio.js", "js/access.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 const abs = (u) => new URL(u, self.registration.scope).href;
@@ -21,7 +21,7 @@ self.addEventListener("install", (e) => {
     await self.skipWaiting();
   })());
 });
-self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== "sll-audio2").map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== "sll-audio3").map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
@@ -42,7 +42,7 @@ self.addEventListener("fetch", (e) => {
   }
   // Recorded lesson audio never changes (the file name is a hash of voice + sentence): stored copy first.
   if (/\/audio\/[a-z_]+\/[0-9a-f]{8}\.mp3$/.test(url.pathname)) {
-    e.respondWith(caches.open("sll-audio2").then((c) => c.match(url.pathname).then((hit) => hit || fetch(e.request).then((res) => { if (res.ok) c.put(url.pathname, res.clone()); return res; }))));
+    e.respondWith(caches.open("sll-audio3").then((c) => c.match(url.pathname + url.search).then((hit) => hit || fetch(e.request, { cache: "no-store" }).then((res) => { if (res.ok) c.put(url.pathname + url.search, res.clone()); return res; }))));
     return;
   }
   // Everything else on this site (the audio list…): network first, stored copy when offline.
