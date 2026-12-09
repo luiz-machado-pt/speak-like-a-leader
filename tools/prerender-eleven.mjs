@@ -29,6 +29,9 @@ console.log(`${voice}: ${todo.length} sentences to record, ${chars} characters (
 if (flags.includes("--dry") || !todo.length) process.exit(0);
 const limit = flags.includes("--sample") ? 12 : Infinity;
 
+// Silence added before each sentence: phones swallow the first ~0.1 s when a new clip starts, and the
+// studio voice starts speaking right away. Word times are shifted by the same amount.
+const LEAD = 0.2;
 // Character times from the API → one [start, end] per word (words = runs of non-space characters).
 function wordTimes(al) {
   const out = []; let cur = null;
@@ -52,9 +55,9 @@ async function one(s) {
       const h = hashKey(voice, s), tmp = path.join(os.tmpdir(), `el-${h}.mp3`);
       fs.writeFileSync(tmp, Buffer.from(d.audio_base64, "base64"));
       // same loudness for every sentence (-16 LUFS, the usual level for speech on phones), mono
-      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", tmp, "-af", "loudnorm=I=-16:TP=-1.5:LRA=11", "-ac", "1", "-ar", "44100", "-b:a", "64k", path.join(dir, `${h}.mp3`)]);
+      execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", tmp, "-af", `loudnorm=I=-16:TP=-1.5:LRA=11,adelay=${LEAD * 1000}:all=1,apad=pad_dur=0.15`, "-ac", "1", "-ar", "44100", "-b:a", "64k", path.join(dir, `${h}.mp3`)]);
       fs.unlinkSync(tmp);
-      words[h] = wordTimes(d.normalized_alignment || d.alignment);
+      words[h] = wordTimes(d.normalized_alignment || d.alignment).map(([a, b]) => [+(a + LEAD).toFixed(2), +(b + LEAD).toFixed(2)]);
       return;
     }
     const msg = await r.text();
