@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "9.5";
+export const APP_VERSION = "9.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -506,7 +506,7 @@ async function checkForUpdate(btn, msg) {
     if (nw) await new Promise((res) => { if (nw.state === "activated") return res(); nw.addEventListener("statechange", () => (nw.state === "activated" || nw.state === "redundant") && res()); setTimeout(res, 30000); });
     reload();
   } catch { msg.textContent = "No connection. Try again when you're online."; }
-  finally { btn.disabled = false; btn.textContent = "Check for updates"; }
+  finally { btn.disabled = false; btn.textContent = "Check"; }
 }
 
 // ---------- full course: access code ----------
@@ -2116,52 +2116,51 @@ function voiceOptions(voices) {
 // ----- settings -----
 function settings() {
   const voices = englishVoices();
+  // Grouped list: a small label above each group, one card per group, one row per setting.
+  const row = (title, sub = "", ctl = "", cls = "", attrs = "") => `<div class="srow ${cls}" ${attrs}><div class="stxt"><span class="st">${title}</span>${sub ? `<span class="ss">${sub}</span>` : ""}</div>${ctl ? `<div class="sctl">${ctl}</div>` : ""}</div>`;
+  const group = (label, rows, foot = "") => `<section class="sgrp"><h2 class="sgh">${label}</h2><div class="slist">${rows}</div>${foot}</section>`;
+  const field = (label, attr, value, ph) => `<label class="srow sfield"><span class="st">${label}</span><input type="text" ${attr} value="${esc(value || "")}" placeholder="${ph}" autocomplete="off"></label>`;
+  const sw = (attr, on, label) => `<label class="switch"><input type="checkbox" role="switch" ${attr} ${on ? "checked" : ""} aria-label="${label}"><i></i></label>`;
+  const unlocked = S.license?.code && isValidCode(S.license.code);
   shell(`<h1 class="pagehead" style="font-size:28px;padding-top:6px">Settings</h1>
-    <details class="set"><summary>Profile</summary>
-    <label>Name <input type="text" data-name value="${esc(S.profile.name)}"></label>
-    <label>Job role <input type="text" data-role value="${esc(S.profile.role)}"></label>
-    <label>Company <input type="text" data-company value="${esc(S.profile.company)}"></label>
-    <label>Industry <select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>
-    <p class="small muted">Changes reading texts, meetings and Director questions. Your Day 1 text stays the same so your progress is compared fairly.</p>
-    </details><details class="set"><summary>Appearance</summary>
-      <label class="toggle"><input type="checkbox" data-sounds ${S.profile.sounds === false ? "" : "checked"}> Sounds and celebrations</label>
-      <span class="small" style="font-weight:600">App colour</span>
-      <div class="swatches" role="radiogroup" aria-label="App colour">${MENU_COLORS.map((c) => `<button role="radio" aria-checked="${(S.profile.menu || "white") === c.id}" class="swatch ${(S.profile.menu || "white") === c.id ? "on" : ""}" data-menu="${c.id}"><i style="background:${c.sw}"></i><span>${c.label}</span></button>`).join("")}</div>
-    </details><details class="set" open><summary>Voice and speech</summary>
-      <div class="sgroup"><h3>Course voice</h3>
-        <div class="row"><span style="flex:1"><b>Adam</b> · American English, studio voice</span>
-        <button class="btn small ghost" type="button" data-ksample>${I.play} Sample</button></div>
-        <p class="small muted" data-preinfo>All lesson audio is recorded in Adam's voice: it plays at once, with no download.</p>
-        <button class="btn small ghost" data-saveaudio style="align-self:flex-start">Save lesson audio for offline use</button></div>
-      <div class="sgroup"><h3>Your own words</h3>
-      ${S.profile.naturalReady ? `<p class="small muted">The voice engine is on this device: your own edited words use a natural voice close to Adam's. Works offline.</p>`
-        : `<p class="small muted">To hear your own edited words in a natural voice close to Adam's, download the voice engine once (Kokoro, free, about 90 MB; use Wi-Fi). Until then they use the device voice.</p><button class="btn small primary" data-kdl style="align-self:flex-start">Download voice engine</button>`}
-        <span class="status" data-kbox></span></div>
-    <div class="sgroup"><h3>Backup device voice</h3>
-      <p class="small muted">Used only when Adam's recording and the voice engine aren't available.</p>
-      <div class="row"><select data-voice style="flex:1" aria-label="Device voice">${voices.length ? voiceOptions(voices) : '<option value="">No English voices found</option>'}</select>
-      <button class="btn small ghost" type="button" data-sample aria-label="Hear a sample of the selected voice">${I.play} Sample</button></div>
-      <details class="hint"><summary>Want more accents?</summary>
-        <div class="hintbody">        <p class="small muted">Your device has free English voices from many countries (Irish, Australian, South African, Indian, Scottish…). Download them, Enhanced or Premium if offered:</p>
-        <p class="small muted"><b>iPhone:</b> Settings → Accessibility → Spoken Content → Voices → English</p>
-        <p class="small muted"><b>Mac:</b> System Settings → Accessibility → Spoken Content → System voice → Manage Voices → English</p>
-        <p class="small muted">Then reopen this screen.</p></div></details></div>
-    <div class="sgroup"><h3>Speech model</h3>
-      <p class="small muted">Turns your recordings into text, on this device.</p>
-      <select data-model aria-label="Speech model"><option value="tiny" ${S.profile.model === "tiny" ? "selected" : ""}>Fast (≈40 MB)</option><option value="base" ${S.profile.model === "base" ? "selected" : ""}>More accurate (≈80 MB)</option></select>
-      <button class="btn small ghost" data-dl style="align-self:flex-start">Download model for offline use</button><span class="status" data-dlbox></span></div>
-    </details><details class="set"><summary>${S.profile.tester ? "Testing and your data" : "Your data"}</summary>
-    <div ${S.profile.tester ? "" : "hidden"}><label class="toggle"><input type="checkbox" data-unlock ${S.profile.unlockAll ? "checked" : ""}> Tester mode: unlock all days</label>
-    <div class="card"><b>Send your test results</b><p class="small muted">Downloads a report with your scores, transcripts and notes (no audio). Send it to your course designer.</p>
-      <button class="btn small primary" data-report style="align-self:flex-start">Download test report</button></div></div>
-    ${accessCard()}
-    <div class="card outline"><b>Backup</b><p class="small muted">Your progress lives only on this device. Save a backup file now and then.</p>
-      <div class="row"><button class="btn small ghost" data-export>Save backup</button><label class="btn small ghost" style="flex-direction:row">Restore<input type="file" accept="application/json" data-import hidden></label></div></div>
-    <div class="card outline"><b>Delete all my data</b><p class="small muted">Removes everything this app keeps on this device: progress, profile, recordings, access code, saved audio and downloaded models. Nothing is stored anywhere else. Backup files you saved yourself stay in your Files: delete those too.</p>
-      <button class="btn small ghost" data-reset style="align-self:flex-start;color:#B42318">Delete all my data</button></div>
-    <p class="small muted"><a href="#/privacy">Privacy and AI voices</a> · <a href="#/terms">Terms of sale</a></p></details>
-    <div class="card outline updcard"><div class="stack" style="gap:2px"><b>App version ${APP_VERSION}</b><span class="small muted" data-updmsg>Updates install by themselves. To get one now, tap the button.</span></div>
-      <button class="btn small ghost" data-checkupd>Check for updates</button></div>`, { tab: "settings" });
+    ${group("Profile", `
+      ${field("Name", "data-name", S.profile.name, "Your name")}
+      ${field("Job role", "data-role", S.profile.role, "Your role")}
+      ${field("Company", "data-company", S.profile.company, "Your company")}
+      <label class="srow sfield"><span class="st">Industry</span><select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>`,
+      `<p class="sfoot">Your industry changes the reading texts, meetings and Director questions.</p>`)}
+    ${group("Full course", unlocked
+      ? row(`${I.check} Unlocked`, `Access code ${esc(formatCode(S.license.code))}. Keep it for a new phone.`)
+      : `<div class="srow block"><div class="stxt"><span class="st">Access code</span><span class="ss">Days 1–${FREE_DAYS} are free. Your code opens Days ${FREE_DAYS + 1}–${ALL.length}.</span></div>${codeForm()}</div>`)}
+    ${group("Voice", `
+      ${row("Course voice", `<span data-preinfo>Adam · American English, studio recording</span>`, `<button class="btn small ghost" type="button" data-ksample>${I.play} Sample</button>`)}
+      ${row("Lesson audio offline", "Keep every lesson recording on this phone", `<button class="btn small ghost" data-saveaudio>Save</button>`)}
+      ${S.profile.naturalReady ? row("Your own words", "Voice engine on this phone · works offline", `<span class="sok">${I.check}</span>`)
+        : row("Your own words", "A natural voice for text you edit · about 90 MB, use Wi-Fi", `<button class="btn small ghost" data-kdl>Download</button>`)}
+      <label class="srow sfield"><span class="st">Backup voice</span><select data-voice aria-label="Backup device voice">${voices.length ? voiceOptions(voices) : '<option value="">None found</option>'}</select></label>
+      <button class="srow sbtn" type="button" data-sample>Hear the backup voice</button>`,
+      `<p class="sfoot status" data-kbox></p><p class="sfoot">The backup voice is your phone's own voice, used only when a recording isn't available. <a href="#" data-accents>More accents</a></p>`)}
+    ${group("Speech recognition", `
+      <label class="srow sfield"><span class="st">Speech model</span><select data-model aria-label="Speech model"><option value="tiny" ${S.profile.model === "tiny" ? "selected" : ""}>Fast · 40 MB</option><option value="base" ${S.profile.model === "base" ? "selected" : ""}>Accurate · 80 MB</option></select></label>
+      ${row("Use offline", "Download the model once", `<button class="btn small ghost" data-dl>Download</button>`)}`,
+      `<p class="sfoot status" data-dlbox></p><p class="sfoot">Turns your recordings into text on this phone. Your voice is never uploaded.</p>`)}
+    ${group("Appearance", `
+      ${row("Sounds and celebrations", "", sw("data-sounds", S.profile.sounds !== false, "Sounds and celebrations"))}
+      <div class="srow block"><span class="st">App colour</span>
+      <div class="swatches" role="radiogroup" aria-label="App colour">${MENU_COLORS.map((c) => `<button role="radio" aria-checked="${(S.profile.menu || "white") === c.id}" class="swatch ${(S.profile.menu || "white") === c.id ? "on" : ""}" data-menu="${c.id}"><i style="background:${c.sw}"></i><span>${c.label}</span></button>`).join("")}</div></div>`)}
+    ${S.profile.tester ? group("Testing", `
+      ${row("Unlock all days", "Tester mode", sw("data-unlock", S.profile.unlockAll, "Unlock all days"))}
+      <button class="srow sbtn" type="button" data-report>Download test report</button>`,
+      `<p class="sfoot">The report has your scores, transcripts and notes (no audio). Send it to the course designer.</p>`) : ""}
+    ${group("Your data", `
+      <button class="srow sbtn" type="button" data-export>Save a backup file</button>
+      <label class="srow sbtn">Restore from a backup file<input type="file" accept="application/json" data-import hidden></label>
+      <button class="srow sbtn danger" type="button" data-reset>Delete all my data</button>`,
+      `<p class="sfoot">Everything stays on this phone. Delete removes progress, recordings, your access code and saved audio; backup files you saved are in your Files.</p>`)}
+    ${group("About", `
+      ${row(`Version ${APP_VERSION}`, `<span data-updmsg>Updates install by themselves</span>`, `<button class="btn small ghost" data-checkupd>Check</button>`)}
+      <a class="srow slink" href="#/privacy"><span class="st">Privacy and AI voices</span><span class="chev" aria-hidden="true">›</span></a>
+      <a class="srow slink" href="#/terms"><span class="st">Terms of sale</span><span class="chev" aria-hidden="true">›</span></a>`)}`, { tab: "settings" });
   const q = (s) => app.querySelector(s);
   wireCodeForm(app);
   q("[data-name]").onchange = (e) => { S.profile.name = e.target.value.trim(); persist(); };
@@ -2183,7 +2182,7 @@ function settings() {
     q("[data-kbox]").textContent = "";
   };
   if (q("[data-kdl]")) q("[data-kdl]").onclick = async (e) => { e.currentTarget.disabled = true; if (await downloadNatural(q("[data-kbox]"))) settings(); };
-  if (q("[data-preinfo]")) prerecordedInfo().then((m) => { const v = PRERECORDED_VOICES.includes(S.profile.kvoice || DEFAULT_VOICE) ? S.profile.kvoice || DEFAULT_VOICE : DEFAULT_VOICE; if (!m[v]) q("[data-preinfo]").textContent = "Pre-recorded lesson audio is being prepared. Until it's ready, lessons use the device voice (or the voice engine, if downloaded)."; });
+  if (q("[data-preinfo]")) prerecordedInfo().then((m) => { const v = PRERECORDED_VOICES.includes(S.profile.kvoice || DEFAULT_VOICE) ? S.profile.kvoice || DEFAULT_VOICE : DEFAULT_VOICE; if (!m[v]) q("[data-preinfo]").textContent = "Recordings are being prepared"; });
   if (q("[data-saveaudio]")) q("[data-saveaudio]").onclick = async (e) => {
     const b = e.currentTarget; b.disabled = true;
     const v = PRERECORDED_VOICES.includes(S.profile.kvoice || DEFAULT_VOICE) ? S.profile.kvoice || DEFAULT_VOICE : DEFAULT_VOICE;
@@ -2194,12 +2193,15 @@ function settings() {
   q("[data-model]").onchange = (e) => { S.profile.model = e.target.value; S.profile.modelChosen = true; S.profile.modelReady = false; modelP = null; persist(); };
   q("[data-dl]").onclick = async () => { const box = q("[data-dlbox]"); box.innerHTML = '<span class="spinner"></span> <span data-dlprog>Starting…</span>'; try { await warmUp(S.profile.model); box.textContent = "Ready for offline use."; } catch (e) { box.textContent = "Failed: " + e.message; } };
   q("[data-sounds]").onchange = (e) => { S.profile.sounds = e.target.checked; persist(); if (e.target.checked) sfx("ding"); };
-  q("[data-unlock]").onchange = (e) => { S.profile.unlockAll = e.target.checked; persist(); };
+  if (q("[data-unlock]")) q("[data-unlock]").onchange = (e) => { S.profile.unlockAll = e.target.checked; persist(); };
   const download = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); };
-  q("[data-report]").onclick = () => download(`speak-leader-report-${new Date().toISOString().slice(0, 10)}.md`, exportReport(S), "text/markdown");
+  if (q("[data-report]")) q("[data-report]").onclick = () => download(`speak-leader-report-${new Date().toISOString().slice(0, 10)}.md`, exportReport(S), "text/markdown");
   q("[data-export]").onclick = () => download("speak-leader-backup.json", JSON.stringify(S), "application/json");
   q("[data-import]").onchange = async (e) => { try { Object.assign(S, JSON.parse(await e.target.files[0].text())); persist(); toast("Backup restored"); settings(); } catch { toast("That file didn't work"); } };
   q("[data-checkupd]").onclick = () => checkForUpdate(q("[data-checkupd]"), q("[data-updmsg]"));
+  q("[data-accents]").onclick = (e) => { e.preventDefault(); openSheet("More accents", `<p class="muted">Your phone has free English voices from many countries (Irish, Australian, South African, Indian, Scottish…). Download them, Enhanced or Premium if offered, then reopen Settings.</p>
+    <div class="card"><b>iPhone</b><span class="small muted">Settings → Accessibility → Spoken Content → Voices → English</span></div>
+    <div class="card"><b>Mac</b><span class="small muted">System Settings → Accessibility → Spoken Content → System voice → Manage Voices → English</span></div>`); };
   q("[data-reset]").onclick = async (e) => {
     if (!confirm("Delete all your data on this device? Progress, recordings and your access code are removed and can't be recovered. Keep your access code email to unlock the course again.")) return;
     e.target.disabled = true; e.target.textContent = "Deleting…";
