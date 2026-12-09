@@ -2,17 +2,29 @@
 // how a text is split into spoken sentences, and the file name of each pre-recorded sentence.
 
 // Split "Hello. [p] How are you?" into [{text:"Hello."},{pause:400},{text:"How are you?"}]
+// Course notation is turned into speech first: "//" is a long pause, " / " a short breath (a comma,
+// so the phrase stays one natural recording), "[pause]" a long pause, "·" separates examples,
+// "(up)"/"(down)" are notes for the reader. Quotation marks are not spoken.
 export function splitForSpeech(text) {
   const items = [];
-  for (const part of String(text || "").split(/(\[p\]|\[P\]|\[w:\d+\])/)) {
+  const t = String(text || "")
+    .replace(/\[pause\]/gi, " [P] ")
+    .replace(/\s*\/\/\s*/g, " [P] ")
+    .replace(/([.!?…]["”]?)\s+\/(?=\s|$)/g, "$1 [p] ") // "/" after a full stop: a real pause
+    .replace(/(^|\s)\/(?=\s|$)/g, ", ")
+    .replace(/\s+·\s+/g, " ")
+    .replace(/\s*\((?:up|down)\)/gi, "");
+  for (const part of t.split(/(\[p\]|\[P\]|\[w:\d+\])/)) {
     const w = /^\[w:(\d+)\]$/.exec(part);
     if (w) items.push({ pause: +w[1] });
     else if (part === "[p]") items.push({ pause: 400 });
     else if (part === "[P]") items.push({ pause: 900 });
-    else (part.match(/[^.!?]+[.!?]*/g) || []).map((x) => normalize(x)).filter((x) => /[a-z0-9]/i.test(x)).forEach((t) => items.push({ text: t }));
+    else (part.match(/[^.!?]+[.!?]*["”')\]]*/g) || []).map(clean).filter((x) => /[a-z0-9]/i.test(x)).forEach((t) => items.push({ text: t }));
   }
   return items;
 }
+// one spoken sentence: no quotation marks, no comma left at the start, no space before punctuation
+const clean = (x) => normalize(x.replace(/["“”]/g, "")).replace(/^[,;:\s]+/, "").replace(/\s+([,.!?;:])/g, "$1").replace(/([,;:])(?=[,.!?])/g, "").trim();
 export const normalize = (t) => String(t).replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
 
 // FNV-1a 32-bit, as 8 hex characters. Same result in the browser and in Node.

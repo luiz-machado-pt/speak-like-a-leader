@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark } from "./speechkey.js";
 
-export const APP_VERSION = "8.9";
+export const APP_VERSION = "9.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -702,7 +702,7 @@ function vsStartCard() {
 // ---------------- Leader Studio ----------------
 const studioState = () => (S.studio ||= {});
 const studioDone = () => Object.values(studioState()).filter((x) => x?.done).length;
-const passageSpeech = (p) => p.replace(/\s*\/\/\s*/g, " [P] ").replace(/\s*\/\s*/g, " [p] ");
+const passageSpeech = (p) => p; // "//" and "/" become pauses in splitForSpeech (speechkey.js)
 const passagePlain = (p) => p.replace(/\s*\/+\s*/g, " ");
 const passageHTML = (p) => esc(p).replace(/\s*(\/\/|\/)\s*/g, (m, x) => (x === "//" ? ' <span class="pm long" aria-label="long pause">//</span> ' : ' <span class="pm" aria-label="short pause">/</span> '));
 const studioTop = (label) => `<div class="topbar"><a class="icon-btn" href="#/studio" aria-label="Back to Leader Studio">${I.back}</a><span class="label" style="flex:1">${esc(label)}</span></div>`;

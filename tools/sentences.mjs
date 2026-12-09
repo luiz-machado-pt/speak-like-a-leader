@@ -44,14 +44,14 @@ for (const D of [...WEEK1, ...WEEKS234]) {
     for (const it of st.items || []) {
       if (typeof it === "string") { add(it); continue; }
       add(it.text); add(slashes(it.text || "").replace(/\s*\/\/?\s*/g, ", "));
-      if (it.cue) { const c = it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, ""); add(c); add(`Instead of: ${c}`); }
+      if (it.cue) { const c = it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, ""); add(c); add(`Instead of: ${c}`); add(c.replace(/\s*\([^)]*\)\s*$/, "")); } // the last: "Hear the situation"
     }
     (st.interrupt?.lines || []).forEach(add);
     (st.lines || []).forEach((l) => { add(l.text); add(`${l.who}: ${l.text}`); });
   }
 }
 // Leader Studio: the passages (with their pause marks) and the technique examples
-for (const sp of SPEECHES) add(sp.passage.replace(/\s*\/\/\s*/g, " [P] ").replace(/\s*\/\s*/g, " [p] "));
+for (const sp of SPEECHES) add(sp.passage); // "//" and "/" become pauses in splitForSpeech
 for (const t of TECHNIQUES) { add(t.flat); add(t.styled); }
 // Listen-mode narration that doesn't depend on the learner
 ["Now repeat after me, in your head.", "A leader would say:", "Your Leader Line.", "Once more: warm, clear, ending down.",
