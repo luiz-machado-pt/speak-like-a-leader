@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "10.1";
+export const APP_VERSION = "10.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -554,7 +554,7 @@ function unlockScreen(day) {
   if (hasAccess()) { history.replaceState(null, "", "#/"); return home(); }
   const promo = promoOn(), finished = S.days[FREE_DAYS]?.done;
   shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="Back to Today">${I.back}</a><span class="label" style="flex:1">Full course</span></div>
-    <div class="stack" style="gap:6px"><h1 style="font-size:28px">${finished ? "You finished the free days" : day ? `Day ${day} is in the full course` : "Unlock the full course"}</h1>
+    <div class="stack" style="gap:6px"><h1 style="font-size:28px">${finished ? "You finished the free days" : day ? `${typeof day === "string" ? esc(day) : `Day ${day}`} is in the full course` : "Unlock the full course"}</h1>
       <p class="muted">Keep going: Days ${FREE_DAYS + 1} to ${ALL.length}, 15 minutes a day. <span lang="pt">Continue o curso: dias ${FREE_DAYS + 1} a ${ALL.length}.</span></p></div>
     <div class="card textcard"><span class="label">What you get</span>
       <ul class="paylist"><li>${ALL.length - FREE_DAYS} more guided days: meetings, presentations, the Boss Challenges</li><li>Leader Lines and the before/after of your own voice</li><li>Listen mode for the car, and offline use</li><li>Pay once, keep it for good · ${GUARANTEE_DAYS}-day money-back guarantee</li></ul>
@@ -579,7 +579,7 @@ function infoPage(kind) {
     sec("Payment", P(`If you buy the full course, payment is handled by the checkout platform, under its own privacy policy. The app only stores your access code, on this device.`)),
     sec("Delete everything", P(`Settings → Your data → <b>Delete all my data</b> removes everything from this device at once. Backup files you saved yourself are in your Files app: delete those too. Questions: ${contact}.`)),
   ] : [
-    sec("What you buy", P(`An access code that unlocks Days ${FREE_DAYS + 1} to ${ALL.length} of Speak Like a Leader, sold by ${who}. One code is for one person. You can use it on your own devices, for as long as the app is available. Days 1 to ${FREE_DAYS} are free.`)),
+    sec("What you buy", P(`An access code that unlocks Days ${FREE_DAYS + 1} to ${ALL.length} of Speak Like a Leader and all of Leader Studio, sold by ${who}. One code is for one person. You can use it on your own devices, for as long as the app is available. Days 1 to ${FREE_DAYS} are free.`)),
     sec("Price and payment", P("The price is the one shown at checkout. Payment, receipts and invoices are handled by the checkout platform. Your access code arrives by email right after payment.")),
     sec(`${GUARANTEE_DAYS}-day money-back guarantee`, P(`If the course isn't right for you, ask for a refund within ${GUARANTEE_DAYS} days of buying, no questions asked, through the checkout platform or ${contact}. If the law of your country gives you a longer right to cancel (for example 14 days in the European Union), that right applies.`)),
     sec("How the course works", P("Speak Like a Leader is a self-study app. It gives practice and automatic feedback; results depend on your practice, and the automatic scores are guides, not certificates of level. We improve the lessons over time.") + P("The course voice is an AI voice (ElevenLabs).")),
@@ -747,6 +747,9 @@ function vsStartCard() {
 
 // ---------------- Leader Studio ----------------
 const studioState = () => (S.studio ||= {});
+// Leader Studio: the first leader (speech + style) is free, as a taster; the rest is in the full course.
+const studioFree = () => [SPEECHES[0]?.id, SPEECHES[0] && "t:" + SPEECHES[0].technique];
+const studioLocked = (kind, id) => !hasAccess() && !studioFree().includes(kind === "t" ? "t:" + id : id);
 const studioDone = () => Object.values(studioState()).filter((x) => x?.done).length;
 const passageSpeech = (p) => p; // "//" and "/" become pauses in splitForSpeech (speechkey.js)
 const passagePlain = (p) => p.replace(/\s*\/+\s*/g, " ");
@@ -754,18 +757,21 @@ const passageHTML = (p) => esc(p).replace(/\s*(\/\/|\/)\s*/g, (m, x) => (x === "
 const studioTop = (label) => `<div class="topbar"><a class="icon-btn" href="#/studio" aria-label="Back to Leader Studio">${I.back}</a><span class="label" style="flex:1">${esc(label)}</span></div>`;
 function studio() {
   const st = studioState();
-  const tick = (id) => (st[id]?.done ? `<span class="tag done">Done</span>` : `<span class="chev" aria-hidden="true">›</span>`);
+  const lockTag = `<span class="tag paytag">${I.lock}Locked</span>`;
+  const tick = (id, locked) => (locked ? lockTag : st[id]?.done ? `<span class="tag done">Done</span>` : `<span class="chev" aria-hidden="true">›</span>`);
+  const href = (kind, id, path) => (studioLocked(kind, id) ? "#/unlock" : path);
   shell(`<div class="topbar"><a class="icon-btn" href="#/course" aria-label="Back to the course map">${I.back}</a><span class="label" style="flex:1">Leader Studio · optional extra</span></div>
     <div class="stack" style="gap:6px"><h1 style="font-size:28px">Learn from great speeches</h1>
-      <p class="muted">Watch how a leader delivers one line. Notice the technique. Then use it in your own words.</p></div>
+      <p class="muted">Watch how a leader delivers one line. Notice the technique. Then use it in your own words.</p>
+      ${hasAccess() ? "" : `<p class="small muted">The first leader is free to try. The others are in the full course.</p>`}</div>
     <div class="stack" style="gap:14px">${SPEECHES.map((x) => { const t = TECHNIQUES.find((k) => k.id === x.technique);
       return `<div class="card leadercard"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:19px">${esc(x.speaker)}</b>
         <span class="small muted">${esc(x.country)} · ${esc(x.title)}, ${esc(x.date.split(" ").pop())}</span></div>
-        <a class="lstep" href="#/studio/s/${x.id}"><span class="n">1</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b>Study the speech</b><span class="small muted">${esc(x.focus)}</span></span>${tick(x.id)}</a>
-        ${t ? `<a class="lstep" href="#/studio/t/${t.id}?from=${x.id}"><span class="n">2</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b>Speak in the style · ${esc(t.name)}</b><span class="small muted">${esc(t.line)}</span></span>${tick("t-" + t.id)}</a>` : ""}</div>`; }).join("")}</div>
+        <a class="lstep" href="${href("s", x.id, `#/studio/s/${x.id}`)}"><span class="n">1</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b>Study the speech</b><span class="small muted">${esc(x.focus)}</span></span>${tick(x.id, studioLocked("s", x.id))}</a>
+        ${t ? `<a class="lstep" href="${studioLocked("s", x.id) ? "#/unlock" : `#/studio/t/${t.id}?from=${x.id}`}"><span class="n">2</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b>Speak in the style · ${esc(t.name)}</b><span class="small muted">${esc(t.line)}</span></span>${tick("t-" + t.id, studioLocked("s", x.id))}</a>` : ""}</div>`; }).join("")}</div>
     ${(() => { const more = TECHNIQUES.filter((t) => !SPEECHES.some((x) => x.technique === t.id)); return more.length ? `<span class="label">More styles to practise</span>
-    <div class="stack" style="gap:10px">${more.map((x) => `<a class="card studiocard" href="#/studio/t/${x.id}"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:17px">${esc(x.name)}</b>
-      <span class="small muted">${esc(x.line)}</span></div>${tick("t-" + x.id)}</a>`).join("")}</div>` : ""; })()}
+    <div class="stack" style="gap:10px">${more.map((x) => `<a class="card studiocard" href="${href("t", x.id, `#/studio/t/${x.id}`)}"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:17px">${esc(x.name)}</b>
+      <span class="small muted">${esc(x.line)}</span></div>${tick("t-" + x.id, studioLocked("t", x.id))}</a>`).join("")}</div>` : ""; })()}
     <p class="small muted">The voice in this app is the app's own voice. It never imitates a speaker: you watch the real recording on the official archive.</p>`, { tab: "calendar" });
 }
 // The video plays only the part of the speech the exercise is about (YouTube start/end).
@@ -925,8 +931,8 @@ function courseMap() {
   const status = (d) => {
     const st = S.days[d.day];
     if (st?.done) return `<span class="tag done">${I.check}Done</span>`;
-    if (needsCode(d.day)) return `<span class="tag paytag">${I.lock}Full course</span>`;
-    if (!unlocked(d.day)) return `<span class="tag">Locked</span>`;
+    if (needsCode(d.day)) return `<span class="tag paytag">${I.lock}Locked</span>`;
+    if (!unlocked(d.day)) return `<span class="tag">After ${esc(dayDef(d.day - 1)?.label || "")}</span>`; // free, opens when the day before is done
     const r = resumeAt(d.day);
     if (r) return `<span class="tag now">Step ${r + 1}/${d.steps.length}</span>`;
     if (st?.listened) return `<span class="tag">Listened</span>`;
@@ -939,6 +945,7 @@ function courseMap() {
         <b>${esc(CD.label)} · ${esc(CD.title)}</b>
         ${at ? `<span class="small muted">Step ${at + 1} of ${CD.steps.length}: ${esc(stepLabel(CD.steps[at]))}</span><div class="mbar"><i style="width:${Math.round((at / CD.steps.length) * 100)}%"></i></div>` : ""}
         <a class="btn primary block" href="#/day/${cur}/${at}">${at ? "Continue where you left off" : "Start " + esc(CD.label)}</a></div></div>
+    ${hasAccess() ? "" : `<a class="card outline freenote" href="#/unlock"><span class="small"><b>Days 1–${FREE_DAYS} are free.</b> Day ${FREE_DAYS + 1} onward is in the full course.</span><span class="small linkish">${I.lock} Unlock</span></a>`}
     ${[1, 2, 3, 4].map((w) => { const ds = ALL.filter((d) => d.week === w); const done = ds.filter((d) => S.days[d.day]?.done).length;
       return `<details class="week" ${CD.week === w ? "open" : ""}><summary><span class="wk"><span>Week ${w} · ${WEEK_NAMES[w]}</span><span class="small muted">${done}/${ds.length}</span></span><div class="mbar"><i style="width:${Math.round((done / ds.length) * 100)}%"></i></div></summary>
         <div class="daylist">${ds.map((d) => `<a class="${d.day === cur ? "here" : ""}" href="${needsCode(d.day) ? "#/unlock" : unlocked(d.day) ? `#/day/${d.day}/${resumeAt(d.day)}` : "#/course"}" ${needsCode(d.day) || unlocked(d.day) ? "" : 'aria-disabled="true" style="opacity:.5"'}><b style="width:56px;flex:none;font-size:13px;color:var(--muted)">${esc(d.label)}</b><span style="flex:1;min-width:0">${esc(d.title)}${d.day === cur ? `<span class="herepill">You are here</span>` : ""}</span>${status(d)}</a>`).join("")}</div></details>`; }).join("")}
@@ -2471,8 +2478,8 @@ function route() {
   if ((m = h.match(/^\/done\/(\d+)$/))) return done(+m[1]);
   if (h === "/hello") return hello();
   if (h === "/studio") return studio();
-  if ((m = h.match(/^\/studio\/s\/([\w-]+)$/))) return studioSpeech(m[1]);
-  if ((m = h.match(/^\/studio\/t\/([\w-]+)(?:\?from=([\w-]+))?$/))) return studioTechnique(m[1], m[2]);
+  if ((m = h.match(/^\/studio\/s\/([\w-]+)$/))) return studioLocked("s", m[1]) ? unlockScreen("Leader Studio") : studioSpeech(m[1]);
+  if ((m = h.match(/^\/studio\/t\/([\w-]+)(?:\?from=([\w-]+))?$/))) return studioLocked("t", m[1]) ? unlockScreen("Leader Studio") : studioTechnique(m[1], m[2]);
   if (h === "/progress") return progress();
   if (h === "/settings") return settings();
   if (h === "/privacy") return infoPage("privacy");
