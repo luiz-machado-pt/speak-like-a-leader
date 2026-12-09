@@ -4,26 +4,14 @@ Ideas and release tasks that are agreed but not built yet. Newest first.
 
 ## Before the customer release
 
-### Remove test mode from the customer release
-Today, learners who used the test version keep the tester tools, and anyone can turn them on by
-tapping the version line five times (`js/app.js`, `S.profile.tester`). The tools are:
-- the "Note an improvement" button on every screen (`data-fb`)
-- the "How was today?" feedback card at the end of a day
-- "Tester mode: unlock all days" in Settings → Testing and your data (`S.profile.unlockAll`)
+### Done (v9.4)
+- Tester tools: one switch, `CUSTOMER_RELEASE` in `js/access.js`. Set it to `true` for the launch.
+- "Delete all my data" in Settings → Your data (device storage, recordings, caches, models, offline files),
+  plus Privacy and AI voices (`#/privacy`) and Terms of sale (`#/terms`) pages.
 
-For the customer build: remove these (or keep them behind a build flag that is off), remove the
-five-tap switch, and make sure nobody's saved `tester` / `unlockAll` settings carry over.
-
-### GDPR: remove all personal data, including backup files
-Give the learner one clear "Delete all my data" action that removes everything the app keeps:
-- progress and profile in `localStorage` (name, settings, scores, streak)
-- voice recordings and notes in IndexedDB
-- cached voice audio (natural voice cache, offline lesson audio)
-- the online backup copy, once online backup exists (see below)
-
-Tell the learner that backup files they saved themselves ("Save backup",
-`speak-leader-backup.json`) are on their device and they should delete those too. Write a short
-privacy note: what is stored, where, for how long, and how to delete it.
+### Still open
+- Fill in `SELLER` (name, contact email) in `js/access.js` for the Terms and Privacy pages.
+- The online backup copy must also be deleted once online backup exists (see below).
 
 ## After we publish on the final domain and infrastructure
 

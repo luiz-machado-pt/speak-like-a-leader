@@ -66,3 +66,15 @@ export function exportReport(state) {
   lines.push(``, `## Raw data`, "```json", JSON.stringify(state, null, 1), "```");
   return lines.join("\n");
 }
+
+// "Delete all my data": everything this app keeps on the device (progress, profile, access code,
+// recordings, voice and lesson audio, downloaded models, offline files). Nothing is kept anywhere else.
+export async function deleteEverything() {
+  try { localStorage.clear(); } catch {}
+  try { sessionStorage.clear(); } catch {}
+  const names = new Set(["sll-audio", "sll-tts"]);
+  try { (await indexedDB.databases?.() || []).forEach((d) => d.name && names.add(d.name)); } catch {}
+  await Promise.all([...names].map((n) => new Promise((res) => { try { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch { res(); } })));
+  try { await Promise.all((await caches.keys()).map((k) => caches.delete(k))); } catch {}
+  try { await Promise.all((await navigator.serviceWorker?.getRegistrations?.() || []).map((r) => r.unregister())); } catch {}
+}

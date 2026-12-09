@@ -1,5 +1,5 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
-import { load, save, reset, putClip, getClip, exportReport } from "./store.js";
+import { load, save, reset, putClip, getClip, exportReport, deleteEverything } from "./store.js";
 import { speak, seek as seekSpeech, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
@@ -8,14 +8,16 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
-import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn } from "./access.js";
+import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "9.3";
+export const APP_VERSION = "9.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
 if (S.profile.tester == null) { S.profile.tester = !!S.profile.onboarded; if (!S.profile.onboarded) S.profile.unlockAll = false; }
+// Customer release (access.js): no tester tools, no "unlock all", no five-tap switch, for anyone.
+if (CUSTOMER_RELEASE) { S.profile.tester = false; S.profile.unlockAll = false; }
 // On faster phones, new learners get the more accurate speech model (fewer mis-heard words).
 if (!S.profile.onboarded && !S.profile.modelChosen && (navigator.hardwareConcurrency || 0) >= 6 && (navigator.deviceMemory == null || navigator.deviceMemory >= 4)) S.profile.model = "base";
 // Natural voice is used once it has been downloaded; otherwise the device voice.
@@ -538,11 +540,37 @@ function unlockScreen(day) {
     <div class="stack" style="gap:6px"><h1 style="font-size:28px">${finished ? "You finished the free days" : day ? `Day ${day} is in the full course` : "Unlock the full course"}</h1>
       <p class="muted">Keep going: Days ${FREE_DAYS + 1} to ${ALL.length}, 15 minutes a day. <span lang="pt">Continue o curso: dias ${FREE_DAYS + 1} a ${ALL.length}.</span></p></div>
     <div class="card textcard"><span class="label">What you get</span>
-      <ul class="paylist"><li>${ALL.length - FREE_DAYS} more guided days: meetings, presentations, the Boss Challenges</li><li>Leader Lines and the before/after of your own voice</li><li>Listen mode for the car, and offline use</li><li>Pay once, keep it for good · 7-day money-back guarantee</li></ul>
+      <ul class="paylist"><li>${ALL.length - FREE_DAYS} more guided days: meetings, presentations, the Boss Challenges</li><li>Leader Lines and the before/after of your own voice</li><li>Listen mode for the car, and offline use</li><li>Pay once, keep it for good · ${GUARANTEE_DAYS}-day money-back guarantee</li></ul>
       <div class="price">${promo ? `<s class="muted">${PRICE.regular}</s> <b>${PRICE.promo}</b><span class="small muted">${PRICE.promoLabel}</span>` : `<b>${PRICE.regular}</b>`}</div>
       ${CHECKOUT_URL ? `<a class="btn primary block" href="${esc(CHECKOUT_URL)}" target="_blank" rel="noopener">Buy the full course ↗</a><span class="small muted">You get your access code by email right after paying (Pix or card).</span>` : `<span class="small muted">Sales open soon. If you already paid, enter the code you received.</span>`}</div>
-    <div class="card"><b>I have a code</b><span class="small muted">From your purchase email or a gift card.</span>${codeForm()}</div>`, { tab: "home" });
+    <div class="card"><b>I have a code</b><span class="small muted">From your purchase email or a gift card.</span>${codeForm()}</div>
+    <p class="small muted" style="text-align:center"><a href="#/terms">Terms of sale</a> · <a href="#/privacy">Privacy and AI voices</a></p>`, { tab: "home" });
   wireCodeForm(app, () => { location.hash = day ? `#/day/${day}/${resumeAt(day)}` : "#/"; });
+}
+
+// ---------- privacy and terms ----------
+function infoPage(kind) {
+  const who = SELLER.name ? esc(SELLER.name) : "the course author";
+  const contact = SELLER.email ? `<a href="mailto:${esc(SELLER.email)}">${esc(SELLER.email)}</a>` : "the email address on your purchase receipt";
+  const sec = (t, body) => `<div class="card textcard"><b>${t}</b>${body}</div>`;
+  const P = (t) => `<p class="small">${t}</p>`;
+  const body = kind === "privacy" ? [
+    sec("Your data stays on your phone", P("There is no account and no server. Your profile, progress, scores, notes and voice recordings are stored only on this device, in the app's own storage. We can't see them.")),
+    sec("Your voice", P("Recordings are turned into text on this device by a speech model that runs on the phone. Your voice is never uploaded.")),
+    sec("AI voices", P("The course voice, Adam, is an AI voice made with ElevenLabs. The lesson audio was generated in advance; nothing you type or say is sent to ElevenLabs.") + P("Your own edited words are spoken by an AI voice that runs on your phone (Kokoro), or by your phone's built-in voice.")),
+    sec("What the app downloads", P("The app and lesson audio come from GitHub Pages. The speech model and voice engine are downloaded once from Hugging Face and jsDelivr. Fonts come from Google Fonts, and Leader Studio videos from YouTube (privacy-enhanced mode). These services see your IP address when they deliver files, like any website.")),
+    sec("Payment", P(`If you buy the full course, payment is handled by the checkout platform, under its own privacy policy. The app only stores your access code, on this device.`)),
+    sec("Delete everything", P(`Settings → Your data → <b>Delete all my data</b> removes everything from this device at once. Backup files you saved yourself are in your Files app: delete those too. Questions: ${contact}.`)),
+  ] : [
+    sec("What you buy", P(`An access code that unlocks Days ${FREE_DAYS + 1} to ${ALL.length} of Speak Like a Leader, sold by ${who}. One code is for one person. You can use it on your own devices, for as long as the app is available. Days 1 to ${FREE_DAYS} are free.`)),
+    sec("Price and payment", P("The price is the one shown at checkout. Payment, receipts and invoices are handled by the checkout platform. Your access code arrives by email right after payment.")),
+    sec(`${GUARANTEE_DAYS}-day money-back guarantee`, P(`If the course isn't right for you, ask for a refund within ${GUARANTEE_DAYS} days of buying, no questions asked, through the checkout platform or ${contact}. If the law of your country gives you a longer right to cancel (for example 14 days in the European Union), that right applies.`)),
+    sec("How the course works", P("Speak Like a Leader is a self-study app. It gives practice and automatic feedback; results depend on your practice, and the automatic scores are guides, not certificates of level. We improve the lessons over time.") + P("The course voice is an AI voice (ElevenLabs).")),
+    sec("Fair use", P("Please don't share or resell your access code. The lessons, texts and audio are for your personal learning.")),
+    sec("Contact", P(`${SELLER.name ? who : "The course author"}${SELLER.country ? `, ${esc(SELLER.country)}` : ""}. Contact: ${contact}. These terms don't remove any consumer rights you have under the law of your country.`)),
+  ];
+  shell(`<div class="topbar"><a class="icon-btn" href="#/settings" aria-label="Back">${I.back}</a><span class="label" style="flex:1">${kind === "privacy" ? "Privacy and AI voices" : "Terms of sale"}</span></div>
+    <h1 style="font-size:28px">${kind === "privacy" ? "Privacy and AI voices" : "Terms of sale"}</h1>${body.join("")}`, { tab: "settings" });
 }
 
 // ---------- layout ----------
@@ -558,7 +586,7 @@ function shell(inner, { tab = "", session = false } = {}) {
   if (app.querySelector("[data-fb]")) app.querySelector("[data-fb]").onclick = openFeedback;
   // five quick taps on the version line turn the tester tools on or off
   const bl = app.querySelector(".brandline");
-  if (bl) bl.onclick = () => { const now = Date.now(); verTaps = now - verTapAt < 600 ? verTaps + 1 : 1; verTapAt = now; if (verTaps >= 5) { verTaps = 0; S.profile.tester = !S.profile.tester; persist(); toast(S.profile.tester ? "Tester tools on" : "Tester tools off"); route(); } };
+  if (bl && !CUSTOMER_RELEASE) bl.onclick = () => { const now = Date.now(); verTaps = now - verTapAt < 600 ? verTaps + 1 : 1; verTapAt = now; if (verTaps >= 5) { verTaps = 0; S.profile.tester = !S.profile.tester; persist(); toast(S.profile.tester ? "Tester tools on" : "Tester tools off"); route(); } };
   paginate(app);
   window.scrollTo(0, 0);
   // the "Update ready" banner sits just above the menu
@@ -2129,7 +2157,9 @@ function settings() {
     ${accessCard()}
     <div class="card outline"><b>Backup</b><p class="small muted">Your progress lives only on this device. Save a backup file now and then.</p>
       <div class="row"><button class="btn small ghost" data-export>Save backup</button><label class="btn small ghost" style="flex-direction:row">Restore<input type="file" accept="application/json" data-import hidden></label></div></div>
-    <button class="btn small ghost" data-reset style="align-self:flex-start;color:#B42318">Reset everything</button></details>
+    <div class="card outline"><b>Delete all my data</b><p class="small muted">Removes everything this app keeps on this device: progress, profile, recordings, access code, saved audio and downloaded models. Nothing is stored anywhere else. Backup files you saved yourself stay in your Files: delete those too.</p>
+      <button class="btn small ghost" data-reset style="align-self:flex-start;color:#B42318">Delete all my data</button></div>
+    <p class="small muted"><a href="#/privacy">Privacy and AI voices</a> · <a href="#/terms">Terms of sale</a></p></details>
     <div class="card outline updcard"><div class="stack" style="gap:2px"><b>App version ${APP_VERSION}</b><span class="small muted" data-updmsg>Updates install by themselves. To get one now, tap the button.</span></div>
       <button class="btn small ghost" data-checkupd>Check for updates</button></div>`, { tab: "settings" });
   const q = (s) => app.querySelector(s);
@@ -2170,7 +2200,11 @@ function settings() {
   q("[data-export]").onclick = () => download("speak-leader-backup.json", JSON.stringify(S), "application/json");
   q("[data-import]").onchange = async (e) => { try { Object.assign(S, JSON.parse(await e.target.files[0].text())); persist(); toast("Backup restored"); settings(); } catch { toast("That file didn't work"); } };
   q("[data-checkupd]").onclick = () => checkForUpdate(q("[data-checkupd]"), q("[data-updmsg]"));
-  q("[data-reset]").onclick = () => { if (confirm("Delete all progress on this device?")) { reset(); location.hash = "#/"; location.reload(); } };
+  q("[data-reset]").onclick = async (e) => {
+    if (!confirm("Delete all your data on this device? Progress, recordings and your access code are removed and can't be recovered. Keep your access code email to unlock the course again.")) return;
+    e.target.disabled = true; e.target.textContent = "Deleting…";
+    await deleteEverything(); location.replace(location.pathname + "#/");
+  };
 }
 
 
@@ -2420,6 +2454,8 @@ function route() {
   if ((m = h.match(/^\/studio\/t\/([\w-]+)(?:\?from=([\w-]+))?$/))) return studioTechnique(m[1], m[2]);
   if (h === "/progress") return progress();
   if (h === "/settings") return settings();
+  if (h === "/privacy") return infoPage("privacy");
+  if (h === "/terms") return infoPage("terms");
   if (h === "/calendar") return calendar("month");
   if (h === "/course") return calendar("course");
   if (h === "/certificate") return certificate();

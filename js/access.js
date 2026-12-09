@@ -8,6 +8,12 @@ export const FREE_DAYS = 3;
 
 // Sales page / checkout. Empty until the Kiwify (or Hotmart) product exists: the Buy button is then hidden.
 export const CHECKOUT_URL = "";
+// Who sells the course, shown on the Terms and Privacy pages. Fill in before the launch.
+export const SELLER = { name: "", email: "", country: "Portugal" };
+export const GUARANTEE_DAYS = 7;
+// true for the customer launch: removes the tester tools (note button, "How was today?", unlock all days,
+// five taps on the version line) for everyone, including people who tested earlier versions.
+export const CUSTOMER_RELEASE = false;
 export const PRICE = { regular: "R$ 297", promo: "R$ 197", promoEnds: "2026-12-20T23:59:59-03:00", promoLabel: "Christmas price until 20 December" };
 
 const ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O, 1/I
