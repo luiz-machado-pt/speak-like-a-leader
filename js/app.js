@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "10.5";
+export const APP_VERSION = "10.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1003,7 +1003,6 @@ function onboarding() {
     <div class="card"><b>1. Allow the microphone</b><p class="small muted">You'll speak in every session.</p><button class="btn small ghost" data-mic>Test microphone</button><span class="small" data-micres>${S.profile.micOk ? "Microphone works." : ""}</span></div>
     <div class="card"><b>2. Download the speech model (once)</b><p class="small muted">About 40 MB. Use Wi-Fi. After this, it works offline and your voice never leaves your phone.</p><button class="btn small ghost" data-model>Download now</button><span class="status" data-dlbox>${S.profile.modelReady ? "Ready. Works offline from now on." : ""}</span></div>
     <div class="card"><b>3. Natural voice for your own words (optional)</b><p class="small muted">Lessons already use a natural, human-like voice. This one-time download (about 90 MB, on Wi-Fi) also reads <i>your own</i> edited examples in that voice. You can do it later in Settings.</p><button class="btn small ghost" data-kdl>Download voice engine</button><span class="status" data-kbox></span></div>
-    <div class="card warn"><p class="small"><b>iPhone tip:</b> in Safari tap Share → <b>Add to Home Screen</b>. It opens like an app and keeps your progress safer.</p></div>
     <div class="howto" data-ready></div>
     <button class="btn primary block" data-go>Start Day 1</button>
     <button class="btn ghost block" data-anyway hidden>Continue anyway</button>
