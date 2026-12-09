@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "10.4";
+export const APP_VERSION = "10.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1005,7 +1005,9 @@ function onboarding() {
     <div class="card"><b>3. Natural voice for your own words (optional)</b><p class="small muted">Lessons already use a natural, human-like voice. This one-time download (about 90 MB, on Wi-Fi) also reads <i>your own</i> edited examples in that voice. You can do it later in Settings.</p><button class="btn small ghost" data-kdl>Download voice engine</button><span class="status" data-kbox></span></div>
     <div class="card warn"><p class="small"><b>iPhone tip:</b> in Safari tap Share → <b>Add to Home Screen</b>. It opens like an app and keeps your progress safer.</p></div>
     <div class="howto" data-ready></div>
-    <button class="btn primary block" data-go>Start Day 1</button>`, { session: true });
+    <button class="btn primary block" data-go>Start Day 1</button>
+    <button class="btn ghost block" data-anyway hidden>Continue anyway</button>
+    <p class="small muted" data-anywaynote hidden style="text-align:center;margin-top:-6px">No microphone or internet right now? You can start now. The phone asks for the microphone the first time you record, and the speech model can be downloaded later in Settings. Until then you can listen and read, but not get your score.</p>`, { session: true });
   const q = (s) => app.querySelector(s);
   // Day 1 starts only when the form is filled and steps 1 and 2 are done: the first lesson records
   // and scores the learner's voice, so it needs the microphone and the speech model.
@@ -1018,6 +1020,9 @@ function onboarding() {
   const check = () => {
     const t = todo(), box = q("[data-ready]"), go = q("[data-go]");
     go.disabled = t.length > 0;
+    // Only the form is required to continue anyway: steps 1 and 2 can wait (no microphone, offline, on a plane).
+    const formOk = q("[data-name]").value.trim() && q("[data-industry]").value;
+    q("[data-anyway]").hidden = q("[data-anywaynote]").hidden = !(t.length && formOk);
     box.className = t.length ? "howto" : "howto ok";
     box.innerHTML = t.length ? `${I.info}<span><b>To start Day 1:</b> ${t.join(", ")}.</span>` : `${I.check}<span><b>All set.</b> You can start Day 1.</span>`;
   };
@@ -1036,6 +1041,7 @@ function onboarding() {
     check();
   };
   q("[data-kdl]").onclick = async (e) => { e.currentTarget.disabled = true; await downloadNatural(q("[data-kbox]")); };
+  q("[data-anyway]").onclick = () => { S.profile.onboarded = true; persist(); location.hash = "#/hello"; };
   q("[data-go]").onclick = () => {
     if (todo().length) return check();
     S.profile.name = q("[data-name]").value.trim(); S.profile.role = q("[data-role]").value.trim(); S.profile.company = q("[data-company]").value.trim(); S.profile.industry = q("[data-industry]").value;
