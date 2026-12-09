@@ -1,8 +1,9 @@
 // Access codes for the paid course (Days 4 onward).
 // A code is SLL-XXXX-XXXX: 6 random characters + 2 check characters. The app checks a code on the
-// phone, with no server, so it also works offline. This stops casual sharing of the app link, not a
-// determined person (the check is in public code): fine for launch; a server check can come later.
-// Make codes with: node tools/codes.mjs 20
+// phone, with no server, so it also works offline. Each Hotmart buyer gets their own code by email
+// from the code service (server/worker.js). Refunded codes are listed at CODES_URL + "/revoked":
+// the app downloads that list when online and blocks those codes.
+// Make codes by hand with: node tools/codes.mjs 20
 
 export const FREE_DAYS = 3;
 
@@ -11,6 +12,8 @@ export const CHECKOUT_URL = "";
 // Who sells the course, shown on the Terms and Privacy pages. Fill in before the launch.
 export const SELLER = { name: "Sharp Answers LDA", email: "support@sharp-answers.com", country: "Portugal" };
 export const GUARANTEE_DAYS = 7;
+// The code service (Cloudflare Worker). Empty until it is deployed: then no refund check.
+export const CODES_URL = "";
 // true for the customer launch: removes the tester tools (note button, "How was today?", unlock all days,
 // five taps on the version line) for everyone, including people who tested earlier versions.
 export const CUSTOMER_RELEASE = false;

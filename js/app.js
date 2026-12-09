@@ -8,10 +8,10 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
-import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE } from "./access.js";
+import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "10.0";
+export const APP_VERSION = "10.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -216,7 +216,23 @@ const tok = (str) => (str || "").replace(/\{\{(\w+)\}\}/g, (_, k) => scriptFor(k
 function currentDay() { for (const d of ALL) if (!S.days[d.day]?.done) return d.day; return 24; }
 function unlocked(n) { return S.profile.unlockAll || n === 1 || S.days[n - 1]?.done; }
 // Paid course: Days 1–3 are free; Day 4 onward needs an access code (js/access.js).
-const hasAccess = () => !!S.profile.unlockAll || (!!S.license?.code && isValidCode(S.license.code));
+// Codes cancelled after a refund (list from the code service, kept on the phone for offline use).
+const revokedList = () => { try { return JSON.parse(localStorage.getItem("sll.revoked") || "[]"); } catch { return []; } };
+const isRevoked = (c) => revokedList().includes(formatCode(c));
+const codeOk = (c) => !!c && isValidCode(c) && !isRevoked(c);
+async function refreshRevoked() {
+  if (!CODES_URL || !navigator.onLine) return;
+  try {
+    const r = await fetch(`${CODES_URL.replace(/\/$/, "")}/revoked`, { cache: "no-store" });
+    if (!r.ok) return;
+    const { codes } = await r.json();
+    if (!Array.isArray(codes)) return;
+    const had = hasAccess();
+    try { localStorage.setItem("sll.revoked", JSON.stringify(codes)); } catch {}
+    if (had && !hasAccess()) route(); // this phone's code was refunded: lock the paid days again
+  } catch {}
+}
+const hasAccess = () => !!S.profile.unlockAll || codeOk(S.license?.code);
 const needsCode = (n) => n > FREE_DAYS && !hasAccess();
 function fmtTime(s) { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 function addXP(n) { S.xp += n; persist(); }
@@ -511,7 +527,7 @@ async function checkForUpdate(btn, msg) {
 
 // ---------- full course: access code ----------
 function accessCard() {
-  if (S.license?.code && isValidCode(S.license.code)) return `<div class="card outline"><b>${I.check} Full course unlocked</b><span class="small muted">Access code ${esc(formatCode(S.license.code))}. Keep it: you need it on a new phone.</span></div>`;
+  if (codeOk(S.license?.code)) return `<div class="card outline"><b>${I.check} Full course unlocked</b><span class="small muted">Access code ${esc(formatCode(S.license.code))}. Keep it: you need it on a new phone.</span></div>`;
   return `<div class="card outline"><b>Access code</b><span class="small muted">Days 1–${FREE_DAYS} are free. Enter your code to open Days ${FREE_DAYS + 1}–${ALL.length}.</span>${codeForm()}</div>`;
 }
 const codeForm = () => `<form class="codeform" data-codeform novalidate><label class="small" for="code-in">Access code <span class="muted" lang="pt">· código de acesso</span></label>
@@ -523,6 +539,7 @@ function wireCodeForm(root, after) {
     e.preventDefault();
     const v = f.querySelector("[data-codein]").value, msg = f.querySelector("[data-codemsg]");
     if (!v.trim()) { msg.className = "small bad"; msg.textContent = "Type the code from your purchase email. · Digite o código do e-mail da compra."; return; }
+    if (isValidCode(v) && isRevoked(v)) { msg.className = "small bad"; msg.textContent = "This code was cancelled after a refund. Questions: support@sharp-answers.com · Código cancelado após reembolso."; return; }
     if (!isValidCode(v)) { msg.className = "small bad"; msg.textContent = "That code doesn't work. Check the letters and try again. · Código inválido, confira e tente de novo."; return; }
     saveCode(v); toast("Full course unlocked"); after ? after() : route();
   };
@@ -530,7 +547,7 @@ function wireCodeForm(root, after) {
 function saveCode(v) { S.license = { code: formatCode(v), at: new Date().toISOString() }; persist(); }
 // Link from the purchase email or thank-you page: #/unlock/SLL-XXXX-XXXX
 function unlockWith(code) {
-  if (isValidCode(code)) { saveCode(code); history.replaceState(null, "", "#/"); route(); toast("Full course unlocked · Curso liberado"); }
+  if (codeOk(code)) { saveCode(code); history.replaceState(null, "", "#/"); route(); toast("Full course unlocked · Curso liberado"); }
   else { history.replaceState(null, "", "#/unlock"); unlockScreen(); toast("That code doesn't work · Código inválido"); }
 }
 function unlockScreen(day) {
@@ -2121,7 +2138,7 @@ function settings() {
   const group = (label, rows, foot = "") => `<section class="sgrp"><h2 class="sgh">${label}</h2><div class="slist">${rows}</div>${foot}</section>`;
   const field = (label, attr, value, ph) => `<label class="srow sfield"><span class="st">${label}</span><input type="text" ${attr} value="${esc(value || "")}" placeholder="${ph}" autocomplete="off"></label>`;
   const sw = (attr, on, label) => `<label class="switch"><input type="checkbox" role="switch" ${attr} ${on ? "checked" : ""} aria-label="${label}"><i></i></label>`;
-  const unlocked = S.license?.code && isValidCode(S.license.code);
+  const unlocked = codeOk(S.license?.code);
   shell(`<h1 class="pagehead" style="font-size:28px;padding-top:6px">Settings</h1>
     ${group("Profile", `
       ${field("Name", "data-name", S.profile.name, "Your name")}
@@ -2205,7 +2222,9 @@ function settings() {
   q("[data-reset]").onclick = async (e) => {
     if (!confirm("Delete all your data on this device? Progress, recordings and your access code are removed and can't be recovered. Keep your access code email to unlock the course again.")) return;
     e.target.disabled = true; e.target.textContent = "Deleting…";
-    await deleteEverything(); location.replace(location.pathname + "#/");
+    window.__wiping = true; // nothing may save the old data back now
+    await deleteEverything();
+    location.replace(location.pathname + "?fresh=" + Date.now() + "#/"); // a real reload: start as a new learner
   };
 }
 
@@ -2466,6 +2485,7 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 route();
+refreshRevoked(); window.addEventListener("online", refreshRevoked);
 
 // (Updates and the "Update ready" banner are handled in index.html, so they work even if this file fails to start.)
 window.__appStarted = true;

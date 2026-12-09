@@ -40,3 +40,5 @@ Days 1–3 are free; Day 4 onward needs an access code (`js/access.js`: `FREE_DA
 `PRICE`). Codes are checked on the phone (checksum, no server). Make codes with
 `node tools/codes.mjs 20`. A link `#/unlock/SLL-XXXX-XXXX` unlocks in one tap (for the purchase email).
 Tester mode "unlock all days" also opens everything.
+Each Hotmart buyer gets their own code by email from the code service in `server/` (Cloudflare Worker,
+setup in `server/README.md`); refunded codes are blocked via `CODES_URL/revoked`.
