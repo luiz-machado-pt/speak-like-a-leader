@@ -121,6 +121,25 @@ export const INDUSTRIES = {
     }
   }),
 
+  marketing: pack("Marketing", {
+    baseline: { what: "campaigns", who: "customers", w1: "simpler messages", w2: "content", sched: "campaign", reduce: "acquisition costs", visit: "agencies", org: "brand" },
+    boss1: { launch: "the new brand campaign", where: "markets", who: "target customers", v1: "the clearer message", v2: "the stronger visuals", m1: "Cost per lead", m2: "brand awareness", change: "the social media algorithms are changing", tight: "the launch date is too tight", review: "the media plan", staff: "content", exec: "executive team" },
+    day2: { review: "marketing review", r1: "We generated twelve thousand qualified leads, the highest number in two years", r2: "Website traffic grew by thirty percent, and most of it came from organic search", team: "content", reqs: "campaign requests", tool: "analytics", who: "sales colleagues", hire: "two content designers", every: "campaign with the sales team" },
+    day3: { finished: "the launch campaign for the new product", a1: "produced forty ads", a2: "tested eleven headlines", deliv: "the final videos", asked: "a group of customers", liked: "the main message", prob: "the landing page", changed: "the call to action", approver: "the brand committee", approved: "the media budget", signed: "the contract with the new agency", started: "the influencer program", overall: "the campaign", n1: "launch the ads on Monday", n2: "book the results review" },
+    speedmap: { nums: "campaign numbers", units: "channels", key: "email conversion grew by eighteen percent", changed: "personalised the subject lines", noticed: "the customers", rec: "we personalise every email campaign" },
+    boring: { area: "marketing", r1: "We generated 4.2 thousand leads, which is 12 percent above target", grew: "Social media grew the most.", complaints: "Unsubscribes", problem: "our cost per lead", avg: "On average, one lead costs us nine dollars.", comp: "Our best competitor pays five.", risk: "we will run out of budget before the end of the year", invest: "a marketing automation platform" },
+    thought: { lost: "our campaign missed its target", reason: "a message that was not clear", changing: "the process", every: "every campaign", will: "be tested with customers first" },
+    dojo: { what: "the new brand guidelines", result: "Teams created ninety percent of their materials without asking the brand team.", for: "the regional teams", risk: "the old materials still in use" },
+    meeting: { budget: "the summer campaign", send: "the agency proposals", book: "the photo shoot", start: "the social media tests", prepare: "the media plan" },
+    hook: "why we need to test every campaign with customers first",
+    decks: {
+      HOTSEAT: ["Why did the campaign miss its lead target?", "Why should we approve your media budget?", "I'm not convinced by your brand awareness numbers.", "What's the biggest risk in your launch plan?", "Sales complained about the quality of your leads. What happened?", "What would you do differently in the next campaign?", "Give me one reason not to cut the marketing budget.", "Can you show me the exact return on this campaign?", "Your team seems tired after the launch. Is everything okay?"],
+      SAYNO: ["Can you launch the campaign one week earlier?", "Can your team also create all the sales presentations from Monday?", "Can you double the leads next month with the same budget?"],
+      QA: ["How much will this campaign cost?", "What happens if we do nothing?", "Who will own the results?", "Why now, and not next year?"],
+      OPENER: ["Weekly marketing meeting: decide the campaign priorities, 20 minutes", "Campaign kick-off: agree the message and the channels, 45 minutes", "Brand committee: approve the new visuals, 30 minutes", "Campaign review: choose two improvements, 25 minutes"]
+    }
+  }),
+
   ops: pack("Operations & logistics", {
     baseline: { what: "projects", who: "customers", w1: "faster deliveries", w2: "tracking", sched: "delivery", reduce: "costs", visit: "warehouses", org: "company" },
     boss1: { launch: "the new routing system", where: "markets", who: "biggest clients", v1: "the faster deliveries", v2: "the clearer tracking", m1: "Costs", m2: "on-time delivery", change: "fuel prices are changing", tight: "the schedule is too tight", review: "the routes", staff: "warehouse", exec: "executive team" },
@@ -156,4 +175,4 @@ export const INDUSTRIES = {
     }
   })
 };
-export const INDUSTRY_ORDER = ["general", "tech", "sales", "finance", "hr", "ops", "health"];
+export const INDUSTRY_ORDER = ["general", "tech", "sales", "marketing", "finance", "hr", "ops", "health"];
