@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "10.9";
+export const APP_VERSION = "11.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -30,7 +30,7 @@ const MENU_COLORS = [
 ];
 function applyMenuColor() { document.documentElement.dataset.menu = S.profile.menu || "white"; }
 applyMenuColor();
-function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || DEFAULT_VOICE, live: !!S.profile.naturalReady }); }
+function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || DEFAULT_VOICE, live: false }); } // everything is pre-recorded in Adam: no second voice on the phone
 S.profile.kvoice = DEFAULT_VOICE; S.profile.engine = "natural"; // one course voice for the launch: Adam (ElevenLabs studio recordings)
 applyEngine();
 // Listening speed (speed button next to Pause), remembered on this device.
@@ -996,13 +996,10 @@ function onboarding() {
       <h1>Sound clear. Be seen as a leader.</h1>
       <p class="muted">15–20 minutes a day of speaking out loud. You record, you listen, you compare. Everything stays on this device.</p></div>
     <label>Your first name <input type="text" data-name autocomplete="given-name" placeholder="Ana" value="${esc(S.profile.name)}"></label>
-    <label>Your job role (optional) <input type="text" data-role placeholder="Project manager" value="${esc(S.profile.role)}"></label>
-    <label>Your company (optional) <input type="text" data-company placeholder="Acme" value="${esc(S.profile.company)}"></label>
     <label>Your industry <select data-industry><option value="" ${S.profile.industry ? "" : "selected"} disabled>Choose your industry</option>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${S.profile.industry === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>
-    <p class="small muted">Used to fill in example texts and to choose reading texts, meetings and questions from your world. It stays on this device.</p>
+    <p class="small muted">Used to choose reading texts, meetings and questions from your world. It stays on this device.</p>
     <div class="card" data-step="mic"><b>1. Allow the microphone</b><p class="small muted">You'll speak in every session.</p><button class="btn small ghost" data-mic>Test microphone</button><div class="result" data-micres></div></div>
     <div class="card" data-step="model"><b>2. Download the speech model (once)</b><p class="small muted">About 40 MB. Use Wi-Fi. After this, it works offline and your voice never leaves your phone.</p><button class="btn small ghost" data-model>Download now</button><div class="result" data-dlbox></div></div>
-    <div class="card" data-step="voice"><b>3. Natural voice for your own words (optional)</b><p class="small muted">Lessons already use a natural, human-like voice. This one-time download (about 90 MB, on Wi-Fi) also reads <i>your own</i> edited examples in that voice. You can do it later in Settings.</p><button class="btn small ghost" data-kdl>Download voice engine</button><div class="result" data-kbox></div></div>
     <div class="howto" data-ready></div>
     <button class="btn primary block" data-go>Start Day 1</button>
     <button class="btn ghost block" data-anyway hidden>Continue anyway</button>
@@ -1053,17 +1050,10 @@ function onboarding() {
     catch (e) { b.disabled = false; result("model", "bad", `<b>Download failed.</b> ${esc(e.message)}. Check your Wi-Fi and tap Try again.`, "Try again"); }
     check();
   };
-  q("[data-kdl]").onclick = async (e) => {
-    const b = e.currentTarget; b.disabled = true;
-    const box = q("[data-kbox]"); box.className = "result busy";
-    const ok = await downloadNatural(box);
-    if (ok) { result("voice", "ok", "<b>Natural voice ready.</b> Your own words now use it too, also offline.", "Downloaded"); }
-    else { b.disabled = false; result("voice", "bad", "<b>Download failed.</b> Check your Wi-Fi, keep the screen on, and tap Try again. Until then your own words use the phone's voice; lessons keep Adam's voice.", "Try again"); }
-  };
   q("[data-anyway]").onclick = () => { S.profile.onboarded = true; persist(); location.hash = "#/hello"; };
   q("[data-go]").onclick = () => {
     if (todo().length) return check();
-    S.profile.name = q("[data-name]").value.trim(); S.profile.role = q("[data-role]").value.trim(); S.profile.company = q("[data-company]").value.trim(); S.profile.industry = q("[data-industry]").value;
+    S.profile.name = q("[data-name]").value.trim(); S.profile.industry = q("[data-industry]").value;
     S.profile.onboarded = true; persist(); location.hash = "#/hello";
   };
 }
@@ -1137,34 +1127,26 @@ function fixFill(v, before) {
   if (mid && (LOWER_START.test(w) || /^[A-Z][a-z]+(ing|ed)$/.test(w))) v = v[0].toLowerCase() + v.slice(1);
   return v;
 }
-function exampleHTML(t, { key = "", edit = false } = {}) {
-  const prof = { name: S.profile.name, role: S.profile.role, company: S.profile.company };
-  const fills = key ? fillsFor(key) : {};
-  let b = -1, before = "";
+// Examples are fixed (no editing): every blank shows and says its example, so the whole text is
+// pre-recorded in the course voice. {name}/{role}/{company} are the example person (PROFILE_EX).
+function exampleHTML(t) {
   return t.split(/(\{name\}|\{role\}|\{company\}|\[[^\]]+\])/).map((part) => {
     const k = part.match(/^\{(\w+)\}$/);
-    if (k) {
-      const v = prof[k[1]], ex = PROFILE_EX[k[1]] || "";
-      if (edit) return `<span class="eblank${v ? "" : " dflt"}" contenteditable="true" spellcheck="true" lang="en" role="textbox" data-prof="${k[1]}" data-ex="${esc(ex)}" data-ph="your ${k[1]}" aria-label="Your ${k[1]}">${esc(v || ex)}</span>`;
-      return v ? `<span class="filled">${esc(v)}</span>` : `<mark class="blank">${esc(ex || "your " + k[1])}</mark>`;
-    }
+    if (k) return esc(PROFILE_EX[k[1]] || "");
     const h = part.match(/^\[(.+)\]$/);
     if (h) {
-      b++; const { hint, ex } = blankOf(h[1]);
+      if (isPauseMark(h[1])) return "";
+      const { hint, ex } = blankOf(h[1]);
       if (isMarker(hint)) return `<span class="muted">(${esc(hint.replace(/\.$/, ""))}…)</span>`;
-      const v = edit ? fills[b] || "" : fixFill(fills[b], before);
-      if (edit) return `<span class="eblank${v ? "" : " dflt"}" contenteditable="true" autocapitalize="none" spellcheck="true" lang="en" role="textbox" data-bk="${b}" data-ex="${esc(ex)}" data-ph="${esc(hint)}" aria-label="${esc(hint)}">${esc(v || ex)}</span>`;
-      return v ? `<span class="filled">${esc(v)}</span>` : `<mark class="blank">${esc(ex || hint)}</mark>`;
+      return esc(ex || hint);
     }
-    before = part;
     return esc(part);
   }).join("");
 }
 // Keywords view of a guide: the opening words of each sentence and the learner's own words,
 // so they speak from notes instead of reading a script.
 function keywordsHTML(t, key = "") {
-  const prof = { name: S.profile.name, role: S.profile.role, company: S.profile.company };
-  const fills = key ? fillsFor(key) : {};
+  const prof = {}, fills = {}; // fixed examples
   let b = -1, before = "";
   const segs = [];
   t.split(/(\{name\}|\{role\}|\{company\}|\[[^\]]+\])/).forEach((part) => {
@@ -1298,8 +1280,7 @@ function speakHL(el, text, opts = {}, from = null) {
     onWord: (i) => { try { hl && hl(i); } catch {} user && user(i); } }).finally(hideOv);
 }
 function exampleSpeech(t, key = "") {
-  const prof = { name: S.profile.name, role: S.profile.role, company: S.profile.company };
-  const fills = key ? fillsFor(key) : {};
+  const prof = {}, fills = {}; // fixed examples: exactly what was pre-recorded
   let b = -1;
   return t.replace(/\{(\w+)\}|\[([^\]]+)\]/g, (m, k, inner, off) => {
     if (k) return prof[k] || PROFILE_EX[k] || "[p]";
@@ -1352,13 +1333,11 @@ function examplesSheet(day, P, onPick, start = 0) {
   openSheet("Ready-to-use examples", `
     <span class="label">Follow the frame</span><ol class="frame">${P.frame.map((f, i) => `<li><span class="n">${i + 1}</span>${esc(f.replace(/\s*[↘↗]\s*/g, " ").trim())}</li>`).join("")}</ol>
     ${P.wordBank ? `<div class="chips">${P.wordBank.map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div>` : ""}
-    <p class="small muted">The <mark class="blank">yellow words</mark> are examples. Tap one to put your own words. They're saved, so when you record you only read.</p>
     <div data-pages data-start="${start}">${ex.map((t, i) => `<div class="card accent"><b>${esc(tok(P.suggestions[i] || "Example " + (i + 1)))}</b>
-      <p class="example" data-ex="${i}">${exampleHTML(t, { key: keyOf(i), edit: true })}</p>
+      <p class="example" data-ex="${i}">${exampleHTML(t)}</p>
       <div class="btnrow"><button class="btn small ghost" style="background:#fff" data-exlisten="${i}">${I.speaker} Listen</button><button class="btn small primary" data-exuse="${i}">Use as my guide</button></div></div>`).join("")}</div>`,
     (sh, close) => {
       paginate(sh);
-      ex.forEach((t, i) => wireBlanks(sh.querySelector(`[data-ex="${i}"]`), keyOf(i)));
       sh.querySelectorAll("[data-exlisten]").forEach((b) => (b.onclick = () => { const i = +b.dataset.exlisten; speakHL(sh.querySelector(`[data-ex="${i}"]`), exampleSpeech(ex[i], keyOf(i)), { voiceName: S.profile.voice, long: true }); }));
       sh.querySelectorAll("[data-exuse]").forEach((b) => (b.onclick = () => { close(); onPick(+b.dataset.exuse); }));
     });
@@ -2195,8 +2174,6 @@ function settings() {
   shell(`<h1 class="pagehead" style="font-size:28px;padding-top:6px">Settings</h1>
     ${group("Profile", `
       ${field("Name", "data-name", S.profile.name, "Your name")}
-      ${field("Job role", "data-role", S.profile.role, "Your role")}
-      ${field("Company", "data-company", S.profile.company, "Your company")}
       <label class="srow sfield"><span class="st">Industry</span><select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(INDUSTRIES[k].name)}</option>`).join("")}</select></label>`,
       `<p class="sfoot">Your industry changes the reading texts, meetings and Director questions.</p>`)}
     ${group("Full course", unlocked
@@ -2205,8 +2182,6 @@ function settings() {
     ${group("Voice", `
       ${row("Course voice", `<span data-preinfo>Adam · American English, studio recording</span>`, `<button class="btn small ghost" type="button" data-ksample>${I.play} Sample</button>`)}
       ${row("Lesson audio offline", "Keep every lesson recording on this phone", `<button class="btn small ghost" data-saveaudio>Save</button>`)}
-      ${S.profile.naturalReady ? row("Your own words", "Voice engine on this phone · works offline", `<span class="sok">${I.check}</span>`)
-        : row("Your own words", "A natural voice for text you edit · about 90 MB, use Wi-Fi", `<button class="btn small ghost" data-kdl>Download</button>`)}
       <label class="srow sfield"><span class="st">Backup voice</span><select data-voice aria-label="Backup device voice">${voices.length ? voiceOptions(voices) : '<option value="">None found</option>'}</select></label>
       <button class="srow sbtn" type="button" data-sample>Hear the backup voice</button>`,
       `<p class="sfoot status" data-kbox></p><p class="sfoot">The backup voice is your phone's own voice, used only when a recording isn't available. <a href="#" data-accents>More accents</a></p>`)}
@@ -2234,8 +2209,6 @@ function settings() {
   const q = (s) => app.querySelector(s);
   wireCodeForm(app);
   q("[data-name]").onchange = (e) => { S.profile.name = e.target.value.trim(); persist(); };
-  q("[data-role]").onchange = (e) => { S.profile.role = e.target.value.trim(); persist(); };
-  q("[data-company]").onchange = (e) => { S.profile.company = e.target.value.trim(); persist(); };
   q("[data-industry]").onchange = (e) => { S.profile.industry = e.target.value; persist(); toast(`Texts set to ${INDUSTRIES[e.target.value].name}`); };
   // Voices can load a moment after the page opens: redraw once they arrive.
   if (!voices.length && window.speechSynthesis?.addEventListener) speechSynthesis.addEventListener("voiceschanged", () => location.hash === "#/settings" && settings(), { once: true });
