@@ -9,7 +9,7 @@ export const FREE_DAYS = 3;
 // Sales page / checkout. Empty until the Kiwify (or Hotmart) product exists: the Buy button is then hidden.
 export const CHECKOUT_URL = "";
 // Who sells the course, shown on the Terms and Privacy pages. Fill in before the launch.
-export const SELLER = { name: "", email: "", country: "Portugal" };
+export const SELLER = { name: "Sharp Answers LDA", email: "support@sharp-answers.com", country: "Portugal" };
 export const GUARANTEE_DAYS = 7;
 // true for the customer launch: removes the tester tools (note button, "How was today?", unlock all days,
 // five taps on the version line) for everyone, including people who tested earlier versions.
