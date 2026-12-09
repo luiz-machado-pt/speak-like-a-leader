@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "11.1";
+export const APP_VERSION = "11.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1847,7 +1847,7 @@ function stepLine(day) {
       <span class="result-line" data-res="x0"></span></div>
     <div class="howto" data-howto>${I.mic}<span><b>To collect this card, record yourself ${REPS} times.</b> Tap <b>Say it</b>, say the line, tap again to stop.</span></div>
     <button class="btn primary block" data-collect disabled>Collect card · 0/${REPS}</button>
-    <button class="btn small ghost" style="align-self:center" data-later>Can't speak right now? Collect it and say it later</button>`, { session: true });
+    <button class="btn small ghost" style="align-self:center" data-later>Can't speak now? Say it later</button>`, { session: true });
   const collect = app.querySelector("[data-collect]");
   wireVoicePlayer(app.querySelector("[data-vp]"), () => speakHL(app.querySelector('[data-rt="x0"]'), line, { slow: app.querySelector("[data-lslow]").checked, voiceName: S.profile.voice }));
   wireRepeat([line], "x", null, REPS, (_, n) => {
