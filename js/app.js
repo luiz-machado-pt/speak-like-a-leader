@@ -9,8 +9,9 @@ import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn } from "./access.js";
+import { PROFILE_EX, blankOf, isMarker, isPauseMark } from "./speechkey.js";
 
-export const APP_VERSION = "8.8";
+export const APP_VERSION = "8.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1044,14 +1045,17 @@ function exampleHTML(t, { key = "", edit = false } = {}) {
   return t.split(/(\{name\}|\{role\}|\{company\}|\[[^\]]+\])/).map((part) => {
     const k = part.match(/^\{(\w+)\}$/);
     if (k) {
-      if (edit) return `<span class="eblank" contenteditable="true" spellcheck="true" lang="en" role="textbox" data-prof="${k[1]}" data-ph="your ${k[1]}" aria-label="Your ${k[1]}">${esc(prof[k[1]] || "")}</span>`;
-      return prof[k[1]] ? `<span class="filled">${esc(prof[k[1]])}</span>` : `<mark class="blank">your ${k[1]}</mark>`;
+      const v = prof[k[1]], ex = PROFILE_EX[k[1]] || "";
+      if (edit) return `<span class="eblank${v ? "" : " dflt"}" contenteditable="true" spellcheck="true" lang="en" role="textbox" data-prof="${k[1]}" data-ex="${esc(ex)}" data-ph="your ${k[1]}" aria-label="Your ${k[1]}">${esc(v || ex)}</span>`;
+      return v ? `<span class="filled">${esc(v)}</span>` : `<mark class="blank">${esc(ex || "your " + k[1])}</mark>`;
     }
     const h = part.match(/^\[(.+)\]$/);
     if (h) {
-      b++; const v = edit ? fills[b] || "" : fixFill(fills[b], before);
-      if (edit) return `<span class="eblank" contenteditable="true" autocapitalize="none" spellcheck="true" lang="en" role="textbox" data-bk="${b}" data-ph="${esc(h[1])}" aria-label="${esc(h[1])}">${esc(v)}</span>`;
-      return v ? `<span class="filled">${esc(v)}</span>` : `<mark class="blank">${esc(h[1])}</mark>`;
+      b++; const { hint, ex } = blankOf(h[1]);
+      if (isMarker(hint)) return `<span class="muted">(${esc(hint.replace(/\.$/, ""))}…)</span>`;
+      const v = edit ? fills[b] || "" : fixFill(fills[b], before);
+      if (edit) return `<span class="eblank${v ? "" : " dflt"}" contenteditable="true" autocapitalize="none" spellcheck="true" lang="en" role="textbox" data-bk="${b}" data-ex="${esc(ex)}" data-ph="${esc(hint)}" aria-label="${esc(hint)}">${esc(v || ex)}</span>`;
+      return v ? `<span class="filled">${esc(v)}</span>` : `<mark class="blank">${esc(ex || hint)}</mark>`;
     }
     before = part;
     return esc(part);
@@ -1066,8 +1070,8 @@ function keywordsHTML(t, key = "") {
   const segs = [];
   t.split(/(\{name\}|\{role\}|\{company\}|\[[^\]]+\])/).forEach((part) => {
     const k = part.match(/^\{(\w+)\}$/), h = part.match(/^\[(.+)\]$/);
-    if (k) { if (prof[k[1]]) segs.push({ fill: prof[k[1]] }); }
-    else if (h) { b++; const v = fixFill(fills[b], before); segs.push(v ? { fill: v } : { blank: h[1] }); }
+    if (k) { segs.push(prof[k[1]] ? { fill: prof[k[1]] } : { blank: PROFILE_EX[k[1]] || k[1] }); }
+    else if (h) { b++; const { hint, ex } = blankOf(h[1]); if (!isMarker(hint)) { const v = fixFill(fills[b], before); segs.push(v ? { fill: v } : { blank: ex || hint }); } }
     else { before = part; (part.match(/[^.!?]+[.!?]*\s*|[.!?]+\s*/g) || []).forEach((x) => { if (x.trim()) segs.push({ text: x.trim() }); if (/[.!?]\s*$/.test(x)) segs.push({ brk: true }); }); }
   });
   const lines = [[]];
@@ -1198,14 +1202,24 @@ function exampleSpeech(t, key = "") {
   const prof = { name: S.profile.name, role: S.profile.role, company: S.profile.company };
   const fills = key ? fillsFor(key) : {};
   let b = -1;
-  return t.replace(/\{(\w+)\}|\[[^\]]+\]/g, (m, k, off) => (k ? prof[k] || "[p]" : (b++, fixFill(fills[b], t.slice(0, off).replace(/\[[^\]]+\]|\{\w+\}/g, "x")) || "[p]")));
+  return t.replace(/\{(\w+)\}|\[([^\]]+)\]/g, (m, k, inner, off) => {
+    if (k) return prof[k] || PROFILE_EX[k] || "[p]";
+    if (isPauseMark(inner)) return m;
+    b++; const { hint, ex } = blankOf(inner);
+    if (isMarker(hint)) return "[P]";
+    return fixFill(fills[b], t.slice(0, off).replace(/\[[^\]]+\]|\{\w+\}/g, "x")) || ex || "[p]"; // the example until the learner changes it
+  });
 }
 function wireBlanks(root, key, onChange) {
   root.querySelectorAll(".eblank").forEach((el) => {
+    const ex = el.dataset.ex || "";
     const save = () => {
-      const v = el.textContent.replace(/\s+/g, " ").trim();
+      let v = el.textContent.replace(/\s+/g, " ").trim();
+      if (v === ex) v = ""; // the example itself: keep it as the example (it plays in the recorded voice)
+      el.classList.toggle("dflt", !v && !!ex);
       if (el.dataset.prof) S.profile[el.dataset.prof] = v;
-      else fillsFor(key)[el.dataset.bk] = v;
+      else if (v) fillsFor(key)[el.dataset.bk] = v;
+      else delete fillsFor(key)[el.dataset.bk];
       persist(); onChange && onChange();
     };
     // "empty" also when the phone leaves a stray line break behind after deleting
@@ -1214,6 +1228,11 @@ function wireBlanks(root, key, onChange) {
     tidy();
     el.addEventListener("focus", () => {
       tidy();
+      // an example: select it all, so typing replaces it
+      if (el.classList.contains("dflt")) {
+        const selAll = () => { if (document.activeElement !== el || el.textContent.trim() !== ex) return; try { const r = document.createRange(); r.selectNodeContents(el); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch {} };
+        selAll(); setTimeout(selAll, 0); // again after the tap places the cursor (phones), unless typing started
+      }
       if (isEmpty()) {
         el.classList.add("boxed");
         // put the cursor inside the blank (some phones leave it outside an empty one)
@@ -1224,7 +1243,7 @@ function wireBlanks(root, key, onChange) {
     el.addEventListener("input", save);
     el.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); el.blur(); } });
     el.addEventListener("paste", (e) => { e.preventDefault(); document.execCommand("insertText", false, (e.clipboardData || window.clipboardData).getData("text").replace(/\s+/g, " ")); });
-    el.addEventListener("blur", () => { tidy(); el.classList.remove("boxed"); });
+    el.addEventListener("blur", () => { tidy(); el.classList.remove("boxed"); if (isEmpty() && ex) { el.textContent = ex; save(); } });
   });
 }
 
@@ -1234,7 +1253,7 @@ function examplesSheet(day, P, onPick, start = 0) {
   openSheet("Ready-to-use examples", `
     <span class="label">Follow the frame</span><ol class="frame">${P.frame.map((f, i) => `<li><span class="n">${i + 1}</span>${esc(f.replace(/\s*[↘↗]\s*/g, " ").trim())}</li>`).join("")}</ol>
     ${P.wordBank ? `<div class="chips">${P.wordBank.map((w) => `<span class="chip">${esc(w)}</span>`).join("")}</div>` : ""}
-    <p class="small muted">Tap a <mark class="blank">yellow space</mark> and type your own words. They're saved, so when you record you only read.</p>
+    <p class="small muted">The <mark class="blank">yellow words</mark> are examples. Tap one to put your own words. They're saved, so when you record you only read.</p>
     <div data-pages data-start="${start}">${ex.map((t, i) => `<div class="card accent"><b>${esc(tok(P.suggestions[i] || "Example " + (i + 1)))}</b>
       <p class="example" data-ex="${i}">${exampleHTML(t, { key: keyOf(i), edit: true })}</p>
       <div class="btnrow"><button class="btn small ghost" style="background:#fff" data-exlisten="${i}">${I.speaker} Listen</button><button class="btn small primary" data-exuse="${i}">Use as my guide</button></div></div>`).join("")}</div>`,
@@ -2223,7 +2242,7 @@ function buildEpisode(D) {
         if (seg.some((x) => x.script === st.script)) continue;
         seg.push({ kind: "audio", script: st.script, title: "Shadow reading" + (st.title.includes("Daily Read") ? " · Daily Read" : ""), lines: [{ text: "Listen to the text. After each sentence, repeat it in your head, at the same speed." }, ...sentencesOf(text).map((x) => shadow(x))] });
       } else if (st.role === "cold" && D.prompt?.examples?.length) {
-        seg.push({ kind: "audio", title: "A model answer", lines: [{ text: `Today's speaking prompt: ${D.prompt.text} Here is one way to answer. Imagine your own details where you hear a pause.` }, { text: exampleSpeech(D.prompt.examples[0]) }] });
+        seg.push({ kind: "audio", title: "A model answer", lines: [{ text: `Today's speaking prompt: ${D.prompt.text} Here is one way to answer.` }, { text: exampleSpeech(D.prompt.examples[0]) }] });
       } else if (st.ask) {
         seg.push({ kind: "audio", title: st.title, lines: [{ text: `The Director asks: ${questionFor(D.day, st)}` }, { text: "Build your answer in your head: point, reason, example, point again.", gap: 9000 }] });
       }

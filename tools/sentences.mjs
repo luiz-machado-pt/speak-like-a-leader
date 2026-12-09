@@ -4,11 +4,10 @@ import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM,
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "../js/content2.js";
 import { INDUSTRIES } from "../js/industries.js";
 import { SPEECHES, TECHNIQUES } from "../js/studio.js";
-import { splitForSpeech } from "../js/speechkey.js";
+import { splitForSpeech, exampleDefault } from "../js/speechkey.js";
 
 const raw = new Set();
 const add = (t) => { if (t && typeof t === "string") raw.add(t); };
-const stripBlanks = (t) => t.replace(/\{(\w+)\}/g, "[p]").replace(/\[[^\]]+\]/g, "[p]");
 const slashes = (t) => t.replace(/\s*\/\/?\s*/g, (m) => (m.includes("//") ? " // " : " / "));
 
 // reading texts: defaults + every industry pack
@@ -37,7 +36,7 @@ Object.values(LINES2).forEach(add);
 for (const D of [...WEEK1, ...WEEKS234]) {
   const P = D.prompt || {};
   add(P.text);
-  (P.examples || []).forEach((e) => add(stripBlanks(e)));
+  (P.examples || []).forEach((e) => add(exampleDefault(e))); // as spoken until the learner edits it
   (P.suggestions || []).forEach(add);
   for (const st of D.steps) {
     if (Array.isArray(st.cards)) st.cards.forEach(add);

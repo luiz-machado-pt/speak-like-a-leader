@@ -38,9 +38,9 @@ export const WEEKS234 = [
       frame: ["Context", "The number (slow)", "What it means for us"],
       suggestions: ["A sales or revenue number", "A customer number (complaints, satisfaction)", "A time number (deadline, days saved)"],
       examples: ex(
-        "Let me walk you through one number. Every month, our team handles around [number] requests from [who]. Most of them are routine. But there's one number I want you to remember: [your key number]. [What it measures]. That's [higher or lower] than last year, because [reason]. For us, it means [impact]. So my message is simple: if we keep this number where it is, [benefit].",
-        "Our clients tell us many things, but one number tells the real story. Our satisfaction score is [number] percent. Last year it was [number] percent. The difference came from [what you changed]. Behind that number there are [number] clients who now [benefit]. So my recommendation is to keep investing in [area].",
-        "Here's a number that matters for our deadline: [number] days. That's how long it takes today to [process]. Our goal is [number] days by [date]. Every day we save means [benefit]. So the next step is [action].") },
+        "Let me walk you through one number. Every month, our team handles around [number|five hundred] requests from [who|our customers]. Most of them are routine. But there's one number I want you to remember: [your key number|ninety-two percent]. [What it measures|It's the share of requests we solve on the first contact]. That's [higher or lower|higher] than last year, because [reason|we trained the whole team]. For us, it means [impact|fewer calls and happier customers]. So my message is simple: if we keep this number where it is, [benefit|our customers stay with us].",
+        "Our clients tell us many things, but one number tells the real story. Our satisfaction score is [number|eighty-seven] percent. Last year it was [number|seventy-five] percent. The difference came from [what you changed|a weekly call with each client]. Behind that number there are [number|two hundred] clients who now [benefit|recommend us to others]. So my recommendation is to keep investing in [area|customer success].",
+        "Here's a number that matters for our deadline: [number|ten] days. That's how long it takes today to [process|approve a new supplier]. Our goal is [number|three] days by [date|June]. Every day we save means [benefit|we start projects sooner]. So the next step is [action|to remove two approval steps].") },
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take" },
       { type: "learn", title: "Three speeds", cards: [
@@ -85,9 +85,9 @@ export const WEEKS234 = [
       frame: ["Welcome", "Purpose", "Topics and time"],
       suggestions: ["Weekly team meeting", "Client kick-off meeting", "Project review"],
       examples: ex(
-        "Good morning, everyone, and thanks for being here. The purpose of today's meeting is to [purpose]. We have [number] topics and [number] minutes. First, [topic one]. Second, [topic two]. And finally, [topic three]. At the end, I want us to leave with [decision or outcome]. Let's begin.",
-        "Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on [scope], meet the team, and plan the next [number] weeks. We have one hour. I'll start with the goals, then [name] will present the timeline, and we'll finish with questions. Let's begin.",
-        "Hi everyone, thanks for joining. This is our [monthly] review of [project]. Three topics today: results, risks and next steps. We have thirty minutes, so I'll keep my part short. The key decision today is [decision]. Let's begin.") },
+        "Good morning, everyone, and thanks for being here. The purpose of today's meeting is to [purpose|choose our new supplier]. We have [number|three] topics and [number|thirty] minutes. First, [topic one|the costs]. Second, [topic two|the risks]. And finally, [topic three|the timeline]. At the end, I want us to leave with [decision or outcome|one clear decision]. Let's begin.",
+        "Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on [scope|the project scope], meet the team, and plan the next [number|six] weeks. We have one hour. I'll start with the goals, then [name|Maria] will present the timeline, and we'll finish with questions. Let's begin.",
+        "Hi everyone, thanks for joining. This is our [monthly|monthly] review of [project|the website project]. Three topics today: results, risks and next steps. We have thirty minutes, so I'll keep my part short. The key decision today is [decision|the launch date]. Let's begin.") },
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 120, target: 60, title: "Cold Take" },
       { type: "learn", title: "Projection is not shouting", cards: [
@@ -111,9 +111,9 @@ export const WEEKS234 = [
       frame: ["Recommendation ↘", "Two reasons", "Next step ↘"],
       suggestions: ["Hire a new person", "Buy a new tool", "Change a process"],
       examples: ex(
-        "My recommendation is to hire one more [role] next quarter. There are two reasons. First, our team is handling [number] percent more requests than last year. Second, [project] depends on skills we don't have today. If we hire in [month], the person will be ready before [event]. The next step is to approve the budget this month.",
-        "My recommendation is to buy [tool]. Today, we spend about [number] hours a week on [manual task]. With [tool], we can automate most of it. The cost is [amount] per year, and we save that in [number] months. I suggest a pilot with [team] in [month].",
-        "My recommendation is to change how we [process]. Today it takes [number] steps and [number] days. Two problems: errors and delays. I propose [change]. We can start with one team, measure for a month, and then decide.") },
+        "My recommendation is to hire one more [role|data analyst] next quarter. There are two reasons. First, our team is handling [number|thirty] percent more requests than last year. Second, [project|the new reporting tool] depends on skills we don't have today. If we hire in [month|March], the person will be ready before [event|the busy season]. The next step is to approve the budget this month.",
+        "My recommendation is to buy [tool|a scheduling tool]. Today, we spend about [number|ten] hours a week on [manual task|booking meetings]. With [tool|this tool], we can automate most of it. The cost is [amount|five thousand euros] per year, and we save that in [number|six] months. I suggest a pilot with [team|the sales team] in [month|April].",
+        "My recommendation is to change how we [process|approve expenses]. Today it takes [number|seven] steps and [number|ten] days. Two problems: errors and delays. I propose [change|one online form with one approval]. We can start with one team, measure for a month, and then decide.") },
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take" },
       { type: "learn", title: "Which way does it go?", cards: [
@@ -137,9 +137,9 @@ export const WEEKS234 = [
       frame: ["Problem", "Real cause (hero word)", "Fix"],
       suggestions: ["A project delay", "An unhappy client", "Low team motivation"],
       examples: ex(
-        "Our project is three weeks late. Many people think the problem is the vendor. The problem isn't the vendor. It's our approval process. Every change needs [number] signatures, and each one takes [number] days. So the fix is simple: one owner, one approval, one day.",
-        "One of our biggest clients is unhappy. The problem isn't the price. It's communication. They told us they only hear from us when something goes wrong. So from next week, [name] will send a short update every Friday.",
-        "Our team feels tired. The problem isn't the workload. It's the interruptions. We counted [number] urgent requests last week. So we'll create one daily slot for urgent topics and protect the rest of the day.") },
+        "Our project is three weeks late. Many people think the problem is the vendor. The problem isn't the vendor. It's our approval process. Every change needs [number|five] signatures, and each one takes [number|three] days. So the fix is simple: one owner, one approval, one day.",
+        "One of our biggest clients is unhappy. The problem isn't the price. It's communication. They told us they only hear from us when something goes wrong. So from next week, [name|David] will send a short update every Friday.",
+        "Our team feels tired. The problem isn't the workload. It's the interruptions. We counted [number|forty] urgent requests last week. So we'll create one daily slot for urgent topics and protect the rest of the day.") },
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take" },
       { type: "learn", title: "Move the star", cards: [
@@ -188,9 +188,9 @@ export const WEEKS234 = [
       frame: ["Thanks", "Purpose", "First topic"],
       suggestions: ["Traffic, 5 minutes late", "Your previous meeting ran over", "Tech problem on a video call"],
       examples: ex(
-        "Thanks for waiting, everyone, and thank you for your patience. Let's make the most of our time. The purpose of today is to [purpose]. I suggest we start with [topic one], then [topic two]. [Name], can you give us a quick update on [topic]?",
-        "Thank you for waiting. My previous meeting ran over, so I'll keep this focused. We have [number] minutes, and one goal: [goal]. Let's start with the most important point: [point].",
-        "Thanks for your patience while we fixed the connection. Can everyone hear me well? Great. Today we want to [goal]. I'll share my screen in a moment. First, a quick summary of where we are: [summary].") },
+        "Thanks for waiting, everyone, and thank you for your patience. Let's make the most of our time. The purpose of today is to [purpose|agree on the launch plan]. I suggest we start with [topic one|the budget], then [topic two|the timeline]. [Name|Maria], can you give us a quick update on [topic|the testing]?",
+        "Thank you for waiting. My previous meeting ran over, so I'll keep this focused. We have [number|twenty] minutes, and one goal: [goal|a decision on the budget]. Let's start with the most important point: [point|the cost of the delay].",
+        "Thanks for your patience while we fixed the connection. Can everyone hear me well? Great. Today we want to [goal|review the first results]. I'll share my screen in a moment. First, a quick summary of where we are: [summary|we are on time and on budget].") },
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 120, target: 50, title: "Cold Take", checks: ["noSorry"] },
       { type: "learn", title: "The four sorries", cards: [
@@ -218,9 +218,9 @@ export const WEEKS234 = [
       frame: ["View (certainty)", "Reason", "Next step"],
       suggestions: ["Should your team use a new tool?", "Should meetings be shorter?", "Should you hire or outsource?"],
       examples: ex(
-        "My view is that we should move to [tool]. I'm confident about this, because [reason]. Based on our pilot, the team saved [number] hours a week. There is one risk: [risk]. To reduce it, I recommend [action]. The next step is a decision by [date].",
-        "I recommend we cut our weekly meeting from 60 to 30 minutes. The data shows that most decisions happen in the first half hour. My best estimate is that we save [number] hours a month across the team. Let's try it for four weeks and review.",
-        "On hiring versus outsourcing, my honest answer is: I don't know yet. I'll compare both options and reply by [day]. What I can say today is that [fact], and that's an important factor.") },
+        "My view is that we should move to [tool|a shared project board]. I'm confident about this, because [reason|everyone can see the status in real time]. Based on our pilot, the team saved [number|five] hours a week. There is one risk: [risk|some people may not use it]. To reduce it, I recommend [action|a short training for each team]. The next step is a decision by [date|Friday].",
+        "I recommend we cut our weekly meeting from 60 to 30 minutes. The data shows that most decisions happen in the first half hour. My best estimate is that we save [number|forty] hours a month across the team. Let's try it for four weeks and review.",
+        "On hiring versus outsourcing, my honest answer is: I don't know yet. I'll compare both options and reply by [day|Friday]. What I can say today is that [fact|outsourcing is faster to start], and that's an important factor.") },
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take", checks: ["noHedge"] },
       { type: "learn", title: "The certainty scale", cards: [
@@ -243,8 +243,8 @@ export const WEEKS234 = [
       frame: ["Commitment", "What you need", "Invite questions"],
       suggestions: ["Your manager asks for a report", "A client asks for a proposal", "A colleague asks for help with data"],
       examples: ex(
-        "Yes, I'll send you the report by Thursday at three. It will include [content]. To finish it, I need [input] from [who] by Wednesday. If anything changes, I'll tell you on Wednesday morning. What questions do you have?",
-        "Thank you for the request. We'll send you the proposal on [date]. [Name] will prepare the pricing, and I'll review the scope with you on [day]. What questions do you have before we start?",
+        "Yes, I'll send you the report by Thursday at three. It will include [content|the costs and the main risks]. To finish it, I need [input|the sales numbers] from [who|the finance team] by Wednesday. If anything changes, I'll tell you on Wednesday morning. What questions do you have?",
+        "Thank you for the request. We'll send you the proposal on [date|Monday]. [Name|David] will prepare the pricing, and I'll review the scope with you on [day|Wednesday]. What questions do you have before we start?",
         "Happy to help. I'll pull the sales data for the last six months and share it with you tomorrow by noon. Which format works best for you?") },
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 120, target: 50, title: "Cold Take", checks: ["commit"] },
@@ -286,9 +286,9 @@ export const WEEKS234 = [
       frame: ["No", "Reason", "Alternative"],
       suggestions: ["An extra project this week", "An impossible deadline", "A meeting you don't need to attend"],
       examples: ex(
-        "Thanks for thinking of me. I can't take that on this week, because I'm leading the client launch on Thursday. What I can do is start on Monday. Another option: [name] has capacity now, and I can brief her today. Which works better for you?",
+        "Thanks for thinking of me. I can't take that on this week, because I'm leading the client launch on Thursday. What I can do is start on Monday. Another option: [name|Maria] has capacity now, and I can brief her today. Which works better for you?",
         "I understand why the deadline matters. Friday doesn't work for us: the testing alone takes four days. We can deliver the first part by Friday and the rest next Wednesday. If that works, I'll confirm the plan today.",
-        "Thanks for the invitation. I won't join this meeting, because the topic is covered by [name]. I'll read the notes and send my input by tomorrow. If you need a decision from me, put it in the agenda and I'll join for that part.") },
+        "Thanks for the invitation. I won't join this meeting, because the topic is covered by [name|David]. I'll read the notes and send my input by tomorrow. If you need a decision from me, put it in the agenda and I'll join for that part.") },
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 120, target: 50, title: "Cold Take", checks: ["sayNo"] },
       { type: "learn", title: "Three tough moments", cards: [
@@ -390,7 +390,7 @@ export const WEEKS234 = [
       suggestions: ["{{HOOK_TOPIC}}", "Results of your last project", "A proposal to change a process"],
       examples: ex(
         "Nine days. That's how long our clients wait for a delivery today. In the next ten minutes, I'll show you the problem, the solution, and what I need from you. [Middle of the talk.] So, three things to remember: the wait is too long, a second warehouse solves it, and we recover the cost in eighteen months. What I need from you is a decision by Friday.",
-        "What would your team do with ten extra hours every week? That's what [tool] can give us. I'll cover how it works, what it costs, and how we start. [Middle.] Before your questions, one thing to remember: ten hours a week, for every person. I'm asking you to approve a pilot in [month].",
+        "What would your team do with ten extra hours every week? That's what [tool|the new planning tool] can give us. I'll cover how it works, what it costs, and how we start. [Middle.] Before your questions, one thing to remember: ten hours a week, for every person. I'm asking you to approve a pilot in [month|May].",
         "Last Tuesday, a client called me. She was angry, and she was right. Today I want to show you what went wrong and how we fix it. [Middle.] Three things: we listened too late, we fixed the process, and we'll measure it every month. What I need from you is support for the new process.") },
     steps: [
       { type: "learn", title: "Hooks and strong ends", cards: [
@@ -417,7 +417,7 @@ export const WEEKS234 = [
       suggestions: ["Hire a new person", "Invest in training", "Change a supplier"],
       examples: ex(
         "My recommendation is to invest in training for the support team. Here's why: forty percent of our tickets are about the same three topics. Last quarter, the team in Lisbon trained for two days, and their tickets dropped by a third. So my recommendation is clear: two days of training for every team. Here's what I need from you: approval of the budget this week.",
-        "My recommendation is to change our cloud supplier. Today we pay [amount] a year and we had [number] outages this quarter. We tested [new supplier] for a month with zero outages. So: let's move in [month]. What I need from you is a decision by [date]."
+        "My recommendation is to change our cloud supplier. Today we pay [amount|two hundred thousand euros] a year and we had [number|four] outages this quarter. We tested [new supplier|CloudOne] for a month with zero outages. So: let's move in [month|June]. What I need from you is a decision by [date|Friday]."
       ) },
     steps: [
       { type: "learn", title: "Four body basics", cards: [

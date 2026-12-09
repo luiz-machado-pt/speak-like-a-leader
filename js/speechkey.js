@@ -25,3 +25,20 @@ export function hashKey(voice, sentence) {
 
 // Voices that get pre-recorded lesson audio (US/UK, female/male).
 export const PRERECORDED_VOICES = ["af_heart", "am_michael", "bf_emma", "bm_george"];
+
+// Example texts: {name}/{role}/{company} come from the profile, and [hint|example] is a blank the
+// learner can change. Until they change it, the example is shown and spoken, so a lesson example
+// that nobody edited plays in the pre-recorded voice. [Middle…] only marks a part that is skipped.
+export const PROFILE_EX = { name: "Alex Morgan", role: "Head of Operations", company: "Brightline" };
+export const blankOf = (inner) => { const i = inner.indexOf("|"); return i < 0 ? { hint: inner, ex: "" } : { hint: inner.slice(0, i), ex: inner.slice(i + 1) }; };
+export const isMarker = (hint) => /^Middle\b/.test(hint);
+export const isPauseMark = (inner) => /^(p|P|w:\d+)$/.test(inner);
+// What an example says when nothing was changed (used by the pre-recording list).
+export function exampleDefault(t) {
+  return String(t).replace(/\{(name|role|company)\}|\[([^\]]+)\]/g, (m, k, inner) => {
+    if (k) return PROFILE_EX[k];
+    if (isPauseMark(inner)) return m;
+    const { hint, ex } = blankOf(inner);
+    return isMarker(hint) ? "[P]" : ex || "[p]";
+  });
+}
