@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "11.0";
+export const APP_VERSION = "11.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1786,8 +1786,9 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     let n = 0;
     const id = key + i;
     const tEl = app.querySelector(`[data-rt="${id}"]`);
-    app.querySelector(`[data-slow="${id}"]`).onclick = () => speakHL(tEl, t, { slow: true, voiceName: S.profile.voice });
-    app.querySelector(`[data-nat="${id}"]`).onclick = () => speakHL(tEl, t, { voiceName: S.profile.voice });
+    const sl = app.querySelector(`[data-slow="${id}"]`), nt = app.querySelector(`[data-nat="${id}"]`); // absent when the screen uses the standard player
+    if (sl) sl.onclick = () => speakHL(tEl, t, { slow: true, voiceName: S.profile.voice });
+    if (nt) nt.onclick = () => speakHL(tEl, t, { voiceName: S.profile.voice });
     const res = app.querySelector(`[data-res="${id}"]`);
     inlineRecord(app.querySelector(`[data-say="${id}"]`), {
       onBlob: async (blob) => {
@@ -1840,12 +1841,15 @@ function stepLine(day) {
     <div class="card accent textcard" style="padding:22px 20px;gap:14px"><span class="label">Leader Line · ${esc(dayDef(day).label)}</span>
       <p class="leaderline" data-rt="x0">“${esc(line)}”</p>
       <p class="small muted" style="margin:0">Say it ${REPS} times: warm, clear, ending down.</p>
-      <div class="row" style="flex-wrap:wrap"><button class="btn small ghost" style="background:#fff" data-slow="x0">Slow</button><button class="btn small ghost" style="background:#fff" data-nat="x0">Natural</button><button class="btn small primary" data-say="x0">${I.mic} Say it · 0/${REPS}</button></div>
+      ${voicePlayerHTML("Listen")}
+      <label class="toggle small"><input type="checkbox" data-lslow> Slow voice</label>
+      <button class="btn primary" style="align-self:flex-start" data-say="x0">${I.mic} Say it · 0/${REPS}</button>
       <span class="result-line" data-res="x0"></span></div>
     <div class="howto" data-howto>${I.mic}<span><b>To collect this card, record yourself ${REPS} times.</b> Tap <b>Say it</b>, say the line, tap again to stop.</span></div>
     <button class="btn primary block" data-collect disabled>Collect card · 0/${REPS}</button>
     <button class="btn small ghost" style="align-self:center" data-later>Can't speak right now? Collect it and say it later</button>`, { session: true });
   const collect = app.querySelector("[data-collect]");
+  wireVoicePlayer(app.querySelector("[data-vp]"), () => speakHL(app.querySelector('[data-rt="x0"]'), line, { slow: app.querySelector("[data-lslow]").checked, voiceName: S.profile.voice }));
   wireRepeat([line], "x", null, REPS, (_, n) => {
     collect.textContent = n >= REPS ? "Collect card" : `Collect card · ${n}/${REPS}`;
     if (n >= REPS) { collect.disabled = false; S.linesLater = (S.linesLater || []).filter((d) => d !== day); persist(); app.querySelector("[data-howto]").innerHTML = `${I.check}<span><b>Done: you said it ${REPS} times.</b> Collect your card.</span>`; app.querySelector("[data-howto]").classList.add("ok"); }
