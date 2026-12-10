@@ -23,3 +23,15 @@ Once the app runs on its final domain with a backend:
 - decide whether recordings are included (size, consent)
 - the GDPR delete above must also delete the online copy
 
+
+## Portuguese wording review (course owner)
+Review the Portuguese interface on the phone and approve or change these word choices:
+- Fillers (um, uh…) → "muletas" (alternative: "vícios de linguagem")
+- Collect card → "Ganhar cartão" · Your prompt → "Seu tema" · Speak Later → "Falar depois"
+- Keywords (guide view) → "Tópicos" · the Director → "O Diretor"
+- Day 4 "Signature Sounds" → "Escolha seus 2 sons-chave"
+- Day 13 → "Agradeça, não peça desculpas" · Week 2 Boss → "Boss: O resgate do monótono" · Final Boss → "Boss Final"
+- Leader Studio styles → "A pausa", "A regra de três", "O contraste", "O pouso", "O roteiro anunciado", "Curto e seguro"
+- Drill feedback, e.g. "Sua palavra mais forte pareceu ser “didn't”. Alvo: “budget”."
+- Brand terms kept in English: Leader Line, Leader Studio, Cold Take, Hot Take, Boss, Mouth Gym, rank names
+- Any other wording that sounds unnatural (send a screenshot)
