@@ -1,4 +1,4 @@
-// Local-only storage. Progress JSON in localStorage, audio blobs in IndexedDB.
+// Storage on the phone. Progress JSON in localStorage, audio blobs in IndexedDB. (Online backup: sync.js.)
 const KEY = "sll.progress.v1";
 
 const DEFAULT = {
@@ -69,10 +69,12 @@ export function exportReport(state) {
 }
 
 // "Delete all my data": everything this app keeps on the device (progress, profile, access code,
-// recordings, voice and lesson audio, downloaded models, offline files). Nothing is kept anywhere else.
+// recordings, voice and lesson audio, downloaded models, offline files). The online backup is deleted
+// separately, first (sync.js deleteAccount), by Settings.
 export async function deleteEverything() {
   // The learner's data: progress, settings, access code, recordings, audio made from their own words.
   // The app files and the course audio stay (they hold nothing personal), so the app still opens offline.
+  let dev = null; try { dev = localStorage.getItem("sll.devserver"); } catch {} // testing override only, not personal
   try { localStorage.clear(); } catch {}
   try { sessionStorage.clear(); } catch {}
   const names = new Set(["sll-audio", "sll-tts"]);
@@ -80,5 +82,5 @@ export async function deleteEverything() {
   const del = (n) => new Promise((res) => { try { const r = indexedDB.deleteDatabase(n); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch { res(); } });
   await Promise.race([Promise.all([...names].map(del)), new Promise((r) => setTimeout(r, 3000))]); // never hang
   try { await Promise.all((await caches.keys()).filter((k) => !/^sll-(v\d+|audio\d*)$/.test(k)).map((k) => caches.delete(k))); } catch {}
-  try { localStorage.clear(); } catch {}
+  try { localStorage.clear(); if (dev) localStorage.setItem("sll.devserver", dev); } catch {}
 }

@@ -52,3 +52,10 @@ switch on the welcome page; switching reloads). Use `L("English", "Português")`
 texts, content passages, examples, lines): show a Portuguese gloss next to it instead (`_pt` fields, `.gloss`).
 The whole interface is translated; brand terms (Leader Line, Leader Studio, Cold Take, Hot Take, Boss, Mouth Gym)
 and rank names stay English.
+
+## Online backup (accounts)
+
+Every learner gives an email on the welcome page; progress (and the two Day 1 recordings) is backed up to the same
+Cloudflare Worker (`server/worker.js`, D1 binding `DB`) and restored by magic link, purchase link or access code.
+Client: `js/sync.js` (no-op while `CODES_URL` is empty). Merge rules: `mergeProgress` (union of days, max of points).
+Test locally with `node server/dev-server.mjs` and `localStorage["sll.devserver"]="http://localhost:8787"`.
