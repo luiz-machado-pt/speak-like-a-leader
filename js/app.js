@@ -12,7 +12,7 @@ import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLE
 import { L, T, setLang, isPT } from "./i18n.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "12.0";
+export const APP_VERSION = "12.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -777,26 +777,26 @@ const studioLocked = (kind, id) => !hasAccess() && !studioFree().includes(kind =
 const studioDone = () => Object.values(studioState()).filter((x) => x?.done).length;
 const passageSpeech = (p) => p; // "//" and "/" become pauses in splitForSpeech (speechkey.js)
 const passagePlain = (p) => p.replace(/\s*\/+\s*/g, " ");
-const passageHTML = (p) => esc(p).replace(/\s*(\/\/|\/)\s*/g, (m, x) => (x === "//" ? ' <span class="pm long" aria-label="long pause">//</span> ' : ' <span class="pm" aria-label="short pause">/</span> '));
-const studioTop = (label) => `<div class="topbar"><a class="icon-btn" href="#/studio" aria-label="Back to Leader Studio">${I.back}</a><span class="label" style="flex:1">${esc(label)}</span></div>`;
+const passageHTML = (p) => esc(p).replace(/\s*(\/\/|\/)\s*/g, (m, x) => (x === "//" ? ` <span class="pm long" aria-label="${L("long pause", "pausa longa")}">//</span> ` : ` <span class="pm" aria-label="${L("short pause", "pausa curta")}">/</span> `));
+const studioTop = (label) => `<div class="topbar"><a class="icon-btn" href="#/studio" aria-label="${L("Back to Leader Studio", "Voltar para o Leader Studio")}">${I.back}</a><span class="label" style="flex:1">${esc(label)}</span></div>`;
 function studio() {
   const st = studioState();
-  const lockTag = `<span class="tag paytag">${I.lock}Locked</span>`;
-  const tick = (id, locked) => (locked ? lockTag : st[id]?.done ? `<span class="tag done">Done</span>` : `<span class="chev" aria-hidden="true">›</span>`);
+  const lockTag = `<span class="tag paytag">${I.lock}${L("Locked", "Bloqueado")}</span>`;
+  const tick = (id, locked) => (locked ? lockTag : st[id]?.done ? `<span class="tag done">${L("Done", "Feito")}</span>` : `<span class="chev" aria-hidden="true">›</span>`);
   const href = (kind, id, path) => (studioLocked(kind, id) ? "#/unlock" : path);
-  shell(`<div class="topbar"><a class="icon-btn" href="#/course" aria-label="Back to the course map">${I.back}</a><span class="label" style="flex:1">Leader Studio · optional extra</span></div>
-    <div class="stack" style="gap:6px"><h1 style="font-size:28px">Learn from great speeches</h1>
-      <p class="muted">Watch how a leader delivers one line. Notice the technique. Then use it in your own words.</p>
-      ${hasAccess() ? "" : `<p class="small muted">The first leader is free to try. The others are in the full course.</p>`}</div>
+  shell(`<div class="topbar"><a class="icon-btn" href="#/course" aria-label="${L("Back to the course map", "Voltar para o mapa do curso")}">${I.back}</a><span class="label" style="flex:1">Leader Studio · ${L("optional extra", "extra opcional")}</span></div>
+    <div class="stack" style="gap:6px"><h1 style="font-size:28px">${L("Learn from great speeches", "Aprenda com grandes discursos")}</h1>
+      <p class="muted">${L("Watch how a leader delivers one line. Notice the technique. Then use it in your own words.", "Veja como um líder diz uma frase. Repare na técnica. Depois use-a com suas próprias palavras.")}</p>
+      ${hasAccess() ? "" : `<p class="small muted">${L("The first leader is free to try. The others are in the full course.", "O primeiro líder é grátis para experimentar. Os outros fazem parte do curso completo.")}</p>`}</div>
     <div class="stack" style="gap:14px">${SPEECHES.map((x) => { const t = TECHNIQUES.find((k) => k.id === x.technique);
       return `<div class="card leadercard"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:19px">${esc(x.speaker)}</b>
-        <span class="small muted">${esc(x.country)} · ${esc(x.title)}, ${esc(x.date.split(" ").pop())}</span></div>
-        <a class="lstep" href="${href("s", x.id, `#/studio/s/${x.id}`)}"><span class="n">1</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b>Study the speech</b><span class="small muted">${esc(x.focus)}</span></span>${tick(x.id, studioLocked("s", x.id))}</a>
-        ${t ? `<a class="lstep" href="${studioLocked("s", x.id) ? "#/unlock" : `#/studio/t/${t.id}?from=${x.id}`}"><span class="n">2</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b>Speak in the style · ${esc(t.name)}</b><span class="small muted">${esc(t.line)}</span></span>${tick("t-" + t.id, studioLocked("s", x.id))}</a>` : ""}</div>`; }).join("")}</div>
-    ${(() => { const more = TECHNIQUES.filter((t) => !SPEECHES.some((x) => x.technique === t.id)); return more.length ? `<span class="label">More styles to practise</span>
-    <div class="stack" style="gap:10px">${more.map((x) => `<a class="card studiocard" href="${href("t", x.id, `#/studio/t/${x.id}`)}"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:17px">${esc(x.name)}</b>
-      <span class="small muted">${esc(x.line)}</span></div>${tick("t-" + x.id, studioLocked("t", x.id))}</a>`).join("")}</div>` : ""; })()}
-    <p class="small muted">The voice in this app is the app's own voice. It never imitates a speaker: you watch the real recording on the official archive.</p>`, { tab: "calendar" });
+        <span class="small muted">${esc(T(x, "country"))} · ${esc(T(x, "title"))}, ${esc(x.date.split(" ").pop())}</span></div>
+        <a class="lstep" href="${href("s", x.id, `#/studio/s/${x.id}`)}"><span class="n">1</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b>${L("Study the speech", "Estude o discurso")}</b><span class="small muted">${esc(T(x, "focus"))}</span></span>${tick(x.id, studioLocked("s", x.id))}</a>
+        ${t ? `<a class="lstep" href="${studioLocked("s", x.id) ? "#/unlock" : `#/studio/t/${t.id}?from=${x.id}`}"><span class="n">2</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b>${L("Speak in the style", "Fale no estilo")} · ${esc(T(t, "name"))}</b><span class="small muted">${esc(T(t, "line"))}</span></span>${tick("t-" + t.id, studioLocked("s", x.id))}</a>` : ""}</div>`; }).join("")}</div>
+    ${(() => { const more = TECHNIQUES.filter((t) => !SPEECHES.some((x) => x.technique === t.id)); return more.length ? `<span class="label">${L("More styles to practise", "Mais estilos para praticar")}</span>
+    <div class="stack" style="gap:10px">${more.map((x) => `<a class="card studiocard" href="${href("t", x.id, `#/studio/t/${x.id}`)}"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:17px">${esc(T(x, "name"))}</b>
+      <span class="small muted">${esc(T(x, "line"))}</span></div>${tick("t-" + x.id, studioLocked("t", x.id))}</a>`).join("")}</div>` : ""; })()}
+    <p class="small muted">${L("The voice in this app is the app's own voice. It never imitates a speaker: you watch the real recording on the official archive.", "A voz deste app é a voz do próprio app. Ela nunca imita quem fez o discurso: você assiste à gravação real no arquivo oficial.")}</p>`, { tab: "calendar" });
 }
 // The video plays only the part of the speech the exercise is about (YouTube start/end).
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -830,27 +830,27 @@ function studioSpeech(id) {
   const sp = SPEECHES.find((x) => x.id === id); if (!sp) return (location.hash = "#/studio");
   const st = studioState(), tech = TECHNIQUES.find((t) => t.id === sp.technique);
   const marks = (sp.passage.match(/\/+/g) || []).length, plain = passagePlain(sp.passage);
-  shell(`${studioTop("Study a speech")}
-    <div class="stack" style="gap:4px"><h2>${esc(sp.speaker)}</h2><p class="muted">${esc(sp.title)} · ${esc(sp.where)}, ${esc(sp.date)}</p></div>
-    <div class="card"><span class="label">1 · ${sp.kind === "video" ? "Watch the original" : "Read the original"}</span>
-      <p class="small">${sp.kind === "video" ? "Find the line below and listen two or three times. Listen to the silences, not only the words." : "Read the line in its place in the speech. If you can find a recording, listen to the silences, not only the words."}</p>
-      ${sp.embed ? `<div class="vidwrap" data-vwrap><iframe data-vid src="${clipSrc(sp)}" title="${esc(sp.speaker)}: ${esc(sp.title)}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="vfade" aria-hidden="true"></div>
-          <div class="vcap" aria-hidden="true"><b>${esc(sp.speaker)}</b><span>${esc(sp.title)} · ${esc(sp.date.slice(-4))}</span></div>
-          <div class="vend"><span class="small" style="opacity:.8">End of the clip</span><b>${esc(sp.speaker)}</b><button class="btn small primary" data-vreplay>${I.play} Watch again</button><a class="small" style="color:#fff;opacity:.85" href="https://www.youtube.com/watch?v=${esc(sp.embed)}" target="_blank" rel="noopener">Watch the full video ↗</a></div></div>
-        ${sp.clip ? `<span class="small"><b>Only the part with the line</b> · ${mmss(sp.clip[0])}–${mmss(sp.clip[1])} (${sp.clip[1] - sp.clip[0]} s)</span>` : ""}
-        <div class="row vlinks">${sp.clip ? `<button class="btn small ghost" data-replay>Replay the clip</button>` : ""}<a class="btn small ghost" href="https://www.youtube.com/watch?v=${esc(sp.embed)}" target="_blank" rel="noopener">Full video ↗</a></div>
-        <span class="small muted">From ${esc(sp.source)}. Needs an internet connection. <a href="${esc(sp.url)}" target="_blank" rel="noopener">${/text|transcript/i.test(sp.linkLabel) ? "Read the full speech" : "Official page"} ↗</a></span>`
-      : `<a class="btn small primary" style="align-self:flex-start" href="${esc(sp.url)}" target="_blank" rel="noopener">${esc(sp.linkLabel)} ↗</a>
-      <span class="small muted">Opens ${esc(sp.source)}.</span>`}</div>
-    <div class="card accent"><span class="label">2 · The line · ${esc(sp.focus)}</span>
+  shell(`${studioTop(L("Study a speech", "Estude um discurso"))}
+    <div class="stack" style="gap:4px"><h2>${esc(sp.speaker)}</h2><p class="muted">${esc(T(sp, "title"))} · ${esc(T(sp, "where"))}, ${esc(T(sp, "date"))}</p></div>
+    <div class="card"><span class="label">1 · ${sp.kind === "video" ? L("Watch the original", "Assista ao original") : L("Read the original", "Leia o original")}</span>
+      <p class="small">${sp.kind === "video" ? L("Find the line below and listen two or three times. Listen to the silences, not only the words.", "Encontre a frase abaixo e ouça duas ou três vezes. Ouça os silêncios, não só as palavras.") : L("Read the line in its place in the speech. If you can find a recording, listen to the silences, not only the words.", "Leia a frase no contexto do discurso. Se encontrar uma gravação, ouça os silêncios, não só as palavras.")}</p>
+      ${sp.embed ? `<div class="vidwrap" data-vwrap><iframe data-vid src="${clipSrc(sp)}" title="${esc(sp.speaker)}: ${esc(T(sp, "title"))}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="vfade" aria-hidden="true"></div>
+          <div class="vcap" aria-hidden="true"><b>${esc(sp.speaker)}</b><span>${esc(T(sp, "title"))} · ${esc(sp.date.slice(-4))}</span></div>
+          <div class="vend"><span class="small" style="opacity:.8">${L("End of the clip", "Fim do trecho")}</span><b>${esc(sp.speaker)}</b><button class="btn small primary" data-vreplay>${I.play} ${L("Watch again", "Ver de novo")}</button><a class="small" style="color:#fff;opacity:.85" href="https://www.youtube.com/watch?v=${esc(sp.embed)}" target="_blank" rel="noopener">${L("Watch the full video ↗", "Ver o vídeo completo ↗")}</a></div></div>
+        ${sp.clip ? `<span class="small"><b>${L("Only the part with the line", "Só o trecho com a frase")}</b> · ${mmss(sp.clip[0])}–${mmss(sp.clip[1])} (${sp.clip[1] - sp.clip[0]} s)</span>` : ""}
+        <div class="row vlinks">${sp.clip ? `<button class="btn small ghost" data-replay>${L("Replay the clip", "Ver o trecho de novo")}</button>` : ""}<a class="btn small ghost" href="https://www.youtube.com/watch?v=${esc(sp.embed)}" target="_blank" rel="noopener">${L("Full video ↗", "Vídeo completo ↗")}</a></div>
+        <span class="small muted">${L(`From ${esc(sp.source)}. Needs an internet connection.`, `Fonte: ${esc(T(sp, "source"))}. Precisa de internet.`)} <a href="${esc(sp.url)}" target="_blank" rel="noopener">${/text|transcript/i.test(sp.linkLabel) ? L("Read the full speech", "Ler o discurso completo") : L("Official page", "Página oficial")} ↗</a></span>`
+      : `<a class="btn small primary" style="align-self:flex-start" href="${esc(sp.url)}" target="_blank" rel="noopener">${esc(T(sp, "linkLabel"))} ↗</a>
+      <span class="small muted">${L(`Opens ${esc(sp.source)}.`, `Abre ${esc(T(sp, "source"))}.`)}</span>`}</div>
+    <div class="card accent"><span class="label">2 · ${L("The line", "A frase")} · ${esc(T(sp, "focus"))}</span>
       <p class="leaderline passage" data-passage>${passageHTML(sp.passage)}</p>
-      <span class="small muted"><span class="pm">/</span> short pause &nbsp; <span class="pm long">//</span> long pause</span>
-      ${voicePlayerHTML("Hear the rhythm")}
-      <label class="toggle small"><input type="checkbox" data-slow checked> Slow voice</label>
-      <span class="small muted">This is the app's voice showing the pauses, not the speaker.</span></div>
-    <div class="card outline"><span class="label">3 · What to notice</span><ul class="notice">${sp.notice.map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>
-    <div class="stack" style="gap:8px"><span class="label">4 · Your turn: say the line with the pauses</span><div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div></div>
-    ${tech ? `<a class="btn ghost block" href="#/studio/t/${tech.id}?from=${sp.id}">Next: use ${esc(tech.name)} in your own words</a>` : ""}`, { session: true });
+      <span class="small muted"><span class="pm">/</span> ${L("short pause", "pausa curta")} &nbsp; <span class="pm long">//</span> ${L("long pause", "pausa longa")}</span>
+      ${voicePlayerHTML(L("Hear the rhythm", "Ouvir o ritmo"))}
+      <label class="toggle small"><input type="checkbox" data-slow checked> ${L("Slow voice", "Voz lenta")}</label>
+      <span class="small muted">${L("This is the app's voice showing the pauses, not the speaker.", "Esta é a voz do app mostrando as pausas, não a voz de quem discursou.")}</span></div>
+    <div class="card outline"><span class="label">3 · ${L("What to notice", "Repare")}</span><ul class="notice">${T(sp, "notice").map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>
+    <div class="stack" style="gap:8px"><span class="label">4 · ${L("Your turn: say the line with the pauses", "Sua vez: diga a frase com as pausas")}</span><div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div></div>
+    ${tech ? `<a class="btn ghost block" href="#/studio/t/${tech.id}?from=${sp.id}">${L(`Next: use ${esc(tech.name)} in your own words`, `Agora pratique “${esc(T(tech, "name"))}”`)}</a>` : ""}`, { session: true });
   const q = (x) => app.querySelector(x);
   let replays = 0; const replay = () => { stopSpeech(); q("[data-vwrap]").classList.remove("ended"); q("[data-vid]").src = clipSrc(sp, ++replays); };
   const rp = q("[data-replay]"); if (rp) rp.onclick = replay;
@@ -858,17 +858,17 @@ function studioSpeech(id) {
   wireVoicePlayer(q("[data-vp]"), () => speakHL(q("[data-passage]"), passageSpeech(sp.passage), { slow: q("[data-slow]").checked, voiceName: S.profile.voice, long: true }));
   const show = (r) => {
     const paceOk = r.wpm <= 125, pauseOk = r.pauses >= Math.ceil(marks / 2);
-    q("[data-out]").innerHTML = `<div class="resultcard"><span class="label">Your delivery</span>
+    q("[data-out]").innerHTML = `<div class="resultcard"><span class="label">${L("Your delivery", "Sua entrega")}</span>
       <div class="cmp">
-        ${r.match != null ? `<div><span>Clarity</span><span><b class="${r.match >= 85 ? "up" : ""}">${r.match}% understood</b></span></div>` : ""}
-        <div><span>Pace</span><span><b class="${paceOk ? "up" : ""}">${r.wpm || "–"} wpm</b> <span class="small muted">${paceOk ? "slow and sure" : "slower: aim under 125"}</span></span></div>
-        <div><span>Pauses</span><span><b class="${pauseOk ? "up" : ""}">${r.pauses} of ${marks}</b> <span class="small muted">${pauseOk ? "they heard the silence" : "hold each pause longer"}</span></span></div></div>
-      <p class="small">${paceOk && pauseOk ? "<b>That's the rhythm.</b> Now use it in your own sentence." : "<b>One more time:</b> take a breath at every mark, and wait a little longer than feels natural."}</p>
-      ${playerHTML("studio-" + sp.id, "Your recording")}</div>`;
+        ${r.match != null ? `<div><span>${L("Clarity", "Clareza")}</span><span><b class="${r.match >= 85 ? "up" : ""}">${L(`${r.match}% understood`, `${r.match}% entendido`)}</b></span></div>` : ""}
+        <div><span>${L("Pace", "Ritmo")}</span><span><b class="${paceOk ? "up" : ""}">${r.wpm || "–"} wpm</b> <span class="small muted">${paceOk ? L("slow and sure", "devagar e seguro") : L("slower: aim under 125", "mais devagar: abaixo de 125")}</span></span></div>
+        <div><span>${L("Pauses", "Pausas")}</span><span><b class="${pauseOk ? "up" : ""}">${L(`${r.pauses} of ${marks}`, `${r.pauses} de ${marks}`)}</b> <span class="small muted">${pauseOk ? L("they heard the silence", "o silêncio foi ouvido") : L("hold each pause longer", "segure mais cada pausa")}</span></span></div></div>
+      <p class="small">${paceOk && pauseOk ? L("<b>That's the rhythm.</b> Now use it in your own sentence.", "<b>Esse é o ritmo.</b> Agora use-o numa frase sua.") : L("<b>One more time:</b> take a breath at every mark, and wait a little longer than feels natural.", "<b>Mais uma vez:</b> respire em cada marca e espere um pouco mais do que parece natural.")}</p>
+      ${playerHTML("studio-" + sp.id, L("Your recording", "Sua gravação"))}</div>`;
     wirePlayers(q("[data-out]"));
   };
   if (st[id]?.last) show(st[id].last);
-  mountRecorder(q("[data-recbox]"), { max: 40, label: "Tap and say the line", onBlob: async (blob) => {
+  mountRecorder(q("[data-recbox]"), { max: 40, label: L("Tap and say the line", "Toque e diga a frase"), onBlob: async (blob) => {
     q("[data-out]").innerHTML = "";
     const r = await processBlob(blob, q("[data-status]")); q("[data-status]").innerHTML = "";
     if (!r.sound) return (q("[data-out]").innerHTML = `<div class="alert">${esc(r.error || L("Something went wrong. Please try again.", "Algo deu errado. Tente de novo."))}</div>`);
@@ -885,43 +885,43 @@ function studioSpeech(id) {
 function studioTechnique(id, fromId) {
   const t = TECHNIQUES.find((x) => x.id === id); if (!t) return (location.hash = "#/studio");
   const st = studioState(), key = "t-" + id, from = SPEECHES.find((x) => x.id === fromId && x.technique === id) || SPEECHES.find((x) => x.technique === id);
-  shell(`${studioTop("Speak in the style")}
-    <div class="stack" style="gap:4px"><h2>${esc(t.name)}</h2><p class="muted">${esc(t.line)}</p></div>
-    <div class="card"><span class="label">How it works</span><p class="small">${esc(t.how)}</p>
-      ${from ? `<a class="small" href="#/studio/s/${from.id}">Hear it in ${esc(from.speaker)}'s ${esc(from.title)} ›</a>` : ""}</div>
-    <div class="card accent"><span class="label">Hear the difference</span>
-      <div class="ab"><button class="btn small ghost" style="background:#fff" data-flat>${I.speaker} Without</button><span class="small" data-flatt>${esc(t.flat)}</span></div>
-      <div class="ab"><button class="btn small primary" data-styled>${I.speaker} With ${esc(t.name)}</button><span class="small"><b data-styledt>${esc(t.styled.replace(/\s*\[[pP]\]\s*/g, " ").trim())}</b></span></div></div>
-    <div class="card outline"><span class="label">Your turn: a sentence from your work</span>
-      <p class="example" style="font-weight:600">${esc(t.frame)}</p><span class="small muted">For example: “${esc(t.example)}”</span></div>
+  shell(`${studioTop(L("Speak in the style", "Fale no estilo"))}
+    <div class="stack" style="gap:4px"><h2>${esc(T(t, "name"))}</h2><p class="muted">${esc(T(t, "line"))}</p></div>
+    <div class="card"><span class="label">${L("How it works", "Como funciona")}</span><p class="small">${esc(T(t, "how"))}</p>
+      ${from ? `<a class="small" href="#/studio/s/${from.id}">${L(`Hear it in ${esc(from.speaker)}'s ${esc(from.title)}`, `Ouça no discurso de ${esc(from.speaker)} (${esc(T(from, "title"))})`)} ›</a>` : ""}</div>
+    <div class="card accent"><span class="label">${L("Hear the difference", "Ouça a diferença")}</span>
+      <div class="ab"><button class="btn small ghost" style="background:#fff" data-flat>${I.speaker} ${L("Without", "Sem")}</button><span class="small" data-flatt>${esc(t.flat)}</span></div>
+      <div class="ab"><button class="btn small primary" data-styled>${I.speaker} ${L(`With ${esc(t.name)}`, "Com a técnica")}</button><span class="small"><b data-styledt>${esc(t.styled.replace(/\s*\[[pP]\]\s*/g, " ").trim())}</b></span></div></div>
+    <div class="card outline"><span class="label">${L("Your turn: a sentence from your work", "Sua vez: uma frase do seu trabalho")}</span>
+      <p class="example" style="font-weight:600">${esc(t.frame)}</p><span class="small muted">${L("For example:", "Por exemplo:")} “${esc(t.example)}”</span></div>
     <div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div>`, { session: true });
   const q = (x) => app.querySelector(x);
   q("[data-flat]").onclick = () => speakHL(q("[data-flatt]"), t.flat, { voiceName: S.profile.voice });
   q("[data-styled]").onclick = () => speakHL(q("[data-styledt]"), t.styled, { voiceName: S.profile.voice, slow: id === "pause" || id === "short" });
   const judge = (text, sound) => {
     const tx = " " + (text || "").toLowerCase() + " ";
-    if (t.check === "pause") return sound.pauses >= 1 ? { ok: true, msg: `We heard ${sound.pauses} clear pause${sound.pauses > 1 ? "s" : ""}. Silence is working for you.` } : { ok: false, msg: "No clear pause heard yet. Stop completely and count “one, two” before your point." };
-    if (t.check === "three") { const ok = /[^,.]+,\s*[^,.]+,?\s*(and|or)\s+[^,.]+/.test(tx) || sound.pauses >= 2; return ok ? { ok, msg: "Three items, clearly separated. The last one lands." } : { ok, msg: "Make the three items shorter, and leave a small gap between them." }; }
-    if (t.check === "signpost") { const ok = /\b(two|three|four|five|2|3|4|5)\s+(\w+\s+)?(points?|things?|stories|reasons?|steps?|topics?|ideas?|updates?|questions?|options?)\b/.test(tx) || (/\bfirst\b/.test(tx) && /\bsecond\b/.test(tx)); return ok ? { ok, msg: "Clear signpost: people know your plan before you start." } : { ok, msg: "Start with the plan: “I have three points.” Then “First… Second… Third…”." }; }
+    if (t.check === "pause") return sound.pauses >= 1 ? { ok: true, msg: L(`We heard ${sound.pauses} clear pause${sound.pauses > 1 ? "s" : ""}. Silence is working for you.`, `Ouvimos ${sound.pauses} ${sound.pauses > 1 ? "pausas claras" : "pausa clara"}. O silêncio está trabalhando por você.`) } : { ok: false, msg: L("No clear pause heard yet. Stop completely and count “one, two” before your point.", "Ainda não ouvimos uma pausa clara. Pare totalmente e conte “um, dois” antes do seu ponto principal.") };
+    if (t.check === "three") { const ok = /[^,.]+,\s*[^,.]+,?\s*(and|or)\s+[^,.]+/.test(tx) || sound.pauses >= 2; return ok ? { ok, msg: L("Three items, clearly separated. The last one lands.", "Três itens, bem separados. O último fecha com força.") } : { ok, msg: L("Make the three items shorter, and leave a small gap between them.", "Deixe os três itens mais curtos, com um pequeno espaço entre eles.") }; }
+    if (t.check === "signpost") { const ok = /\b(two|three|four|five|2|3|4|5)\s+(\w+\s+)?(points?|things?|stories|reasons?|steps?|topics?|ideas?|updates?|questions?|options?)\b/.test(tx) || (/\bfirst\b/.test(tx) && /\bsecond\b/.test(tx)); return ok ? { ok, msg: L("Clear signpost: people know your plan before you start.", "Roteiro claro: as pessoas conhecem seu plano antes de você começar.") } : { ok, msg: L("Start with the plan: “I have three points.” Then “First… Second… Third…”.", "Comece pelo plano: “I have three points.” Depois: “First… Second… Third…”.") }; }
     if (t.check === "short") {
       const ss = (text || "").split(/[.!?]+/).map((x) => x.trim()).filter(Boolean), n = ss.map((x) => x.split(/\s+/).length);
       const avg = n.length ? Math.round(n.reduce((x, y) => x + y, 0) / n.length) : 0, ok = ss.length >= 2 && avg <= 12;
-      return ok ? { ok, msg: `${ss.length} short sentences, about ${avg} words each. Clear and sure.` } : { ok, msg: ss.length < 2 ? "Split it into two or three short sentences, with a stop after each." : `Your sentences are about ${avg} words long. Aim for 10 or fewer: one idea per sentence.` };
+      return ok ? { ok, msg: L(`${ss.length} short sentences, about ${avg} words each. Clear and sure.`, `${ss.length} frases curtas, com cerca de ${avg} palavras cada. Claro e seguro.`) } : { ok, msg: ss.length < 2 ? L("Split it into two or three short sentences, with a stop after each.", "Divida em duas ou três frases curtas, com uma parada depois de cada uma.") : L(`Your sentences are about ${avg} words long. Aim for 10 or fewer: one idea per sentence.`, `Suas frases têm cerca de ${avg} palavras. Tente 10 ou menos: uma ideia por frase.`) };
     }
-    if (t.check === "contrast") { const ok = /\b(not|isn't|aren't|don't|won't)\b[^.?!]*[.?!,;]?\s*(but|it's|it is|we|this is|they)\b/.test(tx); return ok ? { ok, msg: "Clear contrast: what it is not, then what it is." } : { ok, msg: "Use the frame: “This is not ___. It's ___.”" }; }
+    if (t.check === "contrast") { const ok = /\b(not|isn't|aren't|don't|won't)\b[^.?!]*[.?!,;]?\s*(but|it's|it is|we|this is|they)\b/.test(tx); return ok ? { ok, msg: L("Clear contrast: what it is not, then what it is.", "Contraste claro: o que não é, depois o que é.") } : { ok, msg: L("Use the frame: “This is not ___. It's ___.”", "Use a estrutura: “This is not ___. It's ___.”") }; }
     const vm = sound.vm; const ok = !!vm && vm.falling >= 60;
-    return ok ? { ok, msg: `Your sentences ended down (${vm.falling}%). You sound sure.` } : { ok, msg: "Let your voice fall on the last word, like a full stop you can hear." };
+    return ok ? { ok, msg: L(`Your sentences ended down (${vm.falling}%). You sound sure.`, `Suas frases terminaram para baixo (${vm.falling}%). Você soa seguro.`) } : { ok, msg: L("Let your voice fall on the last word, like a full stop you can hear.", "Deixe a voz descer na última palavra, como um ponto final que dá para ouvir.") };
   };
   const show = (r) => {
-    q("[data-out]").innerHTML = `<div class="resultcard"><span class="label">${r.ok ? "You've got it" : "Almost"}</span>
+    q("[data-out]").innerHTML = `<div class="resultcard"><span class="label">${r.ok ? L("You've got it", "Conseguiu") : L("Almost", "Quase")}</span>
       <p class="small"><b>${esc(r.msg)}</b></p>
-      ${r.text ? `<div class="ownwords"><span class="label">You said</span><p>“${esc(r.text)}”</p></div>` : ""}
-      ${playerHTML("studio-" + key, "Your recording")}
-      <a class="btn ${r.ok ? "primary" : "ghost"} block" href="#/studio">Back to Leader Studio</a></div>`;
+      ${r.text ? `<div class="ownwords"><span class="label">${L("You said", "Você disse")}</span><p>“${esc(r.text)}”</p></div>` : ""}
+      ${playerHTML("studio-" + key, L("Your recording", "Sua gravação"))}
+      <a class="btn ${r.ok ? "primary" : "ghost"} block" href="#/studio">${L("Back to Leader Studio", "Voltar para o Leader Studio")}</a></div>`;
     wirePlayers(q("[data-out]"));
   };
   if (st[key]?.last) show(st[key].last);
-  mountRecorder(q("[data-recbox]"), { max: 30, label: "Tap and say your sentence", onBlob: async (blob) => {
+  mountRecorder(q("[data-recbox]"), { max: 30, label: L("Tap and say your sentence", "Toque e diga sua frase"), onBlob: async (blob) => {
     q("[data-out]").innerHTML = "";
     const r = await processBlob(blob, q("[data-status]")); q("[data-status]").innerHTML = "";
     if (!r.sound) return (q("[data-out]").innerHTML = `<div class="alert">${esc(r.error || L("Something went wrong. Please try again.", "Algo deu errado. Tente de novo."))}</div>`);
@@ -1118,7 +1118,7 @@ function sessionHeader(day, idx) {
       <div class="dots" style="grid-template-columns:repeat(${D.steps.length},1fr)">${D.steps.map((_, i) => `<span class="${i < idx ? "done" : i === idx ? "now" : ""}"></span>`).join("")}</div>
       <span class="small muted" style="white-space:nowrap">${idx + 1}/${D.steps.length}</span>
     </div>
-    <span class="label">${D.boss ? (D.final ? "Final Boss" : L(`Week ${D.week} Boss`, `Boss da Semana ${D.week}`)) : esc(dayLabel(D))} · ${esc(stepLabel(D.steps[idx]))}</span>`;
+    <span class="label">${D.boss ? (D.final ? L("Final Boss", "Boss Final") : L(`Week ${D.week} Boss`, `Boss da Semana ${D.week}`)) : esc(dayLabel(D))} · ${esc(stepLabel(D.steps[idx]))}</span>`;
 }
 const next = (day, idx) => {
   stopSpeech();
@@ -1296,7 +1296,7 @@ function speakHL(el, text, opts = {}, from = null) {
   const showOv = () => {
     if (ov || !box?.isConnected) return;
     ov = document.createElement("div"); ov.className = "gover"; ov.setAttribute("role", "status");
-    ov.innerHTML = `<span class="spinner"></span><b>Converting to audio…</b><span class="small" data-ovpct>${pct}</span>`;
+    ov.innerHTML = `<span class="spinner"></span><b>${L("Converting to audio…", "Convertendo em áudio…")}</b><span class="small" data-ovpct>${pct}</span>`;
     box.classList.add("hasover"); box.append(ov);
   };
   const hideOv = () => { clearTimeout(ovT); ov?.remove(); ov = null; box?.classList.remove("hasover"); speechListeners.delete(lis); };
@@ -1414,7 +1414,7 @@ function stepRecord(day, idx, step) {
       ? `<div class="textbox" data-readbox data-selfui><p class="script" data-script>${(script.match(/[^.!?]+[.!?]+/g) || [script]).map((t, i) => `<span class="sent" role="button" tabindex="0" data-sent="${i}">${esc(t.trim())}</span>`).join(" ")}</p></div>
          ${voicePlayerHTML(L("Hear the text", "Ouvir o texto"))}
          <div class="btnrow" style="align-items:center"><label class="toggle small"><input type="checkbox" data-slowmodel> ${L("Slow voice", "Voz lenta")}</label><span class="small muted" data-senthint>${L("Tap a sentence to hear only that one.", "Toque numa frase para ouvir só ela.")}</span></div>`
-      : question ? "" : `<div class="card"><span class="label">${L("Your prompt", "Seu tema")}</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${isPT() && !step.promptText && P.text_pt ? `<p class="gloss" lang="pt-BR">${esc(P.text_pt)}</p>` : ""}${P.starter && !card ? `<p class="small muted">${L("Starter", "Para começar")}: “${esc(P.starter)}”</p>` : ""}</div>`}
+      : question ? "" : `<div class="card"><span class="label">${L("Your prompt", "Seu tema")}</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${isPT() && (step.promptText ? step.promptText_pt : P.text_pt) ? `<p class="gloss" lang="pt-BR">${esc(step.promptText ? step.promptText_pt : P.text_pt)}</p>` : ""}${P.starter && !card ? `<p class="small muted">${L("Starter", "Para começar")}: “${esc(P.starter)}”</p>` : ""}</div>`}
     ${hasExamples ? `${ds.guide != null ? `<div class="guidecard" data-guidecard>
         <div class="guidehead"><span class="label">${L("Your guide", "Seu guia")}</span>
           <div class="gactions"><button class="gbtn" data-kwview aria-pressed="${ds.kw ? "true" : "false"}">${ds.kw ? L("Full text", "Texto") : L("Keywords", "Tópicos")}</button><button class="gbtn" data-editguide>${I.pen} ${L("Edit or change", "Trocar")}</button><button class="gbtn" data-noguide aria-label="${L("Hide the guide", "Ocultar o guia")}">${L("Hide", "Ocultar")}</button></div></div>
@@ -1600,48 +1600,50 @@ function emphasisResult(target, r) {
   const heard = (r.chunks || []).filter((c) => /[a-z]/i.test(c.text));
   const sameWords = heard.length === clean.length && heard.every((c, k) => c.text.toLowerCase().replace(/[^a-z']/g, "") === clean[k].toLowerCase());
   const em = r.samples ? emphasis(r.samples, clean, sameWords ? heard : null) : null;
-  if (!em) return { ok: false, html: `<span class="chip miss">Couldn't hear the words clearly. Try again, a little louder.</span>` };
+  if (!em) return { ok: false, html: `<span class="chip miss">${L("Couldn't hear the words clearly. Try again, a little louder.", "Não deu para ouvir as palavras com clareza. Tente de novo, um pouco mais alto.")}</span>` };
   const ok = wanted.length > 1 ? wanted.every((k) => em.top2.includes(k)) : wanted.includes(em.top);
   const max = Math.max(...em.scores), min = Math.min(...em.scores);
   const bars = clean.map((w, k) => {
     const h = 8 + ((em.scores[k] - min) / ((max - min) || 1)) * 40, hero = (wanted.length > 1 ? em.top2 : [em.top]).includes(k);
     return `<span class="emw"><i style="height:${h.toFixed(0)}px;background:${hero ? (wanted.includes(k) ? "var(--good)" : "#E08A00") : "#CDD1DA"}"></i><b style="${wanted.includes(k) ? "text-decoration:underline" : ""}">${esc(w.toLowerCase())}</b></span>`;
   }).join("");
-  const said = (wanted.length > 1 ? em.top2 : [em.top]).map((k) => clean[k].toLowerCase()).join("” and “");
-  return { ok, html: `<span class="chip ${ok ? "on" : "miss"}">${ok ? `Hero word: “${esc(said)}”. Well placed.` : `Your strongest word sounded like “${esc(said)}”. Target: “${esc(wanted.map((k) => clean[k].toLowerCase()).join("” and “"))}”.`}</span>
-    <div class="emrow" role="img" aria-label="Stress on each word, the tallest bar is the strongest">${bars}</div>
-    <span class="small muted">${sameWords ? "Measured from your voice: pitch, loudness and length." : "Estimated from your voice: pitch, loudness and length."}</span>` };
+  const and = L("” and “", "” e “");
+  const said = (wanted.length > 1 ? em.top2 : [em.top]).map((k) => clean[k].toLowerCase()).join(and), goal = wanted.map((k) => clean[k].toLowerCase()).join(and);
+  return { ok, html: `<span class="chip ${ok ? "on" : "miss"}">${ok ? L(`Hero word: “${esc(said)}”. Well placed.`, `Palavra heroína: “${esc(said)}”. Bem colocada.`) : L(`Your strongest word sounded like “${esc(said)}”. Target: “${esc(goal)}”.`, `Sua palavra mais forte pareceu ser “${esc(said)}”. Alvo: “${esc(goal)}”.`)}</span>
+    <div class="emrow" role="img" aria-label="${L("Stress on each word, the tallest bar is the strongest", "Ênfase em cada palavra; a barra mais alta é a mais forte")}">${bars}</div>
+    <span class="small muted">${sameWords ? L("Measured from your voice: pitch, loudness and length.", "Medido pela sua voz: tom, volume e duração.") : L("Estimated from your voice: pitch, loudness and length.", "Estimado pela sua voz: tom, volume e duração.")}</span>` };
 }
 
 // ----- generic drill (Weeks 2-4): listen → say → check -----
 function evaluate(check, text, sound, target) {
   const vm = sound?.vm, f = freeMetrics(text, sound);
   switch (check?.type) {
-    case "pace": { const ok = f.wpm >= check.lo && f.wpm <= check.hi; return { ok, msg: `${f.wpm} words per minute ${ok ? "· right speed" : f.wpm > check.hi ? "· a bit fast" : "· a bit slow"}` }; }
-    case "pause": { const ok = sound.pauses >= check.min; return { ok, msg: `${sound.pauses} pause${sound.pauses === 1 ? "" : "s"} ${ok ? "· well placed" : `· try ${check.min}`}` }; }
+    case "pace": { const ok = f.wpm >= check.lo && f.wpm <= check.hi; return { ok, msg: L(`${f.wpm} words per minute ${ok ? "· right speed" : f.wpm > check.hi ? "· a bit fast" : "· a bit slow"}`, `${f.wpm} palavras por minuto ${ok ? "· velocidade certa" : f.wpm > check.hi ? "· um pouco rápido" : "· um pouco devagar"}`) }; }
+    case "pause": { const ok = sound.pauses >= check.min; return { ok, msg: L(`${sound.pauses} pause${sound.pauses === 1 ? "" : "s"} ${ok ? "· well placed" : `· try ${check.min}`}`, `${sound.pauses} ${sound.pauses === 1 ? "pausa" : "pausas"} ${ok ? (sound.pauses === 1 ? "· bem colocada" : "· bem colocadas") : `· tente ${check.min}`}`) }; }
     case "fall": case "rise": {
       const dir = vm?.lastDir || "flat", want = check.type === "fall" ? "down" : "up";
-      return { ok: dir === want, msg: `Your ending went ${dir === "down" ? "↘ down" : dir === "up" ? "↗ up" : "→ flat"}${dir === want ? "" : `. Target: ${want === "down" ? "↘ down" : "↗ up"}`}` };
+      return { ok: dir === want, msg: L(`Your ending went ${dir === "down" ? "↘ down" : dir === "up" ? "↗ up" : "→ flat"}${dir === want ? "" : `. Target: ${want === "down" ? "↘ down" : "↗ up"}`}`, `Seu final ${dir === "down" ? "↘ desceu" : dir === "up" ? "↗ subiu" : "→ ficou reto"}${dir === want ? "" : `. Alvo: ${want === "down" ? "↘ descer" : "↗ subir"}`}`) };
     }
-    case "strong": { const ok = vm ? vm.lastStrong : true; return { ok, msg: ok ? "Strong ending" : "Your last word faded. Push a little air into it." }; }
-    case "swap": { const r = swapCheck(text, check); return { ok: r.ok, msg: r.ok ? "Leader version" : r.banned.length ? `Remove: “${r.banned.join("”, “")}”` : `Try: “${target}”` }; }
-    case "checks": { const cs = runChecks(check.names, text); const ok = cs.every((c) => c.ok); return { ok, msg: cs.map((c) => `${c.ok ? "✓" : "–"} ${c.label}`).join(" · ") }; }
-    case "free": return { ok: true, msg: "Recorded. Listen back: does it sound the way you meant?" };
-    default: { const a = align(target, text); return { ok: a.match >= 90, msg: `${a.match}% understood` }; }
+    case "strong": { const ok = vm ? vm.lastStrong : true; return { ok, msg: ok ? L("Strong ending", "Final forte") : L("Your last word faded. Push a little air into it.", "Sua última palavra enfraqueceu. Coloque um pouco mais de ar nela.") }; }
+    case "swap": { const r = swapCheck(text, check); return { ok: r.ok, msg: r.ok ? L("Leader version", "Versão de líder") : r.banned.length ? `${L("Remove", "Tire")}: “${r.banned.join("”, “")}”` : `${L("Try", "Tente")}: “${target}”` }; }
+    case "checks": { const cs = runChecks(check.names, text); const ok = cs.every((c) => c.ok); return { ok, msg: cs.map((c) => `${c.ok ? "✓" : "–"} ${checkLabel(c.label)}`).join(" · ") }; }
+    case "free": return { ok: true, msg: L("Recorded. Listen back: does it sound the way you meant?", "Gravado. Ouça de novo: soou do jeito que você queria?") };
+    default: { const a = align(target, text); return { ok: a.match >= 90, msg: L(`${a.match}% understood`, `${a.match}% entendido`) }; }
   }
 }
 function stepDrill(day, idx, step) {
-  step = { ...step, intro: tok(step.intro), items: step.items.map((it) => ({ ...it, text: tok(it.text), cue: it.cue && tok(it.cue) })) };
+  step = { ...step, intro: tok(T(step, "intro")), items: step.items.map((it) => ({ ...it, text: tok(it.text), cue: it.cue && tok(it.cue) })) };
   const reps = step.reps || 1;
-  shell(`${sessionHeader(day, idx)}<h2>${esc(step.title)}</h2><p class="muted">${esc(step.intro || "")}${reps > 1 ? ` Say each line <b>${reps} times</b>.` : ""}</p>
+  const gloss = (t) => (isPT() && t ? `<p class="gloss" lang="pt-BR">${esc(t)}</p>` : "");
+  shell(`${sessionHeader(day, idx)}<h2>${esc(T(step, "title"))}</h2><p class="muted">${esc(step.intro || "")}${reps > 1 ? L(` Say each line <b>${reps} times</b>.`, ` Diga cada frase <b>${reps} vezes</b>.`) : ""}</p>
     <div data-pages>${step.items.map((it, i) => `<div class="item">
-      ${it.cue ? `<span class="small muted">${step.voiceCue ? "The situation" : "Instead of"}</span><span class="text" style="color:var(--muted)" data-cu="${i}">${esc(it.cue)}</span>
-        ${step.voiceCue ? `<button class="btn small ghost" style="align-self:flex-start" data-cl="${i}">${I.speaker} Hear the situation</button>` : ""}
-        <span class="small" style="font-weight:600;color:var(--good)">${step.voiceCue ? "You could say" : "A leader says"}</span><span class="text" data-dt="${i}">${esc(it.text)}</span>`
-        : `<span class="text" data-dt="${i}">${esc(it.text)}</span>`}
-      ${it.tag ? `<span class="chip" style="align-self:flex-start;background:var(--accent-soft);color:var(--accent)">${esc(it.tag)}</span>` : ""}
-      <div class="row" style="flex-wrap:wrap">${it.open ? "" : `<button class="btn small ghost" data-dl="${i}">${I.speaker} ${it.cue ? (step.voiceCue ? "Hear it" : "Hear the example") : "Listen"}</button>`}
-        <button class="btn small primary" data-ds="${i}">${I.mic} Say it${reps > 1 ? ` · 0/${reps}` : ""}</button></div>
+      ${it.cue ? `<span class="small muted">${step.voiceCue ? L("The situation", "A situação") : L("Instead of", "Em vez de")}</span><span class="text" style="color:var(--muted)" data-cu="${i}">${esc(it.cue)}</span>${gloss(it.cue_pt)}
+        ${step.voiceCue ? `<button class="btn small ghost" style="align-self:flex-start" data-cl="${i}">${I.speaker} ${L("Hear the situation", "Ouvir a situação")}</button>` : ""}
+        <span class="small" style="font-weight:600;color:var(--good)">${step.voiceCue ? L("You could say", "Você poderia dizer") : L("A leader says", "Um líder diz")}</span><span class="text" data-dt="${i}">${esc(it.text)}</span>`
+        : `<span class="text" data-dt="${i}">${esc(it.text)}</span>${gloss(it.text_pt)}`}
+      ${it.tag ? `<span class="chip" style="align-self:flex-start;background:var(--accent-soft);color:var(--accent)">${esc(T(it, "tag"))}</span>` : ""}
+      <div class="row" style="flex-wrap:wrap">${it.open ? "" : `<button class="btn small ghost" data-dl="${i}">${I.speaker} ${it.cue ? (step.voiceCue ? L("Hear it", "Ouvir") : L("Hear the example", "Ouvir o exemplo")) : L("Listen", "Ouvir")}</button>`}
+        <button class="btn small primary" data-ds="${i}">${I.mic} ${L("Say it", "Falar")}${reps > 1 ? ` · 0/${reps}` : ""}</button></div>
       <span class="result-line" data-dr="${i}"></span><div data-dp="${i}"></div></div>`).join("")}</div>
     ${continueBtn()}`, { session: true });
   step.items.forEach((it, i) => {
@@ -1655,7 +1657,7 @@ function stepDrill(day, idx, step) {
       max: it.open ? 60 : 20,
       onBlob: async (blob) => {
         n++;
-        if (reps > 1) { btn.innerHTML = n >= reps ? `${I.mic} Done ${reps}/${reps}` : `${I.mic} Say it · ${n}/${reps}`; if (n >= reps) btn.classList.replace("primary", "ghost"); }
+        if (reps > 1) { btn.innerHTML = n >= reps ? `${I.mic} ${L("Done", "Feito")} ${reps}/${reps}` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`; if (n >= reps) btn.classList.replace("primary", "ghost"); }
         const isEmph = it.check?.type === "emphasis";
         const r = await processBlob(blob, res, { words: isEmph });
         if (!r.sound) return (res.textContent = r.error);
@@ -1666,13 +1668,13 @@ function stepDrill(day, idx, step) {
           const e2 = emphasisResult(it.text, r);
           res.innerHTML = e2.html;
           const ds = dayState(day); ds.items ||= {}; ds.items[`${idx}.${i}`] = { ok: e2.ok, text: r.text, at: Date.now() }; persist();
-          app.querySelector(`[data-dp="${i}"]`).innerHTML = playerHTML(id, "Your try");
+          app.querySelector(`[data-dp="${i}"]`).innerHTML = playerHTML(id, L("Your try", "Sua tentativa"));
           return wirePlayers(app.querySelector(`[data-dp="${i}"]`));
         }
-        const e = r.error && !["pace", "pause", "fall", "rise", "strong", "free"].includes(it.check?.type) ? { ok: true, msg: "Saved (score needs the speech model)." } : evaluate(it.check, r.text, r.sound, it.text);
-        res.innerHTML = `<span class="chip ${e.ok ? "on" : "miss"}">${esc(e.msg)}</span>${r.text ? ` <span class="muted">Heard: “${esc(r.text)}”</span>` : ""}`;
+        const e = r.error && !["pace", "pause", "fall", "rise", "strong", "free"].includes(it.check?.type) ? { ok: true, msg: L("Saved (score needs the speech model).", "Salvo (a nota precisa do modelo de fala).") } : evaluate(it.check, r.text, r.sound, it.text);
+        res.innerHTML = `<span class="chip ${e.ok ? "on" : "miss"}">${esc(e.msg)}</span>${r.text ? ` <span class="muted">${L("Heard:", "Ouvido:")} “${esc(r.text)}”</span>` : ""}`;
         const ds = dayState(day); ds.items ||= {}; ds.items[`${idx}.${i}`] = { ok: e.ok, text: r.text, at: Date.now() }; persist();
-        app.querySelector(`[data-dp="${i}"]`).innerHTML = playerHTML(id, "Your try");
+        app.querySelector(`[data-dp="${i}"]`).innerHTML = playerHTML(id, L("Your try", "Sua tentativa"));
         wirePlayers(app.querySelector(`[data-dp="${i}"]`));
       }
     });
@@ -1696,10 +1698,10 @@ async function playLines(lines, els = []) {
 function stepListen(day, idx, step) {
   const text = step.script ? scriptFor(step.script) : "";
   step = { ...step, lines: step.lines ? linesOf(step) : null };
-  shell(`${sessionHeader(day, idx)}<h2>${esc(step.title)}</h2><p class="muted">${esc(step.note || "")}</p>
+  shell(`${sessionHeader(day, idx)}<h2>${esc(T(step, "title"))}</h2><p class="muted">${esc(T(step, "note") || "")}</p>
     ${step.lines ? `<div class="card textcard" data-ltext>${step.lines.map((l) => `<p data-lline><b>${esc(l.who)}:</b> ${esc(l.text)}</p>`).join("")}</div>
-      <p class="small muted">Tip: hide the text and just listen the first time. You can replay it while you speak.</p>` : `<div class="card textcard" data-ltext><p class="script">${esc(text)}</p></div>`}
-    ${voicePlayerHTML(step.lines ? "Listen to the meeting" : "Listen to the text")}
+      <p class="small muted">${L("Tip: hide the text and just listen the first time. You can replay it while you speak.", "Dica: na primeira vez, não leia o texto, só ouça. Você pode ouvir de novo enquanto fala.")}</p>` : `<div class="card textcard" data-ltext><p class="script">${esc(text)}</p></div>`}
+    ${voicePlayerHTML(step.lines ? L("Listen to the meeting", "Ouvir a reunião") : L("Listen to the text", "Ouvir o texto"))}
     ${continueBtn()}`, { session: true });
   wireVoicePlayer(app.querySelector("[data-vp]"), () => (step.lines ? playLines(step.lines, [...app.querySelectorAll("[data-lline]")]) : speakHL(app.querySelector("[data-ltext]"), text, { slow: step.slow, voiceName: S.profile.voice, long: true })));
   if (!step.lines && !step.slow) setTimeout(() => { if (app.querySelector("[data-ltext]") && !isSpeaking()) prepareSpeech(text, { voiceName: S.profile.voice }); }, 800);
@@ -1710,20 +1712,21 @@ function stepSummary(day, idx, step) {
   const st = Object.values(dayState(day).steps || {});
   const byRole = (r) => st.find((x) => x?.role === r)?.metrics;
   const rows = step.rules.map((rule) => {
-    if (rule.roles) { const ms = rule.roles.map(byRole).filter(Boolean); if (!ms.length) return { label: rule.label, ok: false, show: "not recorded" }; const v = rule.agg(ms); return { label: rule.label, ok: rule.test(v), show: rule.show(v) }; }
+    const label = T(rule, "label"), none = L("not recorded", "não gravado"), shown = (s) => L(s, String(s).replace(/ semitones$/, " semitons"));
+    if (rule.roles) { const ms = rule.roles.map(byRole).filter(Boolean); if (!ms.length) return { label, ok: false, show: none }; const v = rule.agg(ms); return { label, ok: rule.test(v), show: shown(rule.show(v)) }; }
     const m = byRole(rule.role), c = rule.vs ? byRole(rule.vs) : null;
-    if (!m) return { label: rule.label, ok: false, show: "not recorded" };
-    return { label: rule.label, ok: !!rule.test(m, c), show: rule.show(m, c) };
+    if (!m) return { label, ok: false, show: none };
+    return { label, ok: !!rule.test(m, c), show: shown(rule.show(m, c)) };
   });
   const stars = rows.filter((r) => r.ok).length;
   dayState(day).stars = stars; persist();
   const D = dayDef(day);
   shell(`${sessionHeader(day, idx)}
-    ${D.boss ? `<div class="hero-dark"><span class="label">Week ${D.week} Boss</span><h1>${esc(D.title.replace(/^Boss: /, ""))}</h1><p>${stars} of ${rows.length} stars. Your best attempt counts: go back and redo any round.</p></div>` : `<h2>${esc(step.title)}</h2>`}
+    ${D.boss ? `<div class="hero-dark"><span class="label">${L(`Week ${D.week} Boss`, `Boss da Semana ${D.week}`)}</span><h1>${esc(T(D, "title").replace(/^Boss: /, ""))}</h1><p>${L(`${stars} of ${rows.length} stars. Your best attempt counts: go back and redo any round.`, `${stars} de ${rows.length} estrelas. Vale a sua melhor tentativa: volte e refaça qualquer rodada.`)}</p></div>` : `<h2>${esc(T(step, "title"))}</h2>`}
     <div class="card outline">${rows.map((r) => `<div class="row" style="align-items:flex-start">${I.star(r.ok)}<div class="stack" style="gap:0"><span>${esc(r.label)}</span><b class="small">${esc(r.show)}</b></div></div>`).join("")}</div>
-    ${D.boss ? `<div class="row" style="flex-wrap:wrap">${D.steps.map((x, i) => (x.type === "record" ? `<a class="btn small ghost" href="#/day/${day}/${i}">Redo ${esc(x.title.split("·")[0].trim())}</a>` : "")).join("")}</div>` : ""}
-    ${step.rank ? `<div class="card accent"><b>Rank up: ${esc(step.rank)}</b><p class="small">Finish this challenge to unlock Week ${D.week + 1}.</p></div>` : ""}
-    ${continueBtn(D.boss ? `Finish Week ${D.week}` : "Continue")}`, { session: true });
+    ${D.boss ? `<div class="row" style="flex-wrap:wrap">${D.steps.map((x, i) => (x.type === "record" ? `<a class="btn small ghost" href="#/day/${day}/${i}">${L("Redo", "Refazer")} ${esc(T(x, "title").split("·")[0].trim())}</a>` : "")).join("")}</div>` : ""}
+    ${step.rank ? `<div class="card accent"><b>${L("Rank up", "Novo nível")}: ${esc(step.rank)}</b><p class="small">${L(`Finish this challenge to unlock Week ${D.week + 1}.`, `Conclua este desafio para liberar a Semana ${D.week + 1}.`)}</p></div>` : ""}
+    ${continueBtn(D.boss ? L(`Finish Week ${D.week}`, `Concluir a Semana ${D.week}`) : L("Continue", "Continuar"))}`, { session: true });
 }
 
 // ----- final boss: Leader Score, Day 1 vs now -----
@@ -1739,13 +1742,16 @@ function leaderDims(free, read, talk) {
     Power: clamp(fm.power != null ? fm.power / 20 : powerLanguage(fm.transcript || "").score / 20)
   };
 }
+// Score dimensions stay English inside the data (they are keys); these are the names on screen.
+const DIM_PT = { Clarity: "Clareza", Pace: "Ritmo", Volume: "Volume", Melody: "Melodia", Pauses: "Pausas", Power: "Poder", "Power language": "Linguagem de poder" };
+const dimName = (k) => L(k, DIM_PT[k]);
 function radarSVG(a, b) {
   const keys = Object.keys(b), cx = 150, cy = 130, R = 100;
   const pt = (k, v, i) => { const ang = -Math.PI / 2 + (i * 2 * Math.PI) / keys.length; return [cx + Math.cos(ang) * (v / 5) * R, cy + Math.sin(ang) * (v / 5) * R]; };
   const poly = (o) => keys.map((k, i) => pt(k, o[k], i).join(",")).join(" ");
   const grid = [5, 2.5].map((g) => `<polygon points="${keys.map((k, i) => pt(k, g, i).join(",")).join(" ")}" fill="none" stroke="#E6E8EE"/>`).join("");
-  const labels = keys.map((k, i) => { const [x, y] = pt(k, 6.1, i); return `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="#0F1222">${k}</text>`; }).join("");
-  return `<svg viewBox="0 0 300 262" width="100%" role="img" aria-label="Leader Score, Day 1 compared with today: ${keys.map((k) => `${k} ${a[k]} to ${b[k]}`).join(", ")}">${grid}
+  const labels = keys.map((k, i) => { const [x, y] = pt(k, 6.1, i); return `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="#0F1222">${dimName(k)}</text>`; }).join("");
+  return `<svg viewBox="0 0 300 262" width="100%" role="img" aria-label="${L("Leader Score, Day 1 compared with today", "Leader Score, Dia 1 comparado com hoje")}: ${keys.map((k) => `${dimName(k)} ${a[k]} ${L("to", "para")} ${b[k]}`).join(", ")}">${grid}
     <polygon points="${poly(a)}" fill="#9AA1B2" fill-opacity=".2" stroke="#8A91A3" stroke-width="1.5" stroke-dasharray="4 3"/>
     <polygon points="${poly(b)}" fill="var(--accent)" fill-opacity=".16" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${labels}</svg>`;
 }
@@ -1761,27 +1767,27 @@ function stepFinal(day, idx) {
   const up = Object.keys(now).filter((k) => now[k] > day1[k]);
   dayState(day).stars = up.length; persist();
   shell(`${sessionHeader(day, idx)}
-    <div class="hero-dark"><span class="label">Final Boss</span><h1>Your Leader Score</h1><p>Every star is an improvement over your own Day 1.</p></div>
+    <div class="hero-dark"><span class="label">${L("Final Boss", "Boss Final")}</span><h1>${L("Your Leader Score", "Seu Leader Score")}</h1><p>${L("Every star is an improvement over your own Day 1.", "Cada estrela é uma melhora em relação ao seu próprio Dia 1.")}</p></div>
     <div class="card outline" style="align-items:center">${radarSVG(day1, now)}
-      <div class="row small muted" style="gap:16px"><span class="row" style="gap:6px"><i class="dot" style="background:#9AA1B2"></i>Day 1</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent)"></i>Today</span></div></div>
-    <div class="card outline">${Object.keys(now).map((k) => `<div class="row" style="align-items:center">${I.star(now[k] > day1[k])}<span style="flex:1">${k}</span><span class="small muted">${day1[k]} → <b style="color:var(--ink)">${now[k]}</b> / 5</span></div>`).join("")}</div>
-    <p class="small muted">Day 1 scores come from your first recordings. Skills measured only from Week 2 (volume, melody) start at a neutral 2.5.</p>
-    <a class="btn ghost block" href="#/certificate">View your certificate</a>
-    ${continueBtn("Finish the course")}`, { session: true });
+      <div class="row small muted" style="gap:16px"><span class="row" style="gap:6px"><i class="dot" style="background:#9AA1B2"></i>${L("Day 1", "Dia 1")}</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent)"></i>${L("Today", "Hoje")}</span></div></div>
+    <div class="card outline">${Object.keys(now).map((k) => `<div class="row" style="align-items:center">${I.star(now[k] > day1[k])}<span style="flex:1">${dimName(k)}</span><span class="small muted">${day1[k]} → <b style="color:var(--ink)">${now[k]}</b> / 5</span></div>`).join("")}</div>
+    <p class="small muted">${L("Day 1 scores come from your first recordings. Skills measured only from Week 2 (volume, melody) start at a neutral 2.5.", "As notas do Dia 1 vêm das suas primeiras gravações. As habilidades medidas só a partir da Semana 2 (volume, melodia) começam num valor neutro de 2,5.")}</p>
+    <a class="btn ghost block" href="#/certificate">${L("View your certificate", "Ver seu certificado")}</a>
+    ${continueBtn(L("Finish the course", "Concluir o curso"))}`, { session: true });
 }
 function certificate() {
   const { day1, now } = finalData();
-  const name = S.profile.name || "Learner";
+  const name = S.profile.name || L("Learner", "Participante");
   shell(`<div class="card outline" style="padding:28px;gap:14px;text-align:center;align-items:center;border:2px solid var(--accent)">
-      <span class="label" style="color:var(--accent)">Speak Like a Leader · Module 1</span>
-      <h1 style="font-size:28px">Certificate of completion</h1>
-      <p class="muted">This certifies that</p><h2 style="font-size:30px">${esc(name)}</h2>
-      <p>completed 4 weeks of leadership speaking practice: clear articulation, vocal variety, leader language and commanding the room.</p>
-      <div class="cmp" style="width:100%;text-align:left">${Object.keys(now).map((k) => `<div><span>${k}</span><span><s>${day1[k]}</s><b>${now[k]} / 5</b></span></div>`).join("")}</div>
-      <p class="small muted">${Math.round(S.talkSeconds / 60)} minutes of speaking out loud · Rank: ${esc(rankNow())} · ${new Date().toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</p>
+      <span class="label" style="color:var(--accent)">Speak Like a Leader · ${L("Module 1", "Módulo 1")}</span>
+      <h1 style="font-size:28px">${L("Certificate of completion", "Certificado de conclusão")}</h1>
+      <p class="muted">${L("This certifies that", "Certificamos que")}</p><h2 style="font-size:30px">${esc(name)}</h2>
+      <p>${L("completed 4 weeks of leadership speaking practice: clear articulation, vocal variety, leader language and commanding the room.", "concluiu 4 semanas de prática de comunicação para líderes: articulação clara, variedade vocal, linguagem de líder e domínio da sala.")}</p>
+      <div class="cmp" style="width:100%;text-align:left">${Object.keys(now).map((k) => `<div><span>${dimName(k)}</span><span><s>${day1[k]}</s><b>${now[k]} / 5</b></span></div>`).join("")}</div>
+      <p class="small muted">${L(`${Math.round(S.talkSeconds / 60)} minutes of speaking out loud`, `${Math.round(S.talkSeconds / 60)} minutos falando em voz alta`)} · ${L("Rank", "Nível")}: ${esc(rankNow())} · ${new Date().toLocaleDateString(L("en-GB", "pt-BR"), { day: "numeric", month: "long", year: "numeric" })}</p>
     </div>
-    <button class="btn primary block" data-print>Print or save as PDF</button>
-    <a class="btn ghost block" href="#/progress">Back to progress</a>`, { tab: "progress" });
+    <button class="btn primary block" data-print>${L("Print or save as PDF", "Imprimir ou salvar em PDF")}</button>
+    <a class="btn ghost block" href="#/progress">${L("Back to progress", "Voltar para o progresso")}</a>`, { tab: "progress" });
   app.querySelector("[data-print]").onclick = () => window.print();
 }
 
@@ -1856,9 +1862,8 @@ function stepLearn(day, idx, step) {
 function stepRate(day, idx) {
   const dims = ["Clarity", "Pace", "Volume", "Melody", "Pauses", "Power language"];
   dims.forEach((d) => (S.rating[d] ??= 3)); persist();
-  const DIM_PT = { Clarity: "Clareza", Pace: "Ritmo", Volume: "Volume", Melody: "Melodia", Pauses: "Pausas", "Power language": "Linguagem de poder" };
   shell(`${sessionHeader(day, idx)}<h2>${L("Rate yourself", "Avalie-se")}</h2><p class="muted">${L("From 1 to 5. Be honest — only you see this. You'll rate again at the end of the course.", "De 1 a 5. Seja sincero: só você vê isto. Você vai se avaliar de novo no fim do curso.")}</p>
-    ${dims.map((d) => `<label>${L(d, DIM_PT[d])} <input type="range" min="1" max="5" step="1" value="${S.rating[d] || 3}" data-dim="${d}"><span class="small muted" data-v="${d}">${S.rating[d] || 3}</span></label>`).join("")}
+    ${dims.map((d) => `<label>${dimName(d)} <input type="range" min="1" max="5" step="1" value="${S.rating[d] || 3}" data-dim="${d}"><span class="small muted" data-v="${d}">${S.rating[d] || 3}</span></label>`).join("")}
     ${continueBtn()}`, { session: true });
   app.querySelectorAll("[data-dim]").forEach((r) => (r.oninput = () => { S.rating[r.dataset.dim] = +r.value; app.querySelector(`[data-v="${r.dataset.dim}"]`).textContent = r.value; persist(); }));
 }
@@ -1895,11 +1900,11 @@ function stepPick(day, idx) {
   const rec = Object.entries(SOUND_PATTERNS).filter(([, p]) => p.watch.some((w) => missed.has(w))).map(([k]) => k);
   if (!S.sounds.length) S.sounds = rec.slice(0, 2);
   const render = () => {
-    shell(`${sessionHeader(day, idx)}<h2>Choose your 2 Signature Sounds</h2>
-      <p class="muted">${rec.length ? "Marked ones are suggested from your Day 1 reading." : "Pick the two that feel hardest for you."}</p>
+    shell(`${sessionHeader(day, idx)}<h2>${L("Choose your 2 Signature Sounds", "Escolha seus 2 sons-chave")}</h2>
+      <p class="muted">${rec.length ? L("Marked ones are suggested from your Day 1 reading.", "Os marcados são sugestões a partir da sua leitura do Dia 1.") : L("Pick the two that feel hardest for you.", "Escolha os dois que parecem mais difíceis para você.")}</p>
       <div class="stack">${Object.entries(SOUND_PATTERNS).map(([k, p]) => `<button class="pattern ${S.sounds.includes(k) ? "on" : ""}" data-p="${k}">
-        ${rec.includes(k) ? '<span class="rec">Suggested for you</span>' : ""}<b>${esc(p.name)}</b><span class="small muted">Typical slip: ${esc(p.slip)}</span></button>`).join("")}</div>
-      ${continueBtn(S.sounds.length ? `Continue with ${S.sounds.length} sound${S.sounds.length > 1 ? "s" : ""}` : "Choose at least one")}`, { session: true });
+        ${rec.includes(k) ? `<span class="rec">${L("Suggested for you", "Sugerido para você")}</span>` : ""}<b>${esc(T(p, "name"))}</b><span class="small muted">${L("Typical slip", "Erro comum")}: ${esc(T(p, "slip"))}</span></button>`).join("")}</div>
+      ${continueBtn(S.sounds.length ? L(`Continue with ${S.sounds.length} sound${S.sounds.length > 1 ? "s" : ""}`, `Continuar com ${S.sounds.length} ${S.sounds.length > 1 ? "sons" : "som"}`) : L("Choose at least one", "Escolha pelo menos um"))}`, { session: true });
     const nb = app.querySelector("[data-next]");
     nb.disabled = !S.sounds.length;
     nb.onclick = () => next(day, idx);
@@ -1913,8 +1918,8 @@ function stepPick(day, idx) {
 }
 function stepSounds(day, idx) {
   const pats = S.sounds.map((k) => SOUND_PATTERNS[k]).filter(Boolean);
-  shell(`${sessionHeader(day, idx)}<h2>Practise your two sounds</h2>
-    <div data-pages>${pats.map((p, j) => `<div class="card outline"><b>${esc(p.name)}</b><p class="small">${esc(p.tip)}</p>
+  shell(`${sessionHeader(day, idx)}<h2>${L("Practise your two sounds", "Pratique seus dois sons")}</h2>
+    <div data-pages>${pats.map((p, j) => `<div class="card outline"><b>${esc(T(p, "name"))}</b><p class="small">${esc(T(p, "tip"))}</p>
       <div class="chips">${p.words.map((w) => `<button class="chip" style="border:none;cursor:pointer" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>
       <div>${repeatItems([p.sentence], "s" + j + "_")}</div></div>`).join("")}</div>
     ${continueBtn()}`, { session: true });
@@ -1928,15 +1933,15 @@ function stepDuel(day, idx) {
   const render = () => {
     if (r >= rounds.length) {
       addXP(points * 2);
-      shell(`${sessionHeader(day, idx)}<h2>Machine Duel</h2><div class="card good"><span class="bigscore">${points}/${rounds.length}</span><p>The machine heard ${points} of your ${rounds.length} words correctly.</p></div>${continueBtn()}`, { session: true });
+      shell(`${sessionHeader(day, idx)}<h2>${L("Machine Duel", "Duelo com a máquina")}</h2><div class="card good"><span class="bigscore">${points}/${rounds.length}</span><p>${L(`The machine heard ${points} of your ${rounds.length} words correctly.`, `A máquina entendeu ${points} das suas ${rounds.length} palavras.`)}</p></div>${continueBtn()}`, { session: true });
       app.querySelector("[data-next]").onclick = () => next(day, idx);
       return;
     }
-    shell(`${sessionHeader(day, idx)}<h2>Machine Duel</h2><p class="muted">Say the word. If the machine hears it, you score. Round ${r + 1} of ${rounds.length} · ${points} points</p>
+    shell(`${sessionHeader(day, idx)}<h2>${L("Machine Duel", "Duelo com a máquina")}</h2><p class="muted">${L(`Say the word. If the machine hears it, you score. Round ${r + 1} of ${rounds.length} · ${points} points`, `Diga a palavra. Se a máquina entender, você pontua. Rodada ${r + 1} de ${rounds.length} · ${points} ${points === 1 ? "ponto" : "pontos"}`)}</p>
       <div class="card" style="align-items:center;padding:32px"><span class="leaderline" style="font-size:40px">${esc(rounds[r])}</span>
-        <button class="btn small ghost" style="background:#fff" data-hear>${I.speaker.replace("<svg", '<svg width="16" height="16"')} Hear it</button></div>
-      <button class="btn primary block" data-duel>${I.mic} Say it</button><div class="status" data-st></div>
-      <button class="btn ghost block" data-skip>Skip</button>`, { session: true });
+        <button class="btn small ghost" style="background:#fff" data-hear>${I.speaker.replace("<svg", '<svg width="16" height="16"')} ${L("Hear it", "Ouvir")}</button></div>
+      <button class="btn primary block" data-duel>${I.mic} ${L("Say it", "Falar")}</button><div class="status" data-st></div>
+      <button class="btn ghost block" data-skip>${L("Skip", "Pular")}</button>`, { session: true });
     app.querySelector("[data-hear]").onclick = () => speak(rounds[r], { slow: true, voiceName: S.profile.voice });
     app.querySelector("[data-skip]").onclick = () => { r++; render(); };
     inlineRecord(app.querySelector("[data-duel]"), {
@@ -1947,7 +1952,7 @@ function stepDuel(day, idx) {
         if (res.sound) addTalk(res.sound.speakSeconds);
         const ok = !res.error && heardWord(rounds[r], res.text);
         if (ok) points++;
-        st.innerHTML = ok ? `<span class="chip on">Point! Heard “${esc(res.text)}”</span>` : `<span class="chip miss">Heard “${esc(res.text || "…")}”. Listen and try the next one.</span>`;
+        st.innerHTML = ok ? `<span class="chip on">${L("Point! Heard", "Ponto! Ouvido:")} “${esc(res.text)}”</span>` : `<span class="chip miss">${L(`Heard “${esc(res.text || "…")}”. Listen and try the next one.`, `Ouvido: “${esc(res.text || "…")}”. Ouça e tente a próxima.`)}</span>`;
         setTimeout(() => { r++; render(); }, 1400);
       }
     });
@@ -1955,9 +1960,9 @@ function stepDuel(day, idx) {
   render();
 }
 function stepStress(day, idx) {
-  shell(`${sessionHeader(day, idx)}<h2>Cognate traps</h2><p class="muted">These look like Portuguese, but the star is somewhere else. Tap your knee on the star.</p>
-    <div data-pages>${COGNATES.map((c, i) => `<div class="item"><div class="row between"><span class="text">${esc(c.word)}</span><b style="color:var(--accent)">${esc(c.stress)}</b></div><span class="small muted">${esc(c.note)}</span>
-      <div class="row"><button class="btn small ghost" data-slow="c${i}">Slow</button><button class="btn small ghost" data-nat="c${i}">Natural</button><button class="btn small primary" data-say="c${i}">${I.mic} Say it</button></div><span class="result-line" data-res="c${i}"></span></div>`).join("")}</div>
+  shell(`${sessionHeader(day, idx)}<h2>${L("Cognate traps", "Armadilhas dos cognatos")}</h2><p class="muted">${L("These look like Portuguese, but the star is somewhere else. Tap your knee on the star.", "Parecem palavras em português, mas a estrela está em outro lugar. Bata no joelho na sílaba-estrela.")}</p>
+    <div data-pages>${COGNATES.map((c, i) => `<div class="item"><div class="row between"><span class="text">${esc(c.word)}</span><b style="color:var(--accent)">${esc(c.stress)}</b></div><span class="small muted">${esc(T(c, "note"))}</span>
+      <div class="row"><button class="btn small ghost" data-slow="c${i}">${L("Slow", "Lento")}</button><button class="btn small ghost" data-nat="c${i}">Natural</button><button class="btn small primary" data-say="c${i}">${I.mic} ${L("Say it", "Falar")}</button></div><span class="result-line" data-res="c${i}"></span></div>`).join("")}</div>
     ${continueBtn()}`, { session: true });
   wireRepeat(COGNATES.map((c) => c.word), "c");
 }
@@ -1970,13 +1975,13 @@ function stepBoss(day, idx) {
   const base = S.baseline.read?.metrics;
   const s1 = !!read && read.match != null && (read.match >= 95 || (base?.match != null && read.match >= base.match + 5));
   const s2 = !!free && free.wpm >= 110 && free.wpm <= 170 && (free.pastVerbs?.length || 0) >= 5;
-  shell(`${sessionHeader(day, idx)}<div class="hero-dark"><span class="label">Boss Challenge</span><h1>The Clean Read</h1><p>Your best attempt counts. Every improvement over Day 1 is a win.</p></div>
-    <div class="card outline"><div class="row">${I.star(s1)}<p>Machine Match 95%+ or 5 points above Day 1 <b>${read?.match ?? "–"}% vs ${base?.match ?? "–"}%</b></p></div>
-      <div class="row">${I.star(s2)}<p>Pace 110–170 wpm with 5+ past verbs <b>${free?.wpm ?? "–"} wpm · ${free?.pastVerbs?.length ?? 0} verbs</b></p></div>
-      <div class="row">${I.star(false).replace("class=\"star\"", 'class="star" data-s3')}<label class="toggle"><input type="checkbox" data-ear> Ear review: I would follow this speaker</label></div></div>
-    <p class="small muted">Want another star? Go back and record a round again — your best one counts.</p>
-    <div class="row"><a class="btn small ghost" href="#/day/${day}/1">Redo Round 2</a><a class="btn small ghost" href="#/day/${day}/2">Redo Round 3</a></div>
-    ${continueBtn("Finish Week 1")}`, { session: true });
+  shell(`${sessionHeader(day, idx)}<div class="hero-dark"><span class="label">Boss Challenge</span><h1>${L("The Clean Read", "A leitura limpa")}</h1><p>${L("Your best attempt counts. Every improvement over Day 1 is a win.", "Vale a sua melhor tentativa. Cada melhora em relação ao Dia 1 é uma vitória.")}</p></div>
+    <div class="card outline"><div class="row">${I.star(s1)}<p>${L("Machine Match 95%+ or 5 points above Day 1", "Entendimento da máquina de 95%+ ou 5 pontos acima do Dia 1")} <b>${read?.match ?? "–"}% vs ${base?.match ?? "–"}%</b></p></div>
+      <div class="row">${I.star(s2)}<p>${L("Pace 110–170 wpm with 5+ past verbs", "Ritmo de 110–170 wpm com 5+ verbos no passado")} <b>${free?.wpm ?? "–"} wpm · ${free?.pastVerbs?.length ?? 0} ${L("verbs", "verbos")}</b></p></div>
+      <div class="row">${I.star(false).replace("class=\"star\"", 'class="star" data-s3')}<label class="toggle"><input type="checkbox" data-ear> ${L("Ear review: I would follow this speaker", "Revisão de ouvido: eu seguiria essa pessoa falando")}</label></div></div>
+    <p class="small muted">${L("Want another star? Go back and record a round again — your best one counts.", "Quer outra estrela? Volte e grave uma rodada de novo: vale a sua melhor.")}</p>
+    <div class="row"><a class="btn small ghost" href="#/day/${day}/1">${L("Redo Round 2", "Refazer Rodada 2")}</a><a class="btn small ghost" href="#/day/${day}/2">${L("Redo Round 3", "Refazer Rodada 3")}</a></div>
+    ${continueBtn(L("Finish Week 1", "Concluir a Semana 1"))}`, { session: true });
   app.querySelector("[data-ear]").onchange = (e) => { app.querySelector("[data-s3]").outerHTML = I.star(e.target.checked).replace('class="star"', 'class="star" data-s3'); };
   app.querySelector("[data-next]").onclick = () => { dayState(day).stars = (s1 ? 1 : 0) + (s2 ? 1 : 0) + (app.querySelector("[data-ear]").checked ? 1 : 0); persist(); next(day, idx); };
 }
@@ -2030,7 +2035,7 @@ function done(day) {
       <div class="row">${[1, 2, 3, 4, 5].map((n) => `<button class="btn small ghost" data-r="${n}">${n}</button>`).join("")}</div>
       <textarea rows="3" placeholder="${L("What would you change about today's session?", "O que você mudaria na sessão de hoje?")}" data-dnote></textarea>
       <button class="btn small ghost" data-savenote style="align-self:flex-start">${L("Save feedback", "Salvar opinião")}</button></div>` : ""}
-    ${nextDay ? `<a class="btn primary block" href="#/">${L("Back to Today · next: ", "Voltar para Hoje · próximo: ")}${esc(T(nextDay, "title"))}</a>` : `<a class="btn primary block" href="#/progress">${L("See your progress", "Ver seu progresso")}</a>`}`, { session: true });
+    ${nextDay ? `<a class="btn primary block" href="#/">${L("Next: ", "Próximo: ")}${esc(T(nextDay, "title"))}</a>` : `<a class="btn primary block" href="#/progress">${L("See your progress", "Ver seu progresso")}</a>`}`, { session: true });
   wirePlayers(app);
   if (waiting) ensureModel();
   if (!S.profile.tester) return;
@@ -2058,28 +2063,31 @@ function isBest(res) {
   if (m.words > 40 && m.fillersPerMin != null) { const prev = others.filter((r) => r.metrics.match == null && r.metrics.words > 40); return prev.length >= 1 && m.fillersPerMin < Math.min(...prev.map((r) => r.metrics.fillersPerMin)); }
   return false;
 }
-const dayName = (r) => (r.boss ? `W${r.week} Boss` : r.label || "Day " + r.day);
+const dayName = (r) => (r.boss ? L(`W${r.week} Boss`, `Boss S${r.week}`) : L(r.label || "Day " + r.day, String(r.label || "Day " + r.day).replace(/^Day /, "Dia ")));
 const shortName = (r) => (r.boss ? (r.day === 24 ? "Final" : "Boss") : (r.label || "Day " + r.day).replace("Day ", "D"));
-const roleName = (r) => ({ cold: "Cold", hot: "Hot", read: "Read", "boss-read": "Read", "boss-free": "Story", "boss-cold": "Cold", "boss-hot": "Hot", "final-read": "Read", "final-free": "Mirror", "final-talk": "Talk" })[r.role] || "Take";
+const ROLE_PT = { Read: "Leitura", Story: "História", Mirror: "Espelho", Talk: "Fala", Take: "Gravação" };
+const roleName = (r) => { const n = ({ cold: "Cold", hot: "Hot", read: "Read", "boss-read": "Read", "boss-free": "Story", "boss-cold": "Cold", "boss-hot": "Hot", "final-read": "Read", "final-free": "Mirror", "final-talk": "Talk" })[r.role] || "Take"; return L(n, ROLE_PT[n] || n); };
 
+// The charts use L/R/T/B as margins, so their words go through `tr` (same as L()).
+const tr = L;
 // Line chart: Machine Match over every reading, with the 95% goal line.
 function matchChart(rs) {
   const pts = rs.filter((r) => r.metrics.match != null).slice(-8);
-  if (!pts.length) return `<p class="small muted">Read a text aloud to start this chart.</p>`;
+  if (!pts.length) return `<p class="small muted">${tr("Read a text aloud to start this chart.", "Leia um texto em voz alta para começar este gráfico.")}</p>`;
   const W = 340, H = 200, L = 34, R = 14, T = 22, B = 40, hi = 100;
   const lo = Math.max(0, Math.min(80, Math.floor((Math.min(...pts.map((p) => p.metrics.match)) - 5) / 10) * 10));
   const x = (i) => (pts.length === 1 ? (L + W - R) / 2 : L + (i * (W - L - R)) / (pts.length - 1));
   const y = (v) => T + ((hi - Math.max(lo, v)) * (H - T - B)) / (hi - lo);
   const grid = [lo, (lo + hi) / 2, hi].map((v) => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#EEF0F3"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end" font-size="10" fill="#5B6070">${v}%</text>`).join("");
-  const goal = `<line x1="${L}" x2="${W - R}" y1="${y(95)}" y2="${y(95)}" stroke="#0B7A4B" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${L + 4}" y="${y(95) + 13}" font-size="10" font-weight="600" fill="#0B7A4B">Goal 95%</text>`;
+  const goal = `<line x1="${L}" x2="${W - R}" y1="${y(95)}" y2="${y(95)}" stroke="#0B7A4B" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${L + 4}" y="${y(95) + 13}" font-size="10" font-weight="600" fill="#0B7A4B">${tr("Goal", "Meta")} 95%</text>`;
   const area = pts.length > 1 ? `<path d="M${x(0)},${y(lo)} ${pts.map((p, i) => `L${x(i)},${y(p.metrics.match)}`).join(" ")} L${x(pts.length - 1)},${y(lo)} Z" fill="url(#mm)" />` : "";
   const line = pts.length > 1 ? `<polyline points="${pts.map((p, i) => `${x(i)},${y(p.metrics.match)}`).join(" ")}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` : "";
   const dots = pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.metrics.match)}" r="5" fill="var(--accent)" stroke="#fff" stroke-width="2"/>
-    <circle cx="${x(i)}" cy="${y(p.metrics.match)}" r="16" fill="transparent" data-tip="${dayName(p)} · ${roleName(p)}: ${p.metrics.match}% understood"/>
+    <circle cx="${x(i)}" cy="${y(p.metrics.match)}" r="16" fill="transparent" data-tip="${dayName(p)} · ${roleName(p)}: ${tr(`${p.metrics.match}% understood`, `${p.metrics.match}% entendido`)}"/>
     <text x="${x(i)}" y="${H - 22}" text-anchor="middle" font-size="10" font-weight="600" fill="#3B4150">${shortName(p)}</text><text x="${x(i)}" y="${H - 9}" text-anchor="middle" font-size="9" fill="#5B6070">${roleName(p).toLowerCase()}</text>`).join("");
   const last = pts[pts.length - 1];
   const lastLbl = `<text x="${x(pts.length - 1)}" y="${y(last.metrics.match) - 12}" text-anchor="${pts.length > 1 ? "end" : "middle"}" font-size="12" font-weight="700" fill="#0F1222">${last.metrics.match}%</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Machine Match for each reading: ${pts.map((p) => `${dayName(p)} ${p.metrics.match}%`).join(", ")}">
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${tr("Machine Match for each reading", "Entendimento da máquina em cada leitura")}: ${pts.map((p) => `${dayName(p)} ${p.metrics.match}%`).join(", ")}">
     <defs><linearGradient id="mm" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".18"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
     ${grid}${goal}${area}${line}${dots}${lastLbl}</svg>`;
 }
@@ -2087,23 +2095,23 @@ function matchChart(rs) {
 // Dot plot: pace of every recording against the 120–160 "leader zone".
 function paceChart(rs) {
   const pts = rs.filter((r) => r.metrics.wpm > 0 && r.metrics.words > 5);
-  if (!pts.length) return `<p class="small muted">Record your first Cold Take to see your pace.</p>`;
+  if (!pts.length) return `<p class="small muted">${tr("Record your first Cold Take to see your pace.", "Grave seu primeiro Cold Take para ver seu ritmo.")}</p>`;
   const W = 340, rowH = 30, L = 74, R = 14, T = 26, lo = 60, hi = 220;
   const rows = pts.slice(-8);
   const H = T + rows.length * rowH + 22;
   const x = (v) => L + ((Math.min(hi, Math.max(lo, v)) - lo) * (W - L - R)) / (hi - lo);
   const zone = `<rect x="${x(120)}" y="${T - 8}" width="${x(160) - x(120)}" height="${rows.length * rowH + 4}" rx="6" fill="#E7F6EF"/>
-    <text x="${(x(120) + x(160)) / 2}" y="${T - 12}" text-anchor="middle" font-size="10" font-weight="600" fill="#0B7A4B">Leader zone 120–160</text>`;
+    <text x="${(x(120) + x(160)) / 2}" y="${T - 12}" text-anchor="middle" font-size="10" font-weight="600" fill="#0B7A4B">${tr("Leader zone", "Zona de líder")} 120–160</text>`;
   const axis = [60, 100, 140, 180, 220].map((v) => `<text x="${x(v)}" y="${H - 4}" text-anchor="middle" font-size="10" fill="#5B6070">${v}</text>`).join("");
   const marks = rows.map((p, i) => {
     const cy = T + i * rowH + rowH / 2 - 6, inZone = p.metrics.wpm >= 120 && p.metrics.wpm <= 160;
     return `<text x="0" y="${cy + 4}" font-size="11" fill="#3B4150">${dayName(p)} · ${roleName(p)}</text>
       <line x1="${L}" x2="${W - R}" y1="${cy}" y2="${cy}" stroke="#EEF0F3"/>
       <circle cx="${x(p.metrics.wpm)}" cy="${cy}" r="6" fill="${inZone ? "#0B7A4B" : "var(--accent)"}" stroke="#fff" stroke-width="2"/>
-      <circle cx="${x(p.metrics.wpm)}" cy="${cy}" r="15" fill="transparent" data-tip="${dayName(p)} · ${roleName(p)}: ${p.metrics.wpm} words per minute${inZone ? " (in the zone)" : p.metrics.wpm > 160 ? " (a bit fast)" : " (a bit slow)"}"/>`;
+      <circle cx="${x(p.metrics.wpm)}" cy="${cy}" r="15" fill="transparent" data-tip="${dayName(p)} · ${roleName(p)}: ${p.metrics.wpm} ${tr("words per minute", "palavras por minuto")}${inZone ? tr(" (in the zone)", " (na zona)") : p.metrics.wpm > 160 ? tr(" (a bit fast)", " (um pouco rápido)") : tr(" (a bit slow)", " (um pouco devagar)")}"/>`;
   }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Pace of each recording in words per minute: ${rows.map((p) => `${dayName(p)} ${roleName(p)} ${p.metrics.wpm}`).join(", ")}">${zone}${marks}${axis}</svg>
-    <div class="row small muted" style="gap:14px"><span class="row" style="gap:6px"><i class="dot" style="background:#0B7A4B"></i>In the zone</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent)"></i>Outside the zone</span></div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${tr("Pace of each recording in words per minute", "Ritmo de cada gravação em palavras por minuto")}: ${rows.map((p) => `${dayName(p)} ${roleName(p)} ${p.metrics.wpm}`).join(", ")}">${zone}${marks}${axis}</svg>
+    <div class="row small muted" style="gap:14px"><span class="row" style="gap:6px"><i class="dot" style="background:#0B7A4B"></i>${tr("In the zone", "Na zona")}</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent)"></i>${tr("Outside the zone", "Fora da zona")}</span></div>`;
 }
 
 // Bars: speaking minutes per day.
@@ -2115,12 +2123,12 @@ function talkChart(rs, week) {
     const h = (p.min / max) * (H - T - B), bx = L + i * bw + 8, w = bw - 16, by = H - B - h;
     return `${p.min > 0 ? `<path d="M${bx},${H - B} V${by + 4} a4,4 0 0 1 4,-4 h${w - 8} a4,4 0 0 1 4,4 V${H - B} Z" fill="var(--accent)"/>
       <text x="${bx + w / 2}" y="${by - 6}" text-anchor="middle" font-size="11" font-weight="600" fill="#0F1222">${p.min < 1 ? Math.round(p.min * 60) + "s" : p.min.toFixed(1) + "m"}</text>` : `<rect x="${bx}" y="${H - B - 3}" width="${w}" height="3" rx="1.5" fill="#E6E8EE"/>`}
-      <rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T}" fill="transparent" data-tip="${esc(p.d.label)}: ${Math.round(p.min * 60)} seconds of speaking"/>
+      <rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T}" fill="transparent" data-tip="${esc(dayLabel(p.d))}: ${tr(`${Math.round(p.min * 60)} seconds of speaking`, `${Math.round(p.min * 60)} segundos de fala`)}"/>
       <text x="${bx + w / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#5B6070">${esc(p.d.label.replace("Day ", "D"))}</text>`;
   }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Speaking time per day, goal 7 minutes: ${per.map((p) => `${p.d.label} ${Math.round(p.min * 60)} seconds`).join(", ")}"><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#E6E8EE"/>
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${tr("Speaking time per day, goal 7 minutes", "Tempo de fala por dia, meta de 7 minutos")}: ${per.map((p) => `${dayLabel(p.d)} ${Math.round(p.min * 60)} ${tr("seconds", "segundos")}`).join(", ")}"><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#E6E8EE"/>
     <line x1="${L}" x2="${W - R}" y1="${H - B - (GOAL / max) * (H - T - B)}" y2="${H - B - (GOAL / max) * (H - T - B)}" stroke="#0B7A4B" stroke-width="1.5" stroke-dasharray="4 4"/>
-    <text x="${W - R}" y="${H - B - (GOAL / max) * (H - T - B) - 5}" text-anchor="end" font-size="10" font-weight="600" fill="#0B7A4B">Goal ${GOAL} min</text>${bars}</svg>`;
+    <text x="${W - R}" y="${H - B - (GOAL / max) * (H - T - B) - 5}" text-anchor="end" font-size="10" font-weight="600" fill="#0B7A4B">${tr("Goal", "Meta")} ${GOAL} min</text>${bars}</svg>`;
 }
 
 let progTab = "Overview";
@@ -2133,47 +2141,48 @@ function progress() {
   const wk = dayDef(currentDay()).week;
   const talkMin = S.talkSeconds / 60;
   const ring = (frac) => { const C = 2 * Math.PI * 26; return `<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#E6E8EE" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 32 32)"/></svg>`; };
-  shell(`<div class="stack pagehead" style="gap:4px;padding-top:6px"><span class="label" style="color:var(--accent)">Module 1 · 4 weeks</span><h1 style="font-size:28px">Your progress</h1></div>
-    <div class="seg2" role="tablist">${["Overview", "Clarity", "Pace", "Time"].map((t) => `<button class="${progTab === t ? "on" : ""}" data-ptab="${t}">${t}</button>`).join("")}</div>
+  const TAB_PT = { Overview: "Resumo", Clarity: "Clareza", Pace: "Ritmo", Time: "Tempo" };
+  shell(`<div class="stack pagehead" style="gap:4px;padding-top:6px"><span class="label" style="color:var(--accent)">${L("Module 1 · 4 weeks", "Módulo 1 · 4 semanas")}</span><h1 style="font-size:28px">${L("Your progress", "Seu progresso")}</h1></div>
+    <div class="seg2" role="tablist">${["Overview", "Clarity", "Pace", "Time"].map((t) => `<button class="${progTab === t ? "on" : ""}" data-ptab="${t}">${L(t, TAB_PT[t])}</button>`).join("")}</div>
     <div data-ptabbody="Overview">
 
     <div class="card accent" style="flex-direction:row;align-items:center;gap:16px">
       <div style="position:relative;width:64px;height:64px">${ring(doneDays / ALL.length)}<b style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--head);font-size:14px">${doneDays}/${ALL.length}</b></div>
-      <div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:18px">${doneDays === ALL.length ? "Course complete!" : doneDays ? `Week ${wk}: ${ALL.filter((d) => d.week === wk && !S.days[d.day]?.done).length} sessions to the Boss` : "Your journey starts today"}</b>
-        <span class="small muted">Rank: ${esc(rankNow())}${rankNow() !== "Leader" ? ` · next: ${RANKS[RANKS.indexOf(rankNow()) + 1]}` : ""}</span></div></div>
+      <div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:18px">${doneDays === ALL.length ? L("Course complete!", "Curso concluído!") : doneDays ? (() => { const n = ALL.filter((d) => d.week === wk && !S.days[d.day]?.done).length; return L(`Week ${wk}: ${n} sessions to the Boss`, `Semana ${wk}: ${n} ${n === 1 ? "sessão" : "sessões"} até o Boss`); })() : L("Your journey starts today", "Sua jornada começa hoje")}</b>
+        <span class="small muted">${L("Rank", "Nível")}: ${esc(rankNow())}${rankNow() !== "Leader" ? ` · ${L("next", "próximo")}: ${RANKS[RANKS.indexOf(rankNow()) + 1]}` : ""}</span></div></div>
 
     <div class="metrics">
-      <div class="metric"><span>Speaking time</span><b>${talkMin < 1 ? Math.round(S.talkSeconds) + " s" : talkMin.toFixed(1) + " min"}</b><span>out loud</span></div>
-      <div class="metric"><span>Points</span><b>${S.xp}</b><span>practice points</span></div>
-      <div class="metric"><span>In a row</span><b>${S.streak} ${I.flame}</b><span>days</span></div>
+      <div class="metric"><span>${L("Speaking time", "Tempo de fala")}</span><b>${talkMin < 1 ? Math.round(S.talkSeconds) + " s" : talkMin.toFixed(1) + " min"}</b><span>${L("out loud", "em voz alta")}</span></div>
+      <div class="metric"><span>${L("Points", "Pontos")}</span><b>${S.xp}</b><span>${L("practice points", "pontos de prática")}</span></div>
+      <div class="metric"><span>${L("In a row", "Seguidos")}</span><b>${S.streak} ${I.flame}</b><span>${L("days", "dias")}</span></div>
     </div>
 
-    <div class="card"><span class="label">Leader Line cards · ${S.cards.length} of 20</span>
-      ${S.cards.length ? `<p class="small">${S.cards.slice(-3).map((c) => `“${esc(c)}”`).join(" · ")}</p><button class="btn small ghost" style="align-self:flex-start;background:#fff" data-allcards>See all cards</button>` : '<p class="muted small">Collect one at the end of each day.</p>'}</div>
-    ${S.baseline.free ? `<div class="card outline"><span class="label">Your starting line · Day 1</span>${playerHTML(S.baseline.free.clipId, "Day 1")}</div>` : ""}
+    <div class="card"><span class="label">${L(`Leader Line cards · ${S.cards.length} of 20`, `Cartões Leader Line · ${S.cards.length} de 20`)}</span>
+      ${S.cards.length ? `<p class="small">${S.cards.slice(-3).map((c) => `“${esc(c)}”`).join(" · ")}</p><button class="btn small ghost" style="align-self:flex-start;background:#fff" data-allcards>${L("See all cards", "Ver todos os cartões")}</button>` : `<p class="muted small">${L("Collect one at the end of each day.", "Ganhe um no fim de cada dia.")}</p>`}</div>
+    ${S.baseline.free ? `<div class="card outline"><span class="label">${L("Your starting line · Day 1", "Seu ponto de partida · Dia 1")}</span>${playerHTML(S.baseline.free.clipId, L("Day 1", "Dia 1"))}</div>` : ""}
     </div>
     <div data-ptabbody="Clarity">
-    <div class="card outline"><div class="row between"><span class="label">Machine Match</span>${best != null ? `<span class="pill" style="background:var(--good-soft);color:var(--good)">Best ${best}%</span>` : ""}</div>
-      <p class="small muted">How much of a text the machine understood when you read it aloud.${b ? ` Day 1: ${b.match}%.` : ""}</p>
+    <div class="card outline"><div class="row between"><span class="label">${L("Machine Match", "Entendimento da máquina")}</span>${best != null ? `<span class="pill" style="background:var(--good-soft);color:var(--good)">${L("Best", "Melhor")} ${best}%</span>` : ""}</div>
+      <p class="small muted">${L("How much of a text the machine understood when you read it aloud.", "Quanto de um texto a máquina entendeu quando você o leu em voz alta.")}${b ? ` ${L("Day 1", "Dia 1")}: ${b.match}%.` : ""}</p>
       ${matchChart(rs)}</div></div><div data-ptabbody="Pace">
 
-    <div class="card outline"><span class="label">Pace · words per minute</span>
-      <p class="small muted">How fast you speak. Leaders sound calm at <b>120–160 words per minute</b>; slower for key points.</p>
+    <div class="card outline"><span class="label">${L("Pace · words per minute", "Ritmo · palavras por minuto")}</span>
+      <p class="small muted">${L("How fast you speak. Leaders sound calm at <b>120–160 words per minute</b>; slower for key points.", "A velocidade da sua fala. Líderes soam calmos entre <b>120 e 160 palavras por minuto</b>, e mais devagar nos pontos-chave.")}</p>
       ${paceChart(rs)}</div></div><div data-ptabbody="Time">
 
-    <div class="card outline"><span class="label">Speaking time per day</span>
-      <p class="small muted">Every second out loud counts. Goal: 7 minutes a day.</p>
-      <div class="row" style="gap:6px" role="group" aria-label="Choose week">${[1, 2, 3, 4].map((w) => `<button class="btn small ${w === wk ? "primary" : "ghost"}" data-wk="${w}">Week ${w}</button>`).join("")}</div>
+    <div class="card outline"><span class="label">${L("Speaking time per day", "Tempo de fala por dia")}</span>
+      <p class="small muted">${L("Every second out loud counts. Goal: 7 minutes a day.", "Cada segundo em voz alta conta. Meta: 7 minutos por dia.")}</p>
+      <div class="row" style="gap:6px" role="group" aria-label="${L("Choose week", "Escolha a semana")}">${[1, 2, 3, 4].map((w) => `<button class="btn small ${w === wk ? "primary" : "ghost"}" data-wk="${w}">${L("Week", "Semana")} ${w}</button>`).join("")}</div>
       <div data-talk>${talkChart(rs, wk)}</div></div></div>
     <div class="tip" data-tipbox hidden></div>`, { tab: "progress" });
   wirePlayers(app);
   const showTab = () => app.querySelectorAll("[data-ptabbody]").forEach((x) => (x.hidden = x.dataset.ptabbody !== progTab));
   app.querySelectorAll("[data-ptab]").forEach((b) => (b.onclick = () => { progTab = b.dataset.ptab; app.querySelectorAll("[data-ptab]").forEach((x) => x.classList.toggle("on", x === b)); showTab(); }));
   showTab();
-  if (app.querySelector("[data-allcards]")) app.querySelector("[data-allcards]").onclick = () => openSheet("Your Leader Line cards", S.cards.map((c) => `<div class="card"><b style="font-family:var(--head);font-size:18px">“${esc(c)}”</b></div>`).join(""));
+  if (app.querySelector("[data-allcards]")) app.querySelector("[data-allcards]").onclick = () => openSheet(L("Your Leader Line cards", "Seus cartões Leader Line"), S.cards.map((c) => `<div class="card"><b style="font-family:var(--head);font-size:18px">“${esc(c)}”</b></div>`).join(""));
   app.querySelectorAll("[data-wk]").forEach((b) => (b.onclick = () => { app.querySelector("[data-talk]").innerHTML = talkChart(rs, +b.dataset.wk); app.querySelectorAll("[data-wk]").forEach((x) => x.classList.toggle("primary", x === b) || x.classList.toggle("ghost", x !== b)); wireTips(); }));
   wireTips();
-  if (S.days[24]?.done) app.querySelector('[data-ptabbody="Overview"]').insertAdjacentHTML("beforeend", '<a class="btn primary block" href="#/certificate">View your certificate</a>');
+  if (S.days[24]?.done) app.querySelector('[data-ptabbody="Overview"]').insertAdjacentHTML("beforeend", `<a class="btn primary block" href="#/certificate">${L("View your certificate", "Ver seu certificado")}</a>`);
   function wireTips() {
   // Tooltips: hover on desktop, tap on phone.
   const tip = app.querySelector("[data-tipbox]");
@@ -2322,13 +2331,13 @@ function buildEpisode(D) {
   const intro = D.boss
     ? `Boss Preview. ${D.title.replace(/^(Final )?Boss: /, "")}. Boss Challenges are spoken, so today you'll hear the challenge and practise it quietly in your head. Speak it out loud next time.`
     : `Listen mode. ${D.label}: ${D.title}. ${D.summary} Find a comfortable position. Nobody will hear you: you'll practise in your head and with silent mouth movements.`;
-  seg.push({ kind: "audio", title: "Welcome", lines: [{ text: intro }] });
+  seg.push({ kind: "audio", title: "Welcome", title_pt: "Boas-vindas", lines: [{ text: intro }] });
   const quiz = [];
   for (const st of D.steps) {
     if (st.type === "learn") {
-      seg.push({ kind: "audio", title: st.title || "Listen & Learn", lines: [...st.cards.map((c) => ({ text: c })), ...(st.repeat?.length ? [{ text: "Now repeat after me, in your head." }, ...st.repeat.map((r) => shadow(typeof r === "string" ? r : r.text))] : [])] });
+      seg.push({ kind: "audio", title: st.title || "Listen & Learn", title_pt: st.title_pt || "Ouça e aprenda", lines: [...st.cards.map((c) => ({ text: c })), ...(st.repeat?.length ? [{ text: "Now repeat after me, in your head." }, ...st.repeat.map((r) => shadow(typeof r === "string" ? r : r.text))] : [])] });
     } else if (st.type === "gym") {
-      seg.push({ kind: "audio", title: "Silent Mouth Gym", lines: [
+      seg.push({ kind: "audio", title: "Silent Mouth Gym", title_pt: "Mouth Gym em silêncio", lines: [
         { text: "Silent Mouth Gym. Move your lips, jaw and tongue with big movements, but no voice." },
         ...MOUTH_GYM.slice(1).map((g) => ({ text: g.say.replace(/\[p\]|\[P\]/g, " "), gap: 2500 })),
         ...(st.twisters ? [{ text: "Tongue twisters. Mouth each one silently: slow and huge, then natural." }, ...TONGUE_TWISTERS.map((t) => shadow(t, true))] : [])
@@ -2341,68 +2350,69 @@ function buildEpisode(D) {
         else if (it.cue) lines.push({ text: `Instead of: ${it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, "")}` }, { text: "A leader would say:" }, shadow(it.text));
         else if (!it.open) lines.push(shadow(it.text.replace(/\s*\/\/?\s*/g, ", ")));
       }
-      seg.push({ kind: "audio", title: st.title || "Speak Drills", lines });
+      seg.push({ kind: "audio", title: st.title || "Speak Drills", title_pt: st.title_pt || "Treino de fala", lines });
       // ear game: weak vs leader version
       const swaps = items.filter((it) => it?.cue && it.text);
       swaps.slice(0, 4).forEach((it) => {
         const opts = shuffle([{ t: it.text, ok: true }, { t: it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, ""), ok: false }]);
-        quiz.push({ prompt: "Which one sounds like a leader?", play: opts.map((o, i) => ({ label: i ? "B" : "A", text: o.t })), options: ["A", "B"], answer: opts.findIndex((o) => o.ok), explain: `Leader version: “${it.text}”` });
+        quiz.push({ prompt: L("Which one sounds like a leader?", "Qual soa como um líder?"), play: opts.map((o, i) => ({ label: i ? "B" : "A", text: o.t })), options: ["A", "B"], answer: opts.findIndex((o) => o.ok), explain: `${L("Leader version", "Versão de líder")}: “${it.text}”` });
       });
       items.filter((it) => it?.check?.type === "fall" || it?.check?.type === "rise").slice(0, 3).forEach((it) => {
-        quiz.push({ prompt: `Should this end down ↘ or up ↗?`, show: it.text, options: ["↘ Down", "↗ Up"], answer: it.check.type === "fall" ? 0 : 1, explain: it.check.type === "fall" ? "Statements, recommendations and wh-questions go down." : "Yes/no questions go up." });
+        quiz.push({ prompt: L("Should this end down ↘ or up ↗?", "Esta frase termina descendo ↘ ou subindo ↗?"), show: it.text, options: [L("↘ Down", "↘ Desce"), L("↗ Up", "↗ Sobe")], answer: it.check.type === "fall" ? 0 : 1, explain: it.check.type === "fall" ? L("Statements, recommendations and wh-questions go down.", "Afirmações, recomendações e perguntas com what, when, why descem.") : L("Yes/no questions go up.", "Perguntas de sim ou não sobem.") });
       });
       if (D.focus === "emphasis") items.filter((it) => /[A-Z]{3,}/.test(it.text) && it.tag).slice(0, 4).forEach((it) => {
-        const all = items.filter((x) => x.tag && /[A-Z]{3,}/.test(x.text)).map((x) => x.tag);
-        const opts = shuffle([...new Set([it.tag, ...shuffle(all.filter((t) => t !== it.tag)).slice(0, 2)])]);
-        quiz.push({ prompt: "The word in capitals is the hero. What does the sentence mean?", show: it.text, options: opts, answer: opts.indexOf(it.tag), explain: `“${it.text}” → ${it.tag}` });
+        const tag = T(it, "tag"), all = items.filter((x) => x.tag && /[A-Z]{3,}/.test(x.text)).map((x) => T(x, "tag"));
+        const opts = shuffle([...new Set([tag, ...shuffle(all.filter((t) => t !== tag)).slice(0, 2)])]);
+        quiz.push({ prompt: L("The word in capitals is the hero. What does the sentence mean?", "A palavra em maiúsculas é a heroína. O que a frase quer dizer?"), show: it.text, options: opts, answer: opts.indexOf(tag), explain: `“${it.text}” → ${tag}` });
       });
-      if (D.focus === "pace") quiz.push({ prompt: "Which version sounds like the key point?", play: [{ label: "A", text: "Sales grew by eighteen percent.", rate: "fast" }, { label: "B", text: "Sales grew by eighteen percent.", slow: true }], options: ["A (faster)", "B (slower)"], answer: 1, explain: "Slow says: listen, this matters." });
-      if (D.focus === "pause") quiz.push({ prompt: "Hesitation pause or power pause?", show: "We need one thing. [pause] Speed.", options: ["Hesitation", "Power pause"], answer: 1, explain: "A power pause comes on purpose, before or after the key word." },
-        { prompt: "Hesitation pause or power pause?", show: "We need to… uh… improve the… process.", options: ["Hesitation", "Power pause"], answer: 0, explain: "A pause in the middle of a phrase, while searching for words, sounds unsure." });
+      if (D.focus === "pace") quiz.push({ prompt: L("Which version sounds like the key point?", "Qual versão soa como o ponto principal?"), play: [{ label: "A", text: "Sales grew by eighteen percent.", rate: "fast" }, { label: "B", text: "Sales grew by eighteen percent.", slow: true }], options: [L("A (faster)", "A (mais rápida)"), L("B (slower)", "B (mais lenta)")], answer: 1, explain: L("Slow says: listen, this matters.", "Devagar diz: preste atenção, isto importa.") });
+      const PAUSE_Q = L("Hesitation pause or power pause?", "Pausa de hesitação ou pausa de poder?"), PAUSE_O = [L("Hesitation", "Hesitação"), L("Power pause", "Pausa de poder")];
+      if (D.focus === "pause") quiz.push({ prompt: PAUSE_Q, show: "We need one thing. [pause] Speed.", options: PAUSE_O, answer: 1, explain: L("A power pause comes on purpose, before or after the key word.", "A pausa de poder é feita de propósito, antes ou depois da palavra-chave.") },
+        { prompt: PAUSE_Q, show: "We need to… uh… improve the… process.", options: PAUSE_O, answer: 0, explain: L("A pause in the middle of a phrase, while searching for words, sounds unsure.", "Uma pausa no meio da frase, enquanto você procura as palavras, soa insegura.") });
     } else if (st.type === "record") {
       if (st.mode === "read") {
         const text = scriptFor(st.script);
         if (seg.some((x) => x.script === st.script)) continue;
-        seg.push({ kind: "audio", script: st.script, title: "Shadow reading" + (st.title.includes("Daily Read") ? " · Daily Read" : ""), lines: [{ text: "Listen to the text. After each sentence, repeat it in your head, at the same speed." }, ...sentencesOf(text).map((x) => shadow(x))] });
+        seg.push({ kind: "audio", script: st.script, title: "Shadow reading" + (st.title.includes("Daily Read") ? " · Daily Read" : ""), title_pt: "Shadowing" + (st.title.includes("Daily Read") ? " · Leitura do dia" : ""), lines: [{ text: "Listen to the text. After each sentence, repeat it in your head, at the same speed." }, ...sentencesOf(text).map((x) => shadow(x))] });
       } else if (st.role === "cold" && D.prompt?.examples?.length) {
-        seg.push({ kind: "audio", title: "A model answer", lines: [{ text: `Today's speaking prompt: ${D.prompt.text} Here is one way to answer.` }, { text: exampleSpeech(D.prompt.examples[0]) }] });
+        seg.push({ kind: "audio", title: "A model answer", title_pt: "Uma resposta modelo", lines: [{ text: `Today's speaking prompt: ${D.prompt.text} Here is one way to answer.` }, { text: exampleSpeech(D.prompt.examples[0]) }] });
       } else if (st.ask) {
-        seg.push({ kind: "audio", title: st.title, lines: [{ text: `The Director asks: ${questionFor(D.day, st)}` }, { text: "Build your answer in your head: point, reason, example, point again.", gap: 9000 }] });
+        seg.push({ kind: "audio", title: st.title, title_pt: st.title_pt, lines: [{ text: `The Director asks: ${questionFor(D.day, st)}` }, { text: "Build your answer in your head: point, reason, example, point again.", gap: 9000 }] });
       }
     } else if (st.type === "listen" && st.lines) {
-      seg.push({ kind: "audio", title: st.title, lines: linesOf(st).map((l) => ({ text: `${l.who}: ${l.text}` })).concat([{ text: "Now close it in your head: let's wrap up, the decisions, owners and dates.", gap: 8000 }]) });
+      seg.push({ kind: "audio", title: st.title, title_pt: st.title_pt, lines: linesOf(st).map((l) => ({ text: `${l.who}: ${l.text}` })).concat([{ text: "Now close it in your head: let's wrap up, the decisions, owners and dates.", gap: 8000 }]) });
     } else if (st.type === "sounds" || st.type === "duel") {
       if (st.type === "sounds") {
         const pats = (S.sounds.length ? S.sounds : ["TH", "IY"]).map((k) => SOUND_PATTERNS[k]).filter(Boolean);
-        seg.push({ kind: "audio", title: "Your Signature Sounds", lines: pats.flatMap((p) => [{ text: `${p.name.replace(/\(.*\)/, "")}. ${p.tip}` }, ...p.words.slice(0, 5).map((w) => shadow(w, true)), shadow(p.sentence)]) });
+        seg.push({ kind: "audio", title: "Your Signature Sounds", title_pt: "Seus sons-chave", lines: pats.flatMap((p) => [{ text: `${p.name.replace(/\(.*\)/, "")}. ${p.tip}` }, ...p.words.slice(0, 5).map((w) => shadow(w, true)), shadow(p.sentence)]) });
       }
     } else if (st.type === "stress") {
-      seg.push({ kind: "audio", title: "Cognate traps", lines: [{ text: "Tap your knee on the star syllable while you hear each word." }, ...COGNATES.map((c) => shadow(c.word, true))] });
+      seg.push({ kind: "audio", title: "Cognate traps", title_pt: "Armadilhas dos cognatos", lines: [{ text: "Tap your knee on the star syllable while you hear each word." }, ...COGNATES.map((c) => shadow(c.word, true))] });
     }
   }
   // day-specific ear games
   if (D.focus === "endings") [["launch", "launched"], ["ask", "asked"], ["finish", "finished"], ["change", "changed"], ["start", "started"], ["deliver", "delivered"]].forEach(([now, past]) => {
     const isPast = Math.random() < 0.5;
-    quiz.push({ prompt: "Past or present: which did you hear?", play: [{ label: "Play", text: `We ${isPast ? past : now} the project every month.` }], options: ["Present (a habit or plan)", "Past (done)"], answer: isPast ? 1 : 0, explain: isPast ? `“${past}”: the ending means it's done.` : `“${now}”: no -ed ending.` });
+    quiz.push({ prompt: L("Past or present: which did you hear?", "Passado ou presente: o que você ouviu?"), play: [{ label: L("Play", "Tocar"), text: `We ${isPast ? past : now} the project every month.` }], options: [L("Present (a habit or plan)", "Presente (hábito ou plano)"), L("Past (done)", "Passado (já feito)")], answer: isPast ? 1 : 0, explain: isPast ? L(`“${past}”: the ending means it's done.`, `“${past}”: o final mostra que já foi feito.`) : L(`“${now}”: no -ed ending.`, `“${now}”: sem o final -ed.`) });
   });
   if (D.focus === "sounds") (S.sounds.length ? S.sounds : ["TH", "IY"]).forEach((k) => (PAIRS[k] || []).slice(0, 3).forEach((pr) => {
     const i = Math.random() < 0.5 ? 0 : 1;
-    quiz.push({ prompt: "Which word did you hear?", play: [{ label: "Play", text: pr[i], slow: true }], options: pr, answer: i, explain: `It was “${pr[i]}”.` });
+    quiz.push({ prompt: L("Which word did you hear?", "Qual palavra você ouviu?"), play: [{ label: L("Play", "Tocar"), text: pr[i], slow: true }], options: pr, answer: i, explain: L(`It was “${pr[i]}”.`, `Era “${pr[i]}”.`) });
   }));
   if (D.focus === "stress") COGNATES.slice(0, 5).forEach((c) => {
     const syl = c.stress.split("-"), star = syl.findIndex((x) => x === x.toUpperCase());
     const wrong = syl.map((x, i) => (i === (star + 1) % syl.length ? x.toUpperCase() : x.toLowerCase())).join("-");
     const opts = shuffle([c.stress, wrong]);
-    quiz.push({ prompt: "Where's the star syllable?", play: [{ label: "Play", text: c.word, slow: true }], options: opts, answer: opts.indexOf(c.stress), explain: `${c.stress}: ${c.note}` });
+    quiz.push({ prompt: L("Where's the star syllable?", "Onde está a sílaba-estrela?"), play: [{ label: L("Play", "Tocar"), text: c.word, slow: true }], options: opts, answer: opts.indexOf(c.stress), explain: `${c.stress}: ${T(c, "note")}` });
   });
   if (D.focus === "pitch") ["We should launch in March", "The budget is approved", "You can join on Friday"].forEach((t) => {
     const q = Math.random() < 0.5;
-    quiz.push({ prompt: "Statement or question? Listen to the end of the sentence.", play: [{ label: "Play", text: t + (q ? "?" : ".") }], options: ["Statement ↘", "Question ↗"], answer: q ? 1 : 0, explain: q ? "It went up: a yes/no question." : "It went down: a statement." });
+    quiz.push({ prompt: L("Statement or question? Listen to the end of the sentence.", "Afirmação ou pergunta? Ouça o final da frase."), play: [{ label: L("Play", "Tocar"), text: t + (q ? "?" : ".") }], options: [L("Statement ↘", "Afirmação ↘"), L("Question ↗", "Pergunta ↗")], answer: q ? 1 : 0, explain: q ? L("It went up: a yes/no question.", "Subiu: uma pergunta de sim ou não.") : L("It went down: a statement.", "Desceu: uma afirmação.") });
   });
-  if (quiz.length) seg.splice(Math.min(seg.length, 3), 0, { kind: "quiz", title: "Ear games", questions: shuffle(quiz).slice(0, 8) });
+  if (quiz.length) seg.splice(Math.min(seg.length, 3), 0, { kind: "quiz", title: "Ear games", title_pt: "Jogos de ouvido", questions: shuffle(quiz).slice(0, 8) });
   const line = lineFor(D.day).replace(/\s*\[p\]\s*/g, " ");
-  if (!D.boss) seg.push({ kind: "audio", title: "Leader Line flash", lines: [{ text: "Your Leader Line." }, shadow(line), { text: "Once more: warm, clear, ending down." }, shadow(line)] });
-  seg.push({ kind: "audio", title: "Wrap-up", lines: [{ text: D.boss ? "That's the preview. The Boss Challenge is waiting for you in Speak mode." : `That's today's episode. Your speaking parts are saved in Speak Later. Next time you can speak out loud, start with them.` }] });
+  if (!D.boss) seg.push({ kind: "audio", title: "Leader Line flash", title_pt: "Leader Line rápida", lines: [{ text: "Your Leader Line." }, shadow(line), { text: "Once more: warm, clear, ending down." }, shadow(line)] });
+  seg.push({ kind: "audio", title: "Wrap-up", title_pt: "Encerramento", lines: [{ text: D.boss ? "That's the preview. The Boss Challenge is waiting for you in Speak mode." : `That's today's episode. Your speaking parts are saved in Speak Later. Next time you can speak out loud, start with them.` }] });
   // every spoken line must be plain text (some lesson items are { cue, text } pairs)
   for (const x of seg) if (x.lines) x.lines = x.lines.filter((l) => l && l.text != null).map((l) => (typeof l.text === "string" ? l : { ...l, text: String(l.text.text ?? "") })).filter((l) => l.text.trim());
   return seg;
@@ -2431,21 +2441,21 @@ function listenEpisode(day) {
   let cur = 0, playing = false, score = 0, answered = 0;
   const total = segs.reduce((a, s) => a + (s.kind === "audio" ? s.lines.length : s.questions.length), 0);
   let doneUnits = 0;
-  shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="Close episode">${I.close}</a>
+  shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Close episode", "Fechar o episódio")}">${I.close}</a>
       <div class="bar" style="flex:1"><i data-epbar style="width:0%"></i></div><span class="small muted" data-epn>1/${segs.length}</span></div>
-    <span class="label" style="color:var(--accent)">${I.headphones} Listen mode · ${D.boss ? "Boss Preview" : esc(D.label)}</span>
-    <h1 style="font-size:28px">${esc(D.title)}</h1>
-    <p class="small muted">Works offline. Keep the screen on. After each model line, say it <b>in your head</b>.</p>
-    <button class="btn small ghost" style="align-self:flex-start" data-parts>All parts (${segs.length})</button>
+    <span class="label" style="color:var(--accent)">${I.headphones} ${L("Listen mode", "Modo Ouvir")} · ${D.boss ? "Boss Preview" : esc(dayLabel(D))}</span>
+    <h1 style="font-size:28px">${esc(T(D, "title"))}</h1>
+    <p class="small muted">${L("Works offline. Keep the screen on. After each model line, say it <b>in your head</b>.", "Funciona offline. Mantenha a tela ligada. Depois de cada frase modelo, repita <b>em pensamento</b>.")}</p>
+    <button class="btn small ghost" style="align-self:flex-start" data-parts>${L("All parts", "Todas as partes")} (${segs.length})</button>
     <div class="card" data-stage style="min-height:120px"></div>
     <div class="row" style="justify-content:center;gap:18px">
-      <button class="icon-btn" data-prev aria-label="Previous part">${I.back}</button>
-      <button class="recbtn" style="width:72px;height:72px" data-pp data-nopause aria-label="Play">${I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"')}</button>
-      <button class="icon-btn" data-nextseg aria-label="Next part" style="transform:rotate(180deg)">${I.back}</button></div>
-    <div class="row" style="justify-content:center;gap:8px"><button class="gchip" type="button" data-pzjump="-10" aria-label="Back 10 seconds">−10s</button><button class="gchip" type="button" data-pzjump="10" aria-label="Forward 10 seconds">+10s</button><button class="gchip" type="button" data-pzspeed aria-label="Listening speed">${S.profile.ttsSpeed || 1}×</button></div>`, { session: true });
+      <button class="icon-btn" data-prev aria-label="${L("Previous part", "Parte anterior")}">${I.back}</button>
+      <button class="recbtn" style="width:72px;height:72px" data-pp data-nopause aria-label="${L("Play", "Tocar")}">${I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"')}</button>
+      <button class="icon-btn" data-nextseg aria-label="${L("Next part", "Próxima parte")}" style="transform:rotate(180deg)">${I.back}</button></div>
+    <div class="row" style="justify-content:center;gap:8px"><button class="gchip" type="button" data-pzjump="-10" aria-label="${L("Back 10 seconds", "Voltar 10 segundos")}">−10s</button><button class="gchip" type="button" data-pzjump="10" aria-label="${L("Forward 10 seconds", "Avançar 10 segundos")}">+10s</button><button class="gchip" type="button" data-pzspeed aria-label="${L("Listening speed", "Velocidade da voz")}">${S.profile.ttsSpeed || 1}×</button></div>`, { session: true });
   app.querySelector("[data-pzspeed]").onclick = (e) => nextSpeed(e.currentTarget);
   const stage = app.querySelector("[data-stage]"), pp = app.querySelector("[data-pp]");
-  const setPP = (on) => { playing = on; pp.innerHTML = on ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="#fff" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>' : I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"'); pp.setAttribute("aria-label", on ? "Pause" : "Play"); };
+  const setPP = (on) => { playing = on; pp.innerHTML = on ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="#fff" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>' : I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"'); pp.setAttribute("aria-label", on ? L("Pause", "Pausar") : L("Play", "Tocar")); };
   const mark = () => {
     app.querySelector("[data-epn]").textContent = `${cur + 1}/${segs.length}`;
     app.querySelector("[data-epbar]").style.width = Math.min(100, (doneUnits / total) * 100) + "%";
@@ -2456,12 +2466,12 @@ function listenEpisode(day) {
     for (let i = 0; i < s.lines.length; i++) {
       if (my !== epToken) return false;
       const l = s.lines[i];
-      stage.innerHTML = `<span class="label">${esc(s.title)}</span><p class="${l.shadow ? "leaderline" : ""}" style="${l.shadow ? "font-size:22px" : ""}" data-stext>${esc(l.text)}</p>`;
+      stage.innerHTML = `<span class="label">${esc(T(s, "title"))}</span><p class="${l.shadow ? "leaderline" : ""}" style="${l.shadow ? "font-size:22px" : ""}" data-stext>${esc(l.text)}</p>`;
       await speakHL(stage.querySelector("[data-stext]"), l.text, { slow: !!l.slow, voiceName: S.profile.voice });
       if (my !== epToken) return false;
       if (l.shadow) {
         const ms = Math.max(1800, l.text.split(/\s+/).length * 480);
-        stage.insertAdjacentHTML("beforeend", `<p class="small" style="color:var(--accent);font-weight:600">Your turn, in your head…</p><div class="bar"><i data-sh style="width:0%;transition:width ${ms}ms linear"></i></div>`);
+        stage.insertAdjacentHTML("beforeend", `<p class="small" style="color:var(--accent);font-weight:600">${L("Your turn, in your head…", "Sua vez, em pensamento…")}</p><div class="bar"><i data-sh style="width:0%;transition:width ${ms}ms linear"></i></div>`);
         requestAnimationFrame(() => { const b = stage.querySelector("[data-sh]"); if (b) b.style.width = "100%"; });
         await wait(ms, my);
       } else await wait(l.gap || 600, my);
@@ -2474,9 +2484,9 @@ function listenEpisode(day) {
       let qi = 0;
       const show = () => {
         if (my !== epToken) return resolve(false);
-        if (qi >= s.questions.length) { stage.innerHTML = `<span class="label">Ear games</span><p class="leaderline" style="font-size:24px">${score}/${answered} correct</p>`; return setTimeout(() => resolve(true), 1500); }
+        if (qi >= s.questions.length) { stage.innerHTML = `<span class="label">${L("Ear games", "Jogos de ouvido")}</span><p class="leaderline" style="font-size:24px">${score}/${answered} ${L("correct", "certas")}</p>`; return setTimeout(() => resolve(true), 1500); }
         const q = s.questions[qi];
-        stage.innerHTML = `<span class="label">Ear game ${qi + 1} of ${s.questions.length}</span><b style="font-size:18px">${esc(q.prompt)}</b>
+        stage.innerHTML = `<span class="label">${L(`Ear game ${qi + 1} of ${s.questions.length}`, `Jogo de ouvido ${qi + 1} de ${s.questions.length}`)}</span><b style="font-size:18px">${esc(q.prompt)}</b>
           ${q.show ? `<p class="leaderline" style="font-size:20px">${esc(q.show)}</p>` : ""}
           ${q.play ? `<div class="row" style="flex-wrap:wrap">${q.play.map((p, i) => `<button class="btn small ghost" style="background:#fff" data-qp="${i}">${I.speaker} ${esc(p.label)}</button>`).join("")}</div>` : ""}
           <div class="stack">${q.options.map((o, i) => `<button class="btn ghost block" data-qa="${i}">${esc(o)}</button>`).join("")}</div><p class="small" data-qx></p>`;
@@ -2486,7 +2496,7 @@ function listenEpisode(day) {
         stage.querySelectorAll("[data-qa]").forEach((b) => (b.onclick = () => {
           const ok = +b.dataset.qa === q.answer; answered++; if (ok) score++;
           stage.querySelectorAll("[data-qa]").forEach((x) => { x.classList.add("locked"); if (+x.dataset.qa === q.answer) x.classList.add("right"); else if (x === b) x.classList.add("wrong"); });
-          stage.querySelector("[data-qx]").innerHTML = `<b style="color:${ok ? "var(--good)" : "#B42318"}">${ok ? "Correct." : "Not quite."}</b> ${esc(q.explain || "")}`;
+          stage.querySelector("[data-qx]").innerHTML = `<b style="color:${ok ? "var(--good)" : "#B42318"}">${ok ? L("Correct.", "Certo.") : L("Not quite.", "Não exatamente.")}</b> ${esc(q.explain || "")}`;
           doneUnits++; mark(); qi++;
           setTimeout(show, 2200);
         }));
@@ -2514,17 +2524,17 @@ function listenEpisode(day) {
       if (!ds.done) { S.speakLater = [...new Set([...(S.speakLater || []), day])]; }
     }
     persist();
-    stage.innerHTML = `<span class="label" style="color:var(--good)">Episode complete</span><p class="leaderline" style="font-size:24px">${I.flame} ${S.streak} day${S.streak === 1 ? "" : "s"} in a row</p>
-      <p class="small">${first ? `+${25 + score * 2} points (half: the other half comes when you speak). ` : ""}${answered ? `Ear games: ${score}/${answered}. ` : ""}${ds.done ? "" : "Your speaking parts are in <b>Speak Later</b> on the Today screen."}</p>
-      <a class="btn primary block" href="#/">Back to Today</a>`;
+    stage.innerHTML = `<span class="label" style="color:var(--good)">${L("Episode complete", "Episódio concluído")}</span><p class="leaderline" style="font-size:24px">${I.flame} ${L(`${S.streak} day${S.streak === 1 ? "" : "s"} in a row`, `${S.streak} ${S.streak === 1 ? "dia seguido" : "dias seguidos"}`)}</p>
+      <p class="small">${first ? L(`+${25 + score * 2} points (half: the other half comes when you speak). `, `+${25 + score * 2} pontos (metade: a outra metade vem quando você falar). `) : ""}${answered ? `${L("Ear games", "Jogos de ouvido")}: ${score}/${answered}. ` : ""}${ds.done ? "" : L("Your speaking parts are in <b>Speak Later</b> on the Today screen.", "Suas partes faladas estão em <b>Falar depois</b>, na tela Hoje.")}</p>
+      <a class="btn primary block" href="#/">${L("Back to Today", "Voltar para Hoje")}</a>`;
     mark(); app.querySelector("[data-epbar]").style.width = "100%";
   }
   pp.onclick = () => (playing ? (epToken++, stopSpeech(), setPP(false)) : playFrom(cur));
   app.querySelector("[data-prev]").onclick = () => playFrom(Math.max(0, cur - 1));
   app.querySelector("[data-nextseg]").onclick = () => playFrom(Math.min(segs.length - 1, cur + 1));
-  app.querySelector("[data-parts]").onclick = () => openSheet("Episode parts", `<div class="stack" style="gap:6px">${segs.map((x, i) => `<button class="seg ${i === cur ? "on" : ""}" data-seg="${i}"><span class="n">${i + 1}</span><span style="flex:1;text-align:left">${esc(x.title)}</span><span class="small muted">${x.kind === "quiz" ? `${x.questions.length} questions` : `${x.lines.length} part${x.lines.length > 1 ? "s" : ""}`}</span></button>`).join("")}</div>`,
+  app.querySelector("[data-parts]").onclick = () => openSheet(L("Episode parts", "Partes do episódio"), `<div class="stack" style="gap:6px">${segs.map((x, i) => `<button class="seg ${i === cur ? "on" : ""}" data-seg="${i}"><span class="n">${i + 1}</span><span style="flex:1;text-align:left">${esc(T(x, "title"))}</span><span class="small muted">${x.kind === "quiz" ? L(`${x.questions.length} questions`, `${x.questions.length} perguntas`) : L(`${x.lines.length} part${x.lines.length > 1 ? "s" : ""}`, `${x.lines.length} ${x.lines.length > 1 ? "partes" : "parte"}`)}</span></button>`).join("")}</div>`,
     (sh, close) => sh.querySelectorAll("[data-seg]").forEach((b) => (b.onclick = () => { close(); playFrom(+b.dataset.seg); })));
-  stage.innerHTML = `<span class="label">Ready</span><p>Tap play to start. About ${episodeMinutes(D)} minutes. You can jump to any part.</p>`;
+  stage.innerHTML = `<span class="label">${L("Ready", "Pronto")}</span><p>${L(`Tap play to start. About ${episodeMinutes(D)} minutes. You can jump to any part.`, `Toque no play para começar. Cerca de ${episodeMinutes(D)} minutos. Você pode pular para qualquer parte.`)}</p>`;
   mark();
 }
 

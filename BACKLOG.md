@@ -23,7 +23,3 @@ Once the app runs on its final domain with a backend:
 - decide whether recordings are included (size, consent)
 - the GDPR delete above must also delete the online copy
 
-## Portuguese interface, second pass
-Translate the screens still in English: Days 4–24 steps (stepPick, stepSounds, stepDuel, stepStress, stepDrill,
-stepListen, stepSummary, stepBoss, stepFinal, certificate) and their content2.js titles/summaries/notes
-(`_pt` fields), SOUND_PATTERNS names/tips, Leader Studio pages, Listen mode episode screen, Progress charts.

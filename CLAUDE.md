@@ -50,4 +50,5 @@ Portuguese (Brazil) is the default interface; English is the other option (Setti
 switch on the welcome page; switching reloads). Use `L("English", "Português")` / `T(obj, "title")` from
 `js/i18n.js` for every new on-screen string. Never translate anything that is spoken (speak/speakHL/playLines
 texts, content passages, examples, lines): show a Portuguese gloss next to it instead (`_pt` fields, `.gloss`).
-Days 4–24, Leader Studio, Listen mode and Progress are still English (see BACKLOG.md).
+The whole interface is translated; brand terms (Leader Line, Leader Studio, Cold Take, Hot Take, Boss, Mouth Gym)
+and rank names stay English.
