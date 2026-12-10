@@ -575,3 +575,9 @@ details.week summary .wk { display: flex; justify-content: space-between; align-
 .result.busy { background: var(--accent-soft); color: var(--accent-ink); }
 .card.stepdone { box-shadow: 0 0 0 2px var(--good), 0 6px 18px rgba(11, 122, 75, .10); }
 .card.stepdone > b::after { content: " ✓"; color: var(--good); }
+/* Welcome page: PT | EN switch, top right */
+.langsw { align-self: flex-end; display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px; background: var(--surface); margin-bottom: -40px; position: relative; z-index: 2; }
+.langsw button { height: 30px; min-width: 40px; border: none; border-radius: 8px; background: transparent; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; }
+.langsw button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(15,18,34,.12); }
+/* Portuguese help under an English lesson text (shown only in the Portuguese interface) */
+.gloss { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }

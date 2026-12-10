@@ -17,7 +17,7 @@ export const CODES_URL = "";
 // true for the customer launch: removes the tester tools (note button, "How was today?", unlock all days,
 // five taps on the version line) for everyone, including people who tested earlier versions.
 export const CUSTOMER_RELEASE = false;
-export const PRICE = { regular: "R$ 297", promo: "R$ 197", promoEnds: "2026-12-20T23:59:59-03:00", promoLabel: "Christmas price until 20 December" };
+export const PRICE = { regular: "R$ 297", promo: "R$ 197", promoEnds: "2026-12-20T23:59:59-03:00", promoLabel: "Christmas price until 20 December", promoLabel_pt: "Preço de Natal até 20 de dezembro" };
 
 const ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O, 1/I
 const SALT = "sll-access-2026:";

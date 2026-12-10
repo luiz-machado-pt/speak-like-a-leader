@@ -14,12 +14,12 @@ export const DAY3_READ =
   "Thanks for waiting for this update. Here's where we are. Last week, our team finished the first phase of the migration. We tested forty interfaces, fixed eleven defects, and delivered the final report on Friday. On Monday, we asked the business users for feedback. They liked the new screens, but they reported two problems with the invoices. We analysed both problems, changed the configuration, and solved them in less than a day. One correction: I sent the wrong test file last week. That's on me, and the correct one is in your inbox. On Wednesday, the steering committee approved the budget for phase two. We also signed the contract with the new vendor, and we started the training plan. Overall, the project moved faster than expected. Costs dropped by four percent, and the risks decreased. These are the next steps: we will prepare the test plan, we will book the go-live weekend, and we will update the stakeholders every Thursday. Thanks for your time.";
 
 export const MOUTH_GYM = [
-  { say: "Let's wake up your mouth. [p] Sit or stand tall.", action: "Get ready", secs: 0 },
-  { say: "Lip trills. Relax your lips and blow: brrrr. [p] Five seconds. Go.", action: "Lip trills ×3", secs: 15 },
-  { say: "Open your jaw slowly, and close it. Ten times.", action: "Jaw open / close ×10", secs: 12 },
-  { say: "Tongue circles inside your cheeks. Five each way.", action: "Tongue circles", secs: 12 },
-  { say: "Big and slow. Repeat after me. [p] Ma. [p] Me. [p] Mi. [p] Mo. [p] Mu.", action: "Say: ma · me · mi · mo · mu (big)", secs: 6 },
-  { say: "Now normal size. Ma, me, mi, mo, mu.", action: "Say it again, normal size", secs: 4 }
+  { say: "Let's wake up your mouth. [p] Sit or stand tall.", action: "Get ready", action_pt: "Prepare-se", secs: 0 },
+  { say: "Lip trills. Relax your lips and blow: brrrr. [p] Five seconds. Go.", action: "Lip trills ×3", action_pt: "Vibrar os lábios ×3", secs: 15 },
+  { say: "Open your jaw slowly, and close it. Ten times.", action: "Jaw open / close ×10", action_pt: "Abrir / fechar a mandíbula ×10", secs: 12 },
+  { say: "Tongue circles inside your cheeks. Five each way.", action: "Tongue circles", action_pt: "Círculos com a língua", secs: 12 },
+  { say: "Big and slow. Repeat after me. [p] Ma. [p] Me. [p] Mi. [p] Mo. [p] Mu.", action: "Say: ma · me · mi · mo · mu (big)", action_pt: "Diga: ma · me · mi · mo · mu (grande)", secs: 6 },
+  { say: "Now normal size. Ma, me, mi, mo, mu.", action: "Say it again, normal size", action_pt: "Diga de novo, tamanho normal", secs: 4 }
 ];
 
 export const TONGUE_TWISTERS = [
@@ -69,12 +69,17 @@ export const LEADER_LINES = {
 export const WEEK1 = [
   {
     day: 1, title: "Your Starting Line", focus: "baseline", minutes: 15,
+    title_pt: "Seu ponto de partida",
     summary: "Record your starting point. In 4 weeks you will hear the difference.",
+    summary_pt: "Grave seu ponto de partida. Em 4 semanas, você vai ouvir a diferença.",
     prompt: {
       text: "Who are you, what does your team do, and what is one thing you are proud of this year?",
+      text_pt: "Quem é você, o que sua equipe faz e do que você se orgulha este ano?",
       starter: "Hi, I'm ___. I work as ___ at ___.",
       frame: ["Who I am", "What my team does", "One thing I'm proud of"],
+      frame_pt: ["Quem eu sou", "O que minha equipe faz", "Uma coisa de que me orgulho"],
       suggestions: ["Introduce yourself at a client meeting", "Introduce yourself to a new team", "Introduce yourself at a networking event"],
+      suggestions_pt: ["Apresente-se numa reunião com um cliente", "Apresente-se a uma nova equipe", "Apresente-se num evento de networking"],
       examples: [
         "Good morning, everyone, and thanks for having me. I'm {name}, {role} at {company}. Let me tell you briefly who we are. My team makes sure that [what your team does|our customers can pay online safely], every single day, for [number|two million] users in [number|twelve] countries. When we do our job well, nobody notices us, and that's exactly the goal. This year, I'm especially proud of one result: we [your best result|moved all our payments to a new platform]. We delivered it on time and on budget, and the business saw [the benefit|fifteen percent fewer complaints]. Today, my goal is simple. I want to understand your priorities, share what we have learned, and agree on the next steps together. Let's make this project a success for both of us.",
         "Hi everyone, I'm {name}, and I'm joining the team as {role}. Let me tell you a little about myself. Before this, I worked on [area|customer service] for [number|eight] years, mostly with [type of clients or teams|retail clients]. My strength is [your strength|making complex things simple], and I enjoy solving problems with people, not alone. One thing I'm proud of this year is that we [your best result|cut our response time in half]. It wasn't easy: we had [a challenge|a small budget], but we changed [what you changed|the way we plan our week] and the results were clear. Here, I want to start by listening. In the next weeks, I'll meet each of you to learn how you work and what you need. My door is always open.",
@@ -82,25 +87,34 @@ export const WEEK1 = [
       ]
     },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 150, target: 90, title: "Before anything else, let's hear you", baseline: "free" },
-      { type: "learn", title: "Record. Review. Repeat.", cards: [
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 90, title: "Before anything else, let's hear you", title_pt: "Antes de tudo, vamos ouvir você", baseline: "free" },
+      { type: "learn", title: "Record. Review. Repeat.", title_pt: "Grave. Revise. Repita.", cards: [
         "Great communicators are not born. They practise, and they listen to themselves.",
         "Your accent is part of who you are. You don't need to lose it. But your listener should never have to work hard to understand you.",
         "You'll review every recording in three ways: with your ears (just listen), with your eyes (later, on video), and with the text (what the machine understood)."
+      ], cards_pt: [
+        "Grandes comunicadores não nascem prontos. Eles praticam e ouvem a si mesmos.",
+        "Seu sotaque faz parte de quem você é. Você não precisa perdê-lo. Mas quem ouve você nunca deveria ter que se esforçar para entender.",
+        "Você vai revisar cada gravação de três jeitos: com os ouvidos (só ouvir), com os olhos (mais tarde, em vídeo) e com o texto (o que a máquina entendeu)."
       ], repeat: [{ cue: "Sorry I'm late.", text: "Thanks for waiting." }, { cue: "Sorry for my English.", text: "Let me say that clearly." }] },
-      { type: "record", role: "read", mode: "read", script: "BASELINE", seconds: 90, title: "Read this text aloud, your way", baseline: "read" },
-      { type: "rate", title: "Rate yourself (only you see this)" },
+      { type: "record", role: "read", mode: "read", script: "BASELINE", seconds: 90, title: "Read this text aloud, your way", title_pt: "Leia este texto em voz alta, do seu jeito", baseline: "read" },
+      { type: "rate", title: "Rate yourself (only you see this)", title_pt: "Avalie-se (só você vê isto)" },
       { type: "line" }
     ]
   },
   {
     day: 2, title: "Wake Up Your Mouth", focus: "articulation", minutes: 18,
+    title_pt: "Acorde sua boca",
     summary: "Unclear speech is often a small mouth, not a wrong sound.",
+    summary_pt: "Uma fala pouco clara muitas vezes vem de uma boca pequena, não de um som errado.",
     prompt: {
       text: "Tell me about your job: what you do, who you help, and why it matters. Aim for about 90 seconds.",
+      text_pt: "Fale do seu trabalho: o que você faz, quem você ajuda e por que isso importa. Tente falar cerca de 90 segundos.",
       starter: "In simple words, my job is to ___.",
       frame: ["What I do", "Who I help", "Why it matters"],
+      frame_pt: ["O que eu faço", "Quem eu ajudo", "Por que isso importa"],
       suggestions: ["Explain your job to a new colleague", "Explain it to a client", "Explain it to someone outside your industry"],
+      suggestions_pt: ["Explique seu trabalho a um novo colega", "Explique a um cliente", "Explique a alguém de fora da sua área"],
       examples: [
         "In simple words, my job is to keep [system or service|our online store] running, every day, without surprises. I help [who|the sales team] by [how|fixing problems before customers see them]. A normal day starts with [first task|a quick check of the night reports], then I spend most of my time on [main task|planning updates]. The hardest part is [challenge|timing], because [reason|every change can affect thousands of orders]. It matters because when we do it well, nobody notices. When we don't, the business stops: people can't [important activity|buy online], and customers wait. That's why I like my job. It's invisible when it works, and it's essential every single day.",
         "Let me explain what I do for you. My job is to make sure your [service|email system] works every day. My team works with [who|our suppliers] to find and fix problems before you see them. For example, last month we [example of a problem you prevented|stopped a security attack before it reached your inbox]. We also plan improvements: right now we are working on [current improvement|faster laptops for every team]. That matters because your teams can focus on their customers, not on technology. If something goes wrong, you call me, and I take ownership until it's solved.",
@@ -110,30 +124,39 @@ export const WEEK1 = [
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 150, target: 90, title: "Cold Take" },
       { type: "gym", twisters: true },
-      { type: "learn", title: "Big in practice, clear in meetings", cards: [
+      { type: "learn", title: "Big in practice, clear in meetings", title_pt: "Grande no treino, claro nas reuniões", cards: [
         "Many people who are hard to understand don't make wrong sounds. They make small sounds.",
         "A small mouth makes words fall together. English needs active lips, an open jaw and a moving tongue.",
         "Today you exaggerate. Optional: hold a clean pen lightly between your front teeth while you read, then read again without it. Skip the pen if your jaw hurts."
+      ], cards_pt: [
+        "Muitas pessoas difíceis de entender não fazem sons errados. Elas fazem sons pequenos.",
+        "Uma boca pequena faz as palavras se misturarem. O inglês precisa de lábios ativos, mandíbula aberta e uma língua que se mexe.",
+        "Hoje você exagera. Opcional: segure uma caneta limpa de leve entre os dentes da frente enquanto lê, depois leia de novo sem ela. Pule a caneta se a mandíbula doer."
       ], repeat: [{ cue: "Sorry, the results are a little late.", text: "Thanks for waiting. The quarterly results are ready." }] },
-      { type: "repeat", title: "Weak → leader, with a big mouth", items: [
+      { type: "repeat", title: "Weak → leader, with a big mouth", title_pt: "Fraco → líder, com a boca grande", items: [
         { cue: "Sorry, I think the quarterly results are maybe a bit better?", text: "Our quarterly results are better than expected." },
         { cue: "Sorry to bother you, can we look at the slides?", text: "Let's review the first three slides together." },
         { cue: "Sorry, but maybe we need a decision soon?", text: "We need a clear decision by Thursday." },
         { cue: "Sorry for the delay with the proposal.", text: "Thank you for your patience. The detailed proposal is ready." }
       ] },
-      { type: "record", role: "read", mode: "read", script: "DAY2", seconds: 120, title: "Daily Read — big, clear mouth" },
-      { type: "record", role: "hot", mode: "free", seconds: 150, target: 90, title: "Hot Take — move your mouth a little more" },
+      { type: "record", role: "read", mode: "read", script: "DAY2", seconds: 120, title: "Daily Read — big, clear mouth", title_pt: "Leitura do dia — boca grande e clara" },
+      { type: "record", role: "hot", mode: "free", seconds: 150, target: 90, title: "Hot Take — move your mouth a little more", title_pt: "Hot Take — mexa a boca um pouco mais" },
       { type: "line" }
     ]
   },
   {
     day: 3, title: "Finish Your Words", focus: "endings", minutes: 19,
+    title_pt: "Termine suas palavras",
     summary: "The ending carries the meaning: launched, asked, next steps.",
+    summary_pt: "O final carrega o sentido: launched, asked, next steps.",
     prompt: {
       text: "Give an update on last week. Use at least five past verbs. Aim for about 90 seconds.",
+      text_pt: "Conte como foi a semana passada. Use pelo menos cinco verbos no passado. Tente falar cerca de 90 segundos.",
       starter: "Last week, my team ___.",
       frame: ["What we finished", "What changed", "Next steps"],
+      frame_pt: ["O que terminamos", "O que mudou", "Próximos passos"],
       suggestions: ["Weekly update to your manager", "A project milestone", "A problem you fixed"],
+      suggestions_pt: ["Atualização semanal para seu gestor", "Uma etapa importante de um projeto", "Um problema que você resolveu"],
       examples: [
         "Here's where we are. Last week, we finished [task|the user tests] and delivered [result|the first version] to [who|the sales team]. We also asked [who|our pilot users] for feedback, and they suggested [suggestion|a simpler menu], so we changed [what|the home screen]. On Wednesday, we tested [what|the payment flow] and fixed [number|five] issues. One risk remains: [risk|the supplier may deliver late]. To reduce it, we decided to [action|order the parts this week]. Overall, we moved [faster or slower|faster] than planned, because [reason|the team worked very well together]. The next steps are clear: first, [step one|finish the training]; second, [step two|update the user guide]; and finally, [step three|launch to all users] by [date|the end of the month]. Let me know if you need more details.",
         "Last week, we reached an important milestone. We launched [what|the new mobile app] for [number|ten thousand] users in [where|Mexico]. Before the launch, we tested [what|every screen], trained [number|forty] people, and fixed [number|twelve] issues. The launch itself started at [time|eight in the morning] and finished [on time or early|on time]. Since then, users reported [feedback|only small problems], and we improved [what|the login page]. The numbers look good: [a key number|ninety percent of users logged in on day one]. Next, we will [next step|add two new features] by [date|March], and we will share a full report with the steering committee.",
@@ -144,20 +167,24 @@ export const WEEK1 = [
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 150, target: 90, title: "Cold Take" },
       { type: "gym" },
-      { type: "learn", title: "This is not a grammar lesson", cards: [
+      { type: "learn", title: "This is not a grammar lesson", title_pt: "Isto não é uma aula de gramática", cards: [
         "Listen: “We launch it.” / “We launched it.” One is a plan. One is done. If the ending disappears, your manager hears the wrong news.",
         "-ed has three sounds. A short /t/: asked, worked, launched. A soft /d/: planned, delivered, improved. An extra syllable ONLY after t or d: started, needed, decided.",
         "Don't add a vowel at the end: not “stop-ee”, but stop. Not “big-ee”, but big. Stop the air on the last sound."
+      ], cards_pt: [
+        "Ouça: “We launch it.” / “We launched it.” Um é um plano. O outro já foi feito. Se o final some, seu gestor ouve a notícia errada.",
+        "O -ed tem três sons. Um /t/ curto: asked, worked, launched. Um /d/ suave: planned, delivered, improved. Uma sílaba a mais SÓ depois de t ou d: started, needed, decided.",
+        "Não acrescente uma vogal no final: não “stop-i”, mas stop. Não “big-i”, mas big. Corte o ar no último som."
       ], repeat: ["Asked. Worked. Launched.", "Planned. Delivered. Improved.", "Started. Needed. Decided."] },
-      { type: "repeat", title: "The Status Update Ladder: weak → leader", items: [
+      { type: "repeat", title: "The Status Update Ladder: weak → leader", title_pt: "A escada da atualização: fraco → líder", items: [
         { cue: "Sorry for the delay with the report.", text: "Thanks for your patience. We finished the report and sent it." },
         { cue: "Sorry, I had to change the plan…", text: "We asked the client and changed the plan." },
         { cue: "Sorry to bother you with the numbers…", text: "Quick update: costs dropped and sales improved." },
         { cue: "Sorry we're late with the vendor decision.", text: "Thanks for waiting. We started last week and decided on the vendor." },
         { cue: "Sorry, does that make sense?", text: "These are the next steps. What questions do you have?" }
       ] },
-      { type: "record", role: "read", mode: "read", script: "DAY3", seconds: 120, title: "Daily Read — finish every ending" },
-      { type: "record", role: "hot", mode: "free", seconds: 150, target: 90, title: "Hot Take — finish every word" },
+      { type: "record", role: "read", mode: "read", script: "DAY3", seconds: 120, title: "Daily Read — finish every ending", title_pt: "Leitura do dia — termine cada final" },
+      { type: "record", role: "hot", mode: "free", seconds: 150, target: 90, title: "Hot Take — finish every word", title_pt: "Hot Take — termine cada palavra" },
       { type: "line" }
     ]
   },

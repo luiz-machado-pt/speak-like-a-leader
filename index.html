@@ -21,17 +21,21 @@
 // Safety net and updates. Plain script: it runs even if the app's own code fails to start.
 (function () {
   var shown = false;
+  // interface language (Settings → Language): Portuguese unless the learner chose English
+  var pt = true;
+  try { pt = ((JSON.parse(localStorage.getItem("sll.progress.v1") || "{}").profile || {}).lang || "pt") !== "en"; } catch (e) {}
+  var T = function (en, ptText) { return pt ? ptText : en; };
   function trouble(msg) {
     if (shown || window.__appStarted && document.getElementById("app") && document.getElementById("app").children.length) return;
     shown = true;
     var d = document.createElement("div");
     d.setAttribute("style", "position:fixed;inset:0;z-index:999;background:#fff;color:#0F1222;font:16px/1.5 system-ui,sans-serif;padding:max(48px,env(safe-area-inset-top)) 24px 24px;display:flex;flex-direction:column;gap:14px;overflow:auto");
-    d.innerHTML = '<b style="font-size:22px">The app could not start</b><span>This usually happens right after an update. Tap Repair: it fetches a fresh copy. Your progress and recordings are kept.</span>' +
-      '<button id="fix" style="font:600 17px system-ui;padding:14px;border-radius:14px;border:0;background:#2F5BFF;color:#fff">Repair and reload</button>' +
+    d.innerHTML = '<b style="font-size:22px">' + T("The app could not start", "O app não conseguiu abrir") + '</b><span>' + T("This usually happens right after an update. Tap Repair: it fetches a fresh copy. Your progress and recordings are kept.", "Isso costuma acontecer logo depois de uma atualização. Toque em Reparar: o app baixa uma cópia nova. Seu progresso e suas gravações são mantidos.") + '</span>' +
+      '<button id="fix" style="font:600 17px system-ui;padding:14px;border-radius:14px;border:0;background:#2F5BFF;color:#fff">' + T("Repair and reload", "Reparar e recarregar") + '</button>' +
       '<span style="font-size:12px;color:#6B7280;word-break:break-word">' + String(msg || "").replace(/[<&]/g, " ") + '</span>';
     document.body.appendChild(d);
     document.getElementById("fix").onclick = function () {
-      this.textContent = "Repairing…";
+      this.textContent = T("Repairing…", "Reparando…");
       var done = function () { location.replace(location.pathname + "?r=" + Date.now()); };
       var p = [];
       try { if (navigator.serviceWorker) p.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })); } catch (e) {}
@@ -41,7 +45,7 @@
   }
   window.addEventListener("error", function (e) { if (!window.__appStarted) trouble(e.message || (e.target && e.target.src) || "error"); }, true);
   window.addEventListener("unhandledrejection", function (e) { if (!window.__appStarted) trouble(e.reason && (e.reason.message || e.reason)); });
-  setTimeout(function () { var a = document.getElementById("app"); if (!window.__appStarted || !a || !a.children.length) trouble("The app did not load in time."); }, 8000);
+  setTimeout(function () { var a = document.getElementById("app"); if (!window.__appStarted || !a || !a.children.length) trouble(T("The app did not load in time.", "O app não carregou a tempo.")); }, 8000);
 
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     var had = !!navigator.serviceWorker.controller;
@@ -53,7 +57,7 @@
         nw.addEventListener("statechange", function () {
           if (nw.state !== "activated" || !had || document.querySelector(".updbar")) return;
           var b = document.createElement("button"); b.className = "updbar"; b.type = "button";
-          b.innerHTML = "<b>Update ready</b> · tap to refresh"; b.onclick = function () { location.reload(); };
+          b.innerHTML = T("<b>Update ready</b> · tap to refresh", "<b>Atualização pronta</b> · toque para atualizar"); b.onclick = function () { location.reload(); };
           document.body.appendChild(b);
         });
       });

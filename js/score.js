@@ -1,4 +1,5 @@
 // Scoring from transcript + sound analysis. All on the device.
+import { L } from "./i18n.js";
 const NUM = { "0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine", "10": "ten" };
 
 export function words(text) {
@@ -146,3 +147,18 @@ export function swapCheck(text, { must = [], ban = [] }) {
   const ok = !banned.length && (!must.length || must.some((set) => set.every((w) => t.includes(" " + w))));
   return { ok, banned };
 }
+
+// Labels on screen. Check labels and categories stay English inside the scores (they are also keys,
+// e.g. "Point first" in the Week 3 Boss); these give the Portuguese interface its own words.
+const CHECK_PT = {
+  "Thanks": "Agradecimento", "Goal": "Objetivo", "Agenda + time": "Pauta + tempo", "Let's begin": "Vamos começar",
+  "Point first": "Ponto principal primeiro", "Reason": "Motivo", "Example": "Exemplo", "Point again": "Ponto de novo",
+  "Wrap-up signal": "Sinal de encerramento", "Decisions": "Decisões", "Owners": "Responsáveis", "Dates": "Datas",
+  "Clear no": "Um não claro", "Alternative": "Alternativa", "Who": "Quem", "What": "O quê", "When": "Quando",
+  "Held the floor": "Manteve a palavra", "No “Today I'm going to talk about…”": "Sem “Today I'm going to talk about…”",
+  "Hook (number, question or story)": "Gancho (número, pergunta ou história)", "Call to action": "Chamada para ação",
+  "No shrinking sorry": "Sem “sorry” que diminui", "Gratitude": "Gratidão", "No hedges": "Sem rodeios", "Clear view": "Opinião clara"
+};
+const CAT_PT = { "Shrinking sorry": "“sorry” que diminui", "Hedge": "rodeio", "Minimiser": "minimizador", "Tag question": "pergunta de confirmação", "Weak commitment": "compromisso fraco", "Weak check": "checagem fraca" };
+export const checkLabel = (label) => L(label, CHECK_PT[label]);
+export const catLabel = (cat) => L(cat, CAT_PT[cat]);

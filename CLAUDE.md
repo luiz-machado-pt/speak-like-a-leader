@@ -43,3 +43,11 @@ Days 1–3 are free; Day 4 onward needs an access code (`js/access.js`: `FREE_DA
 Tester mode "unlock all days" also opens everything.
 Each Hotmart buyer gets their own code by email from the code service in `server/` (Cloudflare Worker,
 setup in `server/README.md`); refunded codes are blocked via `CODES_URL/revoked`.
+
+## Interface language
+
+Portuguese (Brazil) is the default interface; English is the other option (Settings → Idioma, and a PT | EN
+switch on the welcome page; switching reloads). Use `L("English", "Português")` / `T(obj, "title")` from
+`js/i18n.js` for every new on-screen string. Never translate anything that is spoken (speak/speakHL/playLines
+texts, content passages, examples, lines): show a Portuguese gloss next to it instead (`_pt` fields, `.gloss`).
+Days 4–24, Leader Studio, Listen mode and Progress are still English (see BACKLOG.md).
