@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "11.2";
+export const APP_VERSION = "11.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1842,8 +1842,8 @@ function stepLine(day) {
       <p class="leaderline" data-rt="x0">“${esc(line)}”</p>
       <p class="small muted" style="margin:0">Say it ${REPS} times: warm, clear, ending down.</p>
       ${voicePlayerHTML("Listen")}
-      <label class="toggle small"><input type="checkbox" data-lslow> Slow voice</label>
-      <button class="btn primary" style="align-self:flex-start" data-say="x0">${I.mic} Say it · 0/${REPS}</button>
+      <div class="row" style="align-items:center;justify-content:space-between;gap:12px"><label class="toggle small"><input type="checkbox" data-lslow> Slow voice</label>
+      <button class="btn primary" data-say="x0">${I.mic} Say it · 0/${REPS}</button></div>
       <span class="result-line" data-res="x0"></span></div>
     <div class="howto" data-howto>${I.mic}<span><b>To collect this card, record yourself ${REPS} times.</b> Tap <b>Say it</b>, say the line, tap again to stop.</span></div>
     <button class="btn primary block" data-collect disabled>Collect card · 0/${REPS}</button>
