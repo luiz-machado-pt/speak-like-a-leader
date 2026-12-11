@@ -26,9 +26,9 @@ Once the app runs on its final domain with a backend:
 
 ## Portuguese wording review (course owner)
 Review the Portuguese interface on the phone and approve or change these word choices:
-- Fillers (um, uh…) → "muletas" (alternative: "vícios de linguagem")
-- Collect card → "Ganhar cartão" · Your prompt → "Seu tema" · Speak Later → "Falar depois"
-- Keywords (guide view) → "Tópicos" · the Director → "O Diretor"
+- ~~Fillers → "muletas"~~ done: "vícios de linguagem"
+- ~~Collect card / Your prompt / Speak Later~~ done: "Ganhar cartão" (kept), "Sua pergunta", "Falar depois" (kept)
+- ~~Keywords / the Director~~ done: "Tópicos", "O Diretor" (kept)
 - Day 4 "Signature Sounds" → "Escolha seus 2 sons-chave"
 - Day 13 → "Agradeça, não peça desculpas" · Week 2 Boss → "Boss: O resgate do monótono" · Final Boss → "Boss Final"
 - Leader Studio styles → "A pausa", "A regra de três", "O contraste", "O pouso", "O roteiro anunciado", "Curto e seguro"

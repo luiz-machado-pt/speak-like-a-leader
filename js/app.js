@@ -14,7 +14,7 @@ import { track, reportErrors } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "13.2";
+export const APP_VERSION = "13.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -876,7 +876,7 @@ function vsStart() {
   const reads = rs.filter((r) => r.metrics.match != null), frees = rs.filter((r) => r.metrics.match == null && r.metrics.words > 40);
   const out = [];
   if (b.read?.metrics?.match != null && reads.length > 1) { const now = reads[reads.length - 1].metrics.match, was = b.read.metrics.match; out.push({ name: L("Clarity", "Clareza"), was: was + "%", now: now + "%", better: now > was, same: now === was, note: L("of your words understood", "das suas palavras entendidas") }); }
-  if (b.free?.metrics?.fillersPerMin != null && frees.length > 1) { const now = frees[frees.length - 1].metrics.fillersPerMin, was = b.free.metrics.fillersPerMin; out.push({ name: L("Fillers", "Muletas"), was: num(was), now: num(now), better: now < was, same: now === was, note: L("per minute", "por minuto") }); }
+  if (b.free?.metrics?.fillersPerMin != null && frees.length > 1) { const now = frees[frees.length - 1].metrics.fillersPerMin, was = b.free.metrics.fillersPerMin; out.push({ name: L("Fillers", "Vícios de linguagem"), was: num(was), now: num(now), better: now < was, same: now === was, note: L("per minute", "por minuto") }); }
   if (b.free?.metrics?.wpm && frees.length > 1) { const now = frees[frees.length - 1].metrics.wpm, was = b.free.metrics.wpm; const dist = (x) => Math.abs(x - 140); out.push({ name: L("Pace", "Ritmo"), was: was + "", now: now + "", better: dist(now) < dist(was), same: now === was, note: L("words per minute (goal 130–150)", "palavras por minuto (meta 130–150)") }); }
   return out;
 }
@@ -1546,7 +1546,7 @@ function stepRecord(day, idx, step) {
       ? `<div class="textbox" data-readbox data-selfui><p class="script" data-script>${(script.match(/[^.!?]+[.!?]+/g) || [script]).map((t, i) => `<span class="sent" role="button" tabindex="0" data-sent="${i}">${esc(t.trim())}</span>`).join(" ")}</p></div>
          ${voicePlayerHTML(L("Hear the text", "Ouvir o texto"))}
          <div class="btnrow" style="align-items:center"><label class="toggle small"><input type="checkbox" data-slowmodel> ${L("Slow voice", "Voz lenta")}</label><span class="small muted" data-senthint>${L("Tap a sentence to hear only that one.", "Toque numa frase para ouvir só ela.")}</span></div>`
-      : question ? "" : `<div class="card"><span class="label">${L("Your prompt", "Seu tema")}</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${isPT() && (step.promptText ? step.promptText_pt : P.text_pt) ? `<p class="gloss" lang="pt-BR">${esc(step.promptText ? step.promptText_pt : P.text_pt)}</p>` : ""}${P.starter && !card ? `<p class="small muted">${L("Starter", "Para começar")}: “${esc(P.starter)}”</p>` : ""}</div>`}
+      : question ? "" : `<div class="card"><span class="label">${L("Your prompt", "Sua pergunta")}</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${isPT() && (step.promptText ? step.promptText_pt : P.text_pt) ? `<p class="gloss" lang="pt-BR">${esc(step.promptText ? step.promptText_pt : P.text_pt)}</p>` : ""}${P.starter && !card ? `<p class="small muted">${L("Starter", "Para começar")}: “${esc(P.starter)}”</p>` : ""}</div>`}
     ${hasExamples ? `${ds.guide != null ? `<div class="guidecard" data-guidecard>
         <div class="guidehead"><span class="label">${L("Your guide", "Seu guia")}</span>
           <div class="gactions"><button class="gbtn" data-kwview aria-pressed="${ds.kw ? "true" : "false"}">${ds.kw ? L("Full text", "Texto") : L("Keywords", "Tópicos")}</button><button class="gbtn" data-editguide>${I.pen} ${L("Edit or change", "Trocar")}</button><button class="gbtn" data-noguide aria-label="${L("Hide the guide", "Ocultar o guia")}">${L("Hide", "Ocultar")}</button></div></div>
@@ -1692,7 +1692,7 @@ function stepRecord(day, idx, step) {
     q("[data-out]").innerHTML = `<div class="resultcard">
         <span class="label">${old ? L("Your last attempt", "Sua última tentativa") : L("Your result", "Seu resultado")}${best ? ` <span class="chip on" style="margin-left:6px">★ ${L("Personal best", "Recorde pessoal")}</span>` : ""}</span>
         <div><b style="font-family:var(--head);font-size:24px">${esc(headline)}</b>${delta}</div>
-        <div class="kpis"><div><b>${m.wpm || "–"}</b><span>${L("words per minute", "palavras por minuto")}</span></div><div><b>${m.fillersPerMin != null ? num(m.fillersPerMin) : "–"}</b><span>${L("fillers per minute", "muletas por minuto")}</span></div>${k3}</div>
+        <div class="kpis"><div><b>${m.wpm || "–"}</b><span>${L("words per minute", "palavras por minuto")}</span></div><div><b>${m.fillersPerMin != null ? num(m.fillersPerMin) : "–"}</b><span>${L("fillers per minute", "vícios de linguagem por minuto")}</span></div>${k3}</div>
         <p class="small"><b>${L("Well done:", "Muito bem:")}</b> ${esc(c.strength)}</p><p class="small"><b>${L("One fix:", "Um ajuste:")}</b> ${esc(c.fix)}</p>
         ${own ? `<div class="ownwords"><span class="label">${own.label}</span><p>“${own.html}”</p><span class="small muted">${own.tip}</span></div>` : ""}
         ${playerHTML(res.clipId, L("Your recording", "Sua gravação"))}
@@ -1705,13 +1705,13 @@ function stepRecord(day, idx, step) {
       const marked = script ? script.split(/(\s+)/).map((t) => (missed.has(words(t)[0]) ? `<span class="miss">${esc(t)}</span>` : esc(t))).join("") : "";
       openSheet(L("Details", "Detalhes"), `
         ${m.checks?.length ? `<div class="card outline"><span class="label">${L("Structure check", "Checagem de estrutura")}</span>${m.checks.map((k) => `<div class="row"><span class="chip ${k.ok ? "on" : "miss"}">${k.ok ? "✓" : "–"}</span><span>${esc(checkLabel(k.label))}</span></div>`).join("")}</div>` : ""}
-        <div class="metrics"><div class="metric"><span>${L("Pace", "Ritmo")}</span><b>${m.wpm || "–"}</b><span>${L("words per minute", "palavras por minuto")}</span></div><div class="metric"><span>${L("Fillers", "Muletas")}</span><b>${num(m.fillersPerMin)}</b><span>${L("per minute", "por minuto")}</span></div><div class="metric"><span>${L("Speaking", "Fala")}</span><b>${Math.round(m.speakSeconds)}s</b><span>${L("out loud", "em voz alta")}</span></div></div>
+        <div class="metrics"><div class="metric"><span>${L("Pace", "Ritmo")}</span><b>${m.wpm || "–"}</b><span>${L("words per minute", "palavras por minuto")}</span></div><div class="metric"><span>${L("Fillers", "Vícios de linguagem")}</span><b>${num(m.fillersPerMin)}</b><span>${L("per minute", "por minuto")}</span></div><div class="metric"><span>${L("Speaking", "Fala")}</span><b>${Math.round(m.speakSeconds)}s</b><span>${L("out loud", "em voz alta")}</span></div></div>
         ${showVoice ? `<div class="metrics"><div class="metric"><span>${L("Melody", "Melodia")}</span><b>${vm.melody}</b><span>${L("semitones", "semitons")}</span></div><div class="metric"><span>${L("Falling endings", "Finais descendentes")}</span><b>${vm.falling}%</b><span>${L("of sentences", "das frases")}</span></div><div class="metric"><span>${L("Strong endings", "Finais fortes")}</span><b>${vm.strongEnds}%</b><span>${L("no fading", "sem enfraquecer")}</span></div></div>` : ""}
         ${showPower && m.powerFlags?.length ? `<div class="card outline"><span class="label">${L("Words that made you sound smaller", "Palavras que diminuíram você")}</span><div class="chips">${m.powerFlags.map((f) => `<span class="chip miss">${esc(f.phrase)} · ${esc(catLabel(f.cat))}</span>`).join("")}</div></div>` : ""}
         ${ref ? `<div class="card outline"><span class="label">${cold ? L("Round 1 → Round 2", "Rodada 1 → Rodada 2") : L("Day 1 → today", "Dia 1 → hoje")}</span><div class="cmp">
           ${ref.metrics.match != null && m.match != null ? `<div><span>${L("Machine Match", "Entendimento da máquina")}</span><span><s>${ref.metrics.match}%</s><b>${m.match}%</b></span></div>` : ""}
           <div><span>${L("Pace", "Ritmo")}</span><span><s>${ref.metrics.wpm} wpm</s><b>${m.wpm} wpm</b></span></div>
-          <div><span>${L("Fillers per minute", "Muletas por minuto")}</span><span><s>${num(ref.metrics.fillersPerMin)}</s><b>${num(m.fillersPerMin)}</b></span></div>
+          <div><span>${L("Fillers per minute", "Vícios de linguagem por minuto")}</span><span><s>${num(ref.metrics.fillersPerMin)}</s><b>${num(m.fillersPerMin)}</b></span></div>
           ${showVoice && ref.metrics.vm ? `<div><span>${L("Melody", "Melodia")}</span><span><s>${ref.metrics.vm.melody}</s><b>${vm.melody}</b></span></div>` : ""}
           ${showPower && ref.metrics.power != null ? `<div><span>${L("Power language", "Linguagem de poder")}</span><span><s>${ref.metrics.power}</s><b>${m.power}</b></span></div>` : ""}</div></div>` : ""}
         ${cold ? playerHTML(cold.clipId, L("Round 1", "Rodada 1")) : base?.clipId ? playerHTML(base.clipId, L("Day 1", "Dia 1")) : ""}${playerHTML(res.clipId, cold ? L("Round 2", "Rodada 2") : L("Your recording", "Sua gravação"))}
@@ -2143,7 +2143,7 @@ function done(day) {
     const m = main.metrics, bm = base.metrics, dist = (x) => Math.abs(x - 140);
     if (m.match != null && bm.match != null) rows.push({ n: L("Clarity", "Clareza"), was: bm.match + "%", now: m.match + "%", up: m.match > bm.match });
     if (m.wpm && bm.wpm) rows.push({ n: L("Pace", "Ritmo"), was: bm.wpm + " wpm", now: m.wpm + " wpm", up: dist(m.wpm) < dist(bm.wpm) });
-    if (m.match == null && m.fillersPerMin != null && bm.fillersPerMin != null) rows.push({ n: L("Fillers per minute", "Muletas por minuto"), was: bm.fillersPerMin, now: m.fillersPerMin, up: m.fillersPerMin < bm.fillersPerMin });
+    if (m.match == null && m.fillersPerMin != null && bm.fillersPerMin != null) rows.push({ n: L("Fillers per minute", "Vícios de linguagem por minuto"), was: bm.fillersPerMin, now: m.fillersPerMin, up: m.fillersPerMin < bm.fillersPerMin });
     if (m.match == null && m.speakSeconds && bm.speakSeconds) rows.push({ n: L("Time speaking", "Tempo falando"), was: Math.round(bm.speakSeconds) + " s", now: Math.round(m.speakSeconds) + " s", up: m.speakSeconds > bm.speakSeconds });
   }
   const ups = rows.filter((r) => r.up).length, bests = scored.filter(isBest).length;

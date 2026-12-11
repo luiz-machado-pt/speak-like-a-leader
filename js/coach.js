@@ -21,8 +21,8 @@ export function coach(focus, m, prev) {
     else if (m.wpm >= 115 && m.wpm <= 160) s.push(L(`Calm pace: ${m.wpm} words per minute.`, `Ritmo calmo: ${m.wpm} palavras por minuto.`));
     else if (m.wpm < 100 && m.words > 15) f.push(L(`Your pace was slow (${m.wpm} wpm), often a sign of searching for words. Use the 3-step frame to keep going.`, `Seu ritmo foi lento (${m.wpm} palavras por minuto), muitas vezes sinal de que você está procurando palavras. Use o roteiro de 3 passos para seguir em frente.`));
   }
-  if (m.fillersPerMin > 4) f.push(L(`About ${m.fillersPerMin} fillers per minute. When you need time, pause silently instead.`, `Cerca de ${String(m.fillersPerMin).replace(".", ",")} muletas por minuto (um, uh, tipo…). Quando precisar de tempo, faça uma pausa em silêncio.`));
-  if (better("fillersPerMin", true)) s.push(L(`Fewer fillers than your Cold Take.`, `Menos muletas do que no seu Cold Take.`));
+  if (m.fillersPerMin > 4) f.push(L(`About ${m.fillersPerMin} fillers per minute. When you need time, pause silently instead.`, `Cerca de ${String(m.fillersPerMin).replace(".", ",")} vícios de linguagem por minuto (um, uh, tipo…). Quando precisar de tempo, faça uma pausa em silêncio.`));
+  if (better("fillersPerMin", true)) s.push(L(`Fewer fillers than your Cold Take.`, `Menos vícios de linguagem do que no seu Cold Take.`));
   // Weeks 2-4: voice meter, power language, structure
   const vm = m.vm;
   if (vm && ["pitch", "boss2", "body", "final"].includes(focus)) {
@@ -38,8 +38,8 @@ export function coach(focus, m, prev) {
     else if (vm.melody < 4) f.push(L(`Your voice sounded quite flat (${vm.melody} semitones). Lift your pitch on the key word.`, `Sua voz soou bem plana (${vm.melody} semitons). Suba o tom na palavra principal.`));
   }
   if (focus === "pause" && m.fillers != null) {
-    if (m.fillers === 0) s.unshift(L("No fillers heard. Silence worked for you.", "Nenhuma muleta ouvida. O silêncio funcionou para você."));
-    else f.unshift(L(`${m.fillers} filler${m.fillers === 1 ? "" : "s"} heard. When you need time, pause or use a Thinking Chunk: “Good question. Here's how I see it.”`, `${m.fillers} ${m.fillers === 1 ? "muleta ouvida" : "muletas ouvidas"}. Quando precisar de tempo, faça uma pausa ou use um Thinking Chunk: “Good question. Here's how I see it.”`));
+    if (m.fillers === 0) s.unshift(L("No fillers heard. Silence worked for you.", "Nenhum vício de linguagem ouvido. O silêncio funcionou para você."));
+    else f.unshift(L(`${m.fillers} filler${m.fillers === 1 ? "" : "s"} heard. When you need time, pause or use a Thinking Chunk: “Good question. Here's how I see it.”`, `${m.fillers} ${m.fillers === 1 ? "vício de linguagem ouvido" : "vícios de linguagem ouvidos"}. Quando precisar de tempo, faça uma pausa ou use um Thinking Chunk: “Good question. Here's how I see it.”`));
   }
   if (m.power != null && ["sorry", "hedge", "commit", "structure", "disagree", "boss3", "final"].includes(focus)) {
     if (m.power >= 90) s.unshift(L(`Power Language ${m.power}/100: warm and clear.`, `Power Language ${m.power}/100: acolhedor e claro.`));

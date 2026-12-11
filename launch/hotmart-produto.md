@@ -63,7 +63,7 @@ Todo dia você fala em voz alta sobre situações reais de trabalho.
 O app grava, mostra o que funcionou e o que ajustar, e você tenta de novo na hora.
 
 - **Você ouve a sua própria voz.** No Dia 1 você grava o seu ponto de partida. No último dia, compara com hoje.
-- **Feedback automático em cada gravação:** quanto do que você disse foi entendido, palavras por minuto, muletas ("um", "uh") por minuto, melodia e força dos finais de frase, e estrutura da sua resposta.
+- **Feedback automático em cada gravação:** quanto do que você disse foi entendido, palavras por minuto, vícios de linguagem ("um", "uh") por minuto, melodia e força dos finais de frase, e estrutura da sua resposta.
 - **A análise acontece no próprio celular.** Suas gravações ficam no seu aparelho.
 - **Textos da sua área.** As leituras, reuniões e perguntas se adaptam à sua área: negócios em geral, tecnologia/TI, vendas e sucesso do cliente, finanças, RH, marketing, operações e logística, ou saúde.
 - **Uma voz modelo para imitar.** Todos os textos têm áudio com uma voz natural de estúdio (uma voz de IA), e cada palavra se destaca na tela enquanto você ouve.
@@ -77,7 +77,7 @@ Seu ponto de partida gravado, articulação, terminar as palavras ("launched", "
 Boss: *A leitura limpa.*
 
 **Semana 2 · A música**
-Velocidade, a pausa no lugar das muletas, volume até a última palavra, entonação que desce e soa segura, e ênfase na palavra que importa.
+Velocidade, a pausa no lugar dos vícios de linguagem, volume até a última palavra, entonação que desce e soa segura, e ênfase na palavra que importa.
 Boss: *O resgate do monótono.*
 
 **Semana 3 · Linguagem de líder**

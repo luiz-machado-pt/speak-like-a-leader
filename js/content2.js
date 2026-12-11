@@ -64,8 +64,8 @@ export const WEEKS234 = [
       { type: "line" }
     ] },
   { day: 8, week: 2, label: "Day 7", title: "The Power Pause", focus: "pause", minutes: 18, title_pt: "A pausa de poder",
-    summary: "Replace fillers with silence. Pause before and after what matters.", summary_pt: "Troque as muletas por silêncio. Faça uma pausa antes e depois do que importa.",
-    prompt: { text: "Pick a topic card and speak for 60 seconds. No fillers: when you need time, pause silently.", text_pt: "Escolha um cartão de tema e fale por 60 segundos. Sem muletas: quando precisar de tempo, faça uma pausa em silêncio.", starter: "Good question. Here's how I see it.",
+    summary: "Replace fillers with silence. Pause before and after what matters.", summary_pt: "Troque os vícios de linguagem por silêncio. Faça uma pausa antes e depois do que importa.",
+    prompt: { text: "Pick a topic card and speak for 60 seconds. No fillers: when you need time, pause silently.", text_pt: "Escolha um cartão de tema e fale por 60 segundos. Sem vícios de linguagem: quando precisar de tempo, faça uma pausa em silêncio.", starter: "Good question. Here's how I see it.",
       frame: ["Point", "Example", "Point again"], frame_pt: ["Ponto", "Exemplo", "Ponto de novo"], suggestions: [], cards: "BUZZER" },
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 90, target: 60, title: "Filler Buzzer · Round 1", title_pt: "Filler Buzzer · Rodada 1", cards: "BUZZER", buzzer: true },
@@ -77,8 +77,8 @@ export const WEEKS234 = [
       ], cards_pt: [
         "A pausa de hesitação acontece no meio de uma frase, enquanto você procura uma palavra: “We need to… uh… improve the…”. Soa inseguro.",
         "A pausa de poder é feita de propósito, antes ou depois de algo importante: “We need one thing. [pausa] Speed.” Soa confiante, e quem ouve usa esse tempo para pensar.",
-        "Muitos profissionais brasileiros levam o “né”, o “tipo” e o “então” para o inglês. As muletas parecem esconder o silêncio. Não escondem: elas o mostram. O silêncio é o seu microfone.",
-        "Quando precisar de tempo, use uma frase para pensar em vez de uma muleta: “Good question. Here's how I see it.” · “Let me think about that for a second.” · “There are two parts to this.”"
+        "Muitos profissionais brasileiros levam o “né”, o “tipo” e o “então” para o inglês. Os vícios de linguagem parecem esconder o silêncio. Não escondem: eles o mostram. O silêncio é o seu microfone.",
+        "Quando precisar de tempo, use uma frase para pensar em vez de um vício de linguagem: “Good question. Here's how I see it.” · “Let me think about that for a second.” · “There are two parts to this.”"
       ], repeat: ["Good question. [p] Here's how I see it.", "Let me think about that for a second.", "There are two parts to this."] },
       { type: "drill", title: "Power pauses", intro: "Pause where you see “/”. The app counts your pauses.", title_pt: "Pausas de poder", intro_pt: "Faça uma pausa onde aparece “/”. O app conta suas pausas.", reps: 2, items: [
         { cue: "Sorry, revenue grew, um, I think twelve percent?", text: "Revenue grew by / twelve percent.", check: { type: "pause", min: 1 } },
@@ -197,7 +197,7 @@ export const WEEKS234 = [
       ] },
       { type: "summary", title: "Your stars", rank: "Voice", title_pt: "Suas estrelas", rules: [
         { label: "Pace 120–150 words per minute", label_pt: "Ritmo: 120–150 palavras por minuto", role: "boss-hot", test: (m) => m.wpm >= 120 && m.wpm <= 150, show: (m) => `${m.wpm} wpm` },
-        { label: "Fillers: 2 or fewer per minute", label_pt: "Muletas: 2 ou menos por minuto", role: "boss-hot", test: (m) => m.fillersPerMin <= 2, show: (m) => `${m.fillersPerMin}/min` },
+        { label: "Fillers: 2 or fewer per minute", label_pt: "Vícios de linguagem: 2 ou menos por minuto", role: "boss-hot", test: (m) => m.fillersPerMin <= 2, show: (m) => `${m.fillersPerMin}/min` },
         { label: "Strong endings: 70% or more", label_pt: "Finais fortes: 70% ou mais", role: "boss-hot", test: (m) => (m.vm?.strongEnds ?? 0) >= 70, show: (m) => `${m.vm?.strongEnds ?? "–"}%` },
         { label: "Falling endings: 80% or more", label_pt: "Finais descendentes: 80% ou mais", role: "boss-hot", test: (m) => (m.vm?.falling ?? 0) >= 80, show: (m) => `${m.vm?.falling ?? "–"}%` },
         { label: "Melody: wider than your Cold Read", label_pt: "Melodia: mais variada que na Leitura a frio", role: "boss-hot", vs: "boss-cold", test: (m, c) => (m.vm?.melody ?? 0) > (c?.vm?.melody ?? 99), show: (m, c) => `${c?.vm?.melody ?? "–"} → ${m.vm?.melody ?? "–"} semitones` }
@@ -361,7 +361,7 @@ export const WEEKS234 = [
         { label: "Power Language: 90 or more (average)", label_pt: "Linguagem de poder: 90 ou mais (média)", roles: ["hs1", "hs2", "hs3", "hs4", "hs5"], agg: (ms) => Math.round(ms.reduce((a, m) => a + (m.power ?? 0), 0) / (ms.length || 1)), test: (v) => v >= 90, show: (v) => `${v}` },
         { label: "Point first in 4 of 5 answers", label_pt: "Ponto principal primeiro em 4 de 5 respostas", roles: ["hs1", "hs2", "hs3", "hs4", "hs5"], agg: (ms) => ms.filter((m) => m.checks?.find((c) => c.label === "Point first")?.ok).length, test: (v) => v >= 4, show: (v) => `${v}/5` },
         { label: "Said no with a reason and an alternative", label_pt: "Disse não com um motivo e uma alternativa", role: "hs5", test: (m) => (m.checks || []).every((c) => c.ok), show: (m) => `${(m.checks || []).filter((c) => c.ok).length}/3` },
-        { label: "Fillers: 2 or fewer per minute", label_pt: "Muletas: 2 ou menos por minuto", roles: ["hs1", "hs2", "hs3", "hs4", "hs5"], agg: (ms) => +(ms.reduce((a, m) => a + (m.fillersPerMin ?? 0), 0) / (ms.length || 1)).toFixed(1), test: (v) => v <= 2, show: (v) => `${v}/min` },
+        { label: "Fillers: 2 or fewer per minute", label_pt: "Vícios de linguagem: 2 ou menos por minuto", roles: ["hs1", "hs2", "hs3", "hs4", "hs5"], agg: (ms) => +(ms.reduce((a, m) => a + (m.fillersPerMin ?? 0), 0) / (ms.length || 1)).toFixed(1), test: (v) => v <= 2, show: (v) => `${v}/min` },
         { label: "Falling endings: 80% or more", label_pt: "Finais descendentes: 80% ou mais", roles: ["hs1", "hs2", "hs3", "hs4", "hs5"], agg: (ms) => Math.round(ms.reduce((a, m) => a + (m.vm?.falling ?? 0), 0) / (ms.length || 1)), test: (v) => v >= 80, show: (v) => `${v}%` }
       ] }
     ] },

@@ -36,7 +36,7 @@ Oi! Quero te mostrar uma coisa que eu construí.
 
 O Speak Like a Leader é um curso de inglês falado para quem entende inglês, mas trava na hora de falar em reunião.
 
-São 24 dias, 15 a 20 minutos por dia, no celular. Você lê, responde e grava em voz alta, e o app mostra na hora: clareza, ritmo, muletas ("um", "uh") e melodia. Os textos e as reuniões são da sua área.
+São 24 dias, 15 a 20 minutos por dia, no celular. Você lê, responde e grava em voz alta, e o app mostra na hora: clareza, ritmo, vícios de linguagem ("um", "uh") e melodia. Os textos e as reuniões são da sua área.
 
 Os Dias 1 a 3 são grátis, sem cartão:
 https://speak.sharp-answers.com
@@ -65,7 +65,7 @@ Isso se treina. Por isso eu criei o Speak Like a Leader.
 
 É um curso de 24 dias, de 15 a 20 minutos por dia, no celular. Não é aula de gramática. É treino de fala, em voz alta:
 • você grava, ouve e tenta de novo;
-• o app mostra clareza, ritmo, muletas e melodia em cada gravação;
+• o app mostra clareza, ritmo, vícios de linguagem e melodia em cada gravação;
 • as leituras e reuniões se adaptam à sua área;
 • no Leader Studio, você aprende técnicas com grandes discursos.
 
@@ -96,7 +96,7 @@ A reunião acontece, você acompanha tudo. Mas, quando chega a sua vez, a frase 
 O Speak Like a Leader é um treino de 24 dias para falar inglês no trabalho com clareza e segurança.
 
 ✔️ 15 a 20 min por dia, no celular
-✔️ Você fala em voz alta e o app dá feedback na hora: clareza, ritmo, muletas e melodia
+✔️ Você fala em voz alta e o app dá feedback na hora: clareza, ritmo, vícios de linguagem e melodia
 ✔️ Textos e reuniões da sua área
 ✔️ Leader Studio: técnicas de grandes discursos
 ✔️ iPhone e Android, sem baixar nada da loja
@@ -122,7 +122,7 @@ Link na bio 👉 speak.sharp-answers.com
 | Tela | Fundo | Texto na tela | Figurinha |
 |---|---|---|---|
 | 1 | `launch/tela-2.jpg` ou você falando para a câmera | **Você entende inglês, mas trava na reunião?** | Enquete: "Sim, sempre" / "Às vezes" |
-| 2 | `launch/tela-3.jpg` | **Fale em voz alta. O app mostra clareza, ritmo e muletas na hora.** | Nenhuma (deixe a tela respirar) |
+| 2 | `launch/tela-3.jpg` | **Fale em voz alta. O app mostra clareza, ritmo e vícios de linguagem na hora.** | Nenhuma (deixe a tela respirar) |
 | 3 | `launch/capa-produto.jpg` ou `launch/banner-vendas.jpg` | **3 dias grátis, sem cartão. R$ 197 para os 50 primeiros.** | Figurinha de link: speak.sharp-answers.com, com o texto "Começar grátis" |
 
 ---
@@ -188,7 +188,7 @@ Grave a tela antes e coloque a sua voz por cima (narração) no CapCut ou no edi
 | 2–5 | Gravação de tela: abre o navegador, `speak.sharp-answers.com`, tela Hoje (`tela-1`) | "Abro o app. Sem baixar nada da loja." | iPhone e Android · nada para instalar |
 | 5–10 | Leitura do Dia 1: toca no play, as palavras acendem enquanto o Adam lê (`tela-2`). Deixe o som do Adam alto aqui. | (silêncio: deixe ouvir o Adam) | Ouça a voz modelo |
 | 10–15 | Toca em gravar e lê o mesmo trecho em voz alta | "Agora sou eu." (e lê o texto em inglês) | Agora você grava |
-| 15–20 | Tela de resultado com o feedback (`tela-3`). Role devagar. | "E na hora eu vejo: clareza, ritmo, muletas e melodia." | Clareza · ritmo · muletas · melodia |
+| 15–20 | Tela de resultado com o feedback (`tela-3`). Role devagar. | "E na hora eu vejo: clareza, ritmo, vícios de linguagem e melodia." | Clareza · ritmo · vícios de linguagem · melodia |
 | 20–26 | Mapa do curso (`tela-4`) | "São 24 dias, 15 a 20 minutos por dia. Os textos são da sua área." | 24 dias · textos da sua área |
 | 26–32 | Você de volta na câmera | "A interface é em português, as lições em inglês." | Interface em português |
 | 32–36 | Você, apontando para baixo | "Os 3 primeiros dias são grátis, sem cartão. Link na bio." | 3 dias grátis · link na bio |
@@ -202,7 +202,7 @@ Como é um treino do Speak Like a Leader:
 
 1. Você ouve a voz modelo, com as palavras destacadas.
 2. Você grava em voz alta.
-3. O app mostra na hora: clareza, ritmo, muletas e melodia.
+3. O app mostra na hora: clareza, ritmo, vícios de linguagem e melodia.
 
 24 dias, 15 a 20 min por dia, no celular. Funciona no iPhone e no Android, sem baixar nada.
 
@@ -227,7 +227,7 @@ Este vídeo só funciona com uma comparação real: grave depois de fazer o curs
 | 2–10 | Gravação de tela: a comparação do app, tocando a gravação do Dia 1 | (silêncio: deixe ouvir a gravação) | Dia 1 |
 | 10–18 | A mesma tela, tocando a gravação de hoje | (silêncio) | Hoje |
 | 18–24 | Você de volta | "Mesmo texto. Mesma pessoa. Mais calma, frases que terminam, menos 'um'." | Mesma pessoa. Mais clara. |
-| 24–32 | Gravação de tela: os números do feedback lado a lado | "O app mostra a diferença: ritmo, muletas, melodia. Não é mágica. É treino, 15 minutos por dia." | Não é mágica. É treino. |
+| 24–32 | Gravação de tela: os números do feedback lado a lado | "O app mostra a diferença: ritmo, vícios de linguagem, melodia. Não é mágica. É treino, 15 minutos por dia." | Não é mágica. É treino. |
 | 32–40 | Você, apontando para baixo | "No Dia 1 você grava o seu ponto de partida. E é grátis. Link na bio." | Grave o seu Dia 1 grátis · link na bio |
 
 **CTA final:** "No Dia 1 você grava o seu ponto de partida. E é grátis. Link na bio."
