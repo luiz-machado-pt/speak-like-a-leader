@@ -1,4 +1,4 @@
-// Week 1 content: "Clear Mouth". Text only; audio is spoken by the browser voice (tts.js).
+// Week 1 content: "Clear Pronunciation". Text only; audio is spoken by the browser voice (tts.js).
 // Markers in TTS text: [p] short pause, [P] power pause.
 
 export const BASELINE_PASSAGE =

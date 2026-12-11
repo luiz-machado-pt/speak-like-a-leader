@@ -179,8 +179,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const persist = () => { syncChanged(); save(S); }; // saved on the phone at once; the online backup follows a few seconds later (sync.js)
 WEEK1.forEach((d) => { d.week = 1; d.label = d.boss ? "Boss" : "Day " + d.day; });
 const ALL = [...WEEK1, ...WEEKS234];
-const WEEK_NAMES = { 1: "Clear Mouth", 2: "The Music", 3: "Leader Language", 4: "Command the Room" };
-const WEEK_NAMES_PT = { 1: "Boca clara", 2: "A música", 3: "Linguagem de líder", 4: "Domine a sala" };
+const WEEK_NAMES = { 1: "Clear Pronunciation", 2: "The Music", 3: "Leader Language", 4: "Command the Room" };
+const WEEK_NAMES_PT = { 1: "Pronúncia clara", 2: "A música", 3: "Linguagem de líder", 4: "Domine a sala" };
 const weekName = (w) => L(WEEK_NAMES[w], WEEK_NAMES_PT[w]);
 // What the learner sees ("Day 1" / "Dia 1"). `d.label` itself stays English: Listen mode speaks it.
 const num = (x) => (x == null ? "–" : isPT() ? String(x).replace(".", ",") : String(x)); // 4.2 → 4,2 in Portuguese

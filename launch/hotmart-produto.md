@@ -72,7 +72,7 @@ O app grava, mostra o que funcionou e o que ajustar, e você tenta de novo na ho
 
 São 20 dias de prática e 4 desafios "Boss", um no fim de cada semana.
 
-**Semana 1 · Boca clara**
+**Semana 1 · Pronúncia clara**
 Seu ponto de partida gravado, articulação, terminar as palavras ("launched", "asked", "next steps"), os 2 sons que mais pesam no seu inglês, e a sílaba tônica das palavras que enganam brasileiros.
 Boss: *A leitura limpa.*
 
