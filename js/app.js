@@ -10,11 +10,11 @@ import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, CHECKOUT_URL_PROMO, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { L, T, setLang, isPT } from "./i18n.js";
-import { track } from "./sync.js";
+import { track, reportErrors } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "12.8";
+export const APP_VERSION = "12.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -36,7 +36,8 @@ applyMenuColor();
 setLang(S.profile.lang || "pt");
 try { if (S.profile.tester && !CUSTOMER_RELEASE) localStorage.setItem("sll.notrack", "1"); } catch {} // testers are not counted
 track("first_open", true);
-window.__sllTrack = (e) => track(e); // interface language: Portuguese by default (Brazil launch)
+window.__sllTrack = (e) => track(e);
+reportErrors(APP_VERSION); // anonymous error reports to the code service (none while it isn't set up) // interface language: Portuguese by default (Brazil launch)
 function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || DEFAULT_VOICE, live: false }); } // everything is pre-recorded in Adam: no second voice on the phone
 S.profile.kvoice = DEFAULT_VOICE; S.profile.engine = "natural"; // one course voice for the launch: Adam (ElevenLabs studio recordings)
 applyEngine();
@@ -666,7 +667,7 @@ function infoPage(kind) {
       sec("What is backed up online", P("Your email, first name, industry, progress, scores, the text of what you said (transcripts), your access code, and your two Day 1 recordings (so you can compare Day 1 with today on any phone). All your other recordings stay only on this phone. Tester notes are not uploaded.") + P("Where: Cloudflare (servers in the EU and the US). Why: backup and restore, nothing else. We don't sell or share it.")),
       sec("How long", P("Until you delete it. Accounts with no activity for 24 months are deleted.")),
       sec("Emails", P("We email you only what you ask for (a link to continue, your access code). Tips and news only if you ticked the box; turn it off any time in Settings → Account and backup.")),
-      sec("Usage numbers", P("To improve the course, the app counts a few anonymous steps (for example: Day 1 started, Day 3 finished, Buy tapped). Only daily totals are kept, with no name, email, ID or IP address, and nothing that identifies you.")),
+      sec("Usage numbers", P("To improve the course, the app counts a few anonymous steps (for example: Day 1 started, Day 3 finished, Buy tapped). Only daily totals are kept, with no name, email, ID or IP address, and nothing that identifies you. If the app hits an error, it sends a short technical report (the error, the screen, the phone type and app version), also without personal data, so we can fix it.")),
     ] : [sec("Your data stays on your phone", P("There is no account and no server. Your profile, progress, scores, notes and voice recordings are stored only on this device, in the app's own storage. We can't see them."))]),
     sec("Your voice", P(`Recordings are turned into text on this device by a speech model that runs on the phone. ${cloud ? "Only your two Day 1 recordings are uploaded, for the backup." : "Your voice is never uploaded."}`)),
     sec("AI voices", P("The course voice, Adam, is an AI voice made with ElevenLabs. The lesson audio was generated in advance; nothing you type or say is sent to ElevenLabs.")),
@@ -687,7 +688,7 @@ function infoPage(kind) {
       sec("O que fica salvo online", P("Seu e-mail, primeiro nome, área, progresso, notas, o texto do que você falou (transcrições), seu código de acesso e suas duas gravações do Dia 1 (para comparar o Dia 1 com hoje em qualquer celular). Todas as outras gravações ficam só neste celular. As anotações de teste não são enviadas.") + P("Onde: Cloudflare (servidores na União Europeia e nos EUA). Para quê: backup e recuperação, nada mais. Não vendemos nem compartilhamos seus dados.")),
       sec("Por quanto tempo", P("Até você apagar. Contas sem atividade por 24 meses são apagadas.")),
       sec("E-mails", P("Só enviamos o que você pede (um link para continuar, seu código de acesso). Dicas e novidades, só se você marcou a opção; desligue quando quiser em Ajustes → Conta e backup.")),
-      sec("Números de uso", P("Para melhorar o curso, o app conta alguns passos de forma anônima (por exemplo: Dia 1 iniciado, Dia 3 concluído, Comprar tocado). Só guardamos totais por dia, sem nome, e-mail, identificador ou endereço IP, e nada que identifique você.")),
+      sec("Números de uso", P("Para melhorar o curso, o app conta alguns passos de forma anônima (por exemplo: Dia 1 iniciado, Dia 3 concluído, Comprar tocado). Só guardamos totais por dia, sem nome, e-mail, identificador ou endereço IP, e nada que identifique você. Se o app tiver um erro, ele envia um relatório técnico curto (o erro, a tela, o tipo de celular e a versão do app), também sem dados pessoais, para podermos corrigir.")),
     ] : [sec("Seus dados ficam no seu celular", P("Não há conta nem servidor. Seu perfil, progresso, notas, anotações e gravações de voz ficam guardados só neste aparelho, no armazenamento do próprio app. Nós não temos acesso a eles."))]),
     sec("Sua voz", P(`As gravações são transformadas em texto neste aparelho, por um modelo de fala que roda no celular. ${cloud ? "Só as suas duas gravações do Dia 1 são enviadas, para o backup." : "Sua voz nunca é enviada pela internet."}`)),
     sec("Vozes de IA", P("A voz do curso, Adam, é uma voz de IA feita com a ElevenLabs. O áudio das lições foi gerado com antecedência; nada do que você digita ou fala é enviado à ElevenLabs.")),
@@ -1139,6 +1140,10 @@ function onboarding() {
     <div class="stack" style="gap:8px;padding-top:24px"><span class="label" style="color:var(--accent)">Speak Like a Leader</span>
       <h1>${L("Sound clear. Be seen as a leader.", "Fale com clareza. Seja visto como líder.")}</h1>
       <p class="muted">${L("15–20 minutes a day of speaking out loud. You record, you listen, you compare.", "15–20 minutos por dia falando inglês em voz alta. Você grava, ouve e compara.")}</p></div>
+    <div class="card welcomepitch"><ul class="paylist">
+      <li>${L("<b>3 days free</b>, no card needed", "<b>3 dias grátis</b>, sem cartão")}</li>
+      <li>${L("Each day: hear the model voice, record yourself, get feedback at once", "Cada dia: ouça a voz modelo, grave-se e receba feedback na hora")}</li>
+      <li>${L("Texts and meetings from your field, on your phone", "Textos e reuniões da sua área, no seu celular")}</li></ul></div>
     <label>${L("Your first name", "Seu primeiro nome")} <input type="text" data-name autocomplete="given-name" placeholder="Ana" value="${esc(S.profile.name)}"></label>
     <label>${L("Your email", "Seu e-mail")} <input type="email" data-email autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="ana@email.com" value="${esc(S.account?.email || "")}"></label>
     <p class="small muted" style="margin-top:-8px">${L("To save your progress and get it back on any phone.", "Para salvar seu progresso e recuperá-lo em qualquer celular.")}</p>

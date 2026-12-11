@@ -137,7 +137,10 @@ export async function prepare(text, { slow = false, voiceName = "", onProgress =
   const voice = await recordedVoice(naturalVoiceFor(voiceName), items), speed = slow ? 0.8 : 1;
   const pre = await prerecorded();
   if (items.every((it) => pre[voice]?.has(hashKey(voice, it.text)))) { // all recorded: just download the files ahead
-    for (const it of items) { await fetch(audioUrl(voice, hashKey(voice, it.text))).catch(() => {}); }
+    // 4 at a time: on a slow mobile connection the wait is mostly latency, not size
+    const urls = items.map((it) => audioUrl(voice, hashKey(voice, it.text)));
+    wordTimes(voice).catch?.(() => {}); // the word timings too, so the highlight is ready
+    await Promise.all(Array.from({ length: Math.min(4, urls.length) }, async () => { while (urls.length) await fetch(urls.shift()).catch(() => {}); }));
     return;
   }
   if (!cfg.live) return;

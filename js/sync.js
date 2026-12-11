@@ -16,6 +16,22 @@ export function serverURL() {
   return (dev || CODES_URL || "").replace(/\/+$/, "");
 }
 export const syncOn = () => !!serverURL();
+// Error reports: anonymous (message, place in the code, screen, phone type, app version), at most 5 per visit.
+let errSent = 0; const errSeen = new Set();
+export function reportErrors(version) {
+  const screen = () => (location.hash || "#/").replace(/\/(unlock|restore)\/.+/, "/$1/…").replace(/\d+/g, "N").slice(0, 60);
+  const ua = () => { const u = navigator.userAgent; const os = /iPhone|iPad/.test(u) ? "iOS " + ((u.match(/OS (\d+)_/) || [])[1] || "") : /Android (\d+)/.test(u) ? "Android " + RegExp.$1 : /Mac/.test(u) ? "Mac" : /Windows/.test(u) ? "Windows" : "other"; const br = /CriOS|Chrome/.test(u) ? "Chrome" : /FxiOS|Firefox/.test(u) ? "Firefox" : /Safari/.test(u) ? "Safari" : "other"; return os + " · " + br + (matchMedia?.("(display-mode: standalone)").matches ? " · app" : ""); };
+  const send = (msg, where) => {
+    try {
+      if (!syncOn() || errSent >= 5) return;
+      const k = msg + where; if (errSeen.has(k)) return; errSeen.add(k); errSent++;
+      fetch(serverURL() + "/err", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ msg, where, screen: screen(), ua: ua(), v: version }), keepalive: true }).catch(() => {});
+    } catch {}
+  };
+  const place = (stack) => { const m = String(stack || "").match(/\/(js\/[\w.-]+\.js):(\d+):(\d+)/); return m ? `${m[1]}:${m[2]}` : ""; };
+  window.addEventListener("error", (e) => { if (e.message && !/^Script error/.test(e.message)) send(String(e.message), place(e.error?.stack) || `${(e.filename || "").replace(/^.*\//, "")}:${e.lineno || 0}`); });
+  window.addEventListener("unhandledrejection", (e) => { const r = e.reason; const msg = r?.message || String(r || ""); if (msg && !/abort|network|fetch|load failed/i.test(msg)) send(msg, place(r?.stack)); });
+}
 // Launch numbers: anonymous counters (no ID, nothing personal). `once` events are counted once per phone.
 export function track(e, once = false) {
   try {

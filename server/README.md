@@ -57,3 +57,7 @@ activity for 24 months (progress, recordings, device keys) and expired links, as
 The app counts a few anonymous steps (first_open, welcome_done, welcome_skip_steps, dayN_start, dayN_done,
 unlock_view, buy_click, code_ok): daily totals only, no IDs. Testers' phones are not counted.
 `curl -H "x-admin-key: $ADMIN_KEY" "https://…/admin/stats?days=30"` → totals and per-day rows.
+
+## Error reports
+Anonymous error reports from learners' phones (message, place in the code, screen, phone type, app version;
+emails and codes are masked). `curl -H "x-admin-key: $ADMIN_KEY" "https://…/admin/errors?days=7"` → most frequent first.

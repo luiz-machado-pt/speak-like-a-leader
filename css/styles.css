@@ -590,3 +590,6 @@ details.week summary .wk { display: flex; justify-content: space-between; align-
 .slist [data-aform] input[type=email] { font-size: 16px; }
 .icon-btn.small { width: 32px; height: 32px; }
 .installcard { gap: 8px; }
+.welcomepitch .paylist { list-style: none; padding-left: 0; }
+.welcomepitch .paylist li { position: relative; padding-left: 28px; }
+.welcomepitch .paylist li::before { content: "✓"; position: absolute; left: 4px; top: 0; color: var(--good); font-weight: 700; }

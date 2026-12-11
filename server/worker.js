@@ -75,6 +75,19 @@ export default {
       await env.DB.prepare("INSERT INTO events (day, name, n) VALUES (?, ?, 1) ON CONFLICT (day, name) DO UPDATE SET n = n + 1").bind(now().slice(0, 10), e).run();
       return new Response(null, { status: 204, headers: cors() });
     }
+    // Error reports from learners' phones: anonymous (message, screen, phone type, app version), counted per day.
+    if (path === "/err" && req.method === "POST") {
+      if (!env.DB) return new Response(null, { status: 204, headers: cors() });
+      const b = await req.json().catch(() => ({}));
+      const cut = (x, n) => String(x ?? "").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "<email>").replace(/SLL-[A-Z0-9]{4}-[A-Z0-9]{4}/gi, "<code>").slice(0, n);
+      const row = { msg: cut(b.msg, 300), where: cut(b.where, 200), screen: cut(b.screen, 60), ua: cut(b.ua, 60), v: cut(b.v, 12) };
+      if (!row.msg) return json({ error: "empty" }, 400, cors());
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS errors (day TEXT, k TEXT, msg TEXT, place TEXT, screen TEXT, ua TEXT, v TEXT, n INTEGER, PRIMARY KEY (day, k))").run();
+      const k = (await sha256(row.msg + "|" + row.where + "|" + row.v)).slice(0, 16);
+      await env.DB.prepare("INSERT INTO errors (day, k, msg, place, screen, ua, v, n) VALUES (?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT (day, k) DO UPDATE SET n = n + 1, screen = excluded.screen, ua = excluded.ua")
+        .bind(now().slice(0, 10), k, row.msg, row.where, row.screen, row.ua, row.v).run();
+      return new Response(null, { status: 204, headers: cors() });
+    }
     if (path === "/promo" && req.method === "GET") { // launch price for the first PROMO_LIMIT buyers
       const limit = Number(env.PROMO_LIMIT) || 50, sold = Number(await env.SALES.get("promo_sold")) || 0;
       return json({ limit, sold, left: Math.max(0, limit - sold) }, 200, { ...cors(), "cache-control": "public, max-age=60" });
@@ -87,6 +100,12 @@ export default {
     if (path.startsWith("/admin/")) {
       if (!env.ADMIN_KEY || req.headers.get("x-admin-key") !== env.ADMIN_KEY) return json({ error: "forbidden" }, 403);
       if (path === "/admin/find") return json(await find(env, url.searchParams.get("q") || ""));
+      if (path === "/admin/errors") { // ?days=7 → most frequent errors first
+        if (!env.DB) return json({ error: "no DB" }, 503);
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS errors (day TEXT, k TEXT, msg TEXT, place TEXT, screen TEXT, ua TEXT, v TEXT, n INTEGER, PRIMARY KEY (day, k))").run();
+        const since = new Date(Date.now() - (Number(url.searchParams.get("days")) || 7) * 864e5).toISOString().slice(0, 10);
+        return json((await env.DB.prepare("SELECT msg, place, v, SUM(n) AS n, MAX(day) AS last, MAX(screen) AS screen, MAX(ua) AS ua FROM errors WHERE day >= ? GROUP BY k ORDER BY n DESC LIMIT 100").bind(since).all()).results || []);
+      }
       if (path === "/admin/stats") { // ?days=30 → totals per event, and per day
         if (!env.DB) return json({ error: "no DB" }, 503);
         const since = new Date(Date.now() - (Number(url.searchParams.get("days")) || 30) * 864e5).toISOString().slice(0, 10);
