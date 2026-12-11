@@ -27,7 +27,8 @@ Every release: bump `APP_VERSION` in `js/app.js` and `CACHE` in `sw.js`.
 
 ## Voice
 
-The course voice is **Adam** (ElevenLabs library voice `odA8FD1qaXhU4I3RXnQF`, model Eleven v4, paid Creator plan),
+The course voice is **Adam** (ElevenLabs library voice `odA8FD1qaXhU4I3RXnQF`, model Eleven v4, paid Creator plan; a verified community Voice Library voice with a 2-year notice period:
+audio already generated stays usable if it's removed; commercial use is covered by the paid plan),
 pre-recorded as `audio/el_adam/<hash>.mp3` with word timings in `audio/el_adam/words.json`.
 After changing lesson text, record the new sentences: `NODE_USE_ENV_PROXY=1 node tools/prerender-eleven.mjs el_adam`
 (only new sentences are recorded and paid), then `node tools/prerender.mjs --manifest`. The Kokoro voices are still
