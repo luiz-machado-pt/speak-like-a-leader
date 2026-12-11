@@ -174,14 +174,14 @@ export function emailFor(env, s) {
 <p>Obrigado pela compra do <b>Speak Like a Leader</b>! Este é o seu código de acesso pessoal:</p>
 ${box}
 <p>${btn("Liberar o curso completo")}</p>
-<p style="font-size:14px;color:#555">No iPhone, se você já instalou o app na tela de início e ele continuar bloqueado: abra o app, toque em <b>Liberar o curso completo</b> e digite o código. Guarde este e-mail: o código também serve para um celular novo.</p>
+<p style="font-size:14px;color:#555">Se o app continuar bloqueado (por exemplo, se você já o instalou na tela de início do celular): abra o app, toque em <b>Liberar o curso completo</b> e digite o código. Guarde este e-mail: o código também serve para um celular novo.</p>
 <hr style="border:none;border-top:1px solid #e5e7ef;margin:24px 0">
 <p>Hi${first ? " " + esc(first) : ""},</p>
 <p>Thank you for buying <b>Speak Like a Leader</b>! Here is your personal access code: <b>${esc(s.code)}</b></p>
 <p>${btn("Unlock the full course")}</p>
-<p style="font-size:14px;color:#555">On iPhone, if the app is already on your Home Screen and still shows locked: open it, tap <b>Unlock the full course</b> and type the code. Keep this email: the code also works on a new phone.</p>
+<p style="font-size:14px;color:#555">If the app still shows locked (for example, if you already added it to your phone's home screen): open it, tap <b>Unlock the full course</b> and type the code. Keep this email: the code also works on a new phone.</p>
 <p style="font-size:14px;color:#555">Dúvidas? / Questions? Reply to this email.<br>Sharp Answers LDA · Portugal</p></div>`;
-  const text = `Olá${first ? " " + first : ""},\n\nObrigado pela compra do Speak Like a Leader! Seu código de acesso pessoal: ${s.code}\nLiberar o curso: ${link}\n\nNo iPhone, se o app já está na tela de início e continua bloqueado: abra o app, toque em "Liberar o curso completo" e digite o código. Guarde este e-mail.\n\n---\n\nHi${first ? " " + first : ""},\n\nThank you for buying Speak Like a Leader! Your personal access code: ${s.code}\nUnlock the course: ${link}\n\nOn iPhone, if the app is already on your Home Screen and still shows locked: open it, tap "Unlock the full course" and type the code. Keep this email.\n\nSharp Answers LDA · Portugal`;
+  const text = `Olá${first ? " " + first : ""},\n\nObrigado pela compra do Speak Like a Leader! Seu código de acesso pessoal: ${s.code}\nLiberar o curso: ${link}\n\nSe o app continuar bloqueado (por exemplo, se você já o instalou na tela de início): abra o app, toque em "Liberar o curso completo" e digite o código. Guarde este e-mail.\n\n---\n\nHi${first ? " " + first : ""},\n\nThank you for buying Speak Like a Leader! Your personal access code: ${s.code}\nUnlock the course: ${link}\n\nIf the app still shows locked (for example, if you already added it to your home screen): open it, tap "Unlock the full course" and type the code. Keep this email.\n\nSharp Answers LDA · Portugal`;
   return { subject: "Seu acesso ao Speak Like a Leader · Your access code", html, text, link };
 }
 async function sendCode(env, s) {
