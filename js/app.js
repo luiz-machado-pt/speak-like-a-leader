@@ -14,7 +14,7 @@ import { track } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "12.4";
+export const APP_VERSION = "12.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -841,7 +841,7 @@ const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.p
 function installCard() {
   if (isInstalled() || S.profile.installHidden || !S.days[1]?.done) return "";
   const steps = isIOS()
-    ? L(`In Safari, tap <b>Share</b> <span aria-hidden="true">⬆︎</span>, then <b>Add to Home Screen</b>.`, `No Safari, toque em <b>Compartilhar</b> <span aria-hidden="true">⬆︎</span> e depois em <b>Adicionar à Tela de Início</b>.`)
+    ? L(`In your browser, tap <b>Share</b> <span aria-hidden="true">⬆︎</span> (Safari: bottom bar · Chrome: top right), then <b>Add to Home Screen</b>.`, `No seu navegador, toque em <b>Compartilhar</b> <span aria-hidden="true">⬆︎</span> (Safari: barra de baixo · Chrome: canto superior direito) e depois em <b>Adicionar à Tela de Início</b>.`)
     : installEvt ? "" : L(`In the browser menu <b>⋮</b>, tap <b>Install app</b> or <b>Add to Home screen</b>.`, `No menu do navegador <b>⋮</b>, toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.`);
   return `<div class="card installcard" data-install><div class="row between" style="align-items:flex-start;gap:10px"><b>${L("Put the app on your Home Screen", "Coloque o app na sua Tela de Início")}</b>
       <button class="icon-btn small" data-installx aria-label="${L("Hide", "Ocultar")}">${I.close}</button></div>
