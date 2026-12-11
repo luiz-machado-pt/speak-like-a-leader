@@ -15,7 +15,7 @@ export const CHECKOUT_URL_PROMO = "";
 export const SELLER = { name: "Sharp Answers LDA", email: "support@sharp-answers.com", country: "Portugal" };
 export const GUARANTEE_DAYS = 7;
 // The code service (Cloudflare Worker). Empty until it is deployed: then no refund check.
-export const CODES_URL = "";
+export const CODES_URL = "https://sll-codes.luiz-machado.workers.dev";
 // true for the customer launch: removes the tester tools (note button, "How was today?", unlock all days,
 // five taps on the version line) for everyone, including people who tested earlier versions.
 export const CUSTOMER_RELEASE = false;
