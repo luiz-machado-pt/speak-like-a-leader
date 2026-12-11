@@ -6,7 +6,7 @@
 | `capa-produto.jpg` | Capa quadrada 600×600 | Produto → Imagem do produto (aparece no Marketplace e no checkout) |
 | `banner-vendas.jpg` | Banner 1200×628 | Topo da página de vendas; também serve como imagem de compartilhamento e anúncio de link |
 | `tela-1.jpg` | 1080×1350 · Hoje: "Seu treino do dia, pronto em um toque" | Galeria / imagens da página de vendas (perto de "Como é um dia de treino") |
-| `tela-2.jpg` | 1080×1350 · Leitura do dia com o texto destacado e o player | Página de vendas, seção "O método" |
+| `tela-2.jpg` | 1080×1350 · Leitura em voz alta (Dia 1) com o texto destacado e o player | Página de vendas, seção "O método" |
 | `tela-3.jpg` | 1080×1350 · Resultado com feedback automático | Página de vendas, seção "O método" |
 | `tela-4.jpg` | 1080×1350 · Mapa do curso, 4 semanas | Página de vendas, seção "O que tem dentro" |
 | `tela-5.jpg` | 1080×1350 · Leader Studio | Página de vendas, seção "Extras" |
