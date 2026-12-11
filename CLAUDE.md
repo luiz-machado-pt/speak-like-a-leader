@@ -21,6 +21,8 @@ Every release: bump `APP_VERSION` in `js/app.js` and `CACHE` in `sw.js`.
 - **Screens stay short and calm**: spacing over density; long help text goes in a sheet or a
   "more" link; labels must fit their box on a 390 px wide phone.
 - Menu colour (Settings → Appearance) themes the app via `--hl` / `--menu-bg`.
+- **No long dashes (—)** anywhere in the app, its texts, emails or launch material (owner's rule). Use a colon,
+  a comma or a full stop instead. (En dashes in ranges like "15–20 min" are fine.)
 
 ## Voice
 

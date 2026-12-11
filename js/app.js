@@ -14,7 +14,7 @@ import { track } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "12.7";
+export const APP_VERSION = "12.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -482,7 +482,7 @@ function mountRecorder(el, { max = 60, target = 0, label = L("Tap to record", "T
     st.className = "small muted"; st.textContent = secs >= max ? L("Time's up. Tap to record again", "Tempo esgotado. Toque para gravar de novo") : L("Tap to record again", "Toque para gravar de novo");
     wave.classList.add("grey");
     const blob = await r.stop();
-    if (secs < 1 || !blob) return toast(L("Too short — hold on a bit longer", "Muito curto. Fale um pouco mais"));
+    if (secs < 1 || !blob) return toast(L("Too short. Speak a little longer", "Muito curto. Fale um pouco mais"));
     onBlob(blob, secs);
   }
   btn.onclick = () => (rec ? end() : begin());
@@ -1130,7 +1130,7 @@ function calendar(view) {
 
 function stepLabel(s) {
   const title = T(s, "title");
-  return ({ record: s.role === "cold" ? "Cold Take" : s.role === "hot" ? "Hot Take" : title?.split("—")[0].trim() || L("Record", "Gravar"), gym: title || "Mouth Gym", learn: L("Listen & Learn", "Ouça e aprenda"), repeat: L("Speak Drills", "Treino de fala"), line: "Leader Line", rate: L("Rate yourself", "Avalie-se"), pick: L("Choose your sounds", "Escolha seus sons"), sounds: L("Sound practice", "Prática de sons"), duel: L("Machine Duel", "Duelo com a máquina"), stress: L("Stress drills", "Treino de sílaba tônica"), boss: L("Your stars", "Suas estrelas"), drill: title || L("Speak Drills", "Treino de fala"), listen: title || L("Listen", "Ouvir"), summary: title || L("Your stars", "Suas estrelas"), final: L("Your Leader Score", "Seu Leader Score") })[s.type] || s.type;
+  return ({ record: s.role === "cold" ? "Cold Take" : s.role === "hot" ? "Hot Take" : title?.split(/[—:]/)[0].trim() || L("Record", "Gravar"), gym: title || "Mouth Gym", learn: L("Listen & Learn", "Ouça e aprenda"), repeat: L("Speak Drills", "Treino de fala"), line: "Leader Line", rate: L("Rate yourself", "Avalie-se"), pick: L("Choose your sounds", "Escolha seus sons"), sounds: L("Sound practice", "Prática de sons"), duel: L("Machine Duel", "Duelo com a máquina"), stress: L("Stress drills", "Treino de sílaba tônica"), boss: L("Your stars", "Suas estrelas"), drill: title || L("Speak Drills", "Treino de fala"), listen: title || L("Listen", "Ouvir"), summary: title || L("Your stars", "Suas estrelas"), final: L("Your Leader Score", "Seu Leader Score") })[s.type] || s.type;
 }
 
 function onboarding() {
@@ -1714,7 +1714,7 @@ function stepRecord(day, idx, step) {
         ${script ? `<div class="card outline"><span class="label">${L("What the machine missed", "O que a máquina não entendeu")}</span><p class="script" style="font-size:15px">${marked}</p></div>`
           : res.transcript ? `<div class="card outline"><span class="label">${L("What the machine heard", "O que a máquina ouviu")}</span><p>“${esc(res.transcript)}”</p></div>` : ""}
         <div class="row"><span class="small muted">${L("Was the coach helpful?", "O coach ajudou?")}</span><button class="btn small ghost" data-vote="up">${L("Yes", "Sim")}</button><button class="btn small ghost" data-vote="down">${L("No", "Não")}</button></div>`,
-        (sh) => { wirePlayers(sh); sh.querySelectorAll("[data-vote]").forEach((b) => (b.onclick = () => { res.coachVote = b.dataset.vote; persist(); toast(L("Thanks — noted", "Obrigado, anotado")); })); });
+        (sh) => { wirePlayers(sh); sh.querySelectorAll("[data-vote]").forEach((b) => (b.onclick = () => { res.coachVote = b.dataset.vote; persist(); toast(L("Thanks, noted", "Obrigado, anotado")); })); });
     };
   }
 }
@@ -1989,7 +1989,7 @@ function stepLearn(day, idx, step) {
 function stepRate(day, idx) {
   const dims = ["Clarity", "Pace", "Volume", "Melody", "Pauses", "Power language"];
   dims.forEach((d) => (S.rating[d] ??= 3)); persist();
-  shell(`${sessionHeader(day, idx)}<h2>${L("Rate yourself", "Avalie-se")}</h2><p class="muted">${L("From 1 to 5. Be honest — only you see this. You'll rate again at the end of the course.", "De 1 a 5. Seja sincero: só você vê isto. Você vai se avaliar de novo no fim do curso.")}</p>
+  shell(`${sessionHeader(day, idx)}<h2>${L("Rate yourself", "Avalie-se")}</h2><p class="muted">${L("From 1 to 5. Be honest: only you see this. You'll rate again at the end of the course.", "De 1 a 5. Seja sincero: só você vê isto. Você vai se avaliar de novo no fim do curso.")}</p>
     ${dims.map((d) => `<label>${dimName(d)} <input type="range" min="1" max="5" step="1" value="${S.rating[d] || 3}" data-dim="${d}"><span class="small muted" data-v="${d}">${S.rating[d] || 3}</span></label>`).join("")}
     ${continueBtn()}`, { session: true });
   app.querySelectorAll("[data-dim]").forEach((r) => (r.oninput = () => { S.rating[r.dataset.dim] = +r.value; app.querySelector(`[data-v="${r.dataset.dim}"]`).textContent = r.value; persist(); }));
@@ -2106,7 +2106,7 @@ function stepBoss(day, idx) {
     <div class="card outline"><div class="row">${I.star(s1)}<p>${L("Machine Match 95%+ or 5 points above Day 1", "Entendimento da máquina de 95%+ ou 5 pontos acima do Dia 1")} <b>${read?.match ?? "–"}% vs ${base?.match ?? "–"}%</b></p></div>
       <div class="row">${I.star(s2)}<p>${L("Pace 110–170 wpm with 5+ past verbs", "Ritmo de 110–170 wpm com 5+ verbos no passado")} <b>${free?.wpm ?? "–"} wpm · ${free?.pastVerbs?.length ?? 0} ${L("verbs", "verbos")}</b></p></div>
       <div class="row">${I.star(false).replace("class=\"star\"", 'class="star" data-s3')}<label class="toggle"><input type="checkbox" data-ear> ${L("Ear review: I would follow this speaker", "Revisão de ouvido: eu seguiria essa pessoa falando")}</label></div></div>
-    <p class="small muted">${L("Want another star? Go back and record a round again — your best one counts.", "Quer outra estrela? Volte e grave uma rodada de novo: vale a sua melhor.")}</p>
+    <p class="small muted">${L("Want another star? Go back and record a round again: your best one counts.", "Quer outra estrela? Volte e grave uma rodada de novo: vale a sua melhor.")}</p>
     <div class="row"><a class="btn small ghost" href="#/day/${day}/1">${L("Redo Round 2", "Refazer Rodada 2")}</a><a class="btn small ghost" href="#/day/${day}/2">${L("Redo Round 3", "Refazer Rodada 3")}</a></div>
     ${continueBtn(L("Finish Week 1", "Concluir a Semana 1"))}`, { session: true });
   app.querySelector("[data-ear]").onchange = (e) => { app.querySelector("[data-s3]").outerHTML = I.star(e.target.checked).replace('class="star"', 'class="star" data-s3'); };
@@ -2154,7 +2154,7 @@ function done(day) {
   shell(`<div class="stack" style="padding-top:32px;gap:10px"><span class="label" style="color:var(--good)">${DD.final ? L("Course complete", "Curso concluído") : DD.boss ? L(`Week ${DD.week} complete`, `Semana ${DD.week} concluída`) : L(esc(DD.label) + " complete", esc(dayLabel(DD)) + " concluído")}</span>
       <h1>${DD.final ? L("You are a Leader.", "Você é um líder.") : DD.boss ? L(`You finished Week ${DD.week}.`, `Você terminou a Semana ${DD.week}.`) : L("Nice work.", "Bom trabalho.")}</h1>
       ${DD.boss ? `<div class="card accent"><b>${L("Rank", "Nível")}: ${esc(rankNow())}</b><p class="small">${DD.final ? L("Four weeks, done. Keep the habit: one Cold Take a day.", "Quatro semanas concluídas. Mantenha o hábito: um Cold Take por dia.") : L(`Week ${DD.week + 1}, ${WEEK_NAMES[DD.week + 1]}, is unlocked.`, `A Semana ${DD.week + 1}, ${weekName(DD.week + 1)}, está liberada.`)}</p></div>` : ""}
-      <p class="muted">${L(`Today you spoke for ${todayMin < 1 ? Math.round(todayMin * 60) + " seconds" : todayMin.toFixed(1) + " minutes"}${todayMin >= 7 ? " — daily goal reached!" : " (daily goal: 7 minutes)."} In total: ${Math.round(S.talkSeconds / 60)} minutes.`,
+      <p class="muted">${L(`Today you spoke for ${todayMin < 1 ? Math.round(todayMin * 60) + " seconds" : todayMin.toFixed(1) + " minutes"}${todayMin >= 7 ? ". Daily goal reached!" : " (daily goal: 7 minutes)."} In total: ${Math.round(S.talkSeconds / 60)} minutes.`,
         `Hoje você falou por ${todayMin < 1 ? Math.round(todayMin * 60) + " segundos" : todayMin.toFixed(1).replace(".", ",") + " minutos"}${todayMin >= 7 ? ". Meta diária atingida!" : " (meta diária: 7 minutos)."} No total: ${Math.round(S.talkSeconds / 60)} minutos.`)}</p></div>
     ${compare}
     ${waiting ? `<p class="small muted"><span class="spinner" style="display:inline-block;vertical-align:-3px"></span> ${L(`${waiting} recording${waiting > 1 ? "s are" : " is"} still being scored. The numbers appear here and in Progress.`, `${waiting} ${waiting > 1 ? "gravações ainda estão" : "gravação ainda está"} recebendo nota. Os números aparecem aqui e em Progresso.`)}</p>` : ""}

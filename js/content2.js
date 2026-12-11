@@ -59,8 +59,8 @@ export const WEEKS234 = [
         { cue: "Sorry for the long story, but the team changed the process…", text: "The team changed the sales process in March, and the clients noticed it quickly.", tag: "Normal: 130–150", tag_pt: "Normal: 130–150", check: { type: "pace", lo: 125, hi: 165 } },
         { cue: "So maybe we could kind of invest more there, if that's okay?", text: "So my recommendation is simple: we invest more in São Paulo.", tag: "Slow: 100–120", tag_pt: "Devagar: 100–120", check: { type: "pace", lo: 80, hi: 125 } }
       ] },
-      { type: "record", role: "read", mode: "read", script: "SPEEDMAP", seconds: 90, title: "Daily Read — the Speed Map", note: "Read the first part at normal speed. Slow down from “But São Paulo…” and on the last sentence.", title_pt: "Leitura do dia — o Mapa de Velocidade", note_pt: "Leia a primeira parte em velocidade normal. Desacelere a partir de “But São Paulo…” e na última frase." },
-      { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take — slow down on the number", title_pt: "Hot Take — desacelere no número" },
+      { type: "record", role: "read", mode: "read", script: "SPEEDMAP", seconds: 90, title: "Daily Read: the Speed Map", note: "Read the first part at normal speed. Slow down from “But São Paulo…” and on the last sentence.", title_pt: "Leitura do dia: o Mapa de Velocidade", note_pt: "Leia a primeira parte em velocidade normal. Desacelere a partir de “But São Paulo…” e na última frase." },
+      { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take: slow down on the number", title_pt: "Hot Take: desacelere no número" },
       { type: "line" }
     ] },
   { day: 8, week: 2, label: "Day 7", title: "The Power Pause", focus: "pause", minutes: 18, title_pt: "A pausa de poder",
@@ -116,7 +116,7 @@ export const WEEKS234 = [
         { cue: "Sorry, costs went down a little?", text: "Costs went down.", check: { type: "strong" } },
         { cue: "Sorry, should we maybe start?", text: "Let's begin.", check: { type: "strong" } }
       ] },
-      { type: "record", role: "hot", mode: "free", seconds: 120, target: 60, title: "Hot Take — strong to the last word", title_pt: "Hot Take — forte até a última palavra" },
+      { type: "record", role: "hot", mode: "free", seconds: 120, target: 60, title: "Hot Take: strong to the last word", title_pt: "Hot Take: forte até a última palavra" },
       { type: "line" }
     ] },
   { day: 10, week: 2, label: "Day 9", title: "Pitch: End Down, Sound Sure", focus: "pitch", minutes: 18, title_pt: "Entonação: termine para baixo, soe seguro",
@@ -146,7 +146,7 @@ export const WEEKS234 = [
         { cue: "Sorry, there are a few priorities, I guess…", text: "We have three priorities: speed, quality, and cost.", tag: "↘ down at the end", tag_pt: "↘ desce no final", check: { type: "fall" } },
         { cue: "Sorry, this could maybe be an opportunity?", text: "This is our biggest opportunity.", tag: "↘ down", tag_pt: "↘ desce", check: { type: "fall" } }
       ] },
-      { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take — end every statement down", title_pt: "Hot Take — termine cada afirmação para baixo" },
+      { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take: end every statement down", title_pt: "Hot Take: termine cada afirmação para baixo" },
       { type: "line" }
     ] },
   { day: 11, week: 2, label: "Day 10", title: "Emphasis: Make One Word the Hero", focus: "emphasis", minutes: 18, title_pt: "Ênfase: uma palavra é a heroína",
@@ -179,8 +179,8 @@ export const WEEKS234 = [
         { text: "We need more TIME, not more PEOPLE.", tag: "Contrast", tag_pt: "Contraste", check: { type: "emphasis" } },
         { text: "The problem isn't the PRICE. It's the DELIVERY.", tag: "Contrast", tag_pt: "Contraste", check: { type: "emphasis" } }
       ] },
-      { type: "record", role: "read", mode: "read", script: "THOUGHT", seconds: 75, title: "Daily Read — thought groups", note: "Small pause at “/”, longer pause at “//”. Stress the last important word in each group.", title_pt: "Leitura do dia — grupos de sentido", note_pt: "Pausa curta em “/”, pausa mais longa em “//”. Dê ênfase à última palavra importante de cada grupo." },
-      { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take — make the cause the hero", title_pt: "Hot Take — faça da causa a heroína" },
+      { type: "record", role: "read", mode: "read", script: "THOUGHT", seconds: 75, title: "Daily Read: thought groups", note: "Small pause at “/”, longer pause at “//”. Stress the last important word in each group.", title_pt: "Leitura do dia: grupos de sentido", note_pt: "Pausa curta em “/”, pausa mais longa em “//”. Dê ênfase à última palavra importante de cada grupo." },
+      { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take: make the cause the hero", title_pt: "Hot Take: faça da causa a heroína" },
       { type: "line" }
     ] },
   { day: 12, week: 2, label: "Boss", boss: true, title: "Boss: The Monotone Rescue", focus: "boss2", minutes: 20, title_pt: "Boss: O resgate do monótono",
@@ -189,7 +189,7 @@ export const WEEKS234 = [
     steps: [
       { type: "record", role: "boss-cold", mode: "read", script: "BORING", seconds: 120, title: "Round 1 · Cold Read (no preparation)", title_pt: "Rodada 1 · Leitura a frio (sem preparação)" },
       { type: "listen", title: "Coach listen", note: "Listen once. Notice the slow zones, the pauses, and the falling endings.", title_pt: "Ouça o coach", note_pt: "Ouça uma vez. Repare nas partes lentas, nas pausas e nos finais que descem.", script: "BORING", slow: true },
-      { type: "record", role: "boss-hot", mode: "read", script: "BORING", seconds: 120, title: "Round 2 · Hot Delivery — use all five tools", title_pt: "Rodada 2 · Entrega final — use as cinco ferramentas" },
+      { type: "record", role: "boss-hot", mode: "read", script: "BORING", seconds: 120, title: "Round 2 · Hot Delivery: use all five tools", title_pt: "Rodada 2 · Entrega final: use as cinco ferramentas" },
       { type: "drill", title: "Round 3 · Three intentions", intro: "Same words, three intentions. Listen back: do they sound different?", title_pt: "Rodada 3 · Três intenções", intro_pt: "Mesmas palavras, três intenções. Ouça de novo: elas soam diferentes?", reps: 1, items: [
         { text: "{{BORING_END}}", tag: "Celebrate: like great news", tag_pt: "Comemore: como uma ótima notícia", check: { type: "free" } },
         { text: "{{BORING_END}}", tag: "Warn: serious, slower, lower", tag_pt: "Alerte: sério, mais devagar, mais grave", check: { type: "free" } },
@@ -237,7 +237,7 @@ export const WEEKS234 = [
         { cue: "Sorry, I made a mistake… I'm so sorry…", text: "I made a mistake. Here's the fix.", check: { type: "swap", must: [["mistake", "fix"], ["on", "me"]], ban: ["so sorry"] } },
         { cue: "A client says their week was terrible.", cue_pt: "Um cliente diz que a semana dele foi péssima.", text: "I'm sorry to hear that. How can I help?", check: { type: "swap", must: [["sorry", "hear"]], ban: [] } }
       ] },
-      { type: "record", role: "hot", mode: "free", seconds: 120, target: 50, title: "Hot Take — gratitude, not apology", title_pt: "Hot Take — gratidão, não desculpas", checks: ["noSorry"] },
+      { type: "record", role: "hot", mode: "free", seconds: 120, target: 50, title: "Hot Take: gratitude, not apology", title_pt: "Hot Take: gratidão, não desculpas", checks: ["noSorry"] },
       { type: "line" }
     ] },
   { day: 14, week: 3, label: "Day 12", title: "Kill the Hedge, Keep the Honesty", focus: "hedge", minutes: 17, title_pt: "Corte os rodeios, mantenha a honestidade",
@@ -266,7 +266,7 @@ export const WEEKS234 = [
         { cue: "I'm not sure, but I think it could sort of help with the costs.", text: "Based on the data, it will reduce costs by about five percent.", check: { type: "checks", names: ["noHedge"] } },
         { cue: "Maybe we could kind of hire someone, if possible?", text: "My view is that we need one more person on the team.", check: { type: "checks", names: ["noHedge"] } }
       ] },
-      { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take — zero hedges", title_pt: "Hot Take — zero rodeios", checks: ["noHedge"] },
+      { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take: zero hedges", title_pt: "Hot Take: zero rodeios", checks: ["noHedge"] },
       { type: "line" }
     ] },
   { day: 15, week: 3, label: "Day 13", title: "Commit and Invite", focus: "commit", minutes: 17, title_pt: "Comprometa-se e convide perguntas",
@@ -297,7 +297,7 @@ export const WEEKS234 = [
         { cue: "Does that make sense?", text: "What questions do you have?", check: { type: "swap", must: [["what", "questions"]], ban: ["make sense"] } },
         { cue: "No problem!", text: "Happy to help.", check: { type: "swap", must: [["happy"], ["pleasure"]], ban: ["no problem"] } }
       ] },
-      { type: "record", role: "hot", mode: "free", seconds: 120, target: 50, title: "Hot Take — who, what, when", title_pt: "Hot Take — quem, o quê, quando", checks: ["commit"] },
+      { type: "record", role: "hot", mode: "free", seconds: 120, target: 50, title: "Hot Take: who, what, when", title_pt: "Hot Take: quem, o quê, quando", checks: ["commit"] },
       { type: "line" }
     ] },
   { day: 16, week: 3, label: "Day 14", title: "Structure = Confidence", focus: "structure", minutes: 18, title_pt: "Estrutura = confiança",
@@ -345,7 +345,7 @@ export const WEEKS234 = [
       ], repeat: ["I see it differently. Here's why.", "Let me finish this point, and then I'd love your view.", "Can I add something here?"] },
       { type: "record", role: "dojo", mode: "read", script: "DOJO", seconds: 90, title: "Interruption Dojo", note: "Read the update aloud. Someone will interrupt you. Hold the floor, finish your point, then answer.", title_pt: "Dojo da interrupção", note_pt: "Leia a atualização em voz alta. Alguém vai interromper você. Mantenha a palavra, termine seu ponto e depois responda.",
         interrupt: { at: 12, lines: ["But wait, isn't that too expensive?", "Sorry, can I just say something?", "Hold on, are you sure about March?"] }, checks: ["hold"] },
-      { type: "record", role: "hot", mode: "free", seconds: 120, target: 50, title: "Hot Take — no, reason, alternative", title_pt: "Hot Take — não, motivo, alternativa", checks: ["sayNo"] },
+      { type: "record", role: "hot", mode: "free", seconds: 120, target: 50, title: "Hot Take: no, reason, alternative", title_pt: "Hot Take: não, motivo, alternativa", checks: ["sayNo"] },
       { type: "line" }
     ] },
   { day: 18, week: 3, label: "Boss", boss: true, title: "Boss: The Hot Seat", focus: "boss3", minutes: 20, title_pt: "Boss: A cadeira quente",
@@ -415,7 +415,7 @@ export const WEEKS234 = [
         { cue: "Thirty minutes in. People are confused about what was agreed.", cue_pt: "Trinta minutos de reunião. As pessoas estão confusas sobre o que foi combinado.", text: "So far, we agree on the budget and the scope. The open question is the date.", check: { type: "swap", must: [["so", "far"], ["agree"], ["summar"]], ban: [] } }
       ] },
       { type: "record", role: "cold", mode: "free", seconds: 90, target: 45, title: "Cold Take" },
-      { type: "record", role: "hot", mode: "free", seconds: 90, target: 45, title: "Hot Take — calm, slow, falling endings", title_pt: "Hot Take — calma, devagar, finais descendentes" },
+      { type: "record", role: "hot", mode: "free", seconds: 90, target: 45, title: "Hot Take: calm, slow, falling endings", title_pt: "Hot Take: calma, devagar, finais descendentes" },
       { type: "line" }
     ] },
   { day: 21, week: 4, label: "Day 18", title: "Close with Commitments", focus: "close", minutes: 18, title_pt: "Feche com compromissos",
@@ -439,7 +439,7 @@ export const WEEKS234 = [
         { who: "Pedro", text: "Yes. Kenji will prepare the job descriptions by the end of the month." }
       ] },
       { type: "record", role: "cold", mode: "free", seconds: 90, target: 40, title: "Close it · Round 1", title_pt: "Feche · Rodada 1", checks: ["close"], replayListen: true },
-      { type: "record", role: "hot", mode: "free", seconds: 90, target: 40, title: "Close it · Round 2 — all owners and dates", title_pt: "Feche · Rodada 2 — todos os responsáveis e datas", checks: ["close"], replayListen: true },
+      { type: "record", role: "hot", mode: "free", seconds: 90, target: 40, title: "Close it · Round 2: all owners and dates", title_pt: "Feche · Rodada 2: todos os responsáveis e datas", checks: ["close"], replayListen: true },
       { type: "line" }
     ] },
   { day: 22, week: 4, label: "Day 19", title: "Presentations: Strong Start, Strong End", focus: "present", minutes: 19, title_pt: "Apresentações: começo forte, final forte",
@@ -470,8 +470,8 @@ export const WEEKS234 = [
       ] },
       { type: "record", role: "qa1", mode: "free", seconds: 60, target: 30, title: "Q&A Quick-Fire · 1", title_pt: "Perguntas rápidas · 1", ask: "QA", askIndex: 0, prep: 5 },
       { type: "record", role: "qa2", mode: "free", seconds: 60, target: 30, title: "Q&A Quick-Fire · 2", title_pt: "Perguntas rápidas · 2", ask: "QA", askIndex: 1, prep: 5 },
-      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take — hook and strong end", title_pt: "Cold Take — gancho e final forte", checks: ["hook"] },
-      { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take — sharper hook, clearer ask", title_pt: "Hot Take — gancho mais afiado, pedido mais claro", checks: ["hook"] },
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take: hook and strong end", title_pt: "Cold Take: gancho e final forte", checks: ["hook"] },
+      { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take: sharper hook, clearer ask", title_pt: "Hot Take: gancho mais afiado, pedido mais claro", checks: ["hook"] },
       { type: "line" }
     ] },
   { day: 23, week: 4, label: "Day 20", title: "Body + Voice: Full Presence", focus: "body", minutes: 18, title_pt: "Corpo + voz: presença total",
@@ -500,7 +500,7 @@ export const WEEKS234 = [
         { label: "More strong endings with free hands", label_pt: "Mais finais fortes com as mãos livres", role: "gl2", vs: "gl1", test: (m, c) => (m.vm?.strongEnds ?? 0) >= (c?.vm?.strongEnds ?? 101), show: (m, c) => `${c?.vm?.strongEnds ?? "–"}% → ${m.vm?.strongEnds ?? "–"}%` }
       ] },
       { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take (standing up)", title_pt: "Cold Take (de pé)" },
-      { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take — free hands, falling endings", title_pt: "Hot Take — mãos livres, finais descendentes" },
+      { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take: free hands, falling endings", title_pt: "Hot Take: mãos livres, finais descendentes" },
       { type: "line" }
     ] },
   { day: 24, week: 4, label: "Final", boss: true, final: true, title: "Final Boss: The Leader Talk", focus: "final", minutes: 25, title_pt: "Boss Final: A fala de líder",

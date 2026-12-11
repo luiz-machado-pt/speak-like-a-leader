@@ -1,4 +1,4 @@
-// Week 1 content — "Clear Mouth". Text only; audio is spoken by the browser voice (tts.js).
+// Week 1 content: "Clear Mouth". Text only; audio is spoken by the browser voice (tts.js).
 // Markers in TTS text: [p] short pause, [P] power pause.
 
 export const BASELINE_PASSAGE =
@@ -35,10 +35,10 @@ export const SOUND_PATTERNS = {
   TH: { name: "TH (think, this)", tip: "Tongue tip lightly between your teeth. Blow air.", name_pt: "TH (think, this)", tip_pt: "A ponta da língua de leve entre os dentes. Solte o ar.", slip_pt: "“tink”, “fink”, “tree” no lugar de three", words: ["think","thanks","three","growth","month","this","other","together"], sentence: "Thanks for thinking through these three things.", more: ["Three things matter this month: growth, health and teamwork.", "Thank you for thinking about the other options together."], slip: "“tink”, “fink”, “tree” for three", watch: ["think","thanks","three","growth","month","this","the","other","together","these","things","thursday","thing"] },
   IY: { name: "Short i vs long ee (ship / sheep)", tip: "Short: relaxed. Long: smile and hold it.", name_pt: "i curto vs. i longo (ship / sheep)", tip_pt: "Curto: relaxado. Longo: sorria e segure o som.", slip_pt: "“ship” e “sheep” soam iguais", words: ["live","leave","fill","feel","it","eat","sheet","piece"], sentence: "Please send me the sheet with these numbers.", more: ["We need these sheets by the end of the week.", "Please leave the team a clear piece of feedback."], slip: "“ship” and “sheep” sound the same", watch: ["sheet","these","leave","feel","piece","team","need","week","clear"] },
   R: { name: "R at the start (real)", tip: "Curl the tongue back. Don't touch. No throat noise.", name_pt: "R no começo (real)", tip_pt: "Curve a língua para trás, sem encostar. Sem som de garganta.", slip_pt: "“heal” no lugar de real", words: ["real","results","review","revenue","risk","rate"], sentence: "The real results are ready for review.", more: ["Our revenue report shows real risk in the region.", "Let's review the results and reduce the rate of errors."], slip: "“heal” for real", watch: ["real","results","review","revenue","risk","reduce","ready","rate","report","reports"] },
-  H: { name: "H at the start (help)", tip: "Soft air only, like fogging a mirror.", name_pt: "H no começo (help)", tip_pt: "Só um ar suave, como quem embaça um espelho.", slip_pt: "“'elp”: o H desaparece", words: ["help","how","hire","handle","hope"], sentence: "How can I help you handle this?", more: ["Here's how we handle the higher volume.", "I hope HR can help us hire faster."], slip: "“'elp” — the H disappears", watch: ["help","how","hire","handle","hope","happy","here's","here"] },
+  H: { name: "H at the start (help)", tip: "Soft air only, like fogging a mirror.", name_pt: "H no começo (help)", tip_pt: "Só um ar suave, como quem embaça um espelho.", slip_pt: "“'elp”: o H desaparece", words: ["help","how","hire","handle","hope"], sentence: "How can I help you handle this?", more: ["Here's how we handle the higher volume.", "I hope HR can help us hire faster."], slip: "“'elp”: the H disappears", watch: ["help","how","hire","handle","hope","happy","here's","here"] },
   L: { name: "Final L (global)", tip: "Touch the tongue tip behind your top teeth at the end.", name_pt: "L no final (global)", tip_pt: "No final, encoste a ponta da língua atrás dos dentes de cima.", slip_pt: "“globaw”, “goaw”", words: ["global","goal","deal","email","model"], sentence: "Our global goal is a better deal.", more: ["Our global model will deal with all the details.", "I'll email the final schedule as well."], slip: "“globaw”, “goaw”", watch: ["global","goal","deal","email","model","will","well","all","schedule"] },
   TD: { name: "Clean T / D (different)", tip: "The tongue taps. It doesn't slide into “ch / dj”.", name_pt: "T / D limpos (different)", tip_pt: "A língua toca e sai. Não escorrega para “tch / dj”.", slip_pt: "“djifferent”, “tcheam”", words: ["different","difficult","digital","team","deadline"], sentence: "The digital team has a different deadline.", more: ["The digital team found a difficult detail in the data.", "Different deadlines need different decisions."], slip: "“djifferent”, “tcheam”", watch: ["different","difficult","digital","team","deadline","details","detailed","determine"] },
-  MN: { name: "Final M / N (team, plan)", tip: "Close your lips on M. Tongue up on N. Finish the sound.", name_pt: "M / N no final (team, plan)", tip_pt: "Feche os lábios no M. Língua para cima no N. Termine o som.", slip_pt: "“tea~”: o M some", words: ["team","plan","on time","design"], sentence: "The team will plan the design on time.", more: ["The team can plan the design in time.", "Then we can clean the platform on Monday."], slip: "“tea~” — the M fades", watch: ["team","plan","time","design","platform","them","then","clean"] },
+  MN: { name: "Final M / N (team, plan)", tip: "Close your lips on M. Tongue up on N. Finish the sound.", name_pt: "M / N no final (team, plan)", tip_pt: "Feche os lábios no M. Língua para cima no N. Termine o som.", slip_pt: "“tea~”: o M some", words: ["team","plan","on time","design"], sentence: "The team will plan the design on time.", more: ["The team can plan the design in time.", "Then we can clean the platform on Monday."], slip: "“tea~”: the M fades", watch: ["team","plan","time","design","platform","them","then","clean"] },
   EV: { name: "No extra vowel at the end (big, meet)", tip: "Stop the air on the last sound.", name_pt: "Sem vogal extra no final (big, meet)", tip_pt: "Corte o ar no último som.", slip_pt: "“bigui”, “mítchi”", words: ["meet","big","project","check","job"], sentence: "Let's meet to check the big project.", more: ["We asked the big client to check the project.", "Next week, the job is to meet the deadline."], slip: "“big-ee”, “meet-chee”", watch: ["meet","big","project","check","job","asked","launched","next","biggest","work"] },
   ES: { name: "No “e” before S + consonant (strategy)", tip: "Start with a hiss: sss-trategy.", name_pt: "Sem “e” antes de S + consoante (strategy)", tip_pt: "Comece com um chiado: sss-trategy.", slip_pt: "“e-strategy”, “e-speak”", words: ["strategy","staff","stakeholder","speak","schedule"], sentence: "Our staff will speak to the stakeholders about the strategy.", more: ["Our strategy starts with strong support staff.", "Sales started to speak about the schedule in Spain."], slip: "“e-strategy”, “e-speak”", watch: ["strategy","strategic","staff","stakeholder","speak","schedule","spain","strong","support","started","sales"] },
   AE: { name: "Open A (bad, plan)", tip: "Drop your jaw. Wide mouth.", name_pt: "A aberto (bad, plan)", tip_pt: "Abaixe a mandíbula. Boca bem aberta.", slip_pt: "“bed” no lugar de bad", words: ["bad","man","sat","plan","black"], sentence: "The plan has a bad gap.", more: ["That plan has a fact we can't ignore.", "Thanks, I'm happy to ask that man about the platform."], slip: "“bed” for bad", watch: ["plan","bad","fact","thanks","happy","that","have","platform","asked"] }
@@ -139,8 +139,8 @@ export const WEEK1 = [
         { cue: "Sorry, but maybe we need a decision soon?", text: "We need a clear decision by Thursday." },
         { cue: "Sorry for the delay with the proposal.", text: "Thank you for your patience. The detailed proposal is ready." }
       ] },
-      { type: "record", role: "read", mode: "read", script: "DAY2", seconds: 120, title: "Daily Read — big, clear mouth", title_pt: "Leitura do dia — boca grande e clara" },
-      { type: "record", role: "hot", mode: "free", seconds: 150, target: 90, title: "Hot Take — move your mouth a little more", title_pt: "Hot Take — mexa a boca um pouco mais" },
+      { type: "record", role: "read", mode: "read", script: "DAY2", seconds: 120, title: "Daily Read: big, clear mouth", title_pt: "Leitura do dia: boca grande e clara" },
+      { type: "record", role: "hot", mode: "free", seconds: 150, target: 90, title: "Hot Take: move your mouth a little more", title_pt: "Hot Take: mexa a boca um pouco mais" },
       { type: "line" }
     ]
   },
@@ -183,20 +183,20 @@ export const WEEK1 = [
         { cue: "Sorry we're late with the vendor decision.", text: "Thanks for waiting. We started last week and decided on the vendor." },
         { cue: "Sorry, does that make sense?", text: "These are the next steps. What questions do you have?" }
       ] },
-      { type: "record", role: "read", mode: "read", script: "DAY3", seconds: 120, title: "Daily Read — finish every ending", title_pt: "Leitura do dia — termine cada final" },
-      { type: "record", role: "hot", mode: "free", seconds: 150, target: 90, title: "Hot Take — finish every word", title_pt: "Hot Take — termine cada palavra" },
+      { type: "record", role: "read", mode: "read", script: "DAY3", seconds: 120, title: "Daily Read: finish every ending", title_pt: "Leitura do dia: termine cada final" },
+      { type: "record", role: "hot", mode: "free", seconds: 150, target: 90, title: "Hot Take: finish every word", title_pt: "Hot Take: termine cada palavra" },
       { type: "line" }
     ]
   },
   {
     day: 4, title: "Your Signature Sounds", focus: "sounds", minutes: 18,
     title_pt: "Seus sons-chave",
-    summary: "The two sounds that make listeners work hardest — for you.",
+    summary: "The two sounds that make listeners work hardest, for you.",
     summary_pt: "Os dois sons que mais fazem quem ouve se esforçar, no seu caso.",
     prompt: { text: "Read your Signature Paragraph aloud.", text_pt: "Leia em voz alta o seu parágrafo de sons-chave.", frame: [], suggestions: [] },
     steps: [
       { type: "pick", title: "Choose your 2 Signature Sounds", title_pt: "Escolha seus 2 sons-chave" },
-      { type: "record", role: "cold", mode: "read", script: "SIGNATURE", seconds: 90, title: "Cold Take — read your paragraph", title_pt: "Cold Take — leia seu parágrafo" },
+      { type: "record", role: "cold", mode: "read", script: "SIGNATURE", seconds: 90, title: "Cold Take: read your paragraph", title_pt: "Cold Take: leia seu parágrafo" },
       { type: "learn", title: "Only the sounds that change the word", title_pt: "Só os sons que mudam a palavra", cards: [
         "Every speaker has a few sounds that make listeners work harder. Usually two or three.",
         "This is not about losing your accent. It's about the few sounds that change the word."
@@ -206,7 +206,7 @@ export const WEEK1 = [
       ], repeat: [] },
       { type: "sounds", title: "Practise your two sounds", title_pt: "Pratique seus dois sons" },
       { type: "duel", title: "Machine Duel", title_pt: "Duelo com a máquina" },
-      { type: "record", role: "hot", mode: "read", script: "SIGNATURE", seconds: 90, title: "Hot Take — slow on your two sounds", title_pt: "Hot Take — devagar nos seus dois sons" },
+      { type: "record", role: "hot", mode: "read", script: "SIGNATURE", seconds: 90, title: "Hot Take: slow on your two sounds", title_pt: "Hot Take: devagar nos seus dois sons" },
       { type: "line" }
     ]
   },
@@ -217,7 +217,7 @@ export const WEEK1 = [
     summary_pt: "Uma sílaba é a estrela. As outras ficam pequenas.",
     prompt: { text: "Read the Day 1 text again.", text_pt: "Leia de novo o texto do Dia 1.", frame: [], suggestions: [] },
     steps: [
-      { type: "record", role: "cold", mode: "read", script: "BASELINE", seconds: 90, title: "Cold Take — the Day 1 text", title_pt: "Cold Take — o texto do Dia 1" },
+      { type: "record", role: "cold", mode: "read", script: "BASELINE", seconds: 90, title: "Cold Take: the Day 1 text", title_pt: "Cold Take: o texto do Dia 1" },
       { type: "gym" },
       { type: "learn", title: "Find the star syllable", title_pt: "Encontre a sílaba-estrela", cards: [
         "In English, every word has a star syllable: longer, louder, higher. The others become small and quick.",
@@ -234,7 +234,7 @@ export const WEEK1 = [
         { cue: "Sorry, I think costs could maybe go up…", text: "Let me be clear: the increase will increase our costs." },
         { cue: "Sorry to bother you, can I talk to the team?", text: "I need to talk to the team for a minute." }
       ] },
-      { type: "record", role: "hot", mode: "read", script: "BASELINE", seconds: 90, title: "Hot Take — give every long word its star", title_pt: "Hot Take — dê a cada palavra longa a sua estrela", compareBaseline: true },
+      { type: "record", role: "hot", mode: "read", script: "BASELINE", seconds: 90, title: "Hot Take: give every long word its star", title_pt: "Hot Take: dê a cada palavra longa a sua estrela", compareBaseline: true },
       { type: "line" }
     ]
   },
