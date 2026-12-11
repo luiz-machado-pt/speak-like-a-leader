@@ -30,6 +30,26 @@ export const TONGUE_TWISTERS = [
   "Strong strategies start with clear structure."
 ];
 
+// Tongue twisters, any time from Today (Home → Trava-línguas). Grouped by the sounds Brazilians find hardest.
+export const TWISTER_GROUPS = [
+  { sound: "TH", tip: "Tongue tip lightly between your teeth. Blow air.", tip_pt: "Ponta da língua leve entre os dentes. Solte o ar.",
+    items: ["Think through these three things.", "Three thoughtful leaders think through the threats together.", "This month, the other three thanked their team together."] },
+  { sound: "R", tip: "Curl the tongue back. Don't touch. No throat noise.", tip_pt: "Curve a língua para trás, sem encostar. Nada de som na garganta.",
+    items: ["Red lorry, yellow lorry.", "Really rapid results require regular reviews.", "Rory's report reached the right regional manager."] },
+  { sound: "H", tip: "Soft air only, like fogging a mirror.", tip_pt: "Só um ar suave, como quem embaça um espelho.",
+    items: ["How high will the hiring numbers be this half?", "Henry helps his team handle hard questions."] },
+  { sound: "S + consonant", sound_pt: "S + consoante", tip: "Start with a hiss: no “e” before the S.", tip_pt: "Comece com um chiado: sem “e” antes do S.",
+    items: ["She sells seashells by the seashore.", "Strong strategies start with clear structure.", "Stakeholders still expect specific schedules.", "Six slippery snails slid slowly seaward."] },
+  { sound: "-ed", tip: "Finish every ending: /t/, /d/, or an extra syllable after t or d.", tip_pt: "Termine cada final: /t/, /d/, ou uma sílaba a mais depois de t ou d.",
+    items: ["We asked, worked and launched. Then we planned, delivered and improved.", "She started, needed and decided in one day."] },
+  { sound: "V / W", tip: "V: top teeth on the lower lip. W: round lips, no teeth.", tip_pt: "V: dentes de cima no lábio de baixo. W: lábios arredondados, sem dentes.",
+    items: ["Very well, we will review the vendor's view.", "Which wristwatches are Swiss wristwatches?"] },
+  { sound: "Final L", sound_pt: "L no final", tip: "Touch the tongue tip behind your top teeth at the end.", tip_pt: "No final, encoste a ponta da língua atrás dos dentes de cima.",
+    items: ["Our global goal will build a real deal.", "Paul will fill the twelve tall shelves."] },
+  { sound: "Fun warm-up", sound_pt: "Para aquecer", tip: "Slow and huge, then natural speed.", tip_pt: "Devagar e exagerado, depois na velocidade normal.",
+    items: ["Unique New York, you know you need unique New York.", "Peter Piper picked a peck of pickled peppers.", "Fred fed Ted bread, and Ted fed Fred bread.", "How can a clam cram in a clean cream can?"] },
+];
+
 // Brazilian Portuguese pattern menu (Day 4). Each learner keeps 2.
 export const SOUND_PATTERNS = {
   TH: { name: "TH (think, this)", tip: "Tongue tip lightly between your teeth. Blow air.", name_pt: "TH (think, this)", tip_pt: "A ponta da língua de leve entre os dentes. Solte o ar.", slip_pt: "“tink”, “fink”, “tree” no lugar de three", words: ["think","thanks","three","growth","month","this","other","together"], sentence: "Thanks for thinking through these three things.", more: ["Three things matter this month: growth, health and teamwork.", "Thank you for thinking about the other options together."], slip: "“tink”, “fink”, “tree” for three", watch: ["think","thanks","three","growth","month","this","the","other","together","these","things","thursday","thing"] },

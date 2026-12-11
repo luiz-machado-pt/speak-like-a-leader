@@ -1,4 +1,4 @@
-import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
+import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, TWISTER_GROUPS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, exportReport, deleteEverything } from "./store.js";
 import { speak, seek as seekSpeech, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
@@ -14,7 +14,7 @@ import { track, reportErrors } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "13.4";
+export const APP_VERSION = "13.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -824,6 +824,9 @@ function home() {
     ${speakLaterCard()}
     <div class="card" style="flex-direction:row;align-items:center;gap:12px;padding:12px 14px"><button class="gplay" data-line aria-label="${L("Play Leader Line", "Ouvir a Leader Line")}">${I.play}</button>
       <div class="stack" style="gap:0"><span class="small muted">${L("Leader Line of the day", "Leader Line do dia")}</span><b style="font-family:var(--head)" data-hline>“${esc(lineFor(n).replace(/\s*\[p\]\s*/g, " "))}”</b></div></div>
+    <a class="card studiocard" href="#/twisters"><div class="stack" style="gap:2px;min-width:0"><span class="label">${L("Warm-up · any time", "Aquecimento · quando quiser")}</span>
+      <b style="font-family:var(--head);font-size:17px">${L("Tongue twisters", "Trava-línguas")}</b>
+      <span class="small muted">${L(`${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} twisters for the sounds that are hardest for Brazilians · 2 minutes`, `${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} frases para os sons mais difíceis para brasileiros · 2 minutos`)}</span></div><span class="chev" aria-hidden="true">›</span></a>
     ${studioHomeCard()}`, { tab: "home" });
   app.querySelector("[data-line]").onclick = () => speakHL(app.querySelector("[data-hline]"), lineFor(n), { voiceName: S.profile.voice });
   app.querySelector("[data-ptsinfo]").onclick = pointsInfo;
@@ -855,6 +858,15 @@ function wireInstallCard() {
   c.querySelector("[data-installx]").onclick = () => { S.profile.installHidden = true; persist(); c.remove(); };
   const go = c.querySelector("[data-installgo]");
   if (go) go.onclick = async () => { try { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r?.outcome === "accepted") { track("installed", true); c.remove(); } } catch {} };
+}
+// Tongue twisters page (from Today): grouped by sound, each with listen (slow / natural) and Say it.
+function twisters() {
+  shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Back to Today", "Voltar para Hoje")}">${I.back}</a><span class="label" style="flex:1">${L("Warm-up", "Aquecimento")}</span></div>
+    <div class="stack" style="gap:6px"><h1 style="font-size:28px">${L("Tongue twisters", "Trava-línguas")}</h1>
+      <p class="muted">${L("Listen, then say it: slow and huge first, then at natural speed. A great warm-up before a meeting.", "Ouça e repita: primeiro devagar e exagerado, depois na velocidade normal. Ótimo aquecimento antes de uma reunião.")}</p></div>
+    ${TWISTER_GROUPS.map((g, gi) => `<div class="stack" style="gap:10px"><div class="stack" style="gap:2px"><span class="label">${esc(T(g, "sound"))}</span><span class="small muted">${esc(T(g, "tip"))}</span></div>
+      <div class="stack twlist" style="gap:12px">${repeatItems(g.items, "tw" + gi + "_")}</div></div>`).join("")}`, { tab: "home" });
+  TWISTER_GROUPS.forEach((g, gi) => wireRepeat(g.items, "tw" + gi + "_"));
 }
 // Home: what Leader Studio is, who is in it, and how far the learner got.
 function studioHomeCard() {
@@ -2789,6 +2801,7 @@ function route() {
   if ((m = h.match(/^\/day\/(\d+)\/(\d+)$/))) return session(+m[1], +m[2]);
   if ((m = h.match(/^\/done\/(\d+)$/))) return done(+m[1]);
   if (h === "/hello") return hello();
+  if (h === "/twisters") return twisters();
   if (h === "/studio") return studio();
   if ((m = h.match(/^\/studio\/s\/([\w-]+)$/))) return studioLocked("s", m[1]) ? unlockScreen("Leader Studio") : studioSpeech(m[1]);
   if ((m = h.match(/^\/studio\/t\/([\w-]+)(?:\?from=([\w-]+))?$/))) return studioLocked("t", m[1]) ? unlockScreen("Leader Studio") : studioTechnique(m[1], m[2]);

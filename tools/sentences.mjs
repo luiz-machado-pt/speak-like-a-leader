@@ -1,6 +1,6 @@
 // Collects every fixed sentence the app can speak, from the lesson content files.
 // Used by tools/prerender.mjs. Run `node tools/sentences.mjs` to print a summary.
-import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, SOUND_PATTERNS, COGNATES, LEADER_LINES } from "../js/content.js";
+import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, TWISTER_GROUPS, SOUND_PATTERNS, COGNATES, LEADER_LINES } from "../js/content.js";
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "../js/content2.js";
 import { INDUSTRIES } from "../js/industries.js";
 import { SPEECHES, TECHNIQUES } from "../js/studio.js";
@@ -23,6 +23,7 @@ for (const deck of Object.values(DECKS)) deck.forEach(add);
 // warm-ups, sounds, stress
 MOUTH_GYM.forEach((g) => { add(g.say); add(g.say.replace(/\[p\]|\[P\]/g, " ")); });
 TONGUE_TWISTERS.forEach(add);
+TWISTER_GROUPS.forEach((g) => g.items.forEach(add));
 for (const p of Object.values(SOUND_PATTERNS)) {
   add(p.sentence); (p.more || []).forEach(add); p.words.forEach(add);
   add(`${p.name.replace(/\(.*\)/, "")}. ${p.tip}`);
