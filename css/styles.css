@@ -588,3 +588,5 @@ details.week summary .wk { display: flex; justify-content: space-between; align-
 .btn.danger { background: #B42318; border-color: #B42318; color: #fff; }
 .btn.danger:disabled { opacity: .5; }
 .slist [data-aform] input[type=email] { font-size: 16px; }
+.icon-btn.small { width: 32px; height: 32px; }
+.installcard { gap: 8px; }

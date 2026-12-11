@@ -17,6 +17,7 @@
 //   FROM        e.g. "Speak Like a Leader <support@sharp-answers.com>"
 //   APP_URL     e.g. "https://luiz-machado-pt.github.io/speak-like-a-leader/"
 //   PRODUCT_ID  optional: only sales of this Hotmart product id make codes
+//   PROMO_LIMIT optional: launch price for the first N buyers (default 50); GET /promo → {limit, sold, left}
 //   KV binding  SALES (a KV namespace)
 //   D1 binding  DB    (a D1 database: accounts and progress backup; tables are created by themselves)
 //
@@ -74,6 +75,10 @@ export default {
       await env.DB.prepare("INSERT INTO events (day, name, n) VALUES (?, ?, 1) ON CONFLICT (day, name) DO UPDATE SET n = n + 1").bind(now().slice(0, 10), e).run();
       return new Response(null, { status: 204, headers: cors() });
     }
+    if (path === "/promo" && req.method === "GET") { // launch price for the first PROMO_LIMIT buyers
+      const limit = Number(env.PROMO_LIMIT) || 50, sold = Number(await env.SALES.get("promo_sold")) || 0;
+      return json({ limit, sold, left: Math.max(0, limit - sold) }, 200, { ...cors(), "cache-control": "public, max-age=60" });
+    }
     if (path === "/revoked" && req.method === "GET") {
       const list = (await env.SALES.get("revoked", "json")) || [];
       return json({ codes: list }, 200, { ...cors(), "cache-control": "public, max-age=600" });
@@ -124,6 +129,7 @@ async function hotmart(req, env) {
     if (s.status === "revoked") return json({ ignored: "already refunded" });
     s.status = "approved";
     if (!s.sentAt) { await sendCode(env, s); s.sentAt = new Date().toISOString(); } // only once, even if Hotmart repeats
+    if (!s.counted) { s.counted = true; await promoCount(env, +1); } // launch places (first PROMO_LIMIT buyers)
     await save(env, s);
     await attachSale(env, s); // a learner who already has an account is unlocked on their next sync
     return json({ ok: true, code: s.code });
@@ -131,6 +137,7 @@ async function hotmart(req, env) {
   if (REVOKE.has(ev)) {
     if (!s) s = { transaction: t, email: d.buyer?.email || "", name: d.buyer?.name || "", code: await codeFor(env.CODE_SECRET, t), at: new Date().toISOString() };
     s.status = "revoked"; s.revokedAt = new Date().toISOString(); s.reason = ev;
+    if (s.counted) { s.counted = false; await promoCount(env, -1); } // a refund frees a launch place
     await save(env, s);
     const list = (await env.SALES.get("revoked", "json")) || [];
     if (!list.includes(s.code)) { list.push(s.code); await env.SALES.put("revoked", JSON.stringify(list)); }
@@ -139,6 +146,7 @@ async function hotmart(req, env) {
   }
   return json({ ignored: ev });
 }
+async function promoCount(env, d) { const n = (Number(await env.SALES.get("promo_sold")) || 0) + d; await env.SALES.put("promo_sold", String(Math.max(0, n))); }
 async function save(env, s) {
   await env.SALES.put(`sale:${s.transaction}`, JSON.stringify(s));
   await env.SALES.put(`code:${s.code}`, s.transaction);

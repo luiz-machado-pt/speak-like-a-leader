@@ -8,13 +8,13 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
-import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
+import { FREE_DAYS, CHECKOUT_URL, CHECKOUT_URL_PROMO, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { L, T, setLang, isPT } from "./i18n.js";
 import { track } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "12.3";
+export const APP_VERSION = "12.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -575,18 +575,26 @@ function unlockWith(code) {
 function unlockScreen(day) {
   if (hasAccess()) { history.replaceState(null, "", "#/"); return home(); }
   track("unlock_view", true);
-  const promo = promoOn(), finished = S.days[FREE_DAYS]?.done;
+  const left = promoLeft(), promo = promoOn(left), finished = S.days[FREE_DAYS]?.done;
+  const buyURL = (promo && CHECKOUT_URL_PROMO) || CHECKOUT_URL;
+  refreshPromo().then((n) => { if (n !== left && location.hash.startsWith("#/unlock") && !hasAccess()) unlockScreen(day); }); // live count of launch places
   shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Back to Today", "Voltar para Hoje")}">${I.back}</a><span class="label" style="flex:1">${L("Full course", "Curso completo")}</span></div>
     <div class="stack" style="gap:6px"><h1 style="font-size:28px">${finished ? L("You finished the free days", "Você terminou os dias grátis") : day ? (typeof day === "string" ? L(`${esc(day)} is in the full course`, `O ${esc(day)} faz parte do curso completo`) : L(`Day ${day} is in the full course`, `O ${esc(dayLabel(dayDef(day)) || "Dia " + day)} faz parte do curso completo`)) : L("Unlock the full course", "Libere o curso completo")}</h1>
       <p class="muted">${L(`Keep going: Days ${FREE_DAYS + 1} to ${ALL.length}, 15 minutes a day.`, `Continue: dias ${FREE_DAYS + 1} a ${ALL.length}, 15 minutos por dia.`)}</p></div>
     <div class="card textcard"><span class="label">${L("What you get", "O que você recebe")}</span>
       <ul class="paylist"><li>${L(`${ALL.length - FREE_DAYS} more guided days: meetings, presentations, the Boss Challenges`, `Mais ${ALL.length - FREE_DAYS} dias guiados: reuniões, apresentações e os Boss Challenges`)}</li><li>${L("Leader Lines and the before/after of your own voice", "As Leader Lines e o antes e depois da sua própria voz")}</li><li>${L("Listen mode for the car, and offline use", "Modo Ouvir para o carro, e uso offline")}</li><li>${L(`Pay once, keep it for good · ${GUARANTEE_DAYS}-day money-back guarantee`, `Pague uma vez, é seu para sempre · garantia de ${GUARANTEE_DAYS} dias ou seu dinheiro de volta`)}</li></ul>
-      <div class="price">${promo ? `<s class="muted">${PRICE.regular}</s> <b>${PRICE.promo}</b><span class="small muted">${esc(T(PRICE, "promoLabel"))}</span>` : `<b>${PRICE.regular}</b>`}</div>
-      ${CHECKOUT_URL ? `<a class="btn primary block" href="${esc(CHECKOUT_URL)}" target="_blank" rel="noopener" onclick="window.__sllTrack&&window.__sllTrack('buy_click')">${L("Buy the full course ↗", "Comprar o curso completo ↗")}</a><span class="small muted">${L("You get your access code by email right after paying (Pix or card).", "Você recebe seu código de acesso por e-mail logo após o pagamento (Pix ou cartão).")}</span>` : `<span class="small muted">${L("Sales open soon. If you already paid, enter the code you received.", "As vendas abrem em breve. Se você já pagou, digite o código que recebeu.")}</span>`}</div>
+      <div class="price">${promo ? `<s class="muted">${PRICE.regular}</s> <b>${PRICE.promo}</b><span class="small muted">${esc(T(PRICE, "promoLabel"))}${left != null ? ` · ${L(`${left} of ${PRICE.promoLimit} left`, `restam ${left} de ${PRICE.promoLimit}`)}` : ""}</span>` : `<b>${PRICE.regular}</b>`}</div>
+      ${buyURL ? `<a class="btn primary block" href="${esc(buyURL)}" target="_blank" rel="noopener" onclick="window.__sllTrack&&window.__sllTrack('buy_click')">${L("Buy the full course ↗", "Comprar o curso completo ↗")}</a><span class="small muted">${L("You get your access code by email right after paying (Pix or card).", "Você recebe seu código de acesso por e-mail logo após o pagamento (Pix ou cartão).")}</span>` : `<span class="small muted">${L("Sales open soon. If you already paid, enter the code you received.", "As vendas abrem em breve. Se você já pagou, digite o código que recebeu.")}</span>`}</div>
     <div class="card"><b>${L("I have a code", "Tenho um código")}</b><span class="small muted">${L("From your purchase email or a gift card.", "Do e-mail da compra ou de um cartão-presente.")}</span>${codeForm()}<a href="#" class="small" data-forgot>${L("I forgot my code", "Esqueci meu código")}</a></div>
     <p class="small muted" style="text-align:center"><a href="#/terms">${L("Terms of sale", "Termos de venda")}</a> · <a href="#/privacy">${L("Privacy and AI voices", "Privacidade e vozes de IA")}</a></p>`, { tab: "home" });
   wireCodeForm(app, () => { location.hash = day ? `#/day/${day}/${resumeAt(day)}` : "#/"; });
   app.querySelector("[data-forgot]").onclick = (e) => { e.preventDefault(); forgotSheet(); };
+}
+// Launch places left (first PRICE.promoLimit buyers), from the code service; remembered for offline.
+function promoLeft() { try { const v = localStorage.getItem("sll.promoLeft"); return v == null ? null : Number(v); } catch { return null; } }
+async function refreshPromo() {
+  const base = serverURL(); if (!base || !navigator.onLine) return promoLeft();
+  try { const r = await fetch(base + "/promo", { cache: "no-store" }); if (!r.ok) return promoLeft(); const { left } = await r.json(); if (Number.isFinite(left)) localStorage.setItem("sll.promoLeft", String(left)); return left; } catch { return promoLeft(); }
 }
 // "I forgot my code": the code service emails the purchase code again (only if that email bought).
 function forgotSheet() {
@@ -809,6 +817,7 @@ function home() {
       <a class="btn primary block" href="#/unlock">${I.lock} ${L("Unlock the full course", "Liberar o curso completo")}</a></div>` : S.profile.mode === "listen"
       ? `<a class="btn primary block" href="#/listen/${n}">${I.headphones} ${D.boss ? L("Play the Boss Preview", "Ouvir o Boss Preview") : L("Play today's episode", "Ouvir o episódio de hoje")} · ${episodeMinutes(D)} min</a>`
       : `<a class="btn primary block" href="#/day/${n}/${resumeAt(n)}">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} ${resumeAt(n) ? L(`Continue · step ${resumeAt(n) + 1} of ${D.steps.length}`, `Continuar · etapa ${resumeAt(n) + 1} de ${D.steps.length}`) : L("Start", "Começar")}</a>`}
+    ${installCard()}
     ${vsStartCard()}
     ${speakLaterCard()}
     <div class="card" style="flex-direction:row;align-items:center;gap:12px;padding:12px 14px"><button class="gplay" data-line aria-label="${L("Play Leader Line", "Ouvir a Leader Line")}">${I.play}</button>
@@ -817,11 +826,34 @@ function home() {
   app.querySelector("[data-line]").onclick = () => speakHL(app.querySelector("[data-hline]"), lineFor(n), { voiceName: S.profile.voice });
   app.querySelector("[data-ptsinfo]").onclick = pointsInfo;
   app.querySelector("[data-rowinfo]").onclick = rowInfo;
+  wireInstallCard();
   app.querySelector("[data-steps]").onclick = () => openSheet(L("Today's plan", "Plano de hoje"), `<ol class="steps">${stepNames.map((x, i) => `<li><span class="n">${i + 1}</span><span style="flex:1">${esc(x)}</span></li>`).join("")}</ol>
     <p class="small muted">${S.profile.mode === "listen" ? L("Listen mode turns these into a quiet audio episode.", "O modo Ouvir transforma estas etapas num episódio de áudio para ouvir em silêncio.") : L("About " + D.minutes + " minutes, most of it speaking out loud.", "Cerca de " + D.minutes + " minutos, quase todos falando em voz alta.")}</p>`);
   app.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { S.profile.mode = b.dataset.mode; persist(); home(); }));
 }
 
+// "Add to Home Screen" card, after Day 1, until installed or dismissed. Convenience only: progress is
+// backed up online, so nothing depends on it. Android/Chrome offers its own install prompt (one tap).
+let installEvt = null;
+window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
+const isInstalled = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch { return false; } };
+const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function installCard() {
+  if (isInstalled() || S.profile.installHidden || !S.days[1]?.done) return "";
+  const steps = isIOS()
+    ? L(`In Safari, tap <b>Share</b> <span aria-hidden="true">⬆︎</span>, then <b>Add to Home Screen</b>.`, `No Safari, toque em <b>Compartilhar</b> <span aria-hidden="true">⬆︎</span> e depois em <b>Adicionar à Tela de Início</b>.`)
+    : installEvt ? "" : L(`In the browser menu <b>⋮</b>, tap <b>Install app</b> or <b>Add to Home screen</b>.`, `No menu do navegador <b>⋮</b>, toque em <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>.`);
+  return `<div class="card installcard" data-install><div class="row between" style="align-items:flex-start;gap:10px"><b>${L("Put the app on your Home Screen", "Coloque o app na sua Tela de Início")}</b>
+      <button class="icon-btn small" data-installx aria-label="${L("Hide", "Ocultar")}">${I.close}</button></div>
+    <span class="small muted">${L("It opens full screen with one tap, like any app.", "Ele abre em tela cheia com um toque, como qualquer app.")}</span>
+    ${steps ? `<span class="small">${steps}</span>` : `<button class="btn small primary" style="align-self:flex-start" data-installgo>${L("Install", "Instalar")}</button>`}</div>`;
+}
+function wireInstallCard() {
+  const c = app.querySelector("[data-install]"); if (!c) return;
+  c.querySelector("[data-installx]").onclick = () => { S.profile.installHidden = true; persist(); c.remove(); };
+  const go = c.querySelector("[data-installgo]");
+  if (go) go.onclick = async () => { try { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r?.outcome === "accepted") { track("installed", true); c.remove(); } } catch {} };
+}
 // Home: what Leader Studio is, who is in it, and how far the learner got.
 function studioHomeCard() {
   const total = SPEECHES.length + TECHNIQUES.length, done = studioDone();

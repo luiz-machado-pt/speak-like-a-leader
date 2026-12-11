@@ -9,6 +9,8 @@ export const FREE_DAYS = 3;
 
 // Sales page / checkout. Empty until the Kiwify (or Hotmart) product exists: the Buy button is then hidden.
 export const CHECKOUT_URL = "";
+// Hotmart offer link with the launch price (R$ 197). Used while launch places are left; then CHECKOUT_URL.
+export const CHECKOUT_URL_PROMO = "";
 // Who sells the course, shown on the Terms and Privacy pages. Fill in before the launch.
 export const SELLER = { name: "Sharp Answers LDA", email: "support@sharp-answers.com", country: "Portugal" };
 export const GUARANTEE_DAYS = 7;
@@ -17,7 +19,7 @@ export const CODES_URL = "";
 // true for the customer launch: removes the tester tools (note button, "How was today?", unlock all days,
 // five taps on the version line) for everyone, including people who tested earlier versions.
 export const CUSTOMER_RELEASE = false;
-export const PRICE = { regular: "R$ 297", promo: "R$ 197", promoEnds: "2026-12-20T23:59:59-03:00", promoLabel: "Christmas price until 20 December", promoLabel_pt: "Preço de Natal até 20 de dezembro" };
+export const PRICE = { regular: "R$ 297", promo: "R$ 197", promoLimit: 50, promoLabel: "Launch price for the first 50 buyers", promoLabel_pt: "Preço de lançamento para os 50 primeiros" };
 
 const ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O, 1/I
 const SALT = "sll-access-2026:";
@@ -48,4 +50,6 @@ export function makeCode(rand = Math.random) {
   return formatCode(body + check(body));
 }
 
-export const promoOn = (now = Date.now()) => now <= Date.parse(PRICE.promoEnds);
+// Launch price for the first PRICE.promoLimit buyers. `left` comes from the code service (GET /promo);
+// unknown (offline, no server yet) → the launch price is shown.
+export const promoOn = (left = null) => left == null || left > 0;

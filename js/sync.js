@@ -29,7 +29,7 @@ export const validEmail = (e) => { const s = String(e || "").trim(); return s.le
 
 // ---------------- merge (pure: no browser needed, unit-tested) ----------------
 // Settings that belong to one phone only, never uploaded and never taken from the backup.
-const DEVICE_ONLY = ["ttsSpeed", "modelReady", "micOk", "naturalReady", "voice", "model", "modelChosen", "unlockAll", "tester"];
+const DEVICE_ONLY = ["ttsSpeed", "modelReady", "micOk", "naturalReady", "voice", "model", "modelChosen", "unlockAll", "tester", "installHidden"];
 const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 const num = (x) => (typeof x === "number" && isFinite(x) ? x : 0);
 const blank = (v) => v === undefined || v === null || v === "";
