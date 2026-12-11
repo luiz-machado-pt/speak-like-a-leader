@@ -1,6 +1,7 @@
 # Speak Like a Leader: notes for future work
 
-Static PWA (vanilla ES modules, no build step), hosted on GitHub Pages from `main`.
+Static PWA (vanilla ES modules, no build step), hosted on GitHub Pages from `main` at https://speak.sharp-answers.com
+(custom domain via the `CNAME` file; DNS is a CNAME `speak` → `luiz-machado-pt.github.io` in AWS Route 53).
 Every release: bump `APP_VERSION` in `js/app.js` and `CACHE` in `sw.js`.
 
 ## Design rules (from the course owner's feedback)
