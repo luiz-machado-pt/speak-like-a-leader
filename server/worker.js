@@ -15,7 +15,7 @@
 //   ADMIN_KEY   secret: any long random text, for the /admin pages
 //   RESEND_KEY  secret: API key from resend.com (sends the emails)
 //   FROM        e.g. "Speak Like a Leader <support@sharp-answers.com>"
-//   APP_URL     e.g. "https://luiz-machado-pt.github.io/speak-like-a-leader/"
+//   APP_URL     e.g. "https://speak.sharp-answers.com/"
 //   PRODUCT_ID  optional: only sales of this Hotmart product id make codes
 //   PROMO_LIMIT optional: launch price for the first N buyers (default 50); GET /promo → {limit, sold, left}
 //   KV binding  SALES (a KV namespace)
@@ -183,7 +183,7 @@ async function find(env, q) {
 
 // ---- the purchase email (Portuguese first: most buyers are in Brazil) ----
 export function emailFor(env, s) {
-  const app = env.APP_URL || "https://luiz-machado-pt.github.io/speak-like-a-leader/";
+  const app = env.APP_URL || "https://speak.sharp-answers.com/";
   const link = `${app}#/unlock/${s.code}`;
   const first = String(s.name || "").trim().split(/\s+/)[0] || "";
   const box = `<div style="font:600 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:2px;background:#f2f4ff;border-radius:12px;padding:16px 20px;display:inline-block;margin:8px 0">${esc(s.code)}</div>`;
@@ -440,7 +440,7 @@ async function allowForgot(env, email) {
 }
 // ---- the "continue where you stopped" email (Portuguese first, like the purchase email) ----
 export function linkEmailFor(env, token, lang = "pt", name = "") {
-  const app = env.APP_URL || "https://luiz-machado-pt.github.io/speak-like-a-leader/";
+  const app = env.APP_URL || "https://speak.sharp-answers.com/";
   const link = `${app}#/restore/${token}`;
   const first = String(name || "").trim().split(/\s+/)[0] || "";
   const btn = (t) => `<a href="${esc(link)}" style="display:inline-block;background:#3b5bfd;color:#fff;text-decoration:none;font-weight:600;padding:14px 22px;border-radius:12px">${t}</a>`;

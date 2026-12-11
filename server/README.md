@@ -15,7 +15,7 @@ English with the one-tap unlock link, and blocks the code after a refund or char
    - `RESEND_KEY`: the Resend API key (secret)
    - `HOTTOK`: from Hotmart, step 4 (secret)
    - `FROM`: `Speak Like a Leader <support@sharp-answers.com>`
-   - `APP_URL`: `https://luiz-machado-pt.github.io/speak-like-a-leader/`
+   - `APP_URL`: `https://speak.sharp-answers.com/`
    - `PRODUCT_ID`: the Hotmart product id (optional)
 4. **Hotmart**: Tools → Webhook → new configuration, URL `https://sll-codes.<account>.workers.dev/hotmart`,
    version 2.0.0, your product, events: Purchase approved, Purchase complete, Refunded, Chargeback,
