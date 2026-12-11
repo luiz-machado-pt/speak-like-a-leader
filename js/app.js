@@ -14,7 +14,7 @@ import { track, reportErrors } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "13.5";
+export const APP_VERSION = "13.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -826,7 +826,7 @@ function home() {
       <div class="stack" style="gap:0"><span class="small muted">${L("Leader Line of the day", "Leader Line do dia")}</span><b style="font-family:var(--head)" data-hline>“${esc(lineFor(n).replace(/\s*\[p\]\s*/g, " "))}”</b></div></div>
     <a class="card studiocard" href="#/twisters"><div class="stack" style="gap:2px;min-width:0"><span class="label">${L("Warm-up · any time", "Aquecimento · quando quiser")}</span>
       <b style="font-family:var(--head);font-size:17px">${L("Tongue twisters", "Trava-línguas")}</b>
-      <span class="small muted">${L(`${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} twisters for the sounds that are hardest for Brazilians · 2 minutes`, `${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} frases para os sons mais difíceis para brasileiros · 2 minutos`)}</span></div><span class="chev" aria-hidden="true">›</span></a>
+      <span class="small muted">${hasAccess() ? L(`${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} twisters for the sounds that are hardest for Brazilians · 2 minutes`, `${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} frases para os sons mais difíceis para brasileiros · 2 minutos`) : L(`For the sounds hardest for Brazilians · ${TWISTER_FREE} free, ${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} in the full course`, `Para os sons mais difíceis para brasileiros · ${TWISTER_FREE} grátis, ${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} no curso completo`)}</span></div><span class="chev" aria-hidden="true">›</span></a>
     ${studioHomeCard()}`, { tab: "home" });
   app.querySelector("[data-line]").onclick = () => speakHL(app.querySelector("[data-hline]"), lineFor(n), { voiceName: S.profile.voice });
   app.querySelector("[data-ptsinfo]").onclick = pointsInfo;
@@ -860,13 +860,20 @@ function wireInstallCard() {
   if (go) go.onclick = async () => { try { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r?.outcome === "accepted") { track("installed", true); c.remove(); } } catch {} };
 }
 // Tongue twisters page (from Today): grouped by sound, each with listen (slow / natural) and Say it.
+const TWISTER_FREE = 3; // free days: the first 3 twisters; the rest are in the full course
 function twisters() {
+  const open = hasAccess();
+  let n = 0;
+  const groups = TWISTER_GROUPS.map((g) => ({ ...g, list: g.items.map((t) => ({ t, free: open || n++ < TWISTER_FREE })) }));
+  const total = TWISTER_GROUPS.reduce((a, g) => a + g.items.length, 0);
+  const locked = (t) => `<a class="item twlocked" href="#/unlock"><span class="text">${esc(t)}</span><span class="tag paytag" style="align-self:flex-start">${I.lock}${L("Full course", "Curso completo")}</span></a>`;
   shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Back to Today", "Voltar para Hoje")}">${I.back}</a><span class="label" style="flex:1">${L("Warm-up", "Aquecimento")}</span></div>
     <div class="stack" style="gap:6px"><h1 style="font-size:28px">${L("Tongue twisters", "Trava-línguas")}</h1>
-      <p class="muted">${L("Listen, then say it: slow and huge first, then at natural speed. A great warm-up before a meeting.", "Ouça e repita: primeiro devagar e exagerado, depois na velocidade normal. Ótimo aquecimento antes de uma reunião.")}</p></div>
-    ${TWISTER_GROUPS.map((g, gi) => `<div class="stack" style="gap:10px"><div class="stack" style="gap:2px"><span class="label">${esc(T(g, "sound"))}</span><span class="small muted">${esc(T(g, "tip"))}</span></div>
-      <div class="stack twlist" style="gap:12px">${repeatItems(g.items, "tw" + gi + "_")}</div></div>`).join("")}`, { tab: "home" });
-  TWISTER_GROUPS.forEach((g, gi) => wireRepeat(g.items, "tw" + gi + "_"));
+      <p class="muted">${L("Listen, then say it: slow and huge first, then at natural speed. A great warm-up before a meeting.", "Ouça e repita: primeiro devagar e exagerado, depois na velocidade normal. Ótimo aquecimento antes de uma reunião.")}</p>
+      ${open ? "" : `<a class="card outline freenote" href="#/unlock"><span class="small"><b>${L(`${TWISTER_FREE} free to try.`, `${TWISTER_FREE} grátis para experimentar.`)}</b> ${L(`The other ${total - TWISTER_FREE} are in the full course.`, `As outras ${total - TWISTER_FREE} fazem parte do curso completo.`)}</span><span class="small linkish">${I.lock} ${L("Unlock", "Liberar")}</span></a>`}</div>
+    ${groups.map((g, gi) => `<div class="stack" style="gap:10px"><div class="stack" style="gap:2px"><span class="label">${esc(T(g, "sound"))}</span><span class="small muted">${esc(T(g, "tip"))}</span></div>
+      <div class="stack twlist" style="gap:12px">${g.list.map((x, i) => (x.free ? repeatItems([x.t], "tw" + gi + "_" + i + "_") : locked(x.t))).join("")}</div></div>`).join("")}`, { tab: "home" });
+  groups.forEach((g, gi) => g.list.forEach((x, i) => { if (x.free) wireRepeat([x.t], "tw" + gi + "_" + i + "_"); }));
 }
 // Home: what Leader Studio is, who is in it, and how far the learner got.
 function studioHomeCard() {
