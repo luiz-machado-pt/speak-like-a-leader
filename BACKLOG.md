@@ -35,3 +35,9 @@ Review the Portuguese interface on the phone and approve or change these word ch
 - Drill feedback, e.g. "Sua palavra mais forte pareceu ser “didn't”. Alvo: “budget”."
 - Brand terms kept in English: Leader Line, Leader Studio, Cold Take, Hot Take, Boss, Mouth Gym, rank names
 - Any other wording that sounds unnatural (send a screenshot)
+
+## Future courses (one address, one account)
+All courses live in this one app at speak.sharp-answers.com, so one email/backup covers them all and a learner can
+buy the next course in one tap. Naming: a "Speak Like a…" series (Leader = business; Local = travel; later Pro =
+interviews, Host = hospitality); optional umbrella brand "Speak Sharp" (check INPI/Portugal trademark first).
+When the second course comes: a course chooser, and progress kept per course under the same account.

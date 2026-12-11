@@ -52,3 +52,8 @@ two Day 1 recordings) in D1, so a phone change or Safari clearing its storage lo
 ## Daily clean-up (once)
 Worker → Settings → Triggers → Cron Triggers → add `17 3 * * *`. Every night it deletes accounts with no
 activity for 24 months (progress, recordings, device keys) and expired links, as the Privacy page promises.
+
+## Launch numbers
+The app counts a few anonymous steps (first_open, welcome_done, welcome_skip_steps, dayN_start, dayN_done,
+unlock_view, buy_click, code_ok): daily totals only, no IDs. Testers' phones are not counted.
+`curl -H "x-admin-key: $ADMIN_KEY" "https://…/admin/stats?days=30"` → totals and per-day rows.

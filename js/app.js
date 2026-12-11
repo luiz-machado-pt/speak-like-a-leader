@@ -10,10 +10,11 @@ import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { L, T, setLang, isPT } from "./i18n.js";
+import { track } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "12.2";
+export const APP_VERSION = "12.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -32,7 +33,10 @@ const MENU_COLORS = [
 ];
 function applyMenuColor() { document.documentElement.dataset.menu = S.profile.menu || "white"; }
 applyMenuColor();
-setLang(S.profile.lang || "pt"); // interface language: Portuguese by default (Brazil launch)
+setLang(S.profile.lang || "pt");
+try { if (S.profile.tester && !CUSTOMER_RELEASE) localStorage.setItem("sll.notrack", "1"); } catch {} // testers are not counted
+track("first_open", true);
+window.__sllTrack = (e) => track(e); // interface language: Portuguese by default (Brazil launch)
 function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || DEFAULT_VOICE, live: false }); } // everything is pre-recorded in Adam: no second voice on the phone
 S.profile.kvoice = DEFAULT_VOICE; S.profile.engine = "natural"; // one course voice for the launch: Adam (ElevenLabs studio recordings)
 applyEngine();
@@ -562,7 +566,7 @@ async function codeOnline(code) {
   if (r?.revoked) { route(); toast(L("This code was cancelled after a refund. Questions: support@sharp-answers.com", "Este código foi cancelado após um reembolso. Dúvidas: support@sharp-answers.com"), 5000); }
   else if (r?.restored) { route(); toast(L("Progress restored", "Progresso recuperado"), 3500); }
 }
-function saveCode(v) { S.license = { code: formatCode(v), at: new Date().toISOString() }; persist(); }
+function saveCode(v) { track("code_ok", true); S.license = { code: formatCode(v), at: new Date().toISOString() }; persist(); }
 // Link from the purchase email or thank-you page: #/unlock/SLL-XXXX-XXXX
 function unlockWith(code) {
   if (codeOk(code)) { saveCode(code); history.replaceState(null, "", "#/"); route(); toast(L("Full course unlocked", "Curso completo liberado")); codeOnline(code); }
@@ -570,6 +574,7 @@ function unlockWith(code) {
 }
 function unlockScreen(day) {
   if (hasAccess()) { history.replaceState(null, "", "#/"); return home(); }
+  track("unlock_view", true);
   const promo = promoOn(), finished = S.days[FREE_DAYS]?.done;
   shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Back to Today", "Voltar para Hoje")}">${I.back}</a><span class="label" style="flex:1">${L("Full course", "Curso completo")}</span></div>
     <div class="stack" style="gap:6px"><h1 style="font-size:28px">${finished ? L("You finished the free days", "Você terminou os dias grátis") : day ? (typeof day === "string" ? L(`${esc(day)} is in the full course`, `O ${esc(day)} faz parte do curso completo`) : L(`Day ${day} is in the full course`, `O ${esc(dayLabel(dayDef(day)) || "Dia " + day)} faz parte do curso completo`)) : L("Unlock the full course", "Libere o curso completo")}</h1>
@@ -577,7 +582,7 @@ function unlockScreen(day) {
     <div class="card textcard"><span class="label">${L("What you get", "O que você recebe")}</span>
       <ul class="paylist"><li>${L(`${ALL.length - FREE_DAYS} more guided days: meetings, presentations, the Boss Challenges`, `Mais ${ALL.length - FREE_DAYS} dias guiados: reuniões, apresentações e os Boss Challenges`)}</li><li>${L("Leader Lines and the before/after of your own voice", "As Leader Lines e o antes e depois da sua própria voz")}</li><li>${L("Listen mode for the car, and offline use", "Modo Ouvir para o carro, e uso offline")}</li><li>${L(`Pay once, keep it for good · ${GUARANTEE_DAYS}-day money-back guarantee`, `Pague uma vez, é seu para sempre · garantia de ${GUARANTEE_DAYS} dias ou seu dinheiro de volta`)}</li></ul>
       <div class="price">${promo ? `<s class="muted">${PRICE.regular}</s> <b>${PRICE.promo}</b><span class="small muted">${esc(T(PRICE, "promoLabel"))}</span>` : `<b>${PRICE.regular}</b>`}</div>
-      ${CHECKOUT_URL ? `<a class="btn primary block" href="${esc(CHECKOUT_URL)}" target="_blank" rel="noopener">${L("Buy the full course ↗", "Comprar o curso completo ↗")}</a><span class="small muted">${L("You get your access code by email right after paying (Pix or card).", "Você recebe seu código de acesso por e-mail logo após o pagamento (Pix ou cartão).")}</span>` : `<span class="small muted">${L("Sales open soon. If you already paid, enter the code you received.", "As vendas abrem em breve. Se você já pagou, digite o código que recebeu.")}</span>`}</div>
+      ${CHECKOUT_URL ? `<a class="btn primary block" href="${esc(CHECKOUT_URL)}" target="_blank" rel="noopener" onclick="window.__sllTrack&&window.__sllTrack('buy_click')">${L("Buy the full course ↗", "Comprar o curso completo ↗")}</a><span class="small muted">${L("You get your access code by email right after paying (Pix or card).", "Você recebe seu código de acesso por e-mail logo após o pagamento (Pix ou cartão).")}</span>` : `<span class="small muted">${L("Sales open soon. If you already paid, enter the code you received.", "As vendas abrem em breve. Se você já pagou, digite o código que recebeu.")}</span>`}</div>
     <div class="card"><b>${L("I have a code", "Tenho um código")}</b><span class="small muted">${L("From your purchase email or a gift card.", "Do e-mail da compra ou de um cartão-presente.")}</span>${codeForm()}<a href="#" class="small" data-forgot>${L("I forgot my code", "Esqueci meu código")}</a></div>
     <p class="small muted" style="text-align:center"><a href="#/terms">${L("Terms of sale", "Termos de venda")}</a> · <a href="#/privacy">${L("Privacy and AI voices", "Privacidade e vozes de IA")}</a></p>`, { tab: "home" });
   wireCodeForm(app, () => { location.hash = day ? `#/day/${day}/${resumeAt(day)}` : "#/"; });
@@ -652,9 +657,10 @@ function infoPage(kind) {
       sec("What is backed up online", P("Your email, first name, industry, progress, scores, the text of what you said (transcripts), your access code, and your two Day 1 recordings (so you can compare Day 1 with today on any phone). All your other recordings stay only on this phone. Tester notes are not uploaded.") + P("Where: Cloudflare (servers in the EU and the US). Why: backup and restore, nothing else. We don't sell or share it.")),
       sec("How long", P("Until you delete it. Accounts with no activity for 24 months are deleted.")),
       sec("Emails", P("We email you only what you ask for (a link to continue, your access code). Tips and news only if you ticked the box; turn it off any time in Settings → Account and backup.")),
+      sec("Usage numbers", P("To improve the course, the app counts a few anonymous steps (for example: Day 1 started, Day 3 finished, Buy tapped). Only daily totals are kept, with no name, email, ID or IP address, and nothing that identifies you.")),
     ] : [sec("Your data stays on your phone", P("There is no account and no server. Your profile, progress, scores, notes and voice recordings are stored only on this device, in the app's own storage. We can't see them."))]),
     sec("Your voice", P(`Recordings are turned into text on this device by a speech model that runs on the phone. ${cloud ? "Only your two Day 1 recordings are uploaded, for the backup." : "Your voice is never uploaded."}`)),
-    sec("AI voices", P("The course voice, Adam, is an AI voice made with ElevenLabs. The lesson audio was generated in advance; nothing you type or say is sent to ElevenLabs.") + P("Your own edited words are spoken by an AI voice that runs on your phone (Kokoro), or by your phone's built-in voice.")),
+    sec("AI voices", P("The course voice, Adam, is an AI voice made with ElevenLabs. The lesson audio was generated in advance; nothing you type or say is sent to ElevenLabs.")),
     sec("What the app downloads", P("The app and lesson audio come from GitHub Pages. The speech model and voice engine are downloaded once from Hugging Face and jsDelivr. Fonts come from Google Fonts, and Leader Studio videos from YouTube (privacy-enhanced mode). These services see your IP address when they deliver files, like any website.")),
     sec("Payment", P(`If you buy the full course, payment is handled by the checkout platform, under its own privacy policy. The app only stores your access code${cloud ? ", on this device and in your online backup" : ", on this device"}.`)),
     sec("Delete everything", P(`Settings → Your data → <b>Delete all my data</b> removes everything from this device at once${cloud ? ", and your online backup too" : ""}. Backup files you saved yourself are in your Files app: delete those too. ${cloud ? `You can also ask ${contact} to delete your account.` : `Questions: ${contact}.`}`)),
@@ -672,9 +678,10 @@ function infoPage(kind) {
       sec("O que fica salvo online", P("Seu e-mail, primeiro nome, área, progresso, notas, o texto do que você falou (transcrições), seu código de acesso e suas duas gravações do Dia 1 (para comparar o Dia 1 com hoje em qualquer celular). Todas as outras gravações ficam só neste celular. As anotações de teste não são enviadas.") + P("Onde: Cloudflare (servidores na União Europeia e nos EUA). Para quê: backup e recuperação, nada mais. Não vendemos nem compartilhamos seus dados.")),
       sec("Por quanto tempo", P("Até você apagar. Contas sem atividade por 24 meses são apagadas.")),
       sec("E-mails", P("Só enviamos o que você pede (um link para continuar, seu código de acesso). Dicas e novidades, só se você marcou a opção; desligue quando quiser em Ajustes → Conta e backup.")),
+      sec("Números de uso", P("Para melhorar o curso, o app conta alguns passos de forma anônima (por exemplo: Dia 1 iniciado, Dia 3 concluído, Comprar tocado). Só guardamos totais por dia, sem nome, e-mail, identificador ou endereço IP, e nada que identifique você.")),
     ] : [sec("Seus dados ficam no seu celular", P("Não há conta nem servidor. Seu perfil, progresso, notas, anotações e gravações de voz ficam guardados só neste aparelho, no armazenamento do próprio app. Nós não temos acesso a eles."))]),
     sec("Sua voz", P(`As gravações são transformadas em texto neste aparelho, por um modelo de fala que roda no celular. ${cloud ? "Só as suas duas gravações do Dia 1 são enviadas, para o backup." : "Sua voz nunca é enviada pela internet."}`)),
-    sec("Vozes de IA", P("A voz do curso, Adam, é uma voz de IA feita com a ElevenLabs. O áudio das lições foi gerado com antecedência; nada do que você digita ou fala é enviado à ElevenLabs.") + P("Suas próprias palavras editadas são faladas por uma voz de IA que roda no seu celular (Kokoro) ou pela voz nativa do seu celular.")),
+    sec("Vozes de IA", P("A voz do curso, Adam, é uma voz de IA feita com a ElevenLabs. O áudio das lições foi gerado com antecedência; nada do que você digita ou fala é enviado à ElevenLabs.")),
     sec("O que o app baixa", P("O app e o áudio das lições vêm do GitHub Pages. O modelo de fala e o mecanismo de voz são baixados uma vez do Hugging Face e do jsDelivr. As fontes vêm do Google Fonts, e os vídeos do Leader Studio, do YouTube (modo de privacidade aprimorada). Esses serviços veem seu endereço IP quando entregam os arquivos, como qualquer site.")),
     sec("Pagamento", P(`Se você comprar o curso completo, o pagamento é processado pela plataforma de checkout, de acordo com a política de privacidade dela. O app guarda apenas o seu código de acesso${cloud ? ", neste aparelho e no seu backup online" : ", neste aparelho"}.`)),
     sec("Apagar tudo", P(`Ajustes → Seus dados → <b>Apagar todos os meus dados</b> remove tudo deste aparelho de uma vez${cloud ? ", e também o backup online" : ""}. Os arquivos de backup que você mesmo salvou ficam no app Arquivos: apague-os também. ${cloud ? `Você também pode pedir a ${contact} que apague sua conta.` : `Dúvidas: ${contact}.`}`)),
@@ -928,7 +935,7 @@ function studioSpeech(id) {
       <span class="small muted">${L("This is the app's voice showing the pauses, not the speaker.", "Esta é a voz do app mostrando as pausas, não a voz de quem discursou.")}</span></div>
     <div class="card outline"><span class="label">3 · ${L("What to notice", "Repare")}</span><ul class="notice">${T(sp, "notice").map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>
     <div class="stack" style="gap:8px"><span class="label">4 · ${L("Your turn: say the line with the pauses", "Sua vez: diga a frase com as pausas")}</span><div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div></div>
-    ${tech ? `<a class="btn ghost block" href="#/studio/t/${tech.id}?from=${sp.id}">${L(`Next: use ${esc(tech.name)} in your own words`, `Agora pratique “${esc(T(tech, "name"))}”`)}</a>` : ""}`, { session: true });
+    ${tech ? `<a class="btn ghost block" href="#/studio/t/${tech.id}?from=${sp.id}">${L(`Now practise “${esc(tech.name)}”`, `Agora pratique “${esc(T(tech, "name"))}”`)}</a>` : ""}`, { session: true });
   const q = (x) => app.querySelector(x);
   let replays = 0; const replay = () => { stopSpeech(); q("[data-vwrap]").classList.remove("ended"); q("[data-vid]").src = clipSrc(sp, ++replays); };
   const rp = q("[data-replay]"); if (rp) rp.onclick = replay;
@@ -1165,11 +1172,11 @@ function onboarding() {
   const start = () => {
     S.profile.name = q("[data-name]").value.trim(); S.profile.industry = q("[data-industry]").value;
     setAccount(q("[data-email]").value, q("[data-mkt]").checked);
-    S.profile.onboarded = true; persist(); location.hash = "#/hello";
+    S.profile.onboarded = true; persist(); track("welcome_done", true); location.hash = "#/hello";
     try { navigator.storage?.persist?.(); } catch {} // ask the browser not to clear this site's storage
     ensureAccount();
   };
-  q("[data-anyway]").onclick = () => { if (q("[data-name]").value.trim() && validEmail(q("[data-email]").value) && q("[data-industry]").value) start(); else check(); };
+  q("[data-anyway]").onclick = () => { if (q("[data-name]").value.trim() && validEmail(q("[data-email]").value) && q("[data-industry]").value) { track("welcome_skip_steps", true); start(); } else check(); };
   q("[data-go]").onclick = () => { if (todo().length) return check(); start(); };
 }
 // First win: 10 seconds, one sentence, hear yourself. Also gets the microphone permission and
@@ -1215,6 +1222,7 @@ const continueBtn = (label = L("Continue", "Continuar")) => `<button class="btn 
 
 function session(day, idx) {
   curDay = day;
+  if (idx === 0) track(`day${day}_start`, true);
   const D = dayDef(day);
   if (!D || !D.steps[idx]) return (location.hash = "#/");
   const step = D.steps[idx];
@@ -2076,6 +2084,7 @@ function stepBoss(day, idx) {
 function done(day) {
   const ds = dayState(day);
   const justDone = !ds.done;
+  track(`day${day}_done`, true);
   if (!ds.done) {
     ds.done = true; ds.completedAt = Date.now(); addXP(50);
     const today = new Date().toDateString(), y = new Date(Date.now() - 864e5).toDateString();
@@ -2121,7 +2130,7 @@ function done(day) {
       <div class="row">${[1, 2, 3, 4, 5].map((n) => `<button class="btn small ghost" data-r="${n}">${n}</button>`).join("")}</div>
       <textarea rows="3" placeholder="${L("What would you change about today's session?", "O que você mudaria na sessão de hoje?")}" data-dnote></textarea>
       <button class="btn small ghost" data-savenote style="align-self:flex-start">${L("Save feedback", "Salvar opinião")}</button></div>` : ""}
-    ${nextDay ? `<a class="btn primary block" href="#/">${L("Next: ", "Próximo: ")}${esc(T(nextDay, "title"))}</a>` : `<a class="btn primary block" href="#/progress">${L("See your progress", "Ver seu progresso")}</a>`}`, { session: true });
+    ${nextDay ? `<a class="btn primary block" href="#/">${L("Next: ", "Próximo: ")}${esc(dayLabel(nextDay))}</a><p class="small muted" style="text-align:center;margin-top:-4px">${esc(T(nextDay, "title"))}</p>` : `<a class="btn primary block" href="#/progress">${L("See your progress", "Ver seu progresso")}</a>`}`, { session: true });
   wirePlayers(app);
   if (waiting) ensureModel();
   if (!S.profile.tester) return;
@@ -2295,6 +2304,19 @@ function voiceOptions(voices) {
 }
 
 // ----- settings -----
+// Help → Questions and answers (short, practical; the support email is at the end).
+function faqSheet() {
+  const qa = [
+    [L("I lost my access code", "Perdi meu código de acesso"), L(`Look for the email "Your access code" from ${SELLER.email} (also in spam). Or tap "I forgot my code" on the unlock screen: we send it again to the email you used to buy.`, `Procure o e-mail "Seu acesso ao Speak Like a Leader" de ${SELLER.email} (veja também o spam). Ou toque em "Esqueci meu código" na tela de desbloqueio: enviamos de novo para o e-mail da compra.`)],
+    [L("I changed phones (or my progress disappeared)", "Troquei de celular (ou meu progresso sumiu)"), L("Open the app on the new phone and type the same email on the welcome page: we email you a link that brings everything back. Or open the link in your purchase email, or type your access code.", "Abra o app no celular novo e digite o mesmo e-mail na tela de boas-vindas: enviamos um link que traz tudo de volta. Ou abra o link do e-mail da compra, ou digite seu código de acesso.")],
+    [L("The microphone doesn't work", "O microfone não funciona"), L(`iPhone: Settings → Safari → Microphone → Allow (or tap "aA" in the address bar → Website Settings). Android: tap the lock next to the address → Permissions → Microphone. Then reopen the app.`, `iPhone: Ajustes → Safari → Microfone → Permitir (ou toque em "aA" na barra de endereço → Ajustes do Site). Android: toque no cadeado ao lado do endereço → Permissões → Microfone. Depois abra o app de novo.`)],
+    [L("My score didn't appear", "Minha nota não apareceu"), L("The speech model must be downloaded once (about 40 MB, on Wi-Fi): Settings → Speech recognition → Download. After that it works offline.", "O modelo de fala precisa ser baixado uma vez (cerca de 40 MB, no Wi-Fi): Ajustes → Reconhecimento de fala → Baixar. Depois funciona offline.")],
+    [L("Can I use it on more than one device?", "Posso usar em mais de um aparelho?"), L("Yes, your own devices: use the same email or access code on each one. Your progress is kept in sync.", "Sim, nos seus próprios aparelhos: use o mesmo e-mail ou código em cada um. Seu progresso fica sincronizado.")],
+    [L("How do I get a refund?", "Como peço reembolso?"), L(`Within ${GUARANTEE_DAYS} days of buying, ask through the checkout platform (Hotmart) or write to us. No questions asked.`, `Em até ${GUARANTEE_DAYS} dias da compra, peça pela plataforma de pagamento (Hotmart) ou escreva para nós. Sem perguntas.`)],
+  ];
+  openSheet(L("Questions and answers", "Perguntas frequentes"), `<div class="stack" style="gap:12px">${qa.map(([q, a]) => `<div class="card"><b>${esc(q)}</b><p class="small">${esc(a)}</p></div>`).join("")}
+    <p class="small muted">${L("Still need help? Write to", "Ainda precisa de ajuda? Escreva para")} <a href="mailto:${esc(SELLER.email)}">${esc(SELLER.email)}</a>.</p></div>`);
+}
 function settings() {
   const voices = englishVoices();
   // Grouped list: a small label above each group, one card per group, one row per setting.
@@ -2339,6 +2361,10 @@ function settings() {
       <label class="srow sbtn">${L("Restore from a backup file", "Restaurar de um arquivo de backup")}<input type="file" accept="application/json" data-import hidden></label>
       <button class="srow sbtn danger" type="button" data-reset>${L("Delete all my data", "Apagar todos os meus dados")}</button>`,
       `<p class="sfoot">${hasOnlineCopy() ? L("Delete removes your progress, recordings, access code and saved audio from this phone, and your online backup. Backup files you saved are in your Files.", "Apagar remove o progresso, as gravações, seu código de acesso e os áudios salvos deste celular, e também o backup online. Os arquivos de backup que você salvou ficam no app Arquivos.") : L("Delete removes progress, recordings, your access code and saved audio from this phone; backup files you saved are in your Files.", "Apagar remove o progresso, as gravações, seu código de acesso e os áudios salvos deste celular; os arquivos de backup que você salvou ficam no app Arquivos.")}</p>`)}
+    ${group(L("Help", "Ajuda"), `
+      <button class="srow slink" type="button" data-faq><span class="st">${L("Questions and answers", "Perguntas frequentes")}</span><span class="chev" aria-hidden="true">›</span></button>
+      <a class="srow slink" href="mailto:${esc(SELLER.email)}?subject=${encodeURIComponent("Speak Like a Leader")}"><span class="stxt"><span class="st">${L("Write to us", "Fale conosco")}</span><span class="ss">${esc(SELLER.email)}</span></span><span class="chev" aria-hidden="true">›</span></a>`,
+      `<p class="sfoot">${L("We usually answer within one working day.", "Costumamos responder em até um dia útil.")}</p>`)}
     ${group(L("About", "Sobre"), `
       ${row(L(`Version ${APP_VERSION}`, `Versão ${APP_VERSION}`), `<span data-updmsg>${L("Updates install by themselves", "As atualizações se instalam sozinhas")}</span>`, `<button class="btn small ghost" data-checkupd>${L("Check", "Verificar")}</button>`)}
       <a class="srow slink" href="#/privacy"><span class="st">${L("Privacy and AI voices", "Privacidade e vozes de IA")}</span><span class="chev" aria-hidden="true">›</span></a>
@@ -2346,6 +2372,7 @@ function settings() {
   const q = (s) => app.querySelector(s);
   wireCodeForm(app);
   wireAccountGroup();
+  q("[data-faq]").onclick = faqSheet;
   // interface language: saved, then a fresh start (day labels and other texts are set when the app loads)
   q("[data-lang]").onchange = (e) => { S.profile.lang = e.target.value; persist(); location.reload(); };
   q("[data-name]").onchange = (e) => { S.profile.name = e.target.value.trim(); persist(); };

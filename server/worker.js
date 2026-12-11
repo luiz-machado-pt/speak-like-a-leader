@@ -64,6 +64,16 @@ export default {
       try { return await acct(req, env, path); }
       catch (e) { console.error(e); return json({ error: "server" }, 500, cors()); }
     }
+    // Launch numbers: anonymous counters per day (no IDs, no IP, no personal data).
+    if (path === "/ev" && req.method === "POST") {
+      if (!env.DB) return new Response(null, { status: 204, headers: cors() });
+      const b = await req.json().catch(() => ({}));
+      const e = String(b.e || "");
+      if (!/^[a-z0-9_]{1,40}$/.test(e)) return json({ error: "bad event" }, 400, cors());
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS events (day TEXT, name TEXT, n INTEGER, PRIMARY KEY (day, name))").run();
+      await env.DB.prepare("INSERT INTO events (day, name, n) VALUES (?, ?, 1) ON CONFLICT (day, name) DO UPDATE SET n = n + 1").bind(now().slice(0, 10), e).run();
+      return new Response(null, { status: 204, headers: cors() });
+    }
     if (path === "/revoked" && req.method === "GET") {
       const list = (await env.SALES.get("revoked", "json")) || [];
       return json({ codes: list }, 200, { ...cors(), "cache-control": "public, max-age=600" });
@@ -72,6 +82,14 @@ export default {
     if (path.startsWith("/admin/")) {
       if (!env.ADMIN_KEY || req.headers.get("x-admin-key") !== env.ADMIN_KEY) return json({ error: "forbidden" }, 403);
       if (path === "/admin/find") return json(await find(env, url.searchParams.get("q") || ""));
+      if (path === "/admin/stats") { // ?days=30 → totals per event, and per day
+        if (!env.DB) return json({ error: "no DB" }, 503);
+        const since = new Date(Date.now() - (Number(url.searchParams.get("days")) || 30) * 864e5).toISOString().slice(0, 10);
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS events (day TEXT, name TEXT, n INTEGER, PRIMARY KEY (day, name))").run();
+        const rows = (await env.DB.prepare("SELECT day, name, n FROM events WHERE day >= ? ORDER BY day, name").bind(since).all()).results || [];
+        const totals = {}; rows.forEach((r) => (totals[r.name] = (totals[r.name] || 0) + r.n));
+        return json({ since, totals, rows });
+      }
       if (path === "/admin/resend" && req.method === "POST") {
         const s = await env.SALES.get(`sale:${url.searchParams.get("t")}`, "json");
         if (!s) return json({ error: "no such sale" }, 404);

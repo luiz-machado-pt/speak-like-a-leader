@@ -16,6 +16,14 @@ export function serverURL() {
   return (dev || CODES_URL || "").replace(/\/+$/, "");
 }
 export const syncOn = () => !!serverURL();
+// Launch numbers: anonymous counters (no ID, nothing personal). `once` events are counted once per phone.
+export function track(e, once = false) {
+  try {
+    if (!syncOn() || localStorage.getItem("sll.notrack")) return;
+    if (once) { const k = "sll.ev." + e; if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); }
+    fetch(serverURL() + "/ev", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ e }), keepalive: true }).catch(() => {});
+  } catch {}
+}
 export const CLIPS = ["baseline-free", "baseline-read"]; // the only recordings that are backed up
 export const validEmail = (e) => { const s = String(e || "").trim(); return s.length <= 254 && /^[^\s@]+@[^\s@]+\.[a-z0-9-]{2,}$/i.test(s); };
 
