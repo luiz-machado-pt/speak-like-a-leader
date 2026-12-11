@@ -14,7 +14,7 @@ import { track, reportErrors } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "13.3";
+export const APP_VERSION = "13.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1597,6 +1597,7 @@ function stepRecord(day, idx, step) {
       if (!gp.isConnected) return speechListeners.delete(show);
       const on = guideOn && st !== "idle";
       gp.dataset.state = on ? st : "idle";
+      const inner = gp.querySelector(".gplayer"); if (inner) inner.dataset.state = gp.dataset.state; // unlocks −10s / +10s while playing
       play.innerHTML = on && st === "loading" ? '<span class="spinner"></span>' : on && st === "playing" ? PAUSE : I.play;
       play.setAttribute("aria-label", on && st === "playing" ? L("Pause", "Pausar") : on && st === "paused" ? L("Continue", "Continuar") : L("Listen to your guide", "Ouvir seu guia"));
       gst.textContent = !on ? L("Listen to your guide", "Ouvir seu guia") : st === "loading" ? L("Converting…", "Convertendo…") : st === "paused" ? L("Paused", "Pausado") : L("Playing your guide", "Tocando seu guia");
