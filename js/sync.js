@@ -106,7 +106,13 @@ export function forUpload(state) {
   const { account, feedback, ...rest } = state || {};
   const profile = { ...(rest.profile || {}) };
   for (const k of DEVICE_ONLY) delete profile[k];
-  return { ...rest, profile };
+  // Waveform shapes (peaks) are only for drawing on this phone: leave them out of the backup (they were most of its size).
+  const slim = (r) => { if (!r || typeof r !== "object") return r; const { peaks, ...x } = r; return x; };
+  const days = {};
+  for (const [k, d] of Object.entries(rest.days || {})) days[k] = d && d.steps ? { ...d, steps: Object.fromEntries(Object.entries(d.steps).map(([i, r]) => [i, slim(r)])) } : d;
+  const baseline = Object.fromEntries(Object.entries(rest.baseline || {}).map(([k, r]) => [k, slim(r)]));
+  const studio = rest.studio && Object.fromEntries(Object.entries(rest.studio).map(([k, r]) => [k, slim(r)]));
+  return { ...rest, profile, ...(rest.days ? { days } : {}), ...(rest.baseline ? { baseline } : {}), ...(studio ? { studio } : {}) };
 }
 
 // ---------------- the sync engine ----------------
@@ -398,6 +404,6 @@ export function syncStatus() {
   if (!a.sk && a.waiting) return { ...base, state: "waiting" };
   if (!a.sk) return { ...base, state: online() ? "pending" : "offline" };
   if (!online() && (a.dirty || a.pending?.length)) return { ...base, state: "offline" };
-  if (a.dirty || a.pending?.length) return { ...base, state: lastError ? "error" : "saving" };
+  if (a.dirty || a.pending?.length) return { ...base, state: lastError ? "error" : "saving", why: lastError };
   return { ...base, state: a.syncedAt ? "saved" : "saving" };
 }

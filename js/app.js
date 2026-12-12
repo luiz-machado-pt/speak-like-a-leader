@@ -14,7 +14,7 @@ import { track, reportErrors } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "13.8";
+export const APP_VERSION = "13.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2661,7 +2661,7 @@ function syncLine() {
     saving: L("Saving…", "Salvando…"),
     offline: L("Waiting for a connection", "Aguardando conexão"),
     pending: L("Saving…", "Salvando…"),
-    error: L("Not saved yet. We'll try again.", "Ainda não salvo. Vamos tentar de novo."),
+    error: L("Not saved yet. We'll try again.", "Ainda não salvo. Vamos tentar de novo.") + (st.why ? ` <span class="muted">(${esc(st.why === "big" ? L("too big", "grande demais") : st.why === "net" ? L("no connection", "sem conexão") : st.why)})</span>` : ""),
     waiting: L(`Open the link we sent to ${esc(st.email)} on this phone`, `Abra neste celular o link que enviamos para ${esc(st.email)}`),
   })[st.state] || "";
 }
