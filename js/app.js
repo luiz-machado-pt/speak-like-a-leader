@@ -860,25 +860,31 @@ function wireInstallCard() {
   if (go) go.onclick = async () => { try { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r?.outcome === "accepted") { track("installed", true); c.remove(); } } catch {} };
 }
 // Tongue twisters page (from Today): grouped by sound, each with listen (slow / natural) and Say it.
-const TWISTER_FREE = 3; // free days: the first 3 twisters; the rest are in the full course
+const TWISTER_FREE = 3; // free days: one twister from each of the first 3 sounds (TH, R, H); the rest is in the full course
 function twisters() {
   const open = hasAccess();
-  let n = 0;
-  const groups = TWISTER_GROUPS.map((g) => ({ ...g, list: g.items.map((t) => ({ t, free: open || n++ < TWISTER_FREE })) }));
+  const isFree = (gi, i) => open || (i === 0 && gi < TWISTER_FREE);
   const total = TWISTER_GROUPS.reduce((a, g) => a + g.items.length, 0);
-  const lastFreeGroup = groups.reduce((k, g, gi) => (g.list.some((x) => x.free) ? gi : k), -1);
-  // After the free ones: one clear card that says what the rest is and how to get it.
-  const upsell = `<div class="card accent twupsell"><b>${I.lock} ${L(`${total - TWISTER_FREE} more tongue twisters in the full course`, `Mais ${total - TWISTER_FREE} trava-línguas no curso completo`)}</b>
-    <span class="small">${L("R, H, S + consonant, -ed, V / W, final L and more. Below you can see what's included.", "R, H, S + consoante, -ed, V / W, L no final e mais. Veja abaixo o que está incluído.")}</span>
-    <a class="btn primary block" href="#/unlock">${L("See the full course", "Ver o curso completo")}</a></div>`;
+  const head = (g) => `<div class="stack" style="gap:2px"><span class="label">${esc(T(g, "sound"))}</span><span class="small muted">${esc(T(g, "tip"))}</span></div>`;
   const locked = (t) => `<a class="item twlocked" href="#/unlock" aria-label="${L("Locked: in the full course", "Bloqueado: faz parte do curso completo")}"><span class="text" aria-hidden="true">${esc(t)}</span><span class="tag paytag" style="align-self:flex-start">${I.lock}${L("Full course", "Curso completo")}</span></a>`;
+  let body;
+  if (open) {
+    body = TWISTER_GROUPS.map((g, gi) => `<div class="stack" style="gap:10px">${head(g)}<div class="stack twlist" style="gap:12px">${g.items.map((t, i) => repeatItems([t], `tw${gi}_${i}_`)).join("")}</div></div>`).join("");
+  } else {
+    // Free trial: the 3 free ones first (three different sounds), then one clear card, then the rest, blurred.
+    const free = TWISTER_GROUPS.slice(0, TWISTER_FREE).map((g, gi) => `<div class="stack" style="gap:10px">${head(g)}<div class="stack twlist">${repeatItems([g.items[0]], `tw${gi}_0_`)}</div></div>`).join("");
+    const upsell = `<div class="card accent twupsell"><b>${I.lock} ${L(`${total - TWISTER_FREE} more tongue twisters in the full course`, `Mais ${total - TWISTER_FREE} trava-línguas no curso completo`)}</b>
+      <span class="small">${L("More TH, R and H, plus S + consonant, -ed, V / W, final L and more. Below you can see what's included.", "Mais TH, R e H, além de S + consoante, -ed, V / W, L no final e mais. Veja abaixo o que está incluído.")}</span>
+      <a class="btn primary block" href="#/unlock">${L("See the full course", "Ver o curso completo")}</a></div>`;
+    const rest = TWISTER_GROUPS.map((g, gi) => { const items = g.items.filter((_, i) => !isFree(gi, i)); return items.length ? `<div class="stack" style="gap:10px">${head(g)}<div class="stack twlist" style="gap:12px">${items.map(locked).join("")}</div></div>` : ""; }).join("");
+    body = free + upsell + rest;
+  }
   shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Back to Today", "Voltar para Hoje")}">${I.back}</a><span class="label" style="flex:1">${L("Practice any time", "Pratique quando quiser")}</span></div>
     <div class="stack" style="gap:6px"><h1 style="font-size:28px">${L("Tongue twisters", "Trava-línguas")}</h1>
       <p class="muted">${L("Listen, then say it: slow and huge first, then at natural speed. Great for getting your voice ready before a meeting.", "Ouça e repita: primeiro devagar e exagerado, depois na velocidade normal. Ótimo para preparar a voz antes de uma reunião.")}</p>
-      ${open ? "" : `<p class="small" style="font-weight:600;color:var(--good)">${L(`The first ${TWISTER_FREE} are free. Try them now.`, `Os ${TWISTER_FREE} primeiros são grátis. Experimente agora.`)}</p>`}</div>
-    ${groups.map((g, gi) => (!open && gi === lastFreeGroup + 1 ? upsell : "") + `<div class="stack" style="gap:10px"><div class="stack" style="gap:2px"><span class="label">${esc(T(g, "sound"))}</span><span class="small muted">${esc(T(g, "tip"))}</span></div>
-      <div class="stack twlist" style="gap:12px">${g.list.map((x, i) => (x.free ? repeatItems([x.t], "tw" + gi + "_" + i + "_") : locked(x.t))).join("")}</div></div>`).join("")}`, { tab: "home" });
-  groups.forEach((g, gi) => g.list.forEach((x, i) => { if (x.free) wireRepeat([x.t], "tw" + gi + "_" + i + "_"); }));
+      ${open ? "" : `<p class="small" style="font-weight:600;color:var(--good)">${L(`${TWISTER_FREE} free twisters, each for a different sound. Try them now.`, `${TWISTER_FREE} trava-línguas grátis, cada um para um som diferente. Experimente agora.`)}</p>`}</div>
+    ${body}`, { tab: "home" });
+  TWISTER_GROUPS.forEach((g, gi) => g.items.forEach((t, i) => { if (isFree(gi, i)) wireRepeat([t], `tw${gi}_${i}_`); }));
 }
 // Home: what Leader Studio is, who is in it, and how far the learner got.
 function studioHomeCard() {
