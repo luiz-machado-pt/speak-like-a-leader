@@ -66,7 +66,7 @@ export default {
     if (path.startsWith("/acct")) {
       if (!env.DB) return json({ error: "backup not set up" }, 503, cors());
       try { return await acct(req, env, path); }
-      catch (e) { console.error(e); return json({ error: "server" }, 500, cors()); }
+      catch (e) { console.error(e); return json({ error: "server", detail: String(e?.message || e).slice(0, 160) }, 500, cors()); } // detail: shown in the app (Settings) so problems are clear
     }
     // Launch numbers: anonymous counters per day (no IDs, no IP, no personal data).
     if (path === "/ev" && req.method === "POST") {
@@ -246,6 +246,22 @@ function ready(env) {
   if (!schemaReady) schemaReady = (async () => { for (const q of SCHEMA) await env.DB.prepare(q).run(); })().catch((e) => { schemaReady = null; throw e; });
   return schemaReady;
 }
+// Progress is stored gzip-compressed (base64, prefixed "gz:"): 5-10x smaller, far below D1's size limits.
+// Rows saved before this change are plain JSON and still read fine.
+async function pack(text) {
+  const cs = new Blob([text]).stream().pipeThrough(new CompressionStream("gzip"));
+  const buf = new Uint8Array(await new Response(cs).arrayBuffer());
+  let bin = ""; for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
+  return "gz:" + btoa(bin);
+}
+async function unpack(v) {
+  if (v == null) return null;
+  if (!String(v).startsWith("gz:")) return JSON.parse(v);
+  const bin = atob(String(v).slice(3)), buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  const ds = new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return JSON.parse(await new Response(ds).text());
+}
 const MAX_PROGRESS = 256 * 1024, MAX_CLIP = 1_900_000; // a D1 row holds at most 2,000,000 bytes
 const CLIP_NAMES = new Set(["baseline-free", "baseline-read"]);
 const LINK_HOURS = 24, LINK_GAP_MS = 60_000, LINKS_PER_DAY = 10;
@@ -336,7 +352,7 @@ async function acct(req, env, path) {
     if (!me) return ok({ error: "auth" }, 401);
     if (path === "/acct/progress" && m === "GET") {
       const p = await DB.prepare("SELECT data, rev, updated FROM progress WHERE id = ?").bind(me.id).first();
-      return ok({ data: p ? JSON.parse(p.data) : null, rev: p?.rev || 0, updated: p?.updated || null, code: me.code || null, email: me.email, marketing: !!me.marketing });
+      return ok({ data: p ? await unpack(p.data) : null, rev: p?.rev || 0, updated: p?.updated || null, code: me.code || null, email: me.email, marketing: !!me.marketing });
     }
     if (path === "/acct/progress" && m === "PUT") {
       const len = +req.headers.get("content-length") || 0;
@@ -345,14 +361,14 @@ async function acct(req, env, path) {
       if (text.length > MAX_PROGRESS) return ok({ error: "too big" }, 413);
       let data; try { data = JSON.parse(text).data; } catch {}
       if (!data || typeof data !== "object" || Array.isArray(data)) return ok({ error: "data" }, 400);
-      const want = parseInt(req.headers.get("if-match") || "0", 10) || 0, doc = JSON.stringify(data), t = now();
+      const want = parseInt(req.headers.get("if-match") || "0", 10) || 0, doc = await pack(JSON.stringify(data)), t = now();
       // only one writer wins: the row changes only if its rev is still the one this device saw
       const r = want === 0
         ? await DB.prepare("INSERT INTO progress (id, data, rev, updated) VALUES (?, ?, 1, ?) ON CONFLICT (id) DO NOTHING").bind(me.id, doc, t).run()
         : await DB.prepare("UPDATE progress SET data = ?, rev = rev + 1, updated = ? WHERE id = ? AND rev = ?").bind(doc, t, me.id, want).run();
       if (!r.meta?.changes) {
         const p = await DB.prepare("SELECT data, rev FROM progress WHERE id = ?").bind(me.id).first();
-        return ok({ error: "conflict", rev: p?.rev || 0, data: p ? JSON.parse(p.data) : null }, 409);
+        return ok({ error: "conflict", rev: p?.rev || 0, data: p ? await unpack(p.data) : null }, 409);
       }
       try { await rankTouch(env, me.id, data); } catch (e) { console.error("rank", e); } // never fails the backup
       return ok({ rev: want + 1, updated: t, code: me.code || null });
@@ -420,7 +436,7 @@ async function newKey(env, id) {
 async function restoreFor(env, a) {
   const p = await env.DB.prepare("SELECT data, rev FROM progress WHERE id = ?").bind(a.id).first();
   const clips = (await env.DB.prepare("SELECT name FROM clips WHERE id = ?").bind(a.id).all()).results.map((r) => r.name);
-  return { sk: await newKey(env, a.id), email: a.email, code: a.code || null, name: a.name || "", marketing: !!a.marketing, clips, progress: { data: p ? JSON.parse(p.data) : null, rev: p?.rev || 0 } };
+  return { sk: await newKey(env, a.id), email: a.email, code: a.code || null, name: a.name || "", marketing: !!a.marketing, clips, progress: { data: p ? await unpack(p.data) : null, rev: p?.rev || 0 } };
 }
 // The newest approved (not refunded) purchase code for an email, if any.
 async function saleCodeFor(env, email) {

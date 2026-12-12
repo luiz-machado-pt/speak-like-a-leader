@@ -176,7 +176,7 @@ async function doPush(again) {
       store(); rankCache = {};
       await sendRank();
     } else if (r.status === 401) lost();
-    else lastError = j.error || String(r.status);
+    else lastError = (j.error || String(r.status)) + (j.detail ? ": " + j.detail : "");
   } catch { lastError = "net"; }
   emit();
 }
@@ -208,7 +208,7 @@ export function syncNow() {
     try {
       const { r, j } = await api("GET", "/acct/progress");
       if (r.status === 401) { lost(); return emit(); }
-      if (!r.ok) { lastError = j.error || String(r.status); return emit(); }
+      if (!r.ok) { lastError = (j.error || String(r.status)) + (j.detail ? ": " + j.detail : ""); return emit(); }
       const before = fingerprint();
       if (j.data) apply(mergeProgress(S, j.data));
       acc().rev = j.rev || 0;
@@ -249,7 +249,7 @@ async function ensureAccountInner() {
       return "created";
     }
     if (j.exists) { a.waiting = true; a.linkAt = Date.now(); store(); emit(); H.onNotice?.("exists"); return "exists"; }
-    lastError = j.error || String(r.status);
+    lastError = (j.error || String(r.status)) + (j.detail ? ": " + j.detail : "");
   } catch { lastError = "net"; }
   return null;
 }
