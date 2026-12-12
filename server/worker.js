@@ -302,7 +302,21 @@ async function acct(req, env, path) {
       return ok({ ok: true }); // the same answer either way: nobody can test which emails have accounts
     }
     if (path === "/acct/claim" && m === "POST") {
-      const b = await body(), token = String(b.token || "");
+      const b = await body();
+      if (b.email && b.code) {
+      // the 6-digit code from the email, typed in the app: tied to that email, 5 tries an hour
+      const email = normEmail(b.email), code = String(b.code || "").replace(/\D/g, "");
+      const a = email && (await DB.prepare("SELECT * FROM accounts WHERE email = ?").bind(email).first());
+      if (!a || code.length !== 6) return ok({ error: "invalid" }, 404);
+      const tk = `codetry:${a.id}`, tries = Number(await env.SALES.get(tk)) || 0;
+      if (tries >= 5) return ok({ error: "tries" }, 429);
+      const t = await DB.prepare("SELECT * FROM tokens WHERE token = ?").bind(`c:${a.id}:${code}`).first();
+      if (!t) { await env.SALES.put(tk, String(tries + 1), { expirationTtl: 3600 }); return ok({ error: "invalid" }, 404); }
+      await DB.prepare("DELETE FROM tokens WHERE token LIKE ?").bind(`c:${a.id}:%`).run();
+      if (t.expires < now()) return ok({ error: "expired" }, 410);
+      return ok(await restoreFor(env, a));
+      }
+      const token = String(b.token || "");
       const t = token && (await DB.prepare("SELECT * FROM tokens WHERE token = ?").bind(token).first());
       if (!t) return ok({ error: "invalid" }, 404);
       await DB.prepare("DELETE FROM tokens WHERE token = ?").bind(token).run(); // one use only
@@ -462,9 +476,13 @@ async function sendLink(env, a, lang) {
   if (count >= LINKS_PER_DAY) return false;
   await env.DB.prepare("UPDATE accounts SET link_count = ?, link_day = ?, last_link = ? WHERE id = ?").bind(count + 1, day, now(), a.id).run();
   await env.DB.prepare("DELETE FROM tokens WHERE expires < ?").bind(now()).run();
-  const token = randomKey(24);
-  await env.DB.prepare("INSERT INTO tokens (token, id, expires) VALUES (?, ?, ?)").bind(token, a.id, new Date(Date.now() + LINK_HOURS * 3600e3).toISOString()).run();
-  const msg = linkEmailFor(env, token, lang, a.name);
+  const token = randomKey(24), exp = new Date(Date.now() + LINK_HOURS * 3600e3).toISOString();
+  // also a 6-digit code to type in the app (an app on the Home Screen doesn't get links opened in it)
+  const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+  await env.DB.prepare("DELETE FROM tokens WHERE token LIKE ?").bind(`c:${a.id}:%`).run(); // one valid code at a time
+  await env.DB.prepare("INSERT INTO tokens (token, id, expires) VALUES (?, ?, ?)").bind(token, a.id, exp).run();
+  await env.DB.prepare("INSERT INTO tokens (token, id, expires) VALUES (?, ?, ?)").bind(`c:${a.id}:${code}`, a.id, exp).run();
+  const msg = linkEmailFor(env, token, lang, a.name, code);
   await sendMail(env, { to: a.email, subject: msg.subject, html: msg.html, text: msg.text, idem: `sll-link-${token}` });
   return true;
 }
@@ -479,7 +497,7 @@ async function allowForgot(env, email) {
   return true;
 }
 // ---- the "continue where you stopped" email (Portuguese first, like the purchase email) ----
-export function linkEmailFor(env, token, lang = "pt", name = "") {
+export function linkEmailFor(env, token, lang = "pt", name = "", code = "") {
   const app = env.APP_URL || "https://speak.sharp-answers.com/";
   const link = `${app}#/restore/${token}`;
   const first = String(name || "").trim().split(/\s+/)[0] || "";
@@ -487,19 +505,21 @@ export function linkEmailFor(env, token, lang = "pt", name = "") {
   const pt = `<p>Olá${first ? " " + esc(first) : ""},</p>
 <p>Toque no botão abaixo <b>no celular em que você quer continuar</b>. Seu progresso no <b>Speak Like a Leader</b> volta para esse aparelho.</p>
 <p>${btn("Continuar de onde parei")}</p>
-<p style="font-size:14px;color:#555">O link vale por 24 horas e funciona uma vez. Se você não pediu este e-mail, pode ignorá-lo.</p>`;
+${code ? `<p>Usa o app instalado na tela de início? Abra o app e digite este código:<br><span style="font:600 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:3px">${code.slice(0, 3)} ${code.slice(3)}</span></p>` : ""}
+<p style="font-size:14px;color:#555">O link e o código valem por 24 horas e funcionam uma vez. Se você não pediu este e-mail, pode ignorá-lo.</p>`;
   const en = `<p>Hi${first ? " " + esc(first) : ""},</p>
 <p>Tap the button below <b>on the phone where you want to continue</b>. Your <b>Speak Like a Leader</b> progress comes back to that device.</p>
 <p>${btn("Continue where I stopped")}</p>
-<p style="font-size:14px;color:#555">The link works once, for 24 hours. If you didn't ask for this email, you can ignore it.</p>`;
+${code ? `<p>Using the app from your home screen? Open the app and type this code:<br><span style="font:600 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:3px">${code.slice(0, 3)} ${code.slice(3)}</span></p>` : ""}
+<p style="font-size:14px;color:#555">The link and the code work once, for 24 hours. If you didn't ask for this email, you can ignore it.</p>`;
   const [a, b] = lang === "en" ? [en, pt] : [pt, en];
   const html = `<div style="font:16px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;color:#1a1c24;max-width:560px">
 ${a}
 <hr style="border:none;border-top:1px solid #e5e7ef;margin:24px 0">
 ${b}
 <p style="font-size:14px;color:#555">Dúvidas? / Questions? Reply to this email.<br>Sharp Answers LDA · Portugal</p></div>`;
-  const tpt = `Olá${first ? " " + first : ""},\n\nAbra este link no celular em que você quer continuar. Seu progresso no Speak Like a Leader volta para esse aparelho:\n${link}\n\nO link vale por 24 horas e funciona uma vez. Se você não pediu este e-mail, pode ignorá-lo.`;
-  const ten = `Hi${first ? " " + first : ""},\n\nOpen this link on the phone where you want to continue. Your Speak Like a Leader progress comes back to that device:\n${link}\n\nThe link works once, for 24 hours. If you didn't ask for this email, you can ignore it.`;
+  const tpt = `Olá${first ? " " + first : ""},\n\nAbra este link no celular em que você quer continuar. Seu progresso no Speak Like a Leader volta para esse aparelho:\n${link}${code ? `\n\nOu digite este código no app: ${code}` : ""}\n\nO link vale por 24 horas e funciona uma vez. Se você não pediu este e-mail, pode ignorá-lo.`;
+  const ten = `Hi${first ? " " + first : ""},\n\nOpen this link on the phone where you want to continue. Your Speak Like a Leader progress comes back to that device:\n${link}${code ? `\n\nOr type this code in the app: ${code}` : ""}\n\nThe link works once, for 24 hours. If you didn't ask for this email, you can ignore it.`;
   const text = `${lang === "en" ? ten : tpt}\n\n---\n\n${lang === "en" ? tpt : ten}\n\nSharp Answers LDA · Portugal`;
   const subject = lang === "en" ? "Your link to continue Speak Like a Leader" : "Seu link para continuar no Speak Like a Leader";
   return { subject, html, text, link };

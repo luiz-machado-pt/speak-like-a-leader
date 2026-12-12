@@ -10,11 +10,11 @@ import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, CHECKOUT_URL_PROMO, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { L, T, setLang, isPT } from "./i18n.js";
-import { track, reportErrors } from "./sync.js";
+import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "14.1";
+export const APP_VERSION = "14.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2501,7 +2501,7 @@ function voiceOptions(voices) {
 function faqSheet() {
   const qa = [
     [L("I lost my access code", "Perdi meu código de acesso"), L(`Look for the email "Your access code" from ${SELLER.email} (also in spam). Or tap "I forgot my code" on the unlock screen: we send it again to the email you used to buy.`, `Procure o e-mail "Seu acesso ao Speak Like a Leader" de ${SELLER.email} (veja também o spam). Ou toque em "Esqueci meu código" na tela de desbloqueio: enviamos de novo para o e-mail da compra.`)],
-    [L("I changed phones (or my progress disappeared)", "Troquei de celular (ou meu progresso sumiu)"), L("Open the app on the new phone and type the same email on the welcome page: we email you a link that brings everything back. Or open the link in your purchase email, or type your access code.", "Abra o app no celular novo e digite o mesmo e-mail na tela de boas-vindas: enviamos um link que traz tudo de volta. Ou abra o link do e-mail da compra, ou digite seu código de acesso.")],
+    [L("I changed phones (or my progress disappeared)", "Troquei de celular (ou meu progresso sumiu)"), L("Open the app on the new phone and type the same email on the welcome page: we email you a link and a 6-digit code that bring everything back (type the code in Settings if you use the installed app). Or open the link in your purchase email, or type your access code.", "Abra o app no celular novo e digite o mesmo e-mail na tela de boas-vindas: enviamos um link e um código de 6 números que trazem tudo de volta (se usa o app instalado, digite o código em Ajustes). Ou abra o link do e-mail da compra, ou digite seu código de acesso.")],
     [L("The microphone doesn't work", "O microfone não funciona"), L(`iPhone: Settings → Safari → Microphone → Allow (or tap "aA" in the address bar → Website Settings). Android: tap the lock next to the address → Permissions → Microphone. Then reopen the app.`, `iPhone: Ajustes → Safari → Microfone → Permitir (ou toque em "aA" na barra de endereço → Ajustes do Site). Android: toque no cadeado ao lado do endereço → Permissões → Microfone. Depois abra o app de novo.`)],
     [L("My score didn't appear", "Minha nota não apareceu"), L("The speech model must be downloaded once (about 40 MB, on Wi-Fi): Settings → Speech recognition → Download. After that it works offline.", "O modelo de fala precisa ser baixado uma vez (cerca de 40 MB, no Wi-Fi): Ajustes → Reconhecimento de fala → Baixar. Depois funciona offline.")],
     [L("Can I use it on more than one device?", "Posso usar em mais de um aparelho?"), L("Yes, your own devices: use the same email or access code on each one. Your progress is kept in sync.", "Sim, nos seus próprios aparelhos: use o mesmo e-mail ou código em cada um. Seu progresso fica sincronizado.")],
@@ -2647,7 +2647,10 @@ function accountGroup(group, row, sw) {
       <span class="small" data-amsg role="status">${a?.lost ? L("The online backup for this email was deleted. Turn it on again to start a new one.", "O backup online deste e-mail foi apagado. Ative de novo para começar um novo.") : st.state === "offline" ? L("Waiting for a connection", "Aguardando conexão") : ""}</span></form>`);
   return group(L("Account and backup", "Conta e backup"), `
     ${row(L("Email", "E-mail"), esc(a.email))}
-    ${row(L("Backup", "Backup"), `<span data-syncline>${syncLine()}</span>`, a.waiting && !a.sk ? `<button class="btn small ghost" data-relink>${L("Resend link", "Reenviar link")}</button>` : `<button class="btn small ghost" data-syncnow>${L("Save now", "Salvar agora")}</button>`)}
+    ${row(L("Backup", "Backup"), `<span data-syncline>${syncLine()}</span>`, a.waiting && !a.sk ? `<button class="btn small ghost" data-relink>${L("Send again", "Reenviar e-mail")}</button>` : `<button class="btn small ghost" data-syncnow>${L("Save now", "Salvar agora")}</button>`)}
+    ${a.waiting && !a.sk ? `<form class="srow block" data-codeclaim novalidate><div class="stxt"><span class="st">${L("Code from the email", "Código do e-mail")}</span><span class="ss">${L("Type the 6 digits we sent to your email.", "Digite os 6 números que enviamos para seu e-mail.")}</span></div>
+      <div class="row" style="gap:8px"><input type="text" data-codein6 inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" style="flex:1;min-width:0;letter-spacing:.12em"><button class="btn primary" type="submit">${L("Confirm", "Confirmar")}</button></div>
+      <span class="small" data-codemsg6 role="status"></span></form>` : ""}
     <button class="srow sbtn" type="button" data-otherphone>${L("Use on another phone", "Usar em outro celular")}</button>
     ${row(L("Tips and news by email", "Dicas e novidades por e-mail"), L("Optional. Stop any time.", "Opcional. Cancele quando quiser."), sw("data-amkt", !!a.marketing, L("Tips and news by email", "Dicas e novidades por e-mail")))}`,
     `<p class="sfoot" data-relinkmsg>${!a.waiting || a.sk ? L("Saved automatically: progress, scores and your two Day 1 recordings.", "Salvo automaticamente: progresso, notas e suas duas gravações do Dia 1.") : ""}</p>`);
@@ -2670,7 +2673,7 @@ function syncLine() {
     offline: L("Waiting for a connection", "Aguardando conexão"),
     pending: L("Saving…", "Salvando…"),
     error: L("Not saved yet. We'll try again.", "Ainda não salvo. Vamos tentar de novo.") + (st.why ? ` <span class="muted">(${esc(st.why === "big" ? L("too big", "grande demais") : st.why === "net" ? L("no connection", "sem conexão") : st.why)})</span>` : ""),
-    waiting: L(`Open the link we sent to ${esc(st.email)} on this phone`, `Abra neste celular o link que enviamos para ${esc(st.email)}`),
+    waiting: L(`Type below the code we sent to ${esc(st.email)} (or open the link on this phone)`, `Digite abaixo o código que enviamos para ${esc(st.email)} (ou abra o link neste celular)`),
   })[st.state] || "";
 }
 function wireAccountGroup() {
@@ -2691,6 +2694,20 @@ function wireAccountGroup() {
     const b = e.currentTarget; b.disabled = true; q("[data-syncline]").innerHTML = `<span class="spinner"></span> ${L("Saving…", "Salvando…")}`;
     await syncNow(); b.disabled = false;
     if (q("[data-syncline]")) q("[data-syncline]").innerHTML = syncLine();
+  };
+  const cf = q("[data-codeclaim]");
+  if (cf) cf.onsubmit = async (e) => {
+    e.preventDefault();
+    const v = cf.querySelector("[data-codein6]").value.replace(/\D/g, ""), m = cf.querySelector("[data-codemsg6]");
+    if (v.length !== 6) { m.className = "small bad"; m.textContent = L("Type the 6 digits from the email.", "Digite os 6 números do e-mail."); return; }
+    m.className = "small"; m.innerHTML = `<span class="spinner"></span> ${L("Checking…", "Conferindo…")}`;
+    const r = await claimCode(v);
+    if (r.ok) { toast(L("Progress restored", "Progresso recuperado")); settings(); return; }
+    m.className = "small bad";
+    m.textContent = r.error === "tries" ? L("Too many tries. Wait an hour, or ask for a new code.", "Tentativas demais. Espere uma hora ou peça um novo código.")
+      : r.error === "expired" ? L("This code has expired. Ask for a new one.", "Este código expirou. Peça um novo.")
+      : r.error === "net" ? L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online.")
+      : L("That code doesn't work. Check the 6 digits, or ask for a new one.", "Esse código não funciona. Confira os 6 números ou peça um novo.");
   };
   if (q("[data-relink]")) q("[data-relink]").onclick = async (e) => {
     const b = e.currentTarget; b.disabled = true;
@@ -2993,7 +3010,7 @@ refreshRevoked(); window.addEventListener("online", refreshRevoked);
 // Online backup: pull + merge on start and when back online, push a few seconds after each change.
 initSync(S, {
   onChange: (why) => { if (why === "restored" || why === "revoked" || /^#?\/?(course|progress)?$/.test(location.hash.replace(/^#/, ""))) route(); },
-  onNotice: (what) => { if (what === "exists") toast(L("This email already has saved progress. We sent you a link to continue where you stopped.", "Este e-mail já tem progresso salvo. Enviamos um link para você continuar de onde parou."), 7000); },
+  onNotice: (what) => { if (what === "exists") toast(L("This email already has saved progress. We emailed you a link and a code: type the code in Settings to continue where you stopped.", "Este e-mail já tem progresso salvo. Enviamos um link e um código por e-mail: digite o código em Ajustes para continuar de onde parou."), 7000); },
 });
 
 // (Updates and the "Update ready" banner are handled in index.html, so they work even if this file fails to start.)

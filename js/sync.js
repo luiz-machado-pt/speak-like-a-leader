@@ -273,6 +273,20 @@ export function claim(token) {
     } catch { return { error: "net" }; }
   });
 }
+// The 6-digit code from the same email, typed in the app (for an app on the Home Screen: links open in the browser instead).
+export function claimCode(code) {
+  if (!syncOn()) return Promise.resolve({ error: "off" });
+  const email = acc()?.email;
+  if (!email) return Promise.resolve({ error: "invalid" });
+  return exclusive(async () => {
+    try {
+      const { r, j } = await api("POST", "/acct/claim", { auth: false, json: { email, code: String(code || "").replace(/\D/g, "") } });
+      if (!r.ok || !j.sk) return { error: j.error || "net" };
+      await restoreFrom(j);
+      return { ok: true };
+    } catch { return { error: "net" }; }
+  });
+}
 // The server handed this device a key and the saved progress: merge it in, fetch the Day 1 recordings.
 async function restoreFrom(j) {
   if (j.progress?.data) apply(mergeProgress(S, j.progress.data));
