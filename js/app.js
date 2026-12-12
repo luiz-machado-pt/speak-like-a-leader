@@ -860,10 +860,12 @@ function wireInstallCard() {
   if (go) go.onclick = async () => { try { installEvt.prompt(); const r = await installEvt.userChoice; installEvt = null; if (r?.outcome === "accepted") { track("installed", true); c.remove(); } } catch {} };
 }
 // Tongue twisters page (from Today): grouped by sound, each with listen (slow / natural) and Say it.
-const TWISTER_FREE = 3; // free days: one twister from each of the first 3 sounds (TH, R, H); the rest is in the full course
+// Free days: 3 twisters, each for a different sound: [group, item] = TH, S + consonant, -ed. The rest is in the full course.
+const TWISTER_FREE_PICKS = [[0, 0], [3, 1], [4, 0]];
+const TWISTER_FREE = TWISTER_FREE_PICKS.length;
 function twisters() {
   const open = hasAccess();
-  const isFree = (gi, i) => open || (i === 0 && gi < TWISTER_FREE);
+  const isFree = (gi, i) => open || TWISTER_FREE_PICKS.some(([g, k]) => g === gi && k === i);
   const total = TWISTER_GROUPS.reduce((a, g) => a + g.items.length, 0);
   const head = (g) => `<div class="stack" style="gap:2px"><span class="label">${esc(T(g, "sound"))}</span><span class="small muted">${esc(T(g, "tip"))}</span></div>`;
   const locked = (t) => `<a class="item twlocked" href="#/unlock" aria-label="${L("Locked: in the full course", "Bloqueado: faz parte do curso completo")}"><span class="text" aria-hidden="true">${esc(t)}</span><span class="tag paytag" style="align-self:flex-start">${I.lock}${L("Full course", "Curso completo")}</span></a>`;
@@ -872,9 +874,9 @@ function twisters() {
     body = TWISTER_GROUPS.map((g, gi) => `<div class="stack" style="gap:10px">${head(g)}<div class="stack twlist" style="gap:12px">${g.items.map((t, i) => repeatItems([t], `tw${gi}_${i}_`)).join("")}</div></div>`).join("");
   } else {
     // Free trial: the 3 free ones first (three different sounds), then one clear card, then the rest, blurred.
-    const free = TWISTER_GROUPS.slice(0, TWISTER_FREE).map((g, gi) => `<div class="stack" style="gap:10px">${head(g)}<div class="stack twlist">${repeatItems([g.items[0]], `tw${gi}_0_`)}</div></div>`).join("");
+    const free = TWISTER_FREE_PICKS.map(([gi, i]) => { const g = TWISTER_GROUPS[gi]; return `<div class="stack" style="gap:10px">${head(g)}<div class="stack twlist">${repeatItems([g.items[i]], `tw${gi}_${i}_`)}</div></div>`; }).join("");
     const upsell = `<div class="card accent twupsell"><b>${I.lock} ${L(`${total - TWISTER_FREE} more tongue twisters in the full course`, `Mais ${total - TWISTER_FREE} trava-línguas no curso completo`)}</b>
-      <span class="small">${L("More TH, R and H, plus S + consonant, -ed, V / W, final L and more. Below you can see what's included.", "Mais TH, R e H, além de S + consoante, -ed, V / W, L no final e mais. Veja abaixo o que está incluído.")}</span>
+      <span class="small">${L("More TH, S + consonant and -ed, plus R, H, V / W, final L and more. Below you can see what's included.", "Mais TH, S + consoante e -ed, além de R, H, V / W, L no final e mais. Veja abaixo o que está incluído.")}</span>
       <a class="btn primary block" href="#/unlock">${L("See the full course", "Ver o curso completo")}</a></div>`;
     const rest = TWISTER_GROUPS.map((g, gi) => { const items = g.items.filter((_, i) => !isFree(gi, i)); return items.length ? `<div class="stack" style="gap:10px">${head(g)}<div class="stack twlist" style="gap:12px">${items.map(locked).join("")}</div></div>` : ""; }).join("");
     body = free + upsell + rest;
