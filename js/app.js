@@ -897,7 +897,7 @@ function studioHomeCard() {
       <b style="font-family:var(--head);font-size:18px">Leader Studio</b>
       <span class="small">${L("Hear how real leaders speak, spot the technique they use, then say it in your own words.", "Ouça como grandes líderes falam, descubra a técnica que usam e diga com suas próprias palavras.")}</span>
       <div class="chips">${SPEECHES.map((x) => `<span class="chip">${esc(x.speaker.split(" ").slice(-1)[0])}</span>`).join("")}</div>
-      <span class="small muted">${done ? L(`${done} of ${total} done`, `${done} de ${total} feitos`) : L(`${SPEECHES.length} speeches · ${TECHNIQUES.length} techniques`, `${SPEECHES.length} discursos · ${TECHNIQUES.length} técnicas`)} · ${L("3 minutes each · not needed to finish the course", "3 minutos cada · não é preciso para concluir o curso")}</span>
+      <span class="small muted">${done ? L(`${done} of ${total} done`, `${done} de ${total} feitos`) : L(`${SPEECHES.length} speeches · ${TECHNIQUES.length} techniques`, `${SPEECHES.length} discursos · ${TECHNIQUES.length} técnicas`)} · ${L("3 minutes each", "3 minutos cada")}</span>
     </div><span class="chev" aria-hidden="true">›</span></a>`;
 }
 const resumeAt = (n) => { const d = S.days[n]; return d && !d.done && d.at > 0 && d.at < dayDef(n).steps.length ? d.at : 0; };
@@ -1125,7 +1125,7 @@ function courseMap() {
       return `<details class="week" ${CD.week === w ? "open" : ""}><summary><span class="wk"><span>${L("Week", "Semana")} ${w} · ${weekName(w)}</span><span class="small muted">${done}/${ds.length}</span></span><div class="mbar"><i style="width:${Math.round((done / ds.length) * 100)}%"></i></div></summary>
         <div class="daylist">${ds.map((d) => `<a class="${d.day === cur ? "here" : ""}" href="${needsCode(d.day) ? "#/unlock" : unlocked(d.day) ? `#/day/${d.day}/${resumeAt(d.day)}` : "#/course"}" ${needsCode(d.day) || unlocked(d.day) ? "" : 'aria-disabled="true" style="opacity:.5"'}><b style="width:56px;flex:none;font-size:13px;color:var(--muted)">${esc(dayLabel(d))}</b><span style="flex:1;min-width:0">${esc(T(d, "title"))}${d.day === cur ? `<span class="herepill">${L("You are here", "Você está aqui")}</span>` : ""}</span>${status(d)}</a>`).join("")}</div></details>`; }).join("")}
     <a class="card studiocard" href="#/studio"><div class="stack" style="gap:2px"><span class="label">${L("Optional extra · any time", "Extra opcional · quando quiser")}</span><b style="font-family:var(--head);font-size:17px">${L("Leader Studio: learn from great speeches", "Leader Studio: aprenda com grandes discursos")}</b>
-      <span class="small muted">${L(`${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done · 3 minutes each · not needed to finish the course`, `${studioDone()} de ${SPEECHES.length + TECHNIQUES.length} feitos · 3 minutos cada · não é preciso para concluir o curso`)}</span></div><span class="chev" aria-hidden="true">›</span></a>`;
+      <span class="small muted">${L(`${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done · 3 minutes each`, `${studioDone()} de ${SPEECHES.length + TECHNIQUES.length} feitos · 3 minutos cada`)}</span></div><span class="chev" aria-hidden="true">›</span></a>`;
 }
 function calendar(view) {
   if (view) calView = view;
