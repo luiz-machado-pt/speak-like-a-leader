@@ -597,3 +597,4 @@ details.week summary .wk { display: flex; justify-content: space-between; align-
 .twlist .item { background: var(--surface); border: none; border-radius: 18px; padding: 16px; box-shadow: 0 1px 2px rgba(15,18,34,.04), 0 10px 26px -16px rgba(15,18,34,.22); }
 .twlist .item.twlocked { text-decoration: none; color: inherit; opacity: .75; }
 .twlocked .tag.paytag { font-size: 13px; color: var(--muted); font-weight: 500; }
+.twlist .item.twlocked .text { filter: blur(5px); user-select: none; -webkit-user-select: none; }

@@ -866,7 +866,7 @@ function twisters() {
   let n = 0;
   const groups = TWISTER_GROUPS.map((g) => ({ ...g, list: g.items.map((t) => ({ t, free: open || n++ < TWISTER_FREE })) }));
   const total = TWISTER_GROUPS.reduce((a, g) => a + g.items.length, 0);
-  const locked = (t) => `<a class="item twlocked" href="#/unlock"><span class="text">${esc(t)}</span><span class="tag paytag" style="align-self:flex-start">${I.lock}${L("Full course", "Curso completo")}</span></a>`;
+  const locked = (t) => `<a class="item twlocked" href="#/unlock" aria-label="${L("Locked: in the full course", "Bloqueado: faz parte do curso completo")}"><span class="text" aria-hidden="true">${esc(t)}</span><span class="tag paytag" style="align-self:flex-start">${I.lock}${L("Full course", "Curso completo")}</span></a>`;
   shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Back to Today", "Voltar para Hoje")}">${I.back}</a><span class="label" style="flex:1">${L("Practice any time", "Pratique quando quiser")}</span></div>
     <div class="stack" style="gap:6px"><h1 style="font-size:28px">${L("Tongue twisters", "Trava-línguas")}</h1>
       <p class="muted">${L("Listen, then say it: slow and huge first, then at natural speed. Great for getting your voice ready before a meeting.", "Ouça e repita: primeiro devagar e exagerado, depois na velocidade normal. Ótimo para preparar a voz antes de uma reunião.")}</p>
