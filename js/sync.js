@@ -94,6 +94,7 @@ export function mergeProgress(local, remote) {
   if (local.studio || remote.studio) out.studio = mergeMap(local.studio, remote.studio, (a, b) => (isObj(a) && isObj(b) ? { ...b, ...a, done: !!(a.done || b.done), last: newer(a.last, b.last) } : a ?? b));
   out.baseline = { ...(isObj(remote.baseline) ? remote.baseline : {}), ...(isObj(local.baseline) ? local.baseline : {}) };
   out.rating = { ...(isObj(remote.rating) ? remote.rating : {}), ...(isObj(local.rating) ? local.rating : {}) };
+  if (isObj(local.rank) || isObj(remote.rank)) out.rank = newer(isObj(local.rank) ? local.rank : null, isObj(remote.rank) ? remote.rank : null); // the latest choice wins
   out.license = codeValid(local.license) ? local.license : codeValid(remote.license) ? remote.license : local.license ?? remote.license;
   if (out.license === undefined) delete out.license;
   if ("feedback" in local) out.feedback = local.feedback;
@@ -109,7 +110,7 @@ export function forUpload(state) {
 }
 
 // ---------------- the sync engine ----------------
-let S = null, H = {}, timer = null, seq = 0, chain = Promise.resolve(), lastError = "";
+let S = null, H = {}, timer = null, seq = 0, chain = Promise.resolve(), lastError = "", rankCache = {};
 const acc = () => S?.account;
 const ready = () => syncOn() && !!acc()?.sk;
 const online = () => (typeof navigator === "undefined" ? true : navigator.onLine !== false);
@@ -166,7 +167,8 @@ async function doPush(again) {
       acc().rev = j.rev; acc().syncedAt = Date.now(); lastError = "";
       if (seq === mine) acc().dirty = false;
       if (adoptCode(j.code)) H.onChange?.("code");
-      store();
+      store(); rankCache = {};
+      await sendRank();
     } else if (r.status === 401) lost();
     else lastError = j.error || String(r.status);
   } catch { lastError = "net"; }
@@ -312,6 +314,56 @@ export async function deleteAccount() {
   try { const { r } = await api("DELETE", "/acct"); return r.ok || r.status === 401; } catch { return false; }
 }
 export const hasOnlineCopy = () => ready();
+
+// ---------------- weekly ranking ----------------
+// S.rank = {on, name, at}: the learner's choice, saved with the progress (so it comes back on a new phone).
+// The server keeps its own copy (PUT /acct/rank); it is sent after the account exists and again after any change.
+export function validRankName(v) {
+  const s = String(v ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
+  if (s.length < 2 || s.length > 24) return "";
+  if (!/^[\p{L}\p{M}\p{N} .'\u2019-]+$/u.test(s) || !/\p{L}/u.test(s)) return "";
+  if (/https?|www\.|\.\.|\.(com|net|org|br|io|me|co|app|link|xyz|info|site|ly|gg|tv|pt)\b/i.test(s)) return "";
+  return s;
+}
+// "Ana Souza" → "Ana S."; "Ana" → "Ana"
+export function defaultRankName(full) {
+  const w = String(full || "").trim().split(/\s+/).filter(Boolean);
+  if (!w.length) return "";
+  const first = w[0][0].toUpperCase() + w[0].slice(1);
+  return (w.length > 1 ? `${first} ${w[w.length - 1][0].toUpperCase()}.` : first).slice(0, 24);
+}
+// → {ok} | {error: "name"} | null (offline / no account yet: sent later, after the next save)
+export function rankSet(on, name) {
+  S.rank = { on: !!on, name: validRankName(name) || S.rank?.name || "", at: Date.now() };
+  rankCache = {};
+  store(); changed();
+  if (!ready() || !online()) return Promise.resolve(null);
+  return exclusive(sendRank);
+}
+async function sendRank() {
+  const a = acc(), r0 = S?.rank;
+  if (!ready() || !online() || !r0?.at || (a.rankAt || 0) >= r0.at) return null;
+  try {
+    const { r, j } = await api("PUT", "/acct/rank", { json: { on: !!r0.on, name: r0.name || "" } });
+    if (r.ok || r.status === 400) { a.rankAt = r0.at; store(); rankCache = {}; } // 400: a name the server refuses; not retried
+    if (r.status === 401) lost();
+    return r.ok ? { ok: true } : j.error ? { error: j.error } : null;
+  } catch { return null; }
+}
+// The weekly ranking. → {week, by, top: [{name, points, minutes, me?}], me?} or null (offline, no server)
+export async function rankGet(by = "points") {
+  await null; // the app draws its first screen before initSync: let it run, so the device key is known
+  if (!syncOn() || !online()) return null;
+  const k = by + (ready() ? ":me" : ""), c = rankCache[k];
+  if (c && Date.now() - c.at < 30000) return c.j;
+  try {
+    const { r, j } = await api("GET", "/rank?by=" + (by === "minutes" ? "minutes" : "points"), { auth: ready() });
+    if (!r.ok || !Array.isArray(j.top)) return null;
+    rankCache[k] = { at: Date.now(), j };
+    return j;
+  } catch { return null; }
+}
+export const rankCached = (by = "points") => (ready() ? rankCache[by + ":me"] : rankCache[by])?.j || null;
 
 // ---------------- Day 1 recordings ----------------
 export function queueClip(name) {

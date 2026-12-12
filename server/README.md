@@ -36,13 +36,32 @@ two Day 1 recordings) in D1, so a phone change or Safari clearing its storage lo
 - A sale for an email that already has an account unlocks it automatically; a refund locks it again.
 - Endpoints: `POST /acct/signup`, `/acct/link`, `/acct/claim`, `/acct/code`, `/acct/forgot`;
   `GET|PUT /acct/progress` (If-Match: rev, 409 on conflict); `GET|PUT /acct/clip/baseline-free|baseline-read`;
-  `PUT /acct/prefs`; `DELETE /acct`. Details at the top of `worker.js`.
+  `PUT /acct/prefs`; `PUT /acct/rank`; `DELETE /acct`; `GET /rank`. Details at the top of `worker.js`.
 - Limits: progress ≤ 256 KB, each recording ≤ 1.9 MB (a D1 row holds 2 MB), links and "forgot my code"
   emails at least 60 s apart and at most 10 a day per email.
 - Look at the data: D1 → sll-backup → Console, e.g. `SELECT email, code, created FROM accounts ORDER BY created DESC LIMIT 20`.
-  Delete one learner on request: `DELETE FROM … WHERE id = '<id>'` for keys, progress, clips, tokens and accounts
+  Delete one learner on request: `DELETE FROM … WHERE id = '<id>'` for keys, progress, clips, tokens, ranking, rank_prefs and accounts
   (or ask them to use Settings → Delete all my data).
 - Test on a computer: `node server/dev-server.mjs` (same worker, SQLite instead of D1, emails printed).
+
+## Weekly ranking ("Ranking da semana")
+One ranking for everyone (free and paid), by points or by minutes spoken this week. It starts again every
+Monday at 00:00, São Paulo time. Nothing to set up: the tables (`ranking`, `rank_prefs`) create themselves.
+- Every saved backup (`PUT /acct/progress`) updates the learner's row for this week. The first save of a week
+  records the totals the week starts from (the last known totals, so everyone starts the week at 0).
+- Only learners who joined (welcome page or Settings, `PUT /acct/rank {on, name}`) are listed, by their display
+  name (2 to 24 letters, digits, spaces, dots, hyphens, apostrophes; no emails or links). Names need not be unique.
+- `GET /rank?by=points|minutes`: top 10, public, cached 60 s. With the device key it also returns the learner's own
+  numbers, position, the gap to the person above, and last week's position (top 3 shows "Líder da semana").
+  Emails and ids are never returned.
+- Caps (numbers come from the learner's phone, so the server keeps them sane):
+  - one save adds at most 2,000 points (the rest of a bigger jump is ignored);
+  - a week counts at most 1,500 points and 3 hours of speaking per day elapsed (Monday 1 day ... Sunday 7 days,
+    so at most 10,500 points and 21 hours a week);
+  - totals that go down are ignored and negative weekly numbers count as 0.
+- Deleting an account deletes its ranking rows; the daily clean-up also removes them, and keeps only the
+  latest row per learner once it is older than 8 weeks.
+- See the ranking: `curl "https://…/rank?by=points"`. In D1: `SELECT * FROM ranking WHERE week = '2026-12-14'`.
 
 ## Support
 - Find a buyer: `curl -H "x-admin-key: $ADMIN_KEY" "https://…/admin/find?q=ana@example.com"` (email, code or transaction)

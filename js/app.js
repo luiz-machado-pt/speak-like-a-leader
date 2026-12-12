@@ -11,7 +11,7 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, CHECKOUT_URL_PROMO, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { L, T, setLang, isPT } from "./i18n.js";
 import { track, reportErrors } from "./sync.js";
-import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail } from "./sync.js";
+import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
 export const APP_VERSION = "13.7";
@@ -667,6 +667,7 @@ function infoPage(kind) {
       sec("What is backed up online", P("Your email, first name, industry, progress, scores, the text of what you said (transcripts), your access code, and your two Day 1 recordings (so you can compare Day 1 with today on any phone). All your other recordings stay only on this phone. Tester notes are not uploaded.") + P("Where: Cloudflare (servers in the EU and the US). Why: backup and restore, nothing else. We don't sell or share it.")),
       sec("How long", P("Until you delete it. Accounts with no activity for 24 months are deleted.")),
       sec("Emails", P("We email you only what you ask for (a link to continue, your access code). Tips and news only if you ticked the box; turn it off any time in Settings → Account and backup.")),
+      sec("Weekly ranking", P("Only if you join (it's off unless you tick it): other learners see your display name with your points and minutes spoken this week. Never your email. You can change the name or leave any time in Settings → Account and backup; leaving removes you from the list at once. The weekly numbers are deleted with your account.")),
       sec("Usage numbers", P("To improve the course, the app counts a few anonymous steps (for example: Day 1 started, Day 3 finished, Buy tapped). Only daily totals are kept, with no name, email, ID or IP address, and nothing that identifies you. If the app hits an error, it sends a short technical report (the error, the screen, the phone type and app version), also without personal data, so we can fix it.")),
     ] : [sec("Your data stays on your phone", P("There is no account and no server. Your profile, progress, scores, notes and voice recordings are stored only on this device, in the app's own storage. We can't see them."))]),
     sec("Your voice", P(`Recordings are turned into text on this device by a speech model that runs on the phone. ${cloud ? "Only your two Day 1 recordings are uploaded, for the backup." : "Your voice is never uploaded."}`)),
@@ -688,6 +689,7 @@ function infoPage(kind) {
       sec("O que fica salvo online", P("Seu e-mail, primeiro nome, área, progresso, notas, o texto do que você falou (transcrições), seu código de acesso e suas duas gravações do Dia 1 (para comparar o Dia 1 com hoje em qualquer celular). Todas as outras gravações ficam só neste celular. As anotações de teste não são enviadas.") + P("Onde: Cloudflare (servidores na União Europeia e nos EUA). Para quê: backup e recuperação, nada mais. Não vendemos nem compartilhamos seus dados.")),
       sec("Por quanto tempo", P("Até você apagar. Contas sem atividade por 24 meses são apagadas.")),
       sec("E-mails", P("Só enviamos o que você pede (um link para continuar, seu código de acesso). Dicas e novidades, só se você marcou a opção; desligue quando quiser em Ajustes → Conta e backup.")),
+      sec("Ranking da semana", P("Só se você entrar (vem desligado, a menos que você marque a opção): outros alunos veem seu nome de exibição com seus pontos e minutos falados na semana. Nunca o seu e-mail. Você pode mudar o nome ou sair quando quiser em Ajustes → Conta e backup; ao sair, seu nome some da lista na hora. Os números da semana são apagados junto com a sua conta.")),
       sec("Números de uso", P("Para melhorar o curso, o app conta alguns passos de forma anônima (por exemplo: Dia 1 iniciado, Dia 3 concluído, Comprar tocado). Só guardamos totais por dia, sem nome, e-mail, identificador ou endereço IP, e nada que identifique você. Se o app tiver um erro, ele envia um relatório técnico curto (o erro, a tela, o tipo de celular e a versão do app), também sem dados pessoais, para podermos corrigir.")),
     ] : [sec("Seus dados ficam no seu celular", P("Não há conta nem servidor. Seu perfil, progresso, notas, anotações e gravações de voz ficam guardados só neste aparelho, no armazenamento do próprio app. Nós não temos acesso a eles."))]),
     sec("Sua voz", P(`As gravações são transformadas em texto neste aparelho, por um modelo de fala que roda no celular. ${cloud ? "Só as suas duas gravações do Dia 1 são enviadas, para o backup." : "Sua voz nunca é enviada pela internet."}`)),
@@ -819,6 +821,7 @@ function home() {
       <a class="btn primary block" href="#/unlock">${I.lock} ${L("Unlock the full course", "Liberar o curso completo")}</a></div>` : S.profile.mode === "listen"
       ? `<a class="btn primary block" href="#/listen/${n}">${I.headphones} ${D.boss ? L("Play the Boss Preview", "Ouvir o Boss Preview") : L("Play today's episode", "Ouvir o episódio de hoje")} · ${episodeMinutes(D)} min</a>`
       : `<a class="btn primary block" href="#/day/${n}/${resumeAt(n)}">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} ${resumeAt(n) ? L(`Continue · step ${resumeAt(n) + 1} of ${D.steps.length}`, `Continuar · etapa ${resumeAt(n) + 1} de ${D.steps.length}`) : L("Start", "Começar")}</a>`}
+    ${syncOn() ? `<a class="card rankmini" href="#/progress" data-rankmini hidden></a>` : ""}
     ${installCard()}
     ${vsStartCard()}
     ${speakLaterCard()}
@@ -831,6 +834,7 @@ function home() {
   app.querySelector("[data-line]").onclick = () => speakHL(app.querySelector("[data-hline]"), lineFor(n), { voiceName: S.profile.voice });
   app.querySelector("[data-ptsinfo]").onclick = pointsInfo;
   app.querySelector("[data-rowinfo]").onclick = rowInfo;
+  fillRankMini(app.querySelector("[data-rankmini]"));
   wireInstallCard();
   app.querySelector("[data-steps]").onclick = () => openSheet(L("Today's plan", "Plano de hoje"), `<ol class="steps">${stepNames.map((x, i) => `<li><span class="n">${i + 1}</span><span style="flex:1">${esc(x)}</span></li>`).join("")}</ol>
     <p class="small muted">${S.profile.mode === "listen" ? L("Listen mode turns these into a quiet audio episode.", "O modo Ouvir transforma estas etapas num episódio de áudio para ouvir em silêncio.") : L("About " + D.minutes + " minutes, most of it speaking out loud.", "Cerca de " + D.minutes + " minutos, quase todos falando em voz alta.")}</p>`);
@@ -1180,6 +1184,10 @@ function onboarding() {
     <label>${L("Your email", "Seu e-mail")} <input type="email" data-email autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="ana@email.com" value="${esc(S.account?.email || "")}"></label>
     <p class="small muted" style="margin-top:-8px">${L("To save your progress and get it back on any phone.", "Para salvar seu progresso e recuperá-lo em qualquer celular.")}</p>
     <label class="checkrow"><input type="checkbox" data-mkt ${S.account?.marketing ? "checked" : ""}><span>${L("Send me tips and news by email (optional)", "Quero receber dicas e novidades por e-mail (opcional)")}</span></label>
+    ${syncOn() ? `<div class="stack rankjoin" style="gap:8px"><label class="checkrow"><input type="checkbox" data-rankon ${S.rank?.on ? "checked" : ""}><span>${L("Join the weekly ranking", "Participar do ranking da semana")}</span></label>
+      <p class="small muted">${L("Your display name is shown to other learners. We never show your email.", "Seu nome de exibição aparece para outros alunos. Nunca mostramos seu e-mail.")}</p>
+      <label data-rankfield ${S.rank?.on ? "" : "hidden"}>${L("Display name", "Nome de exibição")} <input type="text" data-rankname maxlength="24" autocomplete="off" placeholder="Ana S." value="${esc(S.rank?.name || "")}"></label>
+      <p class="small bad" data-rankmsg hidden></p></div>` : ""}
     <label>${L("Your industry", "Sua área")} <select data-industry><option value="" ${S.profile.industry ? "" : "selected"} disabled>${L("Choose your industry", "Escolha sua área")}</option>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${S.profile.industry === k ? "selected" : ""}>${esc(indName(k))}</option>`).join("")}</select></label>
     <p class="small muted">${L("Used to choose reading texts, meetings and questions from your world.", "Usada para escolher textos, reuniões e perguntas do seu mundo.")}</p>
     <div class="card" data-step="mic"><b>${L("1. Allow the microphone", "1. Permita o microfone")}</b><p class="small muted">${L("You'll speak in every session.", "Você vai falar em todas as sessões.")}</p><button class="btn small ghost" data-mic>${L("Test microphone", "Testar o microfone")}</button><div class="result" data-micres></div></div>
@@ -1207,8 +1215,25 @@ function onboarding() {
     box.className = t.length ? "howto" : "howto ok";
     box.innerHTML = t.length ? `${I.info}<span><b>${L("To start Day 1:", "Para começar o Dia 1:")}</b> ${t.join(", ")}.</span>` : `${I.check}<span>${L("<b>All set.</b> You can start Day 1.", "<b>Tudo pronto.</b> Você já pode começar o Dia 1.")}</span>`;
   };
-  const keep = () => { S.profile.name = q("[data-name]").value.trim(); S.profile.industry = q("[data-industry]").value; const em = q("[data-email]").value.trim(); if (em || S.account) setAccount(em, q("[data-mkt]").checked); persist(); check(); }; // kept if the page reloads during the download
+  // Weekly ranking (optional): the display name starts as "First L." from the name typed above, until edited.
+  const rk = q("[data-rankon]"), rn = q("[data-rankname]");
+  let rnEdited = !!S.rank?.name;
+  const rankChoice = () => {
+    if (!rk) return null;
+    const name = validRankName(rn.value) || (!rn.value.trim() ? validRankName(defaultRankName(q("[data-name]").value)) : "");
+    return { on: rk.checked && !!name, name: name || S.rank?.name || "", at: Date.now() };
+  };
+  const rankUI = () => {
+    if (!rk) return;
+    q("[data-rankfield]").hidden = !rk.checked;
+    if (rk.checked && !rnEdited) rn.value = defaultRankName(q("[data-name]").value);
+    const bad = rk.checked && rn.value.trim() && !validRankName(rn.value);
+    const m = q("[data-rankmsg]"); m.hidden = !bad;
+    m.textContent = bad ? L("Use 2 to 24 letters, numbers, spaces, dots or hyphens.", "Use de 2 a 24 letras, números, espaços, pontos ou hífens.") : "";
+  };
+  const keep = () => { S.profile.name = q("[data-name]").value.trim(); S.profile.industry = q("[data-industry]").value; const em = q("[data-email]").value.trim(); if (em || S.account) setAccount(em, q("[data-mkt]").checked); rankUI(); if (rk && (rk.checked || S.rank)) S.rank = rankChoice(); persist(); check(); }; // kept if the page reloads during the download
   q("[data-name]").oninput = keep; q("[data-industry]").onchange = keep; q("[data-email]").oninput = keep; q("[data-mkt]").onchange = keep;
+  if (rk) { rk.onchange = keep; rn.oninput = () => { rnEdited = !!rn.value.trim(); keep(); }; rankUI(); }
   // PT | EN: save what was typed, then reload in the other language
   app.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => { if (b.dataset.lang === (isPT() ? "pt" : "en")) return; keep(); S.profile.lang = b.dataset.lang; persist(); location.reload(); }));
   check();
@@ -1242,6 +1267,7 @@ function onboarding() {
   const start = () => {
     S.profile.name = q("[data-name]").value.trim(); S.profile.industry = q("[data-industry]").value;
     setAccount(q("[data-email]").value, q("[data-mkt]").checked);
+    if (rk && (rk.checked || S.rank)) S.rank = rankChoice(); // sent to the server once the account exists (sync.js)
     S.profile.onboarded = true; persist(); track("welcome_done", true); location.hash = "#/hello";
     try { navigator.storage?.persist?.(); } catch {} // ask the browser not to clear this site's storage
     ensureAccount();
@@ -2298,6 +2324,100 @@ function talkChart(rs, week) {
 }
 
 let progTab = "Overview";
+// ---------- weekly ranking ("Ranking da semana": Progresso, and one line on Today) ----------
+// The server keeps the numbers (server/worker.js, GET /rank); only learners who joined are listed, by display name.
+let rankBy = "points";
+const ordinal = (n) => (isPT() ? `${n}º` : n + ((n % 100 > 10 && n % 100 < 14) ? "th" : ["th", "st", "nd", "rd"][n % 10] || "th"));
+function rankSectionHTML() {
+  if (!syncOn()) return "";
+  return `<section class="card textcard rankcard" data-rank aria-labelledby="rankh">
+    <div class="row between" style="gap:8px"><h2 class="rankh" id="rankh">${L("This week's ranking", "Ranking da semana")}</h2><span class="chip on rankchip" data-rankchip hidden>${L("Leader of the week", "Líder da semana")}</span></div>
+    <div class="seg2" role="tablist" aria-label="${L("Rank by", "Ordenar por")}"><button role="tab" data-rby="points" class="${rankBy === "points" ? "on" : ""}" aria-selected="${rankBy === "points"}">${L("Points", "Pontos")}</button><button role="tab" data-rby="minutes" class="${rankBy === "minutes" ? "on" : ""}" aria-selected="${rankBy === "minutes"}">${L("Minutes", "Minutos")}</button></div>
+    <div class="stack" style="gap:10px" data-rankbody aria-live="polite"></div>
+    <p class="small muted">${L("Starts again every Monday.", "Começa de novo toda segunda-feira.")}</p></section>`;
+}
+function rankBodyHTML(j) {
+  const by = j.by === "minutes" ? "minutes" : "points";
+  const list = j.top.length
+    ? `<ol class="ranklist">${j.top.map((x, i) => `<li class="${x.me ? "me" : ""}"><span class="rpos">${i + 1}</span><span class="rname"><span class="rn">${esc(x.name)}</span>${x.me ? `<span class="you">${L("You", "Você")}</span>` : ""}</span><span class="rnum"><b class="${by === "points" ? "" : "dim"}">${x.points} pts</b><span aria-hidden="true"> · </span><b class="${by === "minutes" ? "" : "dim"}">${x.minutes} min</b></span></li>`).join("")}</ol>`
+    : `<p class="small rankempty">${L("Be one of the first this week.", "Seja um dos primeiros desta semana.")}</p>`;
+  const me = j.me, joined = me ? me.on : !!S.rank?.on;
+  const mine = me ? (by === "minutes" ? L(`${me.minutes} minutes`, `${me.minutes} minutos`) : L(`${me.points} points`, `${me.points} pontos`)) : "";
+  let line = "";
+  if (joined && me?.rank) {
+    line = me.rank === 1 ? L("You're in 1st place. Keep it up!", "Você está em 1º lugar. Continue assim!")
+      : me.next ? L(`You're ${ordinal(me.rank)} · ${me.next.gap} ${by === "minutes" ? "min" : me.next.gap === 1 ? "point" : "points"} to pass ${esc(me.next.name)}`, `Você está em ${ordinal(me.rank)} · ${me.next.gap === 1 ? "falta" : "faltam"} ${me.next.gap} ${by === "minutes" ? "min" : me.next.gap === 1 ? "ponto" : "pontos"} para ${esc(me.next.name)}`)
+      : L(`You're ${ordinal(me.rank)}.`, `Você está em ${ordinal(me.rank)}.`);
+    line = `<p class="small rankme">${line}</p>`;
+  } else if (joined) {
+    line = `<p class="small rankme">${me ? L(`You: ${mine} this week. Practise to appear in the ranking.`, `Você: ${mine} esta semana. Pratique para aparecer no ranking.`) : L("You joined. Your name appears after your next practice.", "Você entrou. Seu nome aparece depois da sua próxima prática.")}</p>`;
+  } else {
+    line = `<div class="stack" style="gap:8px"><p class="small rankme">${me ? L(`You: ${mine} this week. Join the ranking to appear.`, `Você: ${mine} esta semana. Entre no ranking para aparecer.`) : L("Join the ranking to appear.", "Entre no ranking para aparecer.")}</p>
+      <button class="btn small ghost" style="align-self:flex-start;background:#fff" data-rankjoin>${L("Join the ranking", "Entrar no ranking")}</button></div>`;
+  }
+  return list + line;
+}
+function wireRankSection(box) {
+  if (!box) return;
+  const body = box.querySelector("[data-rankbody]");
+  const draw = (j) => {
+    body.innerHTML = rankBodyHTML(j);
+    box.querySelector("[data-rankchip]").hidden = !(j.me?.last?.rank && j.me.last.rank <= 3);
+    const jb = body.querySelector("[data-rankjoin]");
+    if (jb) jb.onclick = () => openRankSheet(() => load());
+  };
+  const load = async () => {
+    const by = rankBy, c = rankCached(by);
+    if (c) draw(c); else body.innerHTML = `<p class="small muted row" style="gap:8px"><span class="spinner"></span>${L("Loading the ranking…", "Carregando o ranking…")}</p>`;
+    const j = await rankGet(by);
+    if (!box.isConnected || by !== rankBy) return;
+    if (j) draw(j);
+    else if (!c) body.innerHTML = `<p class="small muted">${L("The ranking shows up when you're online.", "O ranking aparece quando você estiver online.")}</p>`;
+  };
+  box.querySelectorAll("[data-rby]").forEach((b) => (b.onclick = () => {
+    rankBy = b.dataset.rby;
+    box.querySelectorAll("[data-rby]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-selected", x === b); });
+    load();
+  }));
+  load();
+}
+// A small sheet to join: the display name (prefilled "First L."), then Join.
+function openRankSheet(after) {
+  const start = S.rank?.name || defaultRankName(S.profile.name);
+  openSheet(L("Join the weekly ranking", "Entrar no ranking da semana"), `<p class="small muted">${L("Other learners see your display name with your points and minutes this week. We never show your email.", "Outros alunos veem seu nome de exibição com seus pontos e minutos da semana. Nunca mostramos seu e-mail.")}</p>
+    <label>${L("Display name", "Nome de exibição")} <input type="text" data-rname maxlength="24" autocomplete="off" placeholder="Ana S." value="${esc(start)}"></label>
+    <p class="small muted" data-rmsg role="status">${L("2 to 24 letters, numbers, spaces, dots or hyphens.", "De 2 a 24 letras, números, espaços, pontos ou hífens.")}</p>
+    <button class="btn primary block" data-rgo>${L("Join the ranking", "Entrar no ranking")}</button>
+    <p class="small muted">${L("To leave: Settings → Account and backup.", "Para sair: Ajustes → Conta e backup.")}</p>`, (sh, close) => {
+    const inp = sh.querySelector("[data-rname]"), msg = sh.querySelector("[data-rmsg]");
+    sh.querySelector("[data-rgo]").onclick = async (e) => {
+      const name = validRankName(inp.value);
+      if (!name) { msg.className = "small bad"; msg.textContent = L("Use 2 to 24 letters, numbers, spaces, dots or hyphens. No emails or links.", "Use de 2 a 24 letras, números, espaços, pontos ou hífens. Sem e-mails nem links."); return; }
+      const b = e.currentTarget; b.disabled = true; b.innerHTML = `<span class="spinner"></span> ${L("Joining…", "Entrando…")}`;
+      const r = await rankSet(true, name);
+      if (r?.error === "name") { b.disabled = false; b.textContent = L("Join the ranking", "Entrar no ranking"); msg.className = "small bad"; msg.textContent = L("Please choose another name.", "Escolha outro nome, por favor."); return; }
+      close();
+      toast(r ? L("You're in the ranking", "Você entrou no ranking") : L("Saved. You join the ranking when you're online.", "Salvo. Você entra no ranking quando estiver online."));
+      after?.();
+    };
+  });
+}
+// Today: one line under the Start button (only when there is something to say).
+async function fillRankMini(el) {
+  if (!el) return;
+  const draw = (j) => {
+    const me = j?.me, on = me ? me.on : !!S.rank?.on;
+    let t = "";
+    if (on && me?.rank) t = L(`You're ${ordinal(me.rank)} this week`, `Você está em ${ordinal(me.rank)} lugar esta semana`);
+    else if (!on && j) t = L("This week's ranking: join and see your place", "Ranking da semana: entre e veja sua posição");
+    el.hidden = !t;
+    el.innerHTML = t ? `<span class="rankico" aria-hidden="true">${I.chart}</span><span class="small" style="flex:1;font-weight:600">${t}</span><span class="chev" aria-hidden="true">›</span>` : "";
+  };
+  const c = rankCached("points"); if (c) draw(c);
+  const j = await rankGet("points");
+  if (el.isConnected && j) draw(j);
+}
+
 function progress() {
   const rs = allResults();
   const b = S.baseline.read?.metrics;
@@ -2309,6 +2429,7 @@ function progress() {
   const ring = (frac) => { const C = 2 * Math.PI * 26; return `<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="#E6E8EE" stroke-width="7"/><circle cx="32" cy="32" r="26" fill="none" stroke="var(--accent)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${C * frac} ${C}" transform="rotate(-90 32 32)"/></svg>`; };
   const TAB_PT = { Overview: "Resumo", Clarity: "Clareza", Pace: "Ritmo", Time: "Tempo" };
   shell(`<div class="stack pagehead" style="gap:4px;padding-top:6px"><span class="label" style="color:var(--accent)">${L("Module 1 · 4 weeks", "Módulo 1 · 4 semanas")}</span><h1 style="font-size:28px">${L("Your progress", "Seu progresso")}</h1></div>
+    ${rankSectionHTML()}
     <div class="seg2" role="tablist">${["Overview", "Clarity", "Pace", "Time"].map((t) => `<button class="${progTab === t ? "on" : ""}" data-ptab="${t}">${L(t, TAB_PT[t])}</button>`).join("")}</div>
     <div data-ptabbody="Overview">
 
@@ -2342,6 +2463,7 @@ function progress() {
       <div data-talk>${talkChart(rs, wk)}</div></div></div>
     <div class="tip" data-tipbox hidden></div>`, { tab: "progress" });
   wirePlayers(app);
+  wireRankSection(app.querySelector("[data-rank]"));
   const showTab = () => app.querySelectorAll("[data-ptabbody]").forEach((x) => (x.hidden = x.dataset.ptabbody !== progTab));
   app.querySelectorAll("[data-ptab]").forEach((b) => (b.onclick = () => { progTab = b.dataset.ptab; app.querySelectorAll("[data-ptab]").forEach((x) => x.classList.toggle("on", x === b)); showTab(); }));
   showTab();
@@ -2526,8 +2648,10 @@ function accountGroup(group, row, sw) {
     ${row(L("Email", "E-mail"), esc(a.email))}
     ${row(L("Backup", "Backup"), `<span data-syncline>${syncLine()}</span>`, a.waiting && !a.sk ? `<button class="btn small ghost" data-relink>${L("Resend link", "Reenviar link")}</button>` : `<button class="btn small ghost" data-syncnow>${L("Save now", "Salvar agora")}</button>`)}
     <button class="srow sbtn" type="button" data-otherphone>${L("Use on another phone", "Usar em outro celular")}</button>
-    ${row(L("Tips and news by email", "Dicas e novidades por e-mail"), L("Optional. Stop any time.", "Opcional. Cancele quando quiser."), sw("data-amkt", !!a.marketing, L("Tips and news by email", "Dicas e novidades por e-mail")))}`,
-    `<p class="sfoot" data-relinkmsg>${!a.waiting || a.sk ? L("Saved automatically: progress, scores and your two Day 1 recordings.", "Salvo automaticamente: progresso, notas e suas duas gravações do Dia 1.") : ""}</p>`);
+    ${row(L("Tips and news by email", "Dicas e novidades por e-mail"), L("Optional. Stop any time.", "Opcional. Cancele quando quiser."), sw("data-amkt", !!a.marketing, L("Tips and news by email", "Dicas e novidades por e-mail")))}
+    ${row(L("Show me in the ranking", "Aparecer no ranking"), L("Weekly points and minutes, with your display name", "Pontos e minutos da semana, com seu nome de exibição"), sw("data-rankon", !!S.rank?.on, L("Show me in the ranking", "Aparecer no ranking")))}
+    <label class="srow sfield" data-rankrow ${S.rank?.on ? "" : "hidden"}><span class="st">${L("Display name", "Nome de exibição")}</span><input type="text" data-rankname maxlength="24" value="${esc(S.rank?.name || defaultRankName(S.profile.name))}" placeholder="Ana S." autocomplete="off"></label>`,
+    `<p class="sfoot bad" data-rankmsg hidden></p><p class="sfoot" data-relinkmsg>${!a.waiting || a.sk ? L("Saved automatically: progress, scores and your two Day 1 recordings.", "Salvo automaticamente: progresso, notas e suas duas gravações do Dia 1.") : ""}</p>`);
 }
 function syncLine() {
   const st = syncStatus();
@@ -2567,6 +2691,22 @@ function wireAccountGroup() {
     setTimeout(() => (b.disabled = false), 60000);
   };
   if (q("[data-amkt]")) q("[data-amkt]").onchange = (e) => setMarketing(e.target.checked);
+  // weekly ranking: the switch and the display name (saved when valid; the server gets it now or after the next save)
+  const rOn = q("[data-rankon]"), rName = q("[data-rankname]");
+  if (rOn) {
+    const rMsg = q("[data-rankmsg]");
+    const say = (t) => { rMsg.hidden = !t; rMsg.textContent = t || ""; };
+    const apply = async () => {
+      const name = validRankName(rName.value);
+      if (rOn.checked && !name) { say(L("Display name: use 2 to 24 letters, numbers, spaces, dots or hyphens.", "Nome de exibição: use de 2 a 24 letras, números, espaços, pontos ou hífens.")); return; }
+      say("");
+      const r = await rankSet(rOn.checked, name);
+      if (r?.error === "name") say(L("Please choose another display name.", "Escolha outro nome de exibição, por favor."));
+      else toast(rOn.checked ? L("You're in the ranking", "Você está no ranking") : L("You left the ranking", "Você saiu do ranking"));
+    };
+    rOn.onchange = () => { q("[data-rankrow]").hidden = !rOn.checked; if (rOn.checked && !rName.value.trim()) rName.value = defaultRankName(S.profile.name); apply(); };
+    rName.onchange = apply;
+  }
   if (q("[data-otherphone]")) q("[data-otherphone]").onclick = () => openSheet(L("Use on another phone", "Usar em outro celular"), `
     <div class="card textcard"><b>${L("1. Open the link we email you", "1. Abra o link que enviamos por e-mail")}</b><span class="small muted">${L(`On the new phone, open the app and type ${esc(S.account.email)} on the welcome page, or tap the button below. Then open the email <b>on the new phone</b> and tap the link.`, `No celular novo, abra o app e digite ${esc(S.account.email)} na tela de boas-vindas, ou toque no botão abaixo. Depois abra o e-mail <b>no celular novo</b> e toque no link.`)}</span>
       <form data-lform novalidate class="stack" style="gap:8px"><button class="btn primary block" type="submit">${L("Email me the link now", "Enviar o link para meu e-mail agora")}</button><span class="small" data-lmsg role="status"></span></form></div>

@@ -30,6 +30,9 @@
 //   GET  /acct/progress  · PUT /acct/progress (If-Match: <rev>, {data})  → 409 {rev,data} when out of date
 //   PUT|GET /acct/clip/baseline-free|baseline-read  → the two Day 1 recordings (raw audio)
 //   PUT  /acct/prefs {marketing}                 · DELETE /acct → deletes the account and everything in it
+//   PUT  /acct/rank {on, name}                   → join or leave the weekly ranking, with a display name
+// GET  /rank?by=points|minutes                  → the weekly ranking (top 10, opt-in only; never emails or ids).
+//                                                  With the device key: also "me" (own numbers, position, gap)
 
 // ---- the code format: must match js/access.js ----
 const ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
@@ -87,6 +90,11 @@ export default {
       await env.DB.prepare("INSERT INTO errors (day, k, msg, place, screen, ua, v, n) VALUES (?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT (day, k) DO UPDATE SET n = n + 1, screen = excluded.screen, ua = excluded.ua")
         .bind(now().slice(0, 10), k, row.msg, row.where, row.screen, row.ua, row.v).run();
       return new Response(null, { status: 204, headers: cors() });
+    }
+    if (path === "/rank" && req.method === "GET") {
+      if (!env.DB) return json({ error: "no ranking" }, 503, cors());
+      try { return await rankGet(req, env, url.searchParams.get("by")); }
+      catch (e) { console.error(e); return json({ error: "server" }, 500, cors()); }
     }
     if (path === "/promo" && req.method === "GET") { // launch price for the first PROMO_LIMIT buyers
       const limit = Number(env.PROMO_LIMIT) || 50, sold = Number(await env.SALES.get("promo_sold")) || 0;
@@ -226,6 +234,10 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS progress (id TEXT PRIMARY KEY, data TEXT, rev INTEGER, updated TEXT)",
   "CREATE TABLE IF NOT EXISTS clips (id TEXT, name TEXT, type TEXT, data BLOB, updated TEXT, PRIMARY KEY (id, name))",
   "CREATE TABLE IF NOT EXISTS tokens (token TEXT PRIMARY KEY, id TEXT, expires TEXT)",
+  // weekly ranking: one row per account and week (week = that Monday in São Paulo, "YYYY-MM-DD")
+  "CREATE TABLE IF NOT EXISTS ranking (week TEXT, id TEXT, name TEXT, xp_start INTEGER, talk_start INTEGER, xp INTEGER, talk INTEGER, updated TEXT, PRIMARY KEY (week, id))",
+  "CREATE TABLE IF NOT EXISTS rank_prefs (id TEXT PRIMARY KEY, name TEXT, opt_in INTEGER, updated TEXT)",
+  "CREATE INDEX IF NOT EXISTS ranking_id ON ranking (id)",
   "CREATE INDEX IF NOT EXISTS keys_id ON keys (id)",
   "CREATE INDEX IF NOT EXISTS accounts_code ON accounts (code)",
 ];
@@ -342,6 +354,7 @@ async function acct(req, env, path) {
         const p = await DB.prepare("SELECT data, rev FROM progress WHERE id = ?").bind(me.id).first();
         return ok({ error: "conflict", rev: p?.rev || 0, data: p ? JSON.parse(p.data) : null }, 409);
       }
+      try { await rankTouch(env, me.id, data); } catch (e) { console.error("rank", e); } // never fails the backup
       return ok({ rev: want + 1, updated: t, code: me.code || null });
     }
     const cm = path.match(/^\/acct\/clip\/([\w-]+)$/);
@@ -370,9 +383,20 @@ async function acct(req, env, path) {
       if (b.lang) await DB.prepare("UPDATE accounts SET lang = ? WHERE id = ?").bind(lng(b.lang), me.id).run();
       return ok({ ok: true });
     }
+    if (path === "/acct/rank" && m === "PUT") {
+      const b = await body(), on = !!b.on;
+      const name = rankName(b.name);
+      const old = await DB.prepare("SELECT name FROM rank_prefs WHERE id = ?").bind(me.id).first();
+      if (on && !name) return ok({ error: "name" }, 400);
+      const keep = name || old?.name || "";
+      await DB.prepare("INSERT INTO rank_prefs (id, name, opt_in, updated) VALUES (?, ?, ?, ?) ON CONFLICT (id) DO UPDATE SET name = excluded.name, opt_in = excluded.opt_in, updated = excluded.updated")
+        .bind(me.id, keep, on ? 1 : 0, now()).run();
+      await DB.prepare("UPDATE ranking SET name = ? WHERE id = ?").bind(keep, me.id).run();
+      return ok({ ok: true, on, name: keep });
+    }
     if (path === "/acct" && m === "DELETE") {
       await DB.prepare("UPDATE accounts SET marketing = 0 WHERE id = ?").bind(me.id).run();
-      for (const t of ["keys", "progress", "clips", "tokens", "accounts"]) await DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(me.id).run();
+      for (const t of ["keys", "progress", "clips", "tokens", "ranking", "rank_prefs", "accounts"]) await DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(me.id).run();
       return ok({ ok: true });
     }
     return ok({ error: "not found" }, 404);
@@ -469,7 +493,104 @@ export async function cleanUp(env, months = 24) {
   await ready(env);
   const cut = new Date(); cut.setMonth(cut.getMonth() - months);
   const old = (await env.DB.prepare("SELECT a.id FROM accounts a LEFT JOIN progress p ON p.id = a.id WHERE COALESCE(p.updated, a.created) < ?").bind(cut.toISOString()).all()).results || [];
-  for (const { id } of old) for (const t of ["keys", "progress", "clips", "tokens", "accounts"]) await env.DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id).run();
+  for (const { id } of old) for (const t of ["keys", "progress", "clips", "tokens", "ranking", "rank_prefs", "accounts"]) await env.DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id).run();
   await env.DB.prepare("DELETE FROM tokens WHERE expires < ?").bind(now()).run();
+  // weekly rows older than 8 weeks are not shown anywhere: keep only the latest one per account (the start of its next week)
+  const keepFrom = weekOf(Date.now() - 56 * 864e5).week;
+  await env.DB.prepare("DELETE FROM ranking WHERE week < ? AND week < (SELECT MAX(r2.week) FROM ranking r2 WHERE r2.id = ranking.id)").bind(keepFrom).run();
   return old.length;
+}
+
+// =================== weekly ranking ===================
+// Every saved backup updates the learner's row for this week: the first save of the week records the
+// totals the week starts from (xp_start, talk_start: the last known totals, so everyone starts at 0),
+// later saves only move xp / talk. Week points = xp - xp_start, week seconds = talk - talk_start.
+// Anti-cheat caps (a learner can only edit numbers on their own phone, so the server keeps them sane):
+//   - one save adds at most RANK_JUMP points; anything above is ignored (the start moves up instead)
+//   - a week counts at most RANK_PTS_DAY points and RANK_TALK_DAY seconds per day elapsed in the week
+//     (Monday = 1 day ... Sunday = 7 days → at most 10,500 points and 21 hours a week)
+//   - totals that go down are ignored; negative weekly values count as 0
+// Only learners who opted in (rank_prefs.opt_in = 1, with a display name) are listed. Emails and ids never leave.
+const RANK_JUMP = 2000, RANK_PTS_DAY = 1500, RANK_TALK_DAY = 3 * 3600, RANK_TOP = 10;
+const RANK_TZ = "America/Sao_Paulo";
+// The time the ranking uses. env.NOW (ms or ISO text) exists only for tests.
+const rankNow = (env) => { const n = env?.NOW; const v = n == null ? NaN : typeof n === "number" ? n : Date.parse(n); return isNaN(v) ? Date.now() : v; };
+// → {week: "YYYY-MM-DD" (Monday, São Paulo time), days: 1..7 (days elapsed in the week, today included)}
+export function weekOf(ms) {
+  const p = {};
+  for (const x of new Intl.DateTimeFormat("en-US", { timeZone: RANK_TZ, year: "numeric", month: "2-digit", day: "2-digit", weekday: "short" }).formatToParts(new Date(ms))) p[x.type] = x.value;
+  const wd = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday);
+  const monday = Date.UTC(+p.year, +p.month - 1, +p.day) - wd * 864e5;
+  return { week: new Date(monday).toISOString().slice(0, 10), days: wd + 1 };
+}
+const prevWeek = (week) => new Date(Date.parse(week + "T00:00:00Z") - 7 * 864e5).toISOString().slice(0, 10);
+const total = (x) => (typeof x === "number" && isFinite(x) && x > 0 ? Math.floor(x) : 0);
+// Display names: 2-24 letters, digits, spaces, dots, hyphens, apostrophes; nothing that looks like an email or a link.
+export function rankName(v) {
+  const s = String(v ?? "").normalize("NFC").replace(/\s+/g, " ").trim();
+  if (s.length < 2 || s.length > 24) return "";
+  if (!/^[\p{L}\p{M}\p{N} .'’-]+$/u.test(s) || !/\p{L}/u.test(s)) return "";
+  if (/https?|www\.|\.\.|\.(com|net|org|br|io|me|co|app|link|xyz|info|site|ly|gg|tv|pt)\b/i.test(s)) return "";
+  return s;
+}
+async function rankTouch(env, id, data) {
+  const DB = env.DB, xp = total(data.xp), talk = total(data.talkSeconds);
+  const { week } = weekOf(rankNow(env)), t = new Date(rankNow(env)).toISOString();
+  const row = await DB.prepare("SELECT * FROM ranking WHERE week = ? AND id = ?").bind(week, id).first();
+  const pref = await DB.prepare("SELECT name FROM rank_prefs WHERE id = ?").bind(id).first();
+  if (!row) {
+    const prev = await DB.prepare("SELECT xp, talk FROM ranking WHERE id = ? AND week < ? ORDER BY week DESC LIMIT 1").bind(id, week).first();
+    // the week starts from the last known totals (or, for a new learner, from now)
+    let xs = Math.min(prev ? total(prev.xp) : xp, xp), ts = Math.min(prev ? total(prev.talk) : talk, talk);
+    if (xp - xs > RANK_JUMP) xs = xp - RANK_JUMP;
+    await DB.prepare("INSERT INTO ranking (week, id, name, xp_start, talk_start, xp, talk, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (week, id) DO NOTHING")
+      .bind(week, id, pref?.name || "", xs, ts, xp, talk, t).run();
+    return;
+  }
+  const nx = Math.max(xp, row.xp), nt = Math.max(talk, row.talk);
+  if (nx === row.xp && nt === row.talk) return;
+  const skip = Math.max(0, nx - row.xp - RANK_JUMP); // an absurd jump: only RANK_JUMP of it counts
+  await DB.prepare("UPDATE ranking SET xp = ?, talk = ?, xp_start = xp_start + ?, updated = ? WHERE week = ? AND id = ?")
+    .bind(nx, nt, skip, t, week, id).run();
+}
+// SQL for the capped weekly values (days is an integer we computed, safe to inline)
+const ptsSQL = (days) => `MIN(MAX(r.xp - r.xp_start, 0), ${RANK_PTS_DAY * days})`;
+const secSQL = (days) => `MIN(MAX(r.talk - r.talk_start, 0), ${RANK_TALK_DAY * days})`;
+const mins = (sec) => Math.round(sec / 60);
+// Where an account stands in a week (among opted-in learners): → {rank|null, val, pts, sec, row}
+async function rankPlace(env, week, days, id, by) {
+  const P = ptsSQL(days), T = secSQL(days), V = by === "minutes" ? T : P;
+  const r = await env.DB.prepare(`SELECT ${P} AS pts, ${T} AS sec, ${V} AS val, r.updated FROM ranking r WHERE r.week = ? AND r.id = ?`).bind(week, id).first();
+  if (!r) return { rank: null, val: 0, pts: 0, sec: 0 };
+  const pref = await env.DB.prepare("SELECT opt_in FROM rank_prefs WHERE id = ?").bind(id).first();
+  const listed = !!pref?.opt_in && (by === "minutes" ? mins(r.sec) > 0 : r.pts > 0);
+  if (!listed) return { rank: null, val: r.val, pts: r.pts, sec: r.sec };
+  const above = await env.DB.prepare(`SELECT COUNT(*) AS n FROM ranking r JOIN rank_prefs p ON p.id = r.id AND p.opt_in = 1 WHERE r.week = ? AND r.id <> ? AND (${V} > ? OR (${V} = ? AND r.updated < ?))`)
+    .bind(week, id, r.val, r.val, r.updated).first();
+  return { rank: (above?.n || 0) + 1, val: r.val, pts: r.pts, sec: r.sec, updated: r.updated };
+}
+async function rankGet(req, env, by) {
+  await ready(env);
+  by = by === "minutes" ? "minutes" : "points";
+  const DB = env.DB, { week, days } = weekOf(rankNow(env));
+  const P = ptsSQL(days), T = secSQL(days), V = by === "minutes" ? T : P;
+  const min = by === "minutes" ? 30 : 1; // a row needs at least 1 point (or 1 rounded minute)
+  const rows = (await DB.prepare(`SELECT r.id, p.name, ${P} AS pts, ${T} AS sec FROM ranking r JOIN rank_prefs p ON p.id = r.id AND p.opt_in = 1 WHERE r.week = ? AND ${V} >= ? ORDER BY ${V} DESC, r.updated ASC LIMIT ${RANK_TOP}`)
+    .bind(week, min).all()).results || [];
+  const me = await auth(req, env);
+  const top = rows.map((r) => ({ name: r.name, points: r.pts, minutes: mins(r.sec), ...(me && r.id === me.id ? { me: true } : {}) }));
+  const out = { week, by, days, top };
+  if (!me) return json(out, 200, { ...cors(), "cache-control": "public, max-age=60" });
+  const pref = await DB.prepare("SELECT name, opt_in FROM rank_prefs WHERE id = ?").bind(me.id).first();
+  const pl = await rankPlace(env, week, days, me.id, by);
+  let next = null;
+  if (pl.rank > 1) {
+    const n = await DB.prepare(`SELECT p.name, ${V} AS val FROM ranking r JOIN rank_prefs p ON p.id = r.id AND p.opt_in = 1 WHERE r.week = ? AND r.id <> ? AND (${V} > ? OR (${V} = ? AND r.updated < ?)) ORDER BY ${V} ASC, r.updated DESC LIMIT 1`)
+      .bind(week, me.id, pl.val, pl.val, pl.updated).first();
+    // the gap to pass them: points, or whole minutes
+    if (n) next = { name: n.name, gap: by === "minutes" ? Math.max(1, Math.ceil((n.val - pl.val + 1) / 60)) : n.val - pl.val + 1 };
+  }
+  const last = pref?.opt_in ? (await rankPlace(env, prevWeek(week), 7, me.id, "points")).rank : null;
+  out.me = { rank: pl.rank, points: pl.pts, minutes: mins(pl.sec), on: !!pref?.opt_in, name: pref?.name || "", next, last: last ? { rank: last } : null };
+  return json(out, 200, { ...cors(), "cache-control": "private, no-store" });
 }
