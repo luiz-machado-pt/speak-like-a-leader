@@ -866,12 +866,17 @@ function twisters() {
   let n = 0;
   const groups = TWISTER_GROUPS.map((g) => ({ ...g, list: g.items.map((t) => ({ t, free: open || n++ < TWISTER_FREE })) }));
   const total = TWISTER_GROUPS.reduce((a, g) => a + g.items.length, 0);
+  const lastFreeGroup = groups.reduce((k, g, gi) => (g.list.some((x) => x.free) ? gi : k), -1);
+  // After the free ones: one clear card that says what the rest is and how to get it.
+  const upsell = `<div class="card accent twupsell"><b>${I.lock} ${L(`${total - TWISTER_FREE} more tongue twisters in the full course`, `Mais ${total - TWISTER_FREE} trava-línguas no curso completo`)}</b>
+    <span class="small">${L("R, H, S + consonant, -ed, V / W, final L and more. Below you can see what's included.", "R, H, S + consoante, -ed, V / W, L no final e mais. Veja abaixo o que está incluído.")}</span>
+    <a class="btn primary block" href="#/unlock">${L("See the full course", "Ver o curso completo")}</a></div>`;
   const locked = (t) => `<a class="item twlocked" href="#/unlock" aria-label="${L("Locked: in the full course", "Bloqueado: faz parte do curso completo")}"><span class="text" aria-hidden="true">${esc(t)}</span><span class="tag paytag" style="align-self:flex-start">${I.lock}${L("Full course", "Curso completo")}</span></a>`;
   shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Back to Today", "Voltar para Hoje")}">${I.back}</a><span class="label" style="flex:1">${L("Practice any time", "Pratique quando quiser")}</span></div>
     <div class="stack" style="gap:6px"><h1 style="font-size:28px">${L("Tongue twisters", "Trava-línguas")}</h1>
       <p class="muted">${L("Listen, then say it: slow and huge first, then at natural speed. Great for getting your voice ready before a meeting.", "Ouça e repita: primeiro devagar e exagerado, depois na velocidade normal. Ótimo para preparar a voz antes de uma reunião.")}</p>
-      ${open ? "" : `<a class="card outline freenote" href="#/unlock"><span class="small"><b>${L(`${TWISTER_FREE} free to try.`, `${TWISTER_FREE} grátis para experimentar.`)}</b> ${L(`The other ${total - TWISTER_FREE} are in the full course.`, `As outras ${total - TWISTER_FREE} fazem parte do curso completo.`)}</span><span class="small linkish">${I.lock} ${L("Unlock", "Liberar")}</span></a>`}</div>
-    ${groups.map((g, gi) => `<div class="stack" style="gap:10px"><div class="stack" style="gap:2px"><span class="label">${esc(T(g, "sound"))}</span><span class="small muted">${esc(T(g, "tip"))}</span></div>
+      ${open ? "" : `<p class="small" style="font-weight:600;color:var(--good)">${L(`The first ${TWISTER_FREE} are free. Try them now.`, `Os ${TWISTER_FREE} primeiros são grátis. Experimente agora.`)}</p>`}</div>
+    ${groups.map((g, gi) => (!open && gi === lastFreeGroup + 1 ? upsell : "") + `<div class="stack" style="gap:10px"><div class="stack" style="gap:2px"><span class="label">${esc(T(g, "sound"))}</span><span class="small muted">${esc(T(g, "tip"))}</span></div>
       <div class="stack twlist" style="gap:12px">${g.list.map((x, i) => (x.free ? repeatItems([x.t], "tw" + gi + "_" + i + "_") : locked(x.t))).join("")}</div></div>`).join("")}`, { tab: "home" });
   groups.forEach((g, gi) => g.list.forEach((x, i) => { if (x.free) wireRepeat([x.t], "tw" + gi + "_" + i + "_"); }));
 }
