@@ -824,7 +824,7 @@ function home() {
     ${speakLaterCard()}
     <div class="card" style="flex-direction:row;align-items:center;gap:12px;padding:12px 14px"><button class="gplay" data-line aria-label="${L("Play Leader Line", "Ouvir a Leader Line")}">${I.play}</button>
       <div class="stack" style="gap:0"><span class="small muted">${L("Leader Line of the day", "Leader Line do dia")}</span><b style="font-family:var(--head)" data-hline>“${esc(lineFor(n).replace(/\s*\[p\]\s*/g, " "))}”</b></div></div>
-    <a class="card studiocard" href="#/twisters"><div class="stack" style="gap:2px;min-width:0"><span class="label">${L("Warm-up · any time", "Aquecimento · quando quiser")}</span>
+    <a class="card studiocard" href="#/twisters"><div class="stack" style="gap:2px;min-width:0"><span class="label">${L("Practice any time", "Pratique quando quiser")}</span>
       <b style="font-family:var(--head);font-size:17px">${L("Tongue twisters", "Trava-línguas")}</b>
       <span class="small muted">${hasAccess() ? L(`${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} twisters for the sounds that are hardest for Brazilians · 2 minutes`, `${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} frases para os sons mais difíceis para brasileiros · 2 minutos`) : L(`For the sounds hardest for Brazilians · ${TWISTER_FREE} free, ${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} in the full course`, `Para os sons mais difíceis para brasileiros · ${TWISTER_FREE} grátis, ${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} no curso completo`)}</span></div><span class="chev" aria-hidden="true">›</span></a>
     ${studioHomeCard()}`, { tab: "home" });
@@ -867,9 +867,9 @@ function twisters() {
   const groups = TWISTER_GROUPS.map((g) => ({ ...g, list: g.items.map((t) => ({ t, free: open || n++ < TWISTER_FREE })) }));
   const total = TWISTER_GROUPS.reduce((a, g) => a + g.items.length, 0);
   const locked = (t) => `<a class="item twlocked" href="#/unlock"><span class="text">${esc(t)}</span><span class="tag paytag" style="align-self:flex-start">${I.lock}${L("Full course", "Curso completo")}</span></a>`;
-  shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Back to Today", "Voltar para Hoje")}">${I.back}</a><span class="label" style="flex:1">${L("Warm-up", "Aquecimento")}</span></div>
+  shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Back to Today", "Voltar para Hoje")}">${I.back}</a><span class="label" style="flex:1">${L("Practice any time", "Pratique quando quiser")}</span></div>
     <div class="stack" style="gap:6px"><h1 style="font-size:28px">${L("Tongue twisters", "Trava-línguas")}</h1>
-      <p class="muted">${L("Listen, then say it: slow and huge first, then at natural speed. A great warm-up before a meeting.", "Ouça e repita: primeiro devagar e exagerado, depois na velocidade normal. Ótimo aquecimento antes de uma reunião.")}</p>
+      <p class="muted">${L("Listen, then say it: slow and huge first, then at natural speed. Great for getting your voice ready before a meeting.", "Ouça e repita: primeiro devagar e exagerado, depois na velocidade normal. Ótimo para preparar a voz antes de uma reunião.")}</p>
       ${open ? "" : `<a class="card outline freenote" href="#/unlock"><span class="small"><b>${L(`${TWISTER_FREE} free to try.`, `${TWISTER_FREE} grátis para experimentar.`)}</b> ${L(`The other ${total - TWISTER_FREE} are in the full course.`, `As outras ${total - TWISTER_FREE} fazem parte do curso completo.`)}</span><span class="small linkish">${I.lock} ${L("Unlock", "Liberar")}</span></a>`}</div>
     ${groups.map((g, gi) => `<div class="stack" style="gap:10px"><div class="stack" style="gap:2px"><span class="label">${esc(T(g, "sound"))}</span><span class="small muted">${esc(T(g, "tip"))}</span></div>
       <div class="stack twlist" style="gap:12px">${g.list.map((x, i) => (x.free ? repeatItems([x.t], "tw" + gi + "_" + i + "_") : locked(x.t))).join("")}</div></div>`).join("")}`, { tab: "home" });
@@ -2583,11 +2583,15 @@ const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[
 const sentencesOf = (t) => (t.match(/[^.!?]+[.!?]+/g) || [t]).map((x) => x.trim());
 const shadow = (text, slow = false) => ({ text, slow, shadow: true });
 
+// Titles and summaries are written for the screen; read aloud, symbols become words.
+const sayable = (t) => String(t || "").replace(/\s*→\s*/g, " to ").replace(/\s*=\s*/g, " equals ").replace(/\s*\+\s*/g, " and ")
+  .replace(/\s*·\s*/g, ". ").replace(/[“”]/g, "").replace(/\s*…\s*/g, " ").replace(/\s*:\s*$/, "").replace(/([?!.])\s*$/, "$1").trim();
+const sayEnd = (t) => { t = sayable(t); return /[.?!]$/.test(t) ? t : t + "."; };
 function buildEpisode(D) {
   const seg = [];
   const intro = D.boss
-    ? `Boss Preview. ${D.title.replace(/^(Final )?Boss: /, "")}. Boss Challenges are spoken, so today you'll hear the challenge and practise it quietly in your head. Speak it out loud next time.`
-    : `Listen mode. ${D.label}: ${D.title}. ${D.summary} Find a comfortable position. Nobody will hear you: you'll practise in your head and with silent mouth movements.`;
+    ? `Boss Preview. ${sayEnd(D.title.replace(/^(Final )?Boss: /, ""))} Boss Challenges are spoken, so today you'll hear the challenge and practise it quietly in your head. Speak it out loud next time.`
+    : `Listen mode. ${D.label}: ${sayEnd(D.title)} ${sayEnd(D.summary)} Find a comfortable position. Nobody will hear you: you'll practise in your head and with silent mouth movements.`;
   seg.push({ kind: "audio", title: "Welcome", title_pt: "Boas-vindas", lines: [{ text: intro }] });
   const quiz = [];
   for (const st of D.steps) {
@@ -2601,7 +2605,7 @@ function buildEpisode(D) {
       ] });
     } else if (st.type === "repeat" || st.type === "drill") {
       const items = (st.items || []).map((it) => (typeof it === "string" ? it : { ...it, text: tok(it.text), cue: it.cue && tok(it.cue) }));
-      const lines = [{ text: `${st.title}. Listen, then say each line in your head, copying the speed and the melody.` }];
+      const lines = [{ text: `${sayEnd(st.title)} Listen, then say each line in your head, copying the speed and the melody.` }];
       for (const it of items) {
         if (typeof it === "string") lines.push(shadow(it));
         else if (it.cue) lines.push({ text: `Instead of: ${it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, "")}` }, { text: "A leader would say:" }, shadow(it.text));
@@ -2632,9 +2636,9 @@ function buildEpisode(D) {
         if (seg.some((x) => x.script === st.script)) continue;
         seg.push({ kind: "audio", script: st.script, title: "Shadow reading" + (st.title.includes("Daily Read") ? " · Daily Read" : ""), title_pt: "Shadowing" + (st.title.includes("Daily Read") ? " · Leitura do dia" : ""), lines: [{ text: "Listen to the text. After each sentence, repeat it in your head, at the same speed." }, ...sentencesOf(text).map((x) => shadow(x))] });
       } else if (st.role === "cold" && D.prompt?.examples?.length) {
-        seg.push({ kind: "audio", title: "A model answer", title_pt: "Uma resposta modelo", lines: [{ text: `Today's speaking prompt: ${D.prompt.text} Here is one way to answer.` }, { text: exampleSpeech(D.prompt.examples[0]) }] });
+        seg.push({ kind: "audio", title: "A model answer", title_pt: "Uma resposta modelo", lines: [{ text: `Today's speaking prompt. ${D.prompt.text} Here is one way to answer.` }, { text: exampleSpeech(D.prompt.examples[0]) }] });
       } else if (st.ask) {
-        seg.push({ kind: "audio", title: st.title, title_pt: st.title_pt, lines: [{ text: `The Director asks: ${questionFor(D.day, st)}` }, { text: "Build your answer in your head: point, reason, example, point again.", gap: 9000 }] });
+        seg.push({ kind: "audio", title: st.title, title_pt: st.title_pt, lines: [{ text: `The Director asks. ${questionFor(D.day, st)}` }, { text: "Build your answer in your head: point, reason, example, point again.", gap: 9000 }] });
       }
     } else if (st.type === "listen" && st.lines) {
       seg.push({ kind: "audio", title: st.title, title_pt: st.title_pt, lines: linesOf(st).map((l) => ({ text: `${l.who}: ${l.text}` })).concat([{ text: "Now close it in your head: let's wrap up, the decisions, owners and dates.", gap: 8000 }]) });
@@ -2835,3 +2839,5 @@ initSync(S, {
 window.__appStarted = true;
 // recordings waiting for a score from an earlier visit
 if (S.profile.modelReady && ALL.some((d) => Object.values(S.days[d.day]?.steps || {}).some((r) => r?.pending))) setTimeout(ensureModel, 1500);
+// Every text Listen mode can speak (all days, one industry); tools/episode-sentences.mjs uses it to make sure all of it is recorded.
+window.__epTexts = (ind) => { if (ind) S.profile.industry = ind; const keep = S.sounds; S.sounds = Object.keys(SOUND_PATTERNS); const out = []; for (const D of ALL) { const ep = buildEpisode(D); const walk = (x) => { if (!x) return; if (Array.isArray(x)) return x.forEach(walk); if (typeof x === "object") { if (typeof x.text === "string") out.push(x.text); for (const k of ["seg", "lines", "play", "quiz", "segments"]) if (x[k]) walk(x[k]); } }; walk(ep); } S.sounds = keep; return out; };

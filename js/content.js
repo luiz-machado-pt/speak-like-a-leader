@@ -123,7 +123,7 @@ export const WEEK1 = [
     ]
   },
   {
-    day: 2, title: "Wake Up Your Mouth", focus: "articulation", minutes: 18,
+    day: 2, title: "Warm-Up", focus: "articulation", minutes: 18,
     title_pt: "Aquecimento",
     summary: "Unclear speech is often a small mouth, not a wrong sound.",
     summary_pt: "Uma fala pouco clara muitas vezes vem de uma boca pequena, não de um som errado.",

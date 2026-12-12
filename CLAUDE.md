@@ -31,7 +31,9 @@ The course voice is **Adam** (ElevenLabs library voice `odA8FD1qaXhU4I3RXnQF`, m
 audio already generated stays usable if it's removed; commercial use is covered by the paid plan),
 pre-recorded as `audio/el_adam/<hash>.mp3` with word timings in `audio/el_adam/words.json`.
 After changing lesson text, record the new sentences: `NODE_USE_ENV_PROXY=1 node tools/prerender-eleven.mjs el_adam`
-(only new sentences are recorded and paid), then `node tools/prerender.mjs --manifest`. The Kokoro voices are still
+(only new sentences are recorded and paid), then `node tools/prerender.mjs --manifest`.
+Listen mode builds its narration from titles, summaries and questions: before recording, serve the app on :8765 and run
+`node tools/episode-sentences.mjs` (writes tools/episode-sentences.json, read by tools/sentences.mjs). The Kokoro voices are still
 recorded by the GitHub workflow. Examples are fixed (learners can't edit them; `{name}` etc. use `PROFILE_EX`), so
 everything that plays is pre-recorded in Adam: one voice, no voice engine on the phone (`live: false` in applyEngine).
 
