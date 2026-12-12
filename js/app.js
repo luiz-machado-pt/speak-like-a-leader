@@ -14,7 +14,7 @@ import { track, reportErrors } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "14.0";
+export const APP_VERSION = "14.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -667,7 +667,7 @@ function infoPage(kind) {
       sec("What is backed up online", P("Your email, first name, industry, progress, scores, the text of what you said (transcripts), your access code, and your two Day 1 recordings (so you can compare Day 1 with today on any phone). All your other recordings stay only on this phone. Tester notes are not uploaded.") + P("Where: Cloudflare (servers in the EU and the US). Why: backup and restore, nothing else. We don't sell or share it.")),
       sec("How long", P("Until you delete it. Accounts with no activity for 24 months are deleted.")),
       sec("Emails", P("We email you only what you ask for (a link to continue, your access code). Tips and news only if you ticked the box; turn it off any time in Settings → Account and backup.")),
-      sec("Weekly ranking", P("Only if you join (it's off unless you tick it): other learners see your display name with your points and minutes spoken this week. Never your email. You can change the name or leave any time in Settings → Account and backup; leaving removes you from the list at once. The weekly numbers are deleted with your account.")),
+      sec("Weekly ranking", P("Only if you join (it's off unless you tick it): other learners see your nickname with your points and minutes spoken this week. Never your email. You can change the name or leave any time in Settings → Account and backup; leaving removes you from the list at once. The weekly numbers are deleted with your account.")),
       sec("Usage numbers", P("To improve the course, the app counts a few anonymous steps (for example: Day 1 started, Day 3 finished, Buy tapped). Only daily totals are kept, with no name, email, ID or IP address, and nothing that identifies you. If the app hits an error, it sends a short technical report (the error, the screen, the phone type and app version), also without personal data, so we can fix it.")),
     ] : [sec("Your data stays on your phone", P("There is no account and no server. Your profile, progress, scores, notes and voice recordings are stored only on this device, in the app's own storage. We can't see them."))]),
     sec("Your voice", P(`Recordings are turned into text on this device by a speech model that runs on the phone. ${cloud ? "Only your two Day 1 recordings are uploaded, for the backup." : "Your voice is never uploaded."}`)),
@@ -689,7 +689,7 @@ function infoPage(kind) {
       sec("O que fica salvo online", P("Seu e-mail, primeiro nome, área, progresso, notas, o texto do que você falou (transcrições), seu código de acesso e suas duas gravações do Dia 1 (para comparar o Dia 1 com hoje em qualquer celular). Todas as outras gravações ficam só neste celular. As anotações de teste não são enviadas.") + P("Onde: Cloudflare (servidores na União Europeia e nos EUA). Para quê: backup e recuperação, nada mais. Não vendemos nem compartilhamos seus dados.")),
       sec("Por quanto tempo", P("Até você apagar. Contas sem atividade por 24 meses são apagadas.")),
       sec("E-mails", P("Só enviamos o que você pede (um link para continuar, seu código de acesso). Dicas e novidades, só se você marcou a opção; desligue quando quiser em Ajustes → Conta e backup.")),
-      sec("Ranking da semana", P("Só se você entrar (vem desligado, a menos que você marque a opção): outros alunos veem seu nome de exibição com seus pontos e minutos falados na semana. Nunca o seu e-mail. Você pode mudar o nome ou sair quando quiser em Ajustes → Conta e backup; ao sair, seu nome some da lista na hora. Os números da semana são apagados junto com a sua conta.")),
+      sec("Ranking da semana", P("Só se você entrar (vem desligado, a menos que você marque a opção): outros alunos veem seu apelido com seus pontos e minutos falados na semana. Nunca o seu e-mail. Você pode mudar o nome ou sair quando quiser em Ajustes → Conta e backup; ao sair, seu nome some da lista na hora. Os números da semana são apagados junto com a sua conta.")),
       sec("Números de uso", P("Para melhorar o curso, o app conta alguns passos de forma anônima (por exemplo: Dia 1 iniciado, Dia 3 concluído, Comprar tocado). Só guardamos totais por dia, sem nome, e-mail, identificador ou endereço IP, e nada que identifique você. Se o app tiver um erro, ele envia um relatório técnico curto (o erro, a tela, o tipo de celular e a versão do app), também sem dados pessoais, para podermos corrigir.")),
     ] : [sec("Seus dados ficam no seu celular", P("Não há conta nem servidor. Seu perfil, progresso, notas, anotações e gravações de voz ficam guardados só neste aparelho, no armazenamento do próprio app. Nós não temos acesso a eles."))]),
     sec("Sua voz", P(`As gravações são transformadas em texto neste aparelho, por um modelo de fala que roda no celular. ${cloud ? "Só as suas duas gravações do Dia 1 são enviadas, para o backup." : "Sua voz nunca é enviada pela internet."}`)),
@@ -1185,8 +1185,8 @@ function onboarding() {
     <p class="small muted" style="margin-top:-8px">${L("To save your progress and get it back on any phone.", "Para salvar seu progresso e recuperá-lo em qualquer celular.")}</p>
     <label class="checkrow"><input type="checkbox" data-mkt ${S.account?.marketing ? "checked" : ""}><span>${L("Send me tips and news by email (optional)", "Quero receber dicas e novidades por e-mail (opcional)")}</span></label>
     ${syncOn() ? `<div class="stack rankjoin" style="gap:8px"><label class="checkrow"><input type="checkbox" data-rankon ${S.rank?.on ? "checked" : ""}><span>${L("Join the weekly ranking", "Participar do ranking da semana")}</span></label>
-      <p class="small muted">${L("Your display name is shown to other learners. We never show your email.", "Seu nome de exibição aparece para outros alunos. Nunca mostramos seu e-mail.")}</p>
-      <label data-rankfield ${S.rank?.on ? "" : "hidden"}>${L("Display name", "Nome de exibição")} <input type="text" data-rankname maxlength="24" autocomplete="off" placeholder="Ana S." value="${esc(S.rank?.name || "")}"></label>
+      <p class="small muted">${L("Other learners see your nickname. We never show your email or full name.", "Outros alunos veem seu apelido. Nunca mostramos seu e-mail nem seu nome completo.")}</p>
+      <label data-rankfield ${S.rank?.on ? "" : "hidden"}>${L("Nickname in the ranking", "Apelido no ranking")} <input type="text" data-rankname maxlength="24" autocomplete="off" placeholder="Ana S." value="${esc(S.rank?.name || "")}"></label>
       <p class="small bad" data-rankmsg hidden></p></div>` : ""}
     <label>${L("Your industry", "Sua área")} <select data-industry><option value="" ${S.profile.industry ? "" : "selected"} disabled>${L("Choose your industry", "Escolha sua área")}</option>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${S.profile.industry === k ? "selected" : ""}>${esc(indName(k))}</option>`).join("")}</select></label>
     <p class="small muted">${L("Used to choose reading texts, meetings and questions from your world.", "Usada para escolher textos, reuniões e perguntas do seu mundo.")}</p>
@@ -2384,8 +2384,8 @@ function wireRankSection(box) {
 // A small sheet to join: the display name (prefilled "First L."), then Join.
 function openRankSheet(after) {
   const start = S.rank?.name || defaultRankName(S.profile.name);
-  openSheet(L("Join the weekly ranking", "Entrar no ranking da semana"), `<p class="small muted">${L("Other learners see your display name with your points and minutes this week. We never show your email.", "Outros alunos veem seu nome de exibição com seus pontos e minutos da semana. Nunca mostramos seu e-mail.")}</p>
-    <label>${L("Display name", "Nome de exibição")} <input type="text" data-rname maxlength="24" autocomplete="off" placeholder="Ana S." value="${esc(start)}"></label>
+  openSheet(L("Join the weekly ranking", "Entrar no ranking da semana"), `<p class="small muted">${L("Other learners see your nickname with your points and minutes this week. We never show your email.", "Outros alunos veem seu apelido com seus pontos e minutos da semana. Nunca mostramos seu e-mail nem seu nome completo.")}</p>
+    <label>${L("Nickname in the ranking", "Apelido no ranking")} <input type="text" data-rname maxlength="24" autocomplete="off" placeholder="Ana S." value="${esc(start)}"></label>
     <p class="small muted" data-rmsg role="status">${L("2 to 24 letters, numbers, spaces, dots or hyphens.", "De 2 a 24 letras, números, espaços, pontos ou hífens.")}</p>
     <button class="btn primary block" data-rgo>${L("Join the ranking", "Entrar no ranking")}</button>
     <p class="small muted">${L("To leave: Settings → Account and backup.", "Para sair: Ajustes → Conta e backup.")}</p>`, (sh, close) => {
@@ -2525,9 +2525,10 @@ function settings() {
       `<p class="sfoot">${L("Lessons and audio stay in English: that's the course.", "As lições e os áudios continuam em inglês: esse é o curso.")}</p>`)}
     ${accountGroup(group, row, sw)}
     ${group(L("Profile", "Perfil"), `
-      ${field(L("Name", "Nome"), "data-name", S.profile.name, L("Your name", "Seu nome"))}
+      ${field(L("Your name", "Seu nome"), "data-name", S.profile.name, L("Your name", "Seu nome"))}
       <label class="srow sfield"><span class="st">${L("Industry", "Área")}</span><select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(indName(k))}</option>`).join("")}</select></label>`,
-      `<p class="sfoot">${L("Your industry changes the reading texts, meetings and Director questions.", "Sua área muda os textos de leitura, as reuniões e as perguntas do Diretor.")}</p>`)}
+      `<p class="sfoot">${L("Your name is used in greetings and on your certificate. Your industry changes the reading texts, meetings and Director questions.", "Seu nome aparece nas saudações e no certificado. Sua área muda os textos de leitura, as reuniões e as perguntas do Diretor.")}</p>`)}
+    ${rankGroup(group, row, sw)}
     ${group(L("Full course", "Curso completo"), unlocked
       ? row(`${I.check} ${L("Unlocked", "Liberado")}`, L(`Access code ${esc(formatCode(S.license.code))}. Keep it for a new phone.`, `Código de acesso ${esc(formatCode(S.license.code))}. Guarde-o para um celular novo.`))
       : `<div class="srow block"><div class="stxt"><span class="st">${L("Access code", "Código de acesso")}</span><span class="ss">${L(`Days 1–${FREE_DAYS} are free. Your code opens Days ${FREE_DAYS + 1}–${ALL.length}.`, `Os dias 1–${FREE_DAYS} são grátis. Seu código abre os dias ${FREE_DAYS + 1}–${ALL.length}.`)}</span></div>${codeForm()}</div>`)}
@@ -2648,10 +2649,17 @@ function accountGroup(group, row, sw) {
     ${row(L("Email", "E-mail"), esc(a.email))}
     ${row(L("Backup", "Backup"), `<span data-syncline>${syncLine()}</span>`, a.waiting && !a.sk ? `<button class="btn small ghost" data-relink>${L("Resend link", "Reenviar link")}</button>` : `<button class="btn small ghost" data-syncnow>${L("Save now", "Salvar agora")}</button>`)}
     <button class="srow sbtn" type="button" data-otherphone>${L("Use on another phone", "Usar em outro celular")}</button>
-    ${row(L("Tips and news by email", "Dicas e novidades por e-mail"), L("Optional. Stop any time.", "Opcional. Cancele quando quiser."), sw("data-amkt", !!a.marketing, L("Tips and news by email", "Dicas e novidades por e-mail")))}
-    ${row(L("Show me in the ranking", "Aparecer no ranking"), L("Weekly points and minutes, with your display name", "Pontos e minutos da semana, com seu nome de exibição"), sw("data-rankon", !!S.rank?.on, L("Show me in the ranking", "Aparecer no ranking")))}
-    <label class="srow sfield" data-rankrow ${S.rank?.on ? "" : "hidden"}><span class="st">${L("Display name", "Nome de exibição")}</span><input type="text" data-rankname maxlength="24" value="${esc(S.rank?.name || defaultRankName(S.profile.name))}" placeholder="Ana S." autocomplete="off"></label>`,
-    `<p class="sfoot bad" data-rankmsg hidden></p><p class="sfoot" data-relinkmsg>${!a.waiting || a.sk ? L("Saved automatically: progress, scores and your two Day 1 recordings.", "Salvo automaticamente: progresso, notas e suas duas gravações do Dia 1.") : ""}</p>`);
+    ${row(L("Tips and news by email", "Dicas e novidades por e-mail"), L("Optional. Stop any time.", "Opcional. Cancele quando quiser."), sw("data-amkt", !!a.marketing, L("Tips and news by email", "Dicas e novidades por e-mail")))}`,
+    `<p class="sfoot" data-relinkmsg>${!a.waiting || a.sk ? L("Saved automatically: progress, scores and your two Day 1 recordings.", "Salvo automaticamente: progresso, notas e suas duas gravações do Dia 1.") : ""}</p>`);
+}
+// Settings → Weekly ranking: its own group, so the ranking nickname isn't confused with the learner's name.
+function rankGroup(group, row, sw) {
+  const st = syncStatus();
+  if (st.state === "off" || st.state === "none" || S.account?.lost) return "";
+  return group(L("Weekly ranking", "Ranking da semana"), `
+    ${row(L("Show me in the ranking", "Aparecer no ranking"), L("Other learners see your nickname, points and minutes", "Outros alunos veem seu apelido, pontos e minutos"), sw("data-rankon", !!S.rank?.on, L("Show me in the ranking", "Aparecer no ranking")))}
+    <label class="srow sfield" data-rankrow ${S.rank?.on ? "" : "hidden"}><span class="st">${L("Nickname", "Apelido")}</span><input type="text" data-rankname maxlength="24" value="${esc(S.rank?.name || defaultRankName(S.profile.name))}" placeholder="Ana S." autocomplete="off"></label>`,
+    `<p class="sfoot bad" data-rankmsg hidden></p><p class="sfoot">${L("We never show your email or full name.", "Nunca mostramos seu e-mail nem seu nome completo.")}</p>`);
 }
 function syncLine() {
   const st = syncStatus();
@@ -2698,10 +2706,10 @@ function wireAccountGroup() {
     const say = (t) => { rMsg.hidden = !t; rMsg.textContent = t || ""; };
     const apply = async () => {
       const name = validRankName(rName.value);
-      if (rOn.checked && !name) { say(L("Display name: use 2 to 24 letters, numbers, spaces, dots or hyphens.", "Nome de exibição: use de 2 a 24 letras, números, espaços, pontos ou hífens.")); return; }
+      if (rOn.checked && !name) { say(L("Nickname: use 2 to 24 letters, numbers, spaces, dots or hyphens.", "Apelido: use de 2 a 24 letras, números, espaços, pontos ou hífens.")); return; }
       say("");
       const r = await rankSet(rOn.checked, name);
-      if (r?.error === "name") say(L("Please choose another display name.", "Escolha outro nome de exibição, por favor."));
+      if (r?.error === "name") say(L("Please choose another nickname.", "Escolha outro apelido, por favor."));
       else toast(rOn.checked ? L("You're in the ranking", "Você está no ranking") : L("You left the ranking", "Você saiu do ranking"));
     };
     rOn.onchange = () => { q("[data-rankrow]").hidden = !rOn.checked; if (rOn.checked && !rName.value.trim()) rName.value = defaultRankName(S.profile.name); apply(); };
