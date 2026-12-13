@@ -1168,6 +1168,8 @@ function calendar(view) {
   }
 }
 
+// size of the speech model the learner will download (the accurate one is the default)
+const modelMB = () => (S.profile.model === "tiny" ? 40 : 80);
 function stepLabel(s) {
   const title = T(s, "title");
   return ({ record: s.role === "cold" ? L("First Take", "Primeira tentativa (sem ensaio)") : s.role === "hot" ? L("Hot Take", "Improviso") : title?.split(/[—:]/)[0].trim() || L("Record", "Gravar"), gym: title || "Mouth Gym", learn: L("Listen & Learn", "Ouça e aprenda"), repeat: L("Speak Drills", "Treino de fala"), line: "Leader Line", rate: L("Rate yourself", "Avalie-se"), pick: L("Choose your sounds", "Escolha seus sons"), sounds: L("Sound practice", "Prática de sons"), duel: L("Machine Duel", "Duelo com a máquina"), stress: L("Stress drills", "Treino de sílaba tônica"), boss: L("Your stars", "Suas estrelas"), drill: title || L("Speak Drills", "Treino de fala"), listen: title || L("Listen", "Ouvir"), summary: title || L("Your stars", "Suas estrelas"), final: L("Your Leader Score", "Seu Leader Score") })[s.type] || s.type;
@@ -1195,7 +1197,7 @@ function onboarding() {
     <label>${L("Your industry", "Sua área")} <select data-industry><option value="" ${S.profile.industry ? "" : "selected"} disabled>${L("Choose your industry", "Escolha sua área")}</option>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${S.profile.industry === k ? "selected" : ""}>${esc(indName(k))}</option>`).join("")}</select></label>
     <p class="small muted">${L("Used to choose reading texts, meetings and questions from your world.", "Usada para escolher textos, reuniões e perguntas do seu mundo.")}</p>
     <div class="card" data-step="mic"><b>${L("1. Allow the microphone", "1. Permita o microfone")}</b><p class="small muted">${L("You'll speak in every session.", "Você vai falar em todas as sessões.")}</p><button class="btn small ghost" data-mic>${L("Test microphone", "Testar o microfone")}</button><div class="result" data-micres></div></div>
-    <div class="card" data-step="model"><b>${L("2. Download the speech model (once)", "2. Baixe o modelo de fala (uma vez)")}</b><p class="small muted">${L("About 40 MB. Use Wi-Fi. After this, it works offline and turns your voice into text on your phone.", "Cerca de 40 MB. Use o Wi-Fi. Depois disso, funciona offline e transforma sua voz em texto no próprio celular.")}</p><button class="btn small ghost" data-model>${L("Download now", "Baixar agora")}</button><div class="result" data-dlbox></div></div>
+    <div class="card" data-step="model"><b>${L("2. Download the speech model (once)", "2. Baixe o modelo de fala (uma vez)")}</b><p class="small muted">${L(`About ${modelMB()} MB. Use Wi-Fi. After this, it works offline and turns your voice into text on your phone.`, `Cerca de ${modelMB()} MB. Use o Wi-Fi. Depois disso, funciona offline e transforma sua voz em texto no próprio celular.`)}</p><button class="btn small ghost" data-model>${L("Download now", "Baixar agora")}</button><div class="result" data-dlbox></div></div>
     <div class="howto" data-ready></div>
     <button class="btn primary block" data-go>${L("Start Day 1", "Começar o Dia 1")}</button>
     <button class="btn ghost block" data-anyway hidden>${L("Continue anyway", "Continuar mesmo assim")}</button>
@@ -1262,7 +1264,7 @@ function onboarding() {
   const MIC_OK = L("<b>Microphone works.</b>", "<b>O microfone funciona.</b>"), MODEL_OK = L("<b>Speech model ready.</b> It works offline from now on.", "<b>Modelo de fala pronto.</b> A partir de agora, funciona offline.");
   if (S.profile.micOk) result("mic", "ok", MIC_OK, L("Test again", "Testar de novo"));
   if (S.profile.modelReady) result("model", "ok", MODEL_OK, L("Downloaded", "Baixado"));
-  if (S.profile.modelReady) q("[data-model]").disabled = true;
+  if (S.profile.modelReady && q("[data-model]")) q("[data-model]").disabled = true;
   q("[data-mic]").onclick = async () => {
     result("mic", "busy", L("Testing…", "Testando…"));
     try { const r = new Recorder(); await r.start(); setTimeout(() => r.cancel(), 400); S.profile.micOk = true; persist(); result("mic", "ok", MIC_OK, L("Test again", "Testar de novo")); }
@@ -2518,7 +2520,7 @@ function faqSheet() {
     [L("I lost my access code", "Perdi meu código de acesso"), L(`Look for the email "Your access code" from ${SELLER.email} (also in spam). Or tap "I forgot my code" on the unlock screen: we send it again to the email you used to buy.`, `Procure o e-mail "Seu acesso ao Speak Like a Leader" de ${SELLER.email} (veja também o spam). Ou toque em "Esqueci meu código" na tela de desbloqueio: enviamos de novo para o e-mail da compra.`)],
     [L("I changed phones (or my progress disappeared)", "Troquei de celular (ou meu progresso sumiu)"), L("Open the app on the new phone and type the same email on the welcome page: we email you a 6-digit code. Type it on the Today screen (or in Settings) and everything comes back. Or type your access code.", "Abra o app no celular novo e digite o mesmo e-mail na tela de boas-vindas: enviamos um código de 6 números por e-mail. Digite-o na tela Hoje (ou em Ajustes) e tudo volta. Ou digite seu código de acesso.")],
     [L("The microphone doesn't work", "O microfone não funciona"), L(`iPhone: Settings → Safari → Microphone → Allow (or tap "aA" in the address bar → Website Settings). Android: tap the lock next to the address → Permissions → Microphone. Then reopen the app.`, `iPhone: Ajustes → Safari → Microfone → Permitir (ou toque em "aA" na barra de endereço → Ajustes do Site). Android: toque no cadeado ao lado do endereço → Permissões → Microfone. Depois abra o app de novo.`)],
-    [L("My score didn't appear", "Minha nota não apareceu"), L("The speech model must be downloaded once (about 40 MB, on Wi-Fi): Settings → Speech recognition → Download. After that it works offline.", "O modelo de fala precisa ser baixado uma vez (cerca de 40 MB, no Wi-Fi): Ajustes → Reconhecimento de fala → Baixar. Depois funciona offline.")],
+    [L("My score didn't appear", "Minha nota não apareceu"), L(`The speech model must be downloaded once (about ${modelMB()} MB, on Wi-Fi): Settings → Speech recognition → Download. After that it works offline.`, `O modelo de fala precisa ser baixado uma vez (cerca de ${modelMB()} MB, no Wi-Fi): Ajustes → Reconhecimento de fala → Baixar. Depois funciona offline.`)],
     [L("Can I use it on more than one device?", "Posso usar em mais de um aparelho?"), L("Yes, your own devices: use the same email or access code on each one. Your progress is kept in sync.", "Sim, nos seus próprios aparelhos: use o mesmo e-mail ou código em cada um. Seu progresso fica sincronizado.")],
     [L("How do I get a refund?", "Como peço reembolso?"), L(`Within ${GUARANTEE_DAYS} days of buying, ask through the checkout platform (Hotmart) or write to us. No questions asked.`, `Em até ${GUARANTEE_DAYS} dias da compra, peça pela plataforma de pagamento (Hotmart) ou escreva para nós. Sem perguntas.`)],
   ];
