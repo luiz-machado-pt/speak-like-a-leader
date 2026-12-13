@@ -43,7 +43,7 @@ export const WEEKS234 = [
         "Our clients tell us many things, but one number tells the real story. Our satisfaction score is [number|eighty-seven] percent. Last year it was [number|seventy-five] percent. The difference came from [what you changed|a weekly call with each client]. Behind that number there are [number|two hundred] clients who now [benefit|recommend us to others]. So my recommendation is to keep investing in [area|customer success].",
         "Here's a number that matters for our deadline: [number|ten] days. That's how long it takes today to [process|approve a new supplier]. Our goal is [number|three] days by [date|June]. Every day we save means [benefit|we start projects sooner]. So the next step is [action|to remove two approval steps].") },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take" },
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Your first recording", title_pt: "Sua primeira gravação" },
       { type: "learn", title: "Three speeds", title_pt: "Três velocidades", cards: [
         "When people are nervous, they speak fast. When people are leaders, they choose their speed.",
         "Fast says: this is background. Slow says: listen, this matters. When you change your speed, you change where people put their attention.",
@@ -99,7 +99,7 @@ export const WEEKS234 = [
         "Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on [scope|the project scope], meet the team, and plan the next [number|six] weeks. We have one hour. I'll start with the goals, then [name|Maria] will present the timeline, and we'll finish with questions. Let's begin.",
         "Hi everyone, thanks for joining. This is our [monthly|monthly] review of [project|the website project]. Three topics today: results, risks and next steps. We have thirty minutes, so I'll keep my part short. The key decision today is [decision|the launch date]. Let's begin.") },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 120, target: 60, title: "Cold Take" },
+      { type: "record", role: "cold", mode: "free", seconds: 120, target: 60, title: "Your first recording", title_pt: "Sua primeira gravação" },
       { type: "learn", title: "Projection is not shouting", title_pt: "Projetar não é gritar", cards: [
         "If people cannot hear you, nothing else matters. Many second-language speakers get quieter when unsure. The listener hears: “I'm not sure either.”",
         "Projection: breathe from the belly and send your voice to the person furthest away. Video call: speak as if across a table. Meeting room: talk to the back wall.",
@@ -129,7 +129,7 @@ export const WEEKS234 = [
         "My recommendation is to buy [tool|a scheduling tool]. Today, we spend about [number|ten] hours a week on [manual task|booking meetings]. With [tool|this tool], we can automate most of it. The cost is [amount|five thousand euros] per year, and we save that in [number|six] months. I suggest a pilot with [team|the sales team] in [month|April].",
         "My recommendation is to change how we [process|approve expenses]. Today it takes [number|seven] steps and [number|ten] days. Two problems: errors and delays. I propose [change|one online form with one approval]. We can start with one team, measure for a month, and then decide.") },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take" },
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Your first recording", title_pt: "Sua primeira gravação" },
       { type: "learn", title: "Which way does it go?", title_pt: "Para onde vai a voz?", cards: [
         "Listen: “We should launch in March?” (up) / “We should launch in March.” (down). Same words. The first asks for permission. The second gives direction.",
         "Statements and recommendations: down. Wh-questions (what, when, why): down. Yes/no questions: up. Lists: up, up, and down on the last item.",
@@ -159,7 +159,7 @@ export const WEEKS234 = [
         "One of our biggest clients is unhappy. The problem isn't the price. It's communication. They told us they only hear from us when something goes wrong. So from next week, [name|David] will send a short update every Friday.",
         "Our team feels tired. The problem isn't the workload. It's the interruptions. We counted [number|forty] urgent requests last week. So we'll create one daily slot for urgent topics and protect the rest of the day.") },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take" },
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Your first recording", title_pt: "Sua primeira gravação" },
       { type: "learn", title: "Move the star", title_pt: "Mude a estrela de lugar", cards: [
         "Every sentence has a star word. Move the star and you change the meaning. Put the star nowhere, and nothing sounds important.",
         "“I didn't say we cut the BUDGET” means we cut something else. “I didn't say WE cut the budget” means another team cut it.",
@@ -215,7 +215,7 @@ export const WEEKS234 = [
         "Thank you for waiting. My previous meeting ran over, so I'll keep this focused. We have [number|twenty] minutes, and one goal: [goal|a decision on the budget]. Let's start with the most important point: [point|the cost of the delay].",
         "Thanks for your patience while we fixed the connection. Can everyone hear me well? Great. Today we want to [goal|review the first results]. I'll share my screen in a moment. First, a quick summary of where we are: [summary|we are on time and on budget].") },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 120, target: 50, title: "Cold Take", checks: ["noSorry"] },
+      { type: "record", role: "cold", mode: "free", seconds: 120, target: 50, title: "Your first recording", title_pt: "Sua primeira gravação", checks: ["noSorry"] },
       { type: "learn", title: "The four sorries", title_pt: "Os quatro tipos de “sorry”", cards: [
         "Existence sorry (sorry to bother you, sorry for my English): remove it. Say “Do you have two minutes?” or simply speak.",
         "Small-delay sorry (sorry I'm late, sorry for the slow reply): switch to thanks. “Thanks for waiting.” “Thank you for your patience.”",
@@ -250,7 +250,7 @@ export const WEEKS234 = [
         "I recommend we cut our weekly meeting from 60 to 30 minutes. The data shows that most decisions happen in the first half hour. My best estimate is that we save [number|forty] hours a month across the team. Let's try it for four weeks and review.",
         "On hiring versus outsourcing, my honest answer is: I don't know yet. I'll compare both options and reply by [day|Friday]. What I can say today is that [fact|outsourcing is faster to start], and that's an important factor.") },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take", checks: ["noHedge"] },
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Your first recording", title_pt: "Sua primeira gravação", checks: ["noHedge"] },
       { type: "learn", title: "The certainty scale", title_pt: "A escala de certeza", cards: [
         "Hedges feel polite. But too many sound like “I don't believe my own idea.” Leaders are not always certain. They are clear about how certain they are.",
         "High: “I recommend… I'm confident that… The data shows…” · Medium: “My view is… Based on what we know… My best estimate is…” · Low: “I don't know yet. I'll find out and reply by Thursday.”",
@@ -279,7 +279,7 @@ export const WEEKS234 = [
         "Thank you for the request. We'll send you the proposal on [date|Monday]. [Name|David] will prepare the pricing, and I'll review the scope with you on [day|Wednesday]. What questions do you have before we start?",
         "Happy to help. I'll pull the sales data for the last six months and share it with you tomorrow by noon. Which format works best for you?") },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 120, target: 50, title: "Cold Take", checks: ["commit"] },
+      { type: "record", role: "cold", mode: "free", seconds: 120, target: 50, title: "Your first recording", title_pt: "Sua primeira gravação", checks: ["commit"] },
       { type: "learn", title: "The commitment formula", title_pt: "A fórmula do compromisso", cards: [
         "“I'll try” is not a plan. “I'll send it by Friday at noon” is a plan. Who + What + When.",
         "Don't ask “Does that make sense?” (it sounds like: I'm not sure I explained well). Ask “What questions do you have?” (it sounds like: I'm ready).",
@@ -331,7 +331,7 @@ export const WEEKS234 = [
         "I understand why the deadline matters. Friday doesn't work for us: the testing alone takes four days. We can deliver the first part by Friday and the rest next Wednesday. If that works, I'll confirm the plan today.",
         "Thanks for the invitation. I won't join this meeting, because the topic is covered by [name|David]. I'll read the notes and send my input by tomorrow. If you need a decision from me, put it in the agenda and I'll join for that part.") },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 120, target: 50, title: "Cold Take", checks: ["sayNo"] },
+      { type: "record", role: "cold", mode: "free", seconds: 120, target: 50, title: "Your first recording", title_pt: "Sua primeira gravação", checks: ["sayNo"] },
       { type: "learn", title: "Three tough moments", title_pt: "Três momentos difíceis", cards: [
         "Disagree: acknowledge, your view, why. “I see your point about cost. I see it differently, though. Here's why…” Avoid “With all due respect” and “Yes, but…”.",
         "Say no: no + reason + alternative. “I can't take that on this week. I'm leading the launch. I can start Monday, or Pedro may have time now.”",
@@ -414,7 +414,7 @@ export const WEEKS234 = [
         { cue: "Kenji hasn't said a word, but he knows the client best.", cue_pt: "Kenji ainda não disse uma palavra, mas é quem conhece melhor o cliente.", text: "Kenji, you know the client best. What's your view?", check: { type: "swap", must: [["view"], ["think"], ["what", "you"]], ban: [] } },
         { cue: "Thirty minutes in. People are confused about what was agreed.", cue_pt: "Trinta minutos de reunião. As pessoas estão confusas sobre o que foi combinado.", text: "So far, we agree on the budget and the scope. The open question is the date.", check: { type: "swap", must: [["so", "far"], ["agree"], ["summar"]], ban: [] } }
       ] },
-      { type: "record", role: "cold", mode: "free", seconds: 90, target: 45, title: "Cold Take" },
+      { type: "record", role: "cold", mode: "free", seconds: 90, target: 45, title: "Your first recording", title_pt: "Sua primeira gravação" },
       { type: "record", role: "hot", mode: "free", seconds: 90, target: 45, title: "Hot Take: calm, slow, falling endings", title_pt: "Hot Take: calma, devagar, finais descendentes" },
       { type: "line" }
     ] },
@@ -470,7 +470,7 @@ export const WEEKS234 = [
       ] },
       { type: "record", role: "qa1", mode: "free", seconds: 60, target: 30, title: "Q&A Quick-Fire · 1", title_pt: "Perguntas rápidas · 1", ask: "QA", askIndex: 0, prep: 5 },
       { type: "record", role: "qa2", mode: "free", seconds: 60, target: 30, title: "Q&A Quick-Fire · 2", title_pt: "Perguntas rápidas · 2", ask: "QA", askIndex: 1, prep: 5 },
-      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take: hook and strong end", title_pt: "Cold Take: gancho e final forte", checks: ["hook"] },
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Your first recording: hook and strong end", title_pt: "Sua primeira gravação: gancho e final forte", checks: ["hook"] },
       { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take: sharper hook, clearer ask", title_pt: "Hot Take: gancho mais afiado, pedido mais claro", checks: ["hook"] },
       { type: "line" }
     ] },
@@ -499,7 +499,7 @@ export const WEEKS234 = [
         { label: "Melody range grew with free hands", label_pt: "A melodia ficou mais variada com as mãos livres", role: "gl2", vs: "gl1", test: (m, c) => (m.vm?.melody ?? 0) > (c?.vm?.melody ?? 99), show: (m, c) => `${c?.vm?.melody ?? "–"} → ${m.vm?.melody ?? "–"} semitones` },
         { label: "More strong endings with free hands", label_pt: "Mais finais fortes com as mãos livres", role: "gl2", vs: "gl1", test: (m, c) => (m.vm?.strongEnds ?? 0) >= (c?.vm?.strongEnds ?? 101), show: (m, c) => `${c?.vm?.strongEnds ?? "–"}% → ${m.vm?.strongEnds ?? "–"}%` }
       ] },
-      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Cold Take (standing up)", title_pt: "Cold Take (de pé)" },
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 75, title: "Your first recording (standing up)", title_pt: "Sua primeira gravação (de pé)" },
       { type: "record", role: "hot", mode: "free", seconds: 150, target: 75, title: "Hot Take: free hands, falling endings", title_pt: "Hot Take: mãos livres, finais descendentes" },
       { type: "line" }
     ] },

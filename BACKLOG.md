@@ -33,7 +33,7 @@ Review the Portuguese interface on the phone and approve or change these word ch
 - Day 13 → "Agradeça, não peça desculpas" · Week 2 Boss → "Boss: O resgate do monótono" · Final Boss → "Boss Final"
 - Leader Studio styles → "A pausa", "A regra de três", "O contraste", "O pouso", "O roteiro anunciado", "Curto e seguro"
 - Drill feedback, e.g. "Sua palavra mais forte pareceu ser “didn't”. Alvo: “budget”."
-- Brand terms kept in English: Leader Line, Leader Studio, Cold Take, Hot Take, Boss, Mouth Gym, rank names
+- Brand terms kept in English: Leader Line, Leader Studio, Hot Take, Boss, Mouth Gym, rank names
 - Any other wording that sounds unnatural (send a screenshot)
 
 ## Future courses (one address, one account)

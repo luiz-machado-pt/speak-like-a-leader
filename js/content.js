@@ -142,7 +142,7 @@ export const WEEK1 = [
       ]
     },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 150, target: 90, title: "Cold Take" },
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 90, title: "Your first recording", title_pt: "Sua primeira gravação" },
       { type: "gym", twisters: true },
       { type: "learn", title: "Big in practice, clear in meetings", title_pt: "Grande no treino, claro nas reuniões", cards: [
         "Many people who are hard to understand don't make wrong sounds. They make small sounds.",
@@ -185,7 +185,7 @@ export const WEEK1 = [
       wordBank: ["finished","launched","asked","started","decided","improved","delivered","fixed","reduced","signed"]
     },
     steps: [
-      { type: "record", role: "cold", mode: "free", seconds: 150, target: 90, title: "Cold Take" },
+      { type: "record", role: "cold", mode: "free", seconds: 150, target: 90, title: "Your first recording", title_pt: "Sua primeira gravação" },
       { type: "gym" },
       { type: "learn", title: "This is not a grammar lesson", title_pt: "Isto não é uma aula de gramática", cards: [
         "Listen: “We launch it.” / “We launched it.” One is a plan. One is done. If the ending disappears, your manager hears the wrong news.",
@@ -216,7 +216,7 @@ export const WEEK1 = [
     prompt: { text: "Read your Signature Paragraph aloud.", text_pt: "Leia em voz alta o seu parágrafo de sons-chave.", frame: [], suggestions: [] },
     steps: [
       { type: "pick", title: "Choose your 2 Signature Sounds", title_pt: "Escolha seus 2 sons-chave" },
-      { type: "record", role: "cold", mode: "read", script: "SIGNATURE", seconds: 90, title: "Cold Take: read your paragraph", title_pt: "Cold Take: leia seu parágrafo" },
+      { type: "record", role: "cold", mode: "read", script: "SIGNATURE", seconds: 90, title: "Your first recording: read your paragraph", title_pt: "Sua primeira gravação: leia seu parágrafo" },
       { type: "learn", title: "Only the sounds that change the word", title_pt: "Só os sons que mudam a palavra", cards: [
         "Every speaker has a few sounds that make listeners work harder. Usually two or three.",
         "This is not about losing your accent. It's about the few sounds that change the word."
@@ -237,7 +237,7 @@ export const WEEK1 = [
     summary_pt: "Uma sílaba é a estrela. As outras ficam pequenas.",
     prompt: { text: "Read the Day 1 text again.", text_pt: "Leia de novo o texto do Dia 1.", frame: [], suggestions: [] },
     steps: [
-      { type: "record", role: "cold", mode: "read", script: "BASELINE", seconds: 90, title: "Cold Take: the Day 1 text", title_pt: "Cold Take: o texto do Dia 1" },
+      { type: "record", role: "cold", mode: "read", script: "BASELINE", seconds: 90, title: "Your first recording: the Day 1 text", title_pt: "Sua primeira gravação: o texto do Dia 1" },
       { type: "gym" },
       { type: "learn", title: "Find the star syllable", title_pt: "Encontre a sílaba-estrela", cards: [
         "In English, every word has a star syllable: longer, louder, higher. The others become small and quick.",

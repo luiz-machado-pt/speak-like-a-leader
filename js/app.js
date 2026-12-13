@@ -1170,7 +1170,7 @@ function calendar(view) {
 
 function stepLabel(s) {
   const title = T(s, "title");
-  return ({ record: s.role === "cold" ? "Cold Take" : s.role === "hot" ? "Hot Take" : title?.split(/[—:]/)[0].trim() || L("Record", "Gravar"), gym: title || "Mouth Gym", learn: L("Listen & Learn", "Ouça e aprenda"), repeat: L("Speak Drills", "Treino de fala"), line: "Leader Line", rate: L("Rate yourself", "Avalie-se"), pick: L("Choose your sounds", "Escolha seus sons"), sounds: L("Sound practice", "Prática de sons"), duel: L("Machine Duel", "Duelo com a máquina"), stress: L("Stress drills", "Treino de sílaba tônica"), boss: L("Your stars", "Suas estrelas"), drill: title || L("Speak Drills", "Treino de fala"), listen: title || L("Listen", "Ouvir"), summary: title || L("Your stars", "Suas estrelas"), final: L("Your Leader Score", "Seu Leader Score") })[s.type] || s.type;
+  return ({ record: s.role === "cold" ? L("Your first recording", "Sua primeira gravação") : s.role === "hot" ? "Hot Take" : title?.split(/[—:]/)[0].trim() || L("Record", "Gravar"), gym: title || "Mouth Gym", learn: L("Listen & Learn", "Ouça e aprenda"), repeat: L("Speak Drills", "Treino de fala"), line: "Leader Line", rate: L("Rate yourself", "Avalie-se"), pick: L("Choose your sounds", "Escolha seus sons"), sounds: L("Sound practice", "Prática de sons"), duel: L("Machine Duel", "Duelo com a máquina"), stress: L("Stress drills", "Treino de sílaba tônica"), boss: L("Your stars", "Suas estrelas"), drill: title || L("Speak Drills", "Treino de fala"), listen: title || L("Listen", "Ouvir"), summary: title || L("Your stars", "Suas estrelas"), final: L("Your Leader Score", "Seu Leader Score") })[s.type] || s.type;
 }
 
 function onboarding() {
@@ -1632,7 +1632,7 @@ function stepRecord(day, idx, step) {
         </div></div>` : ""}
       ${ds.guide == null ? `<button class="excard" data-examples><span class="exicon">${I.pen}</span><span class="stack" style="gap:2px;flex:1;min-width:0"><b>${L("Ready-to-use examples", "Exemplos prontos")}</b><span class="small muted">${L(`${P.examples.length} answers you can edit and read aloud`, `${P.examples.length} respostas para ler em voz alta`)}</span></span><span class="chev" aria-hidden="true">›</span></button>` : ""}` : ""}
     ${listenStep ? `<button class="btn small ghost" style="align-self:flex-start" data-replay>${I.speaker} ${L("Replay the meeting", "Ouvir a reunião de novo")}</button>` : ""}
-    ${isHot ? `<p class="small muted">${L("Same prompt as your Cold Take. Today's skill:", "Mesmo tema do seu Cold Take. Habilidade de hoje:")} <b>${esc(T(D, "summary"))}</b></p>` : ""}
+    ${isHot ? `<p class="small muted">${L("Same prompt as your first recording. Today's skill:", "Mesmo tema da sua primeira gravação. Habilidade de hoje:")} <b>${esc(T(D, "summary"))}</b></p>` : ""}
     ${step.interrupt ? DOJO_HINT : ""}
     ${step.prep ? `<button class="btn small ghost" data-prep>${L(`Take ${step.prep} seconds to think`, `Pense por ${step.prep} segundos`)}</button>` : ""}
     <div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div>`, { session: true });
@@ -2232,7 +2232,7 @@ function done(day) {
       : "";
   shell(`<div class="stack" style="padding-top:32px;gap:10px"><span class="label" style="color:var(--good)">${DD.final ? L("Course complete", "Curso concluído") : DD.boss ? L(`Week ${DD.week} complete`, `Semana ${DD.week} concluída`) : L(esc(DD.label) + " complete", esc(dayLabel(DD)) + " concluído")}</span>
       <h1>${DD.final ? L("You are a Leader.", "Você é um líder.") : DD.boss ? L(`You finished Week ${DD.week}.`, `Você terminou a Semana ${DD.week}.`) : L("Nice work.", "Bom trabalho.")}</h1>
-      ${DD.boss ? `<div class="card accent"><b>${L("Rank", "Nível")}: ${esc(rankNow())}</b><p class="small">${DD.final ? L("Four weeks, done. Keep the habit: one Cold Take a day.", "Quatro semanas concluídas. Mantenha o hábito: um Cold Take por dia.") : L(`Week ${DD.week + 1}, ${WEEK_NAMES[DD.week + 1]}, is unlocked.`, `A Semana ${DD.week + 1}, ${weekName(DD.week + 1)}, está liberada.`)}</p></div>` : ""}
+      ${DD.boss ? `<div class="card accent"><b>${L("Rank", "Nível")}: ${esc(rankNow())}</b><p class="small">${DD.final ? L("Four weeks, done. Keep the habit: one recording a day.", "Quatro semanas concluídas. Mantenha o hábito: uma gravação por dia.") : L(`Week ${DD.week + 1}, ${WEEK_NAMES[DD.week + 1]}, is unlocked.`, `A Semana ${DD.week + 1}, ${weekName(DD.week + 1)}, está liberada.`)}</p></div>` : ""}
       <p class="muted">${L(`Today you spoke for ${todayMin < 1 ? Math.round(todayMin * 60) + " seconds" : todayMin.toFixed(1) + " minutes"}${todayMin >= 7 ? ". Daily goal reached!" : " (daily goal: 7 minutes)."} In total: ${Math.round(S.talkSeconds / 60)} minutes.`,
         `Hoje você falou por ${todayMin < 1 ? Math.round(todayMin * 60) + " segundos" : todayMin.toFixed(1).replace(".", ",") + " minutos"}${todayMin >= 7 ? ". Meta diária atingida!" : " (meta diária: 7 minutos)."} No total: ${Math.round(S.talkSeconds / 60)} minutos.`)}</p></div>
     ${compare}
@@ -2302,7 +2302,7 @@ function matchChart(rs) {
 // Dot plot: pace of every recording against the 120–160 "leader zone".
 function paceChart(rs) {
   const pts = rs.filter((r) => r.metrics.wpm > 0 && r.metrics.words > 5);
-  if (!pts.length) return `<p class="small muted">${tr("Record your first Cold Take to see your pace.", "Grave seu primeiro Cold Take para ver seu ritmo.")}</p>`;
+  if (!pts.length) return `<p class="small muted">${tr("Make your first recording to see your pace.", "Faça sua primeira gravação para ver seu ritmo.")}</p>`;
   const W = 340, rowH = 30, L = 74, R = 14, T = 26, lo = 60, hi = 220;
   const rows = pts.slice(-8);
   const H = T + rows.length * rowH + 22;

@@ -99,7 +99,7 @@ Boss Final: *A fala de líder*, comparada com o seu Dia 1.
 Cerca de 15 a 20 minutos, quase todos falando em voz alta.
 
 1. **Aquecimento** rápido da boca (em alguns dias).
-2. **Cold Take:** você fala sobre um tema de trabalho, do seu jeito, e grava.
+2. **Sua primeira gravação:** você fala sobre um tema de trabalho, do seu jeito, e grava.
 3. **Uma ideia curta:** a técnica do dia, explicada em português.
 4. **Ouça e repita:** frases "fraco → líder" com a voz modelo.
 5. **Leitura do dia:** um texto da sua área, em voz alta, com feedback.
