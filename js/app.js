@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "14.5";
+export const APP_VERSION = "14.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2473,7 +2473,7 @@ function progress() {
 
     <div class="card outline"><span class="label">${L("Speaking time per day", "Tempo de fala por dia")}</span>
       <p class="small muted">${L("Every second out loud counts. Goal: 7 minutes a day.", "Cada segundo em voz alta conta. Meta: 7 minutos por dia.")}</p>
-      <div class="row" style="gap:6px" role="group" aria-label="${L("Choose week", "Escolha a semana")}">${[1, 2, 3, 4].map((w) => `<button class="btn small ${w === wk ? "primary" : "ghost"}" data-wk="${w}">${L("Week", "Semana")} ${w}</button>`).join("")}</div>
+      <div class="seg2 wkseg" role="group" aria-label="${L("Choose week", "Escolha a semana")}">${[1, 2, 3, 4].map((w) => `<button class="${w === wk ? "on" : ""}" aria-pressed="${w === wk}" data-wk="${w}">${L("Week", "Sem.")} ${w}</button>`).join("")}</div>
       <div data-talk>${talkChart(rs, wk)}</div></div></div>
     <div class="tip" data-tipbox hidden></div>`, { tab: "progress" });
   wirePlayers(app);
@@ -2482,7 +2482,7 @@ function progress() {
   app.querySelectorAll("[data-ptab]").forEach((b) => (b.onclick = () => { progTab = b.dataset.ptab; app.querySelectorAll("[data-ptab]").forEach((x) => x.classList.toggle("on", x === b)); showTab(); }));
   showTab();
   if (app.querySelector("[data-allcards]")) app.querySelector("[data-allcards]").onclick = () => openSheet(L("Your Leader Line cards", "Seus cartões Leader Line"), S.cards.map((c) => `<div class="card"><b style="font-family:var(--head);font-size:18px">“${esc(c)}”</b></div>`).join(""));
-  app.querySelectorAll("[data-wk]").forEach((b) => (b.onclick = () => { app.querySelector("[data-talk]").innerHTML = talkChart(rs, +b.dataset.wk); app.querySelectorAll("[data-wk]").forEach((x) => x.classList.toggle("primary", x === b) || x.classList.toggle("ghost", x !== b)); wireTips(); }));
+  app.querySelectorAll("[data-wk]").forEach((b) => (b.onclick = () => { app.querySelector("[data-talk]").innerHTML = talkChart(rs, +b.dataset.wk); app.querySelectorAll("[data-wk]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); wireTips(); }));
   wireTips();
   if (S.days[24]?.done) app.querySelector('[data-ptabbody="Overview"]').insertAdjacentHTML("beforeend", `<a class="btn primary block" href="#/certificate">${L("View your certificate", "Ver seu certificado")}</a>`);
   function wireTips() {
