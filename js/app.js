@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "14.4";
+export const APP_VERSION = "14.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1238,10 +1238,13 @@ function onboarding() {
   q("[data-name]").oninput = keep; q("[data-industry]").onchange = keep; q("[data-email]").oninput = () => {
     const el = q("[data-email]"), clean = el.value.replace(/\s+/g, ""); // no spaces in an email (phones add them after autocorrect)
     if (clean !== el.value) el.value = clean;
-    q("[data-emailhint]").hidden = !clean || validEmail(clean) || document.activeElement === el;
+    emailMark();
     keep();
   };
-  q("[data-email]").onblur = () => { const el = q("[data-email]"); el.value = el.value.trim().replace(/\.+$/, ""); keep(); const v = el.value; q("[data-emailhint]").hidden = !v || validEmail(v); }; q("[data-mkt]").onchange = keep;
+  q("[data-email]").onblur = () => { const el = q("[data-email]"); el.value = el.value.trim().replace(/\.+$/, ""); keep(); emailMark(); };
+  // live check: the field turns red (with a hint) as soon as the address doesn't look like an email
+  function emailMark() { const el = q("[data-email]"), v = el.value.trim(), bad = !!v && !validEmail(v); el.classList.toggle("invalid", bad); el.setAttribute("aria-invalid", bad); q("[data-emailhint]").hidden = !bad; }
+  emailMark(); q("[data-mkt]").onchange = keep;
   if (rk) { rk.onchange = keep; rn.oninput = () => { rnEdited = !!rn.value.trim(); keep(); }; rankUI(); }
   // PT | EN: save what was typed, then reload in the other language
   app.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => { if (b.dataset.lang === (isPT() ? "pt" : "en")) return; keep(); S.profile.lang = b.dataset.lang; persist(); location.reload(); }));
@@ -1435,11 +1438,13 @@ function karaoke(box, text, from = null) {
   // one rectangle per line of a run of words, relative to the box
   const lines = (from, to) => {
     const rg = document.createRange(); rg.setStartBefore(els[from]); rg.setEndAfter(els[to]);
-    const b = box.getBoundingClientRect(), out = [];
+    // measure from the layer itself: for text that wraps, the box's outline starts at the
+    // leftmost line, but the layer is anchored where the first line starts
+    const b = layer.getBoundingClientRect(), out = [];
     for (const r of rg.getClientRects()) {
       if (r.width < 1) continue;
       const cy = r.top + r.height / 2, L = out.find((l) => Math.abs(l.cy - cy) < 8);
-      const x1 = r.left - b.left + box.scrollLeft, x2 = r.right - b.left + box.scrollLeft, y1 = r.top - b.top + box.scrollTop, y2 = r.bottom - b.top + box.scrollTop;
+      const x1 = r.left - b.left, x2 = r.right - b.left, y1 = r.top - b.top, y2 = r.bottom - b.top;
       if (L) { L.x1 = Math.min(L.x1, x1); L.x2 = Math.max(L.x2, x2); L.y1 = Math.min(L.y1, y1); L.y2 = Math.max(L.y2, y2); }
       else out.push({ cy, x1, x2, y1, y2 });
     }
