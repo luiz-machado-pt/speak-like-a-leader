@@ -14,15 +14,16 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "14.6";
+export const APP_VERSION = "14.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
 if (S.profile.tester == null) { S.profile.tester = !!S.profile.onboarded; if (!S.profile.onboarded) S.profile.unlockAll = false; }
 // Customer release (access.js): no tester tools, no "unlock all", no five-tap switch, for anyone.
 if (CUSTOMER_RELEASE) { S.profile.tester = false; S.profile.unlockAll = false; }
-// On faster phones, new learners get the more accurate speech model (fewer mis-heard words).
-if (!S.profile.onboarded && !S.profile.modelChosen && (navigator.hardwareConcurrency || 0) >= 6 && (navigator.deviceMemory == null || navigator.deviceMemory >= 4)) S.profile.model = "base";
+// The more accurate speech model ("Preciso") is the default for everyone who hasn't picked one
+// (fewer mis-heard words). Learners who had the small one get the accurate one downloaded next time.
+if (!S.profile.modelChosen && S.profile.model !== "base") { S.profile.model = "base"; S.profile.modelReady = false; save(S); }
 // Natural voice is used once it has been downloaded; otherwise the device voice.
 // Natural voice is the default: pre-recorded lesson audio needs no download. The Kokoro engine
 // (downloaded once) adds the natural voice for the learner's own edited words.

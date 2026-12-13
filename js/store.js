@@ -2,7 +2,7 @@
 const KEY = "sll.progress.v1";
 
 const DEFAULT = {
-  profile: { name: "", role: "", voice: "", model: "tiny", unlockAll: true },
+  profile: { name: "", role: "", voice: "", model: "base", unlockAll: true },
   xp: 0, streak: 0, lastDay: null, talkSeconds: 0,
   days: {},          // day -> { done, xp, steps: {stepIndex: result}, completedAt }
   baseline: {},      // { free: result, read: result }
