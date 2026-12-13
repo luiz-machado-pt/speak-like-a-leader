@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "14.3";
+export const APP_VERSION = "14.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1184,6 +1184,7 @@ function onboarding() {
       <li>${L("Texts and meetings from your field, on your phone", "Textos e reuniões da sua área, no seu celular")}</li></ul></div>
     <label>${L("Your first name", "Seu primeiro nome")} <input type="text" data-name autocomplete="given-name" placeholder="Ana" value="${esc(S.profile.name)}"></label>
     <label>${L("Your email", "Seu e-mail")} <input type="email" data-email autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="ana@email.com" value="${esc(S.account?.email || "")}"></label>
+    <p class="small bad" data-emailhint hidden style="margin-top:-8px">${L("This email looks incomplete. Example: ana@gmail.com", "Esse e-mail parece incompleto. Exemplo: ana@gmail.com")}</p>
     <p class="small muted" style="margin-top:-8px">${L("To save your progress and get it back on any phone.", "Para salvar seu progresso e recuperá-lo em qualquer celular.")}</p>
     <label class="checkrow"><input type="checkbox" data-mkt ${S.account?.marketing ? "checked" : ""}><span>${L("Send me tips and news by email (optional)", "Quero receber dicas e novidades por e-mail (opcional)")}</span></label>
     ${syncOn() ? `<div class="stack rankjoin" style="gap:8px"><label class="checkrow"><input type="checkbox" data-rankon ${S.rank?.on ? "checked" : ""}><span>${L("Join the weekly ranking", "Participar do ranking da semana")}</span></label>
@@ -1203,7 +1204,7 @@ function onboarding() {
   // and scores the learner's voice, so it needs the microphone and the speech model.
   const todo = () => [
     !q("[data-name]").value.trim() && L("type your first name", "digite seu primeiro nome"),
-    !validEmail(q("[data-email]").value) && (q("[data-email]").value.trim() ? L("check your email address", "confira seu e-mail") : L("type your email", "digite seu e-mail")),
+    !validEmail(q("[data-email]").value) && (q("[data-email]").value.trim() ? L("fix the email address (example: ana@gmail.com)", "corrija o e-mail (exemplo: ana@gmail.com)") : L("type your email", "digite seu e-mail")),
     !q("[data-industry]").value && L("choose your industry", "escolha sua área"),
     !S.profile.micOk && L("test the microphone (step 1)", "teste o microfone (passo 1)"),
     !S.profile.modelReady && L("download the speech model (step 2)", "baixe o modelo de fala (passo 2)"),
@@ -1234,7 +1235,13 @@ function onboarding() {
     m.textContent = bad ? L("Use 2 to 24 letters, numbers, spaces, dots or hyphens.", "Use de 2 a 24 letras, números, espaços, pontos ou hífens.") : "";
   };
   const keep = () => { S.profile.name = q("[data-name]").value.trim(); S.profile.industry = q("[data-industry]").value; const em = q("[data-email]").value.trim(); if (em || S.account) setAccount(em, q("[data-mkt]").checked); rankUI(); if (rk && (rk.checked || S.rank)) S.rank = rankChoice(); persist(); check(); }; // kept if the page reloads during the download
-  q("[data-name]").oninput = keep; q("[data-industry]").onchange = keep; q("[data-email]").oninput = keep; q("[data-mkt]").onchange = keep;
+  q("[data-name]").oninput = keep; q("[data-industry]").onchange = keep; q("[data-email]").oninput = () => {
+    const el = q("[data-email]"), clean = el.value.replace(/\s+/g, ""); // no spaces in an email (phones add them after autocorrect)
+    if (clean !== el.value) el.value = clean;
+    q("[data-emailhint]").hidden = !clean || validEmail(clean) || document.activeElement === el;
+    keep();
+  };
+  q("[data-email]").onblur = () => { const el = q("[data-email]"); el.value = el.value.trim().replace(/\.+$/, ""); keep(); const v = el.value; q("[data-emailhint]").hidden = !v || validEmail(v); }; q("[data-mkt]").onchange = keep;
   if (rk) { rk.onchange = keep; rn.oninput = () => { rnEdited = !!rn.value.trim(); keep(); }; rankUI(); }
   // PT | EN: save what was typed, then reload in the other language
   app.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => { if (b.dataset.lang === (isPT() ? "pt" : "en")) return; keep(); S.profile.lang = b.dataset.lang; persist(); location.reload(); }));
