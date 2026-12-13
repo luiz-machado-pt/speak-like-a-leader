@@ -239,7 +239,7 @@ async function ensureAccountInner() {
   const a = acc();
   if (!syncOn() || !a?.email || a.sk || a.waiting || a.lost || !S.profile?.onboarded || !online()) return null;
   try {
-    const { r, j } = await api("POST", "/acct/signup", { auth: false, json: { email: a.email, name: S.profile.name || "", marketing: !!a.marketing, lang: lang() } });
+    const { r, j } = await api("POST", "/acct/signup", { auth: false, json: { email: a.email, name: S.profile.name || "", marketing: !!a.marketing, lang: lang(), industry: S.profile.industry || "" } });
     if (j.sk) {
       Object.assign(a, { sk: j.sk, rev: 0, lost: false, waiting: false, dirty: true });
       if (adoptCode(j.code)) H.onChange?.("code");

@@ -17,6 +17,8 @@
 //   FROM        e.g. "Speak Like a Leader <support@sharp-answers.com>"
 //   APP_URL     e.g. "https://speak.sharp-answers.com/"
 //   PRODUCT_ID  optional: only sales of this Hotmart product id make codes
+//   NOTIFY_EMAIL optional: the owner's address. Gets an email for each new learner (unless NOTIFY_EACH=0)
+//                and a summary of the day before, every night (cron).
 //   PROMO_LIMIT optional: launch price for the first N buyers (default 50); GET /promo → {limit, sold, left}
 //   KV binding  SALES (a KV namespace)
 //   D1 binding  DB    (a D1 database: accounts and progress backup; tables are created by themselves)
@@ -59,13 +61,16 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 export default {
   // Daily clean-up (Cloudflare → Worker → Settings → Triggers → Cron, e.g. "17 3 * * *"):
   // accounts with no activity for 24 months are deleted (as the Privacy page says), and old links.
-  async scheduled(event, env) { if (env.DB) await cleanUp(env); },
-  async fetch(req, env) {
+  async scheduled(event, env) {
+    if (env.DB) await cleanUp(env);
+    try { await dailySummary(env); } catch (e) { console.error(e); }
+  },
+  async fetch(req, env, ctx) {
     const url = new URL(req.url), path = url.pathname.replace(/\/+$/, "");
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors() });
     if (path.startsWith("/acct")) {
       if (!env.DB) return json({ error: "backup not set up" }, 503, cors());
-      try { return await acct(req, env, path); }
+      try { return await acct(req, env, path, ctx); }
       catch (e) { console.error(e); return json({ error: "server", detail: String(e?.message || e).slice(0, 160) }, 500, cors()); } // detail: shown in the app (Settings) so problems are clear
     }
     // Launch numbers: anonymous counters per day (no IDs, no IP, no personal data).
@@ -167,7 +172,7 @@ async function hotmart(req, env) {
     if (s.status === "revoked") return json({ ignored: "already refunded" });
     s.status = "approved";
     if (!s.sentAt) { await sendCode(env, s); s.sentAt = new Date().toISOString(); } // only once, even if Hotmart repeats
-    if (!s.counted) { s.counted = true; await promoCount(env, +1); } // launch places (first PROMO_LIMIT buyers)
+    if (!s.counted) { s.counted = true; await promoCount(env, +1); await bump(env, "sale"); } // launch places (first PROMO_LIMIT buyers)
     await save(env, s);
     await attachSale(env, s); // a learner who already has an account is unlocked on their next sync
     return json({ ok: true, code: s.code });
@@ -175,7 +180,7 @@ async function hotmart(req, env) {
   if (REVOKE.has(ev)) {
     if (!s) s = { transaction: t, email: d.buyer?.email || "", name: d.buyer?.name || "", code: await codeFor(env.CODE_SECRET, t), at: new Date().toISOString() };
     s.status = "revoked"; s.revokedAt = new Date().toISOString(); s.reason = ev;
-    if (s.counted) { s.counted = false; await promoCount(env, -1); } // a refund frees a launch place
+    if (s.counted) { s.counted = false; await promoCount(env, -1); await bump(env, "refund"); } // a refund frees a launch place
     await save(env, s);
     const list = (await env.SALES.get("revoked", "json")) || [];
     if (!list.includes(s.code)) { list.push(s.code); await env.SALES.put("revoked", JSON.stringify(list)); }
@@ -288,7 +293,7 @@ export function normEmail(e) {
 const normCode = (c) => { let s = String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); if (s.length === 11 && s.startsWith("SLL")) s = s.slice(3); return s.length === 8 ? fmt(s) : ""; };
 const lng = (l) => (l === "en" ? "en" : "pt");
 
-async function acct(req, env, path) {
+async function acct(req, env, path, ctx) {
   await ready(env);
   const DB = env.DB, m = req.method;
   const body = async () => { const t = await req.text(); if (t.length > MAX_PROGRESS + 1024) throw Object.assign(new Error("big"), { big: true }); try { return JSON.parse(t || "{}"); } catch { return {}; } };
@@ -304,6 +309,8 @@ async function acct(req, env, path) {
         .bind(id, email, await saleCodeFor(env, email), b.marketing ? 1 : 0, lng(b.lang), String(b.name || "").slice(0, 80), now()).run();
       const sk = await newKey(env, id);
       const acc = await DB.prepare("SELECT code FROM accounts WHERE id = ?").bind(id).first();
+      const note = notifyNew(env, { email, name: b.name, lang: lng(b.lang), marketing: !!b.marketing, industry: b.industry }).catch((e) => console.error(e));
+      if (ctx?.waitUntil) ctx.waitUntil(note); else await note; // never slows down or breaks the sign-up
       return ok({ sk, code: acc?.code || null });
     }
     if (path === "/acct/link" && m === "POST") {
@@ -639,4 +646,56 @@ async function rankGet(req, env, by) {
   const last = pref?.opt_in ? (await rankPlace(env, prevWeek(week), 7, me.id, "points")).rank : null;
   out.me = { rank: pl.rank, points: pl.pts, minutes: mins(pl.sec), on: !!pref?.opt_in, name: pref?.name || "", next, last: last ? { rank: last } : null };
   return json(out, 200, { ...cors(), "cache-control": "private, no-store" });
+}
+
+// =================== owner notifications (NOTIFY_EMAIL) ===================
+// a counter in the launch numbers, from the server side (sales and refunds)
+async function bump(env, name) {
+  if (!env.DB) return;
+  try {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS events (day TEXT, name TEXT, n INTEGER, PRIMARY KEY (day, name))").run();
+    await env.DB.prepare("INSERT INTO events (day, name, n) VALUES (?, ?, 1) ON CONFLICT (day, name) DO UPDATE SET n = n + 1").bind(now().slice(0, 10), name).run();
+  } catch (e) { console.error(e); }
+}
+const INDUSTRY_PT = { general: "Geral", tech: "Tecnologia", sales: "Vendas", marketing: "Marketing", finance: "Finanças", hr: "RH", ops: "Operações", health: "Saúde" };
+const EVENT_PT = { first_open: "Abriram o app", welcome_done: "Terminaram a página de boas-vindas", welcome_skip_steps: "Começaram sem baixar o modelo", day1_start: "Começaram o Dia 1", day1_done: "Concluíram o Dia 1", day2_done: "Concluíram o Dia 2", day3_done: "Concluíram o Dia 3 (fim do grátis)", unlock_view: "Viram a tela de compra", buy_click: "Tocaram em Comprar", code_ok: "Ativaram um código", installed: "Instalaram na Tela de Início", sale: "Vendas", refund: "Reembolsos" };
+const mailBox = (title, rows) => `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#0F1222">
+  <h2 style="margin:0 0 16px;font-size:20px">${title}</h2><table style="border-collapse:collapse;width:100%;font-size:15px">${rows}</table>
+  <p style="color:#6B7280;font-size:12px;margin-top:24px">Speak Like a Leader · aviso para o dono do curso</p></div>`;
+const mailRow = (k, v) => `<tr><td style="padding:8px 0;border-bottom:1px solid #EEF0F4;color:#6B7280">${esc(k)}</td><td style="padding:8px 0;border-bottom:1px solid #EEF0F4;text-align:right;font-weight:600">${esc(v)}</td></tr>`;
+
+// one email per new learner (welcome page done), while NOTIFY_EACH isn't "0"
+async function notifyNew(env, a) {
+  if (!env.NOTIFY_EMAIL || String(env.NOTIFY_EACH) === "0" || !env.RESEND_KEY) return;
+  const name = String(a.name || "").trim() || "(sem nome)";
+  const area = INDUSTRY_PT[a.industry] || a.industry || "não informada";
+  const rows = [["Nome", name], ["E-mail", a.email], ["Área", area], ["Idioma do app", a.lang === "en" ? "Inglês" : "Português"], ["Dicas semanais", a.marketing ? "Sim" : "Não"]];
+  await sendMail(env, {
+    to: env.NOTIFY_EMAIL, subject: `Novo aluno: ${name} · ${area}`, idem: `new-${a.email}`,
+    html: mailBox("Novo aluno no Speak Like a Leader", rows.map(([k, v]) => mailRow(k, v)).join("")),
+    text: "Novo aluno no Speak Like a Leader\n\n" + rows.map(([k, v]) => `${k}: ${v}`).join("\n"),
+  });
+}
+
+// every night (cron): what happened the day before (UTC). Sent only when something happened.
+export async function dailySummary(env, day = new Date(Date.now() - 864e5).toISOString().slice(0, 10)) {
+  if (!env.NOTIFY_EMAIL || !env.RESEND_KEY || !env.DB) return null;
+  await ready(env);
+  await env.DB.prepare("CREATE TABLE IF NOT EXISTS events (day TEXT, name TEXT, n INTEGER, PRIMARY KEY (day, name))").run();
+  const next = new Date(Date.parse(day) + 864e5).toISOString().slice(0, 10);
+  const people = (await env.DB.prepare("SELECT name, email, marketing FROM accounts WHERE created >= ? AND created < ? ORDER BY created").bind(day, next).all()).results || [];
+  const evs = (await env.DB.prepare("SELECT name, n FROM events WHERE day = ? ORDER BY name").bind(day).all()).results || [];
+  const total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM accounts").first())?.n || 0;
+  if (!people.length && !evs.length) return null;
+  const order = Object.keys(EVENT_PT), ev = [...evs].sort((a, b) => ((order.indexOf(a.name) + 1) || 99) - ((order.indexOf(b.name) + 1) || 99));
+  const limit = Number(env.PROMO_LIMIT) || 50, sold = Number(await env.SALES?.get("promo_sold")) || 0;
+  const [y, m, d] = day.split("-");
+  const rows = [mailRow("Novos alunos", people.length), mailRow("Alunos no total", total)]
+    .concat(ev.map((e) => mailRow(EVENT_PT[e.name] || e.name, e.n)))
+    .concat(env.SALES ? [mailRow("Vagas do preço de lançamento", `restam ${Math.max(0, limit - sold)} de ${limit}`)] : []);
+  const list = people.length ? `<h3 style="font-size:16px;margin:24px 0 8px">Quem chegou</h3><ul style="padding-left:18px;margin:0;font-size:15px;line-height:1.6">${people.map((p) => `<li>${esc(p.name || "(sem nome)")} · ${esc(p.email)}${p.marketing ? " · dicas" : ""}</li>`).join("")}</ul>` : "";
+  const html = mailBox(`Resumo de ${d}/${m}/${y}`, rows.join("")).replace("</table>", "</table>" + list);
+  const text = `Resumo de ${d}/${m}/${y}\n\nNovos alunos: ${people.length}\nAlunos no total: ${total}\n` + ev.map((e) => `${EVENT_PT[e.name] || e.name}: ${e.n}`).join("\n") + (people.length ? "\n\nQuem chegou:\n" + people.map((p) => `- ${p.name || "(sem nome)"} · ${p.email}`).join("\n") : "");
+  await sendMail(env, { to: env.NOTIFY_EMAIL, subject: `Resumo de ontem: ${people.length} ${people.length === 1 ? "novo aluno" : "novos alunos"}`, html, text, idem: `summary-${day}` });
+  return { people: people.length, events: evs.length };
 }

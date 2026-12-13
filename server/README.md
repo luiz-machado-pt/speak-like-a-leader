@@ -86,3 +86,11 @@ emails and codes are masked). `curl -H "x-admin-key: $ADMIN_KEY" "https://…/ad
 `GET /admin/optins` (header `x-admin-key`, or `?key=` in a browser) downloads a CSV of everyone who ticked
 "dicas semanais" and hasn't turned it off: `email, first_name, lang, signed_up`. `?format=json` returns JSON.
 Import it into a Resend audience; the emails are in `launch/dicas-semanais.md`.
+
+## Owner notifications
+
+Set the variable `NOTIFY_EMAIL` (your address) in the Worker settings:
+- one email per new learner ("Novo aluno: Bia · Marketing"), as they finish the welcome page;
+- every night (the existing cron), a summary of the day before: new learners, app events, sales, refunds,
+  launch places left. Skipped on days with no activity.
+To stop the per-learner emails (e.g. after launch) and keep only the daily summary, set `NOTIFY_EACH=0`.

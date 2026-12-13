@@ -42,11 +42,12 @@ Work through it in order. Each step says who does it.
 ## F. Launch day (Claude, then owner)
 23. Claude turns on customer mode (`CUSTOMER_RELEASE = true`), which hides the tester tools for everyone, and releases.
 24. Owner: post the announcement (WhatsApp, LinkedIn, Instagram) with the link https://speak.sharp-answers.com. Check that the link preview shows the image.
-25. First week: answer support emails within a day. Check `/admin/stats` and the sales every day.
+25. Optional: in Cloudflare, set `NOTIFY_EACH=0` to stop the email per new learner (the daily summary keeps coming).
+26. First week: answer support emails within a day. Check `/admin/stats` and the sales every day.
 
 ## G. Weekly tips (owner, every week after launch)
-26. Download the opted-in list: `https://sll-codes.luiz-machado.workers.dev/admin/optins?key=<ADMIN_KEY>` (CSV).
-27. Import it into a Resend audience and send that week's email from `launch/dicas-semanais.md` as a Broadcast.
+27. Download the opted-in list: `https://sll-codes.luiz-machado.workers.dev/admin/optins?key=<ADMIN_KEY>` (CSV).
+28. Import it into a Resend audience and send that week's email from `launch/dicas-semanais.md` as a Broadcast.
 
 ## Still open (not blocking)
 - The Portuguese wording review (BACKLOG.md).
