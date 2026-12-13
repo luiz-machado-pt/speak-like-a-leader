@@ -22,7 +22,7 @@ export function coach(focus, m, prev) {
     else if (m.wpm < 100 && m.words > 15) f.push(L(`Your pace was slow (${m.wpm} wpm), often a sign of searching for words. Use the 3-step frame to keep going.`, `Seu ritmo foi lento (${m.wpm} palavras por minuto), muitas vezes sinal de que você está procurando palavras. Use o roteiro de 3 passos para seguir em frente.`));
   }
   if (m.fillersPerMin > 4) f.push(L(`About ${m.fillersPerMin} fillers per minute. When you need time, pause silently instead.`, `Cerca de ${String(m.fillersPerMin).replace(".", ",")} vícios de linguagem por minuto (um, uh, tipo…). Quando precisar de tempo, faça uma pausa em silêncio.`));
-  if (better("fillersPerMin", true)) s.push(L(`Fewer fillers than your first recording.`, `Menos vícios de linguagem do que na sua primeira gravação.`));
+  if (better("fillersPerMin", true)) s.push(L(`Fewer fillers than your First Take.`, `Menos vícios de linguagem do que na sua primeira tentativa.`));
   // Weeks 2-4: voice meter, power language, structure
   const vm = m.vm;
   if (vm && ["pitch", "boss2", "body", "final"].includes(focus)) {
