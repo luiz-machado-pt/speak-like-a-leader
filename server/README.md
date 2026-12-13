@@ -80,3 +80,9 @@ unlock_view, buy_click, code_ok): daily totals only, no IDs. Testers' phones are
 ## Error reports
 Anonymous error reports from learners' phones (message, place in the code, screen, phone type, app version;
 emails and codes are masked). `curl -H "x-admin-key: $ADMIN_KEY" "https://…/admin/errors?days=7"` → most frequent first.
+
+## Weekly tips list
+
+`GET /admin/optins` (header `x-admin-key`, or `?key=` in a browser) downloads a CSV of everyone who ticked
+"dicas semanais" and hasn't turned it off: `email, first_name, lang, signed_up`. `?format=json` returns JSON.
+Import it into a Resend audience; the emails are in `launch/dicas-semanais.md`.

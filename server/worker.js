@@ -106,7 +106,18 @@ export default {
     }
     if (path === "/hotmart" && req.method === "POST") return hotmart(req, env);
     if (path.startsWith("/admin/")) {
-      if (!env.ADMIN_KEY || req.headers.get("x-admin-key") !== env.ADMIN_KEY) return json({ error: "forbidden" }, 403);
+      // the key comes in the x-admin-key header; read-only pages (GET) also take ?key= so they open in a browser
+      const key = req.headers.get("x-admin-key") || (req.method === "GET" ? url.searchParams.get("key") : null);
+      if (!env.ADMIN_KEY || key !== env.ADMIN_KEY) return json({ error: "forbidden" }, 403);
+      if (path === "/admin/optins") { // learners who ticked "dicas semanais": CSV for a Resend audience (?format=json for JSON)
+        if (!env.DB) return json({ error: "no DB" }, 503);
+        await ready(env);
+        const rows = (await env.DB.prepare("SELECT email, name, lang, created FROM accounts WHERE marketing = 1 ORDER BY created").all()).results || [];
+        if (url.searchParams.get("format") === "json") return json({ count: rows.length, rows });
+        const cell = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+        const csv = ["email,first_name,lang,signed_up", ...rows.map((r) => [r.email, (r.name || "").split(" ")[0], r.lang || "pt", (r.created || "").slice(0, 10)].map(cell).join(","))].join("\n") + "\n";
+        return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="dicas-semanais-${new Date().toISOString().slice(0, 10)}.csv"`, "cache-control": "no-store" } });
+      }
       if (path === "/admin/find") return json(await find(env, url.searchParams.get("q") || ""));
       if (path === "/admin/errors") { // ?days=7 → most frequent errors first
         if (!env.DB) return json({ error: "no DB" }, 503);

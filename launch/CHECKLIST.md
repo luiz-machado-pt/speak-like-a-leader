@@ -44,6 +44,10 @@ Work through it in order. Each step says who does it.
 24. Owner: post the announcement (WhatsApp, LinkedIn, Instagram) with the link https://speak.sharp-answers.com. Check that the link preview shows the image.
 25. First week: answer support emails within a day. Check `/admin/stats` and the sales every day.
 
+## G. Weekly tips (owner, every week after launch)
+26. Download the opted-in list: `https://sll-codes.luiz-machado.workers.dev/admin/optins?key=<ADMIN_KEY>` (CSV).
+27. Import it into a Resend audience and send that week's email from `launch/dicas-semanais.md` as a Broadcast.
+
 ## Still open (not blocking)
 - The Portuguese wording review (BACKLOG.md).
 - Marketing content: ads and 3 short videos, as in the launch plan doc.
