@@ -1180,9 +1180,9 @@ function onboarding() {
       <h1>${L("Sound clear. Be seen as a leader.", "Fale com clareza. Seja visto como líder.")}</h1>
       <p class="muted">${L("15–20 minutes a day of speaking out loud. You record, you listen, you compare.", "15–20 minutos por dia falando inglês em voz alta. Você grava, ouve e compara.")}</p></div>
     <div class="card welcomepitch"><ul class="paylist">
-      <li>${L("<b>3 days free</b>, no card needed", "<b>3 dias grátis</b>, sem cartão")}</li>
+      <li>${L("<b>3 days free</b>, no credit card needed", "<b>3 dias grátis</b>, sem cartão de crédito")}</li>
       <li>${L("Each day: hear the example, record your version, get immediate feedback", "Cada dia: ouça o exemplo, grave sua versão e receba feedback na hora")}</li>
-      <li>${L("Texts and meetings from your field, on your phone", "Textos e reuniões da sua área, no seu celular")}</li></ul></div>
+      <li>${L("Texts and audio from your field, on your phone", "Textos e áudios da sua área, no seu celular")}</li></ul></div>
     <label>${L("Your first name", "Seu primeiro nome")} <input type="text" data-name autocomplete="given-name" placeholder="Ana" value="${esc(S.profile.name)}"></label>
     <label>${L("Your email", "Seu e-mail")} <input type="email" data-email autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="ana@email.com" value="${esc(S.account?.email || "")}"></label>
     <p class="small bad" data-emailhint hidden style="margin-top:-8px">${L("This email looks incomplete. Example: ana@gmail.com", "Esse e-mail parece incompleto. Exemplo: ana@gmail.com")}</p>

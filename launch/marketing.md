@@ -6,7 +6,7 @@ Linhas que começam com **[conferir]** são decisões para você confirmar; não
 Fatos que todos os textos usam (iguais à página da Hotmart):
 
 - Link: **https://speak.sharp-answers.com**
-- Dias 1 a 3 grátis, sem cartão.
+- Dias 1 a 3 grátis, sem cartão de crédito.
 - Lançamento: **R$ 197** para os **50 primeiros compradores**; depois, R$ 297. Pagamento único.
 - Garantia de 7 dias.
 - 24 dias, 15 a 20 min por dia, falando em voz alta no celular, com feedback automático.
@@ -38,7 +38,7 @@ O Speak Like a Leader é um curso de inglês falado para quem entende inglês, m
 
 São 24 dias, 15 a 20 minutos por dia, no celular. Você lê, responde e grava em voz alta, e o app mostra na hora: clareza, ritmo, vícios de linguagem ("um", "uh") e melodia. Os textos e as reuniões são da sua área.
 
-Os Dias 1 a 3 são grátis, sem cartão:
+Os Dias 1 a 3 são grátis, sem cartão de crédito:
 https://speak.sharp-answers.com
 
 Para os 50 primeiros compradores, o preço é R$ 197 (depois, R$ 297), com garantia de 7 dias.
@@ -71,7 +71,7 @@ Isso se treina. Por isso eu criei o Speak Like a Leader.
 
 No Dia 1 você grava o seu ponto de partida. No fim, compara com a sua voz de hoje.
 
-Os 3 primeiros dias são grátis, sem cartão. Para os 50 primeiros compradores, o curso completo sai por R$ 197.
+Os 3 primeiros dias são grátis, sem cartão de crédito. Para os 50 primeiros compradores, o curso completo sai por R$ 197.
 
 Se você entende inglês, mas trava na hora de falar, comece por aqui:
 https://speak.sharp-answers.com
@@ -97,14 +97,14 @@ O Speak Like a Leader é um treino de 24 dias para falar inglês no trabalho com
 
 ✔️ 15 a 20 min por dia, no celular
 ✔️ Você fala em voz alta e o app dá feedback na hora: clareza, ritmo, vícios de linguagem e melodia
-✔️ Textos e reuniões da sua área
+✔️ Textos e áudios da sua área
 ✔️ Leader Studio: técnicas de grandes discursos
 ✔️ iPhone e Android, sem baixar nada da loja
 ✔️ Interface em português, lições em inglês
 
 No Dia 1 você grava o seu ponto de partida. No fim, ouve a diferença.
 
-Os 3 primeiros dias são grátis, sem cartão. Para os 50 primeiros compradores, o curso completo sai por R$ 197 (depois, R$ 297), com garantia de 7 dias.
+Os 3 primeiros dias são grátis, sem cartão de crédito. Para os 50 primeiros compradores, o curso completo sai por R$ 197 (depois, R$ 297), com garantia de 7 dias.
 
 Link na bio 👉 speak.sharp-answers.com
 ```
@@ -123,7 +123,7 @@ Link na bio 👉 speak.sharp-answers.com
 |---|---|---|---|
 | 1 | `launch/tela-2.jpg` ou você falando para a câmera | **Você entende inglês, mas trava na reunião?** | Enquete: "Sim, sempre" / "Às vezes" |
 | 2 | `launch/tela-3.jpg` | **Fale em voz alta. O app mostra clareza, ritmo e vícios de linguagem na hora.** | Nenhuma (deixe a tela respirar) |
-| 3 | `launch/capa-produto.jpg` ou `launch/banner-vendas.jpg` | **3 dias grátis, sem cartão. R$ 197 para os 50 primeiros.** | Figurinha de link: speak.sharp-answers.com, com o texto "Começar grátis" |
+| 3 | `launch/capa-produto.jpg` ou `launch/banner-vendas.jpg` | **3 dias grátis, sem cartão de crédito. R$ 197 para os 50 primeiros.** | Figurinha de link: speak.sharp-answers.com, com o texto "Começar grátis" |
 
 ---
 
@@ -191,9 +191,9 @@ Grave a tela antes e coloque a sua voz por cima (narração) no CapCut ou no edi
 | 15–20 | Tela de resultado com o feedback (`tela-3`). Role devagar. | "E na hora eu vejo: clareza, ritmo, vícios de linguagem e melodia." | Clareza · ritmo · vícios de linguagem · melodia |
 | 20–26 | Mapa do curso (`tela-4`) | "São 24 dias, 15 a 20 minutos por dia. Os textos são da sua área." | 24 dias · textos da sua área |
 | 26–32 | Você de volta na câmera | "A interface é em português, as lições em inglês." | Interface em português |
-| 32–36 | Você, apontando para baixo | "Os 3 primeiros dias são grátis, sem cartão. Link na bio." | 3 dias grátis · link na bio |
+| 32–36 | Você, apontando para baixo | "Os 3 primeiros dias são grátis, sem cartão de crédito. Link na bio." | 3 dias grátis · link na bio |
 
-**CTA final:** "Os 3 primeiros dias são grátis, sem cartão. Link na bio."
+**CTA final:** "Os 3 primeiros dias são grátis, sem cartão de crédito. Link na bio."
 
 **Legenda**
 
