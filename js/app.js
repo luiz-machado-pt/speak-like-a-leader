@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "15.1";
+export const APP_VERSION = "15.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2034,7 +2034,7 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     const resEl = app.querySelector(`[data-res="${id}"]`);
     let list = resEl && resEl.parentNode.querySelector(`[data-tries="${id}"]`);
     if (resEl && !list) { list = document.createElement("div"); list.className = "tries"; list.dataset.tries = id; resEl.after(list); }
-    const drawTries = () => { if (!list) return; list.innerHTML = tries.map((x) => `<div class="try"><span class="tn">${L(`#${x.n}`, `${x.n}ª`)}</span>${x.match != null ? `<span class="chip ${x.match >= 90 ? "on" : "miss"}">${x.match}%</span>` : `<span class="chip">${esc(x.msg || "")}</span>`}${x.text ? `<span class="small muted">“${esc(x.text)}”</span>` : ""}</div>`).join(""); };
+    const drawTries = () => { if (!list) return; list.innerHTML = tries.map((x) => `<div class="try"><span class="tn">${L(`#${x.n}`, `${x.n}ª`)}</span>${x.match != null ? `<span class="chip ${x.match >= 90 ? "on" : "miss"}">${x.match}%</span>` : `<span class="chip${x.miss ? " miss" : ""}">${esc(x.msg || "")}</span>`}${x.text ? `<span class="small muted">“${esc(x.text)}”</span>` : ""}</div>`).join(""); };
     const addTry = (x) => {
       tries.push({ n, ...x }); tries = tries.slice(-reps); drawTries();
       if (keepTries) { S.twTries ||= {}; S.twTries[triesKey] = tries; persist(); }
@@ -2057,8 +2057,8 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
         if (reps > 1) sayBtn.innerHTML = n >= reps ? `${I.mic} ${L("Done", "Feito")} ${reps}/${reps}` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`;
         if (reps > 1 && n >= reps) sayBtn.classList.replace("primary", "ghost");
         const r = await processBlob(blob, res);
-        if (!r.sound) return (res.textContent = r.error);
-        if (noVoice(r)) return (res.innerHTML = `<span class="chip miss">${L("We couldn't hear you. Check the microphone and try again.", "Não conseguimos ouvir você. Confira o microfone e tente de novo.")}</span>`);
+        if (!r.sound) { res.textContent = ""; return addTry({ msg: r.error || L("Recording failed", "A gravação falhou"), miss: true }); }
+        if (noVoice(r)) { res.textContent = ""; return addTry({ msg: L("We couldn't hear you. Check the microphone.", "Não conseguimos ouvir você. Confira o microfone."), miss: true }); }
         addTalk(r.sound.speakSeconds); addXP(3);
         if (r.error) { res.textContent = ""; return addTry({ msg: L("Saved, no score offline", "Salvo, sem nota offline") }); }
         const a = align(t, r.text);
