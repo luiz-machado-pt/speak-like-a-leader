@@ -476,14 +476,13 @@ async function sendLink(env, a, lang) {
   if (count >= LINKS_PER_DAY) return false;
   await env.DB.prepare("UPDATE accounts SET link_count = ?, link_day = ?, last_link = ? WHERE id = ?").bind(count + 1, day, now(), a.id).run();
   await env.DB.prepare("DELETE FROM tokens WHERE expires < ?").bind(now()).run();
-  const token = randomKey(24), exp = new Date(Date.now() + LINK_HOURS * 3600e3).toISOString();
+  const exp = new Date(Date.now() + LINK_HOURS * 3600e3).toISOString();
   // also a 6-digit code to type in the app (an app on the Home Screen doesn't get links opened in it)
   const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
   await env.DB.prepare("DELETE FROM tokens WHERE token LIKE ?").bind(`c:${a.id}:%`).run(); // one valid code at a time
-  await env.DB.prepare("INSERT INTO tokens (token, id, expires) VALUES (?, ?, ?)").bind(token, a.id, exp).run();
   await env.DB.prepare("INSERT INTO tokens (token, id, expires) VALUES (?, ?, ?)").bind(`c:${a.id}:${code}`, a.id, exp).run();
-  const msg = linkEmailFor(env, token, lang, a.name, code);
-  await sendMail(env, { to: a.email, subject: msg.subject, html: msg.html, text: msg.text, idem: `sll-link-${token}` });
+  const msg = linkEmailFor(env, "", lang, a.name, code);
+  await sendMail(env, { to: a.email, subject: msg.subject, html: msg.html, text: msg.text, idem: `sll-code-${a.id}-${code}` });
   return true;
 }
 // "Forgot my code": the same limits, kept in KV (the buyer may have no account yet).
@@ -497,32 +496,32 @@ async function allowForgot(env, email) {
   return true;
 }
 // ---- the "continue where you stopped" email (Portuguese first, like the purchase email) ----
+// The "continue where you stopped" email: only a 6-digit code, typed in the app (links open in the browser,
+// not in an app installed on the Home Screen, so a code works everywhere). Old links (#/restore/...) still work.
 export function linkEmailFor(env, token, lang = "pt", name = "", code = "") {
-  const app = env.APP_URL || "https://speak.sharp-answers.com/";
-  const link = `${app}#/restore/${token}`;
   const first = String(name || "").trim().split(/\s+/)[0] || "";
-  const btn = (t) => `<a href="${esc(link)}" style="display:inline-block;background:#3b5bfd;color:#fff;text-decoration:none;font-weight:600;padding:14px 22px;border-radius:12px">${t}</a>`;
+  const big = `<p><span style="display:inline-block;font:600 30px/1.2 ui-monospace,Menlo,monospace;letter-spacing:4px;background:#f2f4ff;border-radius:12px;padding:14px 20px">${code.slice(0, 3)} ${code.slice(3)}</span></p>`;
   const pt = `<p>Olá${first ? " " + esc(first) : ""},</p>
-<p>Toque no botão abaixo <b>no celular em que você quer continuar</b>. Seu progresso no <b>Speak Like a Leader</b> volta para esse aparelho.</p>
-<p>${btn("Continuar de onde parei")}</p>
-${code ? `<p>Usa o app instalado na tela de início? Abra o app e digite este código:<br><span style="font:600 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:3px">${code.slice(0, 3)} ${code.slice(3)}</span></p>` : ""}
-<p style="font-size:14px;color:#555">O link e o código valem por 24 horas e funcionam uma vez. Se você não pediu este e-mail, pode ignorá-lo.</p>`;
+<p>Este é o seu código para continuar no <b>Speak Like a Leader</b>:</p>
+${big}
+<p>Abra o app no celular em que você quer continuar e digite o código em <b>Ajustes → Conta e backup</b> (ou na tela <b>Hoje</b>). Seu progresso volta para esse aparelho.</p>
+<p style="font-size:14px;color:#555">O código vale por 24 horas e funciona uma vez. Se você não pediu este e-mail, pode ignorá-lo.</p>`;
   const en = `<p>Hi${first ? " " + esc(first) : ""},</p>
-<p>Tap the button below <b>on the phone where you want to continue</b>. Your <b>Speak Like a Leader</b> progress comes back to that device.</p>
-<p>${btn("Continue where I stopped")}</p>
-${code ? `<p>Using the app from your home screen? Open the app and type this code:<br><span style="font:600 26px/1.2 ui-monospace,Menlo,monospace;letter-spacing:3px">${code.slice(0, 3)} ${code.slice(3)}</span></p>` : ""}
-<p style="font-size:14px;color:#555">The link and the code work once, for 24 hours. If you didn't ask for this email, you can ignore it.</p>`;
+<p>Here is your code to continue <b>Speak Like a Leader</b>:</p>
+${big}
+<p>Open the app on the phone where you want to continue and type the code in <b>Settings → Account and backup</b> (or on the <b>Today</b> screen). Your progress comes back to that device.</p>
+<p style="font-size:14px;color:#555">The code works once, for 24 hours. If you didn't ask for this email, you can ignore it.</p>`;
   const [a, b] = lang === "en" ? [en, pt] : [pt, en];
   const html = `<div style="font:16px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;color:#1a1c24;max-width:560px">
 ${a}
 <hr style="border:none;border-top:1px solid #e5e7ef;margin:24px 0">
 ${b}
 <p style="font-size:14px;color:#555">Dúvidas? / Questions? Reply to this email.<br>Sharp Answers LDA · Portugal</p></div>`;
-  const tpt = `Olá${first ? " " + first : ""},\n\nAbra este link no celular em que você quer continuar. Seu progresso no Speak Like a Leader volta para esse aparelho:\n${link}${code ? `\n\nOu digite este código no app: ${code}` : ""}\n\nO link vale por 24 horas e funciona uma vez. Se você não pediu este e-mail, pode ignorá-lo.`;
-  const ten = `Hi${first ? " " + first : ""},\n\nOpen this link on the phone where you want to continue. Your Speak Like a Leader progress comes back to that device:\n${link}${code ? `\n\nOr type this code in the app: ${code}` : ""}\n\nThe link works once, for 24 hours. If you didn't ask for this email, you can ignore it.`;
+  const tpt = `Olá${first ? " " + first : ""},\n\nSeu código para continuar no Speak Like a Leader: ${code}\n\nAbra o app no celular em que você quer continuar e digite o código em Ajustes → Conta e backup (ou na tela Hoje). O código vale por 24 horas e funciona uma vez. Se você não pediu este e-mail, pode ignorá-lo.`;
+  const ten = `Hi${first ? " " + first : ""},\n\nYour code to continue Speak Like a Leader: ${code}\n\nOpen the app on the phone where you want to continue and type the code in Settings → Account and backup (or on the Today screen). The code works once, for 24 hours. If you didn't ask for this email, you can ignore it.`;
   const text = `${lang === "en" ? ten : tpt}\n\n---\n\n${lang === "en" ? tpt : ten}\n\nSharp Answers LDA · Portugal`;
-  const subject = lang === "en" ? "Your link to continue Speak Like a Leader" : "Seu link para continuar no Speak Like a Leader";
-  return { subject, html, text, link };
+  const subject = lang === "en" ? `${code} is your Speak Like a Leader code` : `${code} é seu código do Speak Like a Leader`;
+  return { subject, html, text, link: "" };
 }
 
 export async function cleanUp(env, months = 24) {

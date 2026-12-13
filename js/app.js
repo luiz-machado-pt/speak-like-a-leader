@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "14.2";
+export const APP_VERSION = "14.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -633,9 +633,9 @@ async function restoreScreen(token) {
   }
   const net = r.error === "net" || r.error === "off";
   shell(`${top}<div class="stack" style="gap:6px"><h1 style="font-size:28px">${net ? L("No connection", "Sem conexão") : L("This link no longer works", "Este link não funciona mais")}</h1>
-      <p class="muted">${net ? L("Connect to the internet and try again.", "Conecte-se à internet e tente de novo.") : L("Each link works once, for 24 hours. We can send you a new one.", "Cada link funciona uma vez, por 24 horas. Podemos enviar um novo.")}</p></div>
+      <p class="muted">${net ? L("Connect to the internet and try again.", "Conecte-se à internet e tente de novo.") : L("Each link works once, for 24 hours. We can send you a code instead.", "Cada link funciona uma vez, por 24 horas. Podemos enviar um código.")}</p></div>
     ${net ? `<button class="btn primary block" data-retry>${L("Try again", "Tentar de novo")}</button>` : `<form class="card stack" style="gap:10px" data-lform novalidate><label>${L("Your email", "Seu e-mail")} <input type="email" data-lemail autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="ana@email.com" value="${esc(S.account?.email || "")}"></label>
-      <button class="btn primary block" type="submit">${L("Send a new link", "Enviar um novo link")}</button><span class="small" data-lmsg role="status"></span></form>`}
+      <button class="btn primary block" type="submit">${L("Send me a code", "Enviar um código")}</button><span class="small" data-lmsg role="status"></span></form>`}
     <a class="btn ghost block" href="#/">${L("Continue on this phone", "Continuar neste celular")}</a>`, { tab: "home" });
   if (net) return (app.querySelector("[data-retry]").onclick = () => restoreScreen(token));
   wireLinkForm(app.querySelector("[data-lform]"));
@@ -650,7 +650,7 @@ function wireLinkForm(f) {
     btn.disabled = true; msg.className = "small muted"; msg.innerHTML = `<span class="spinner"></span> ${L("Sending…", "Enviando…")}`;
     const ok = await requestLink(v);
     btn.disabled = false; msg.className = ok ? "small" : "small bad";
-    msg.textContent = ok ? L(`If ${v} has saved progress, the link is on its way. Open it on this phone.`, `Se ${v} tiver progresso salvo, o link está a caminho. Abra-o neste celular.`) : L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online.");
+    msg.textContent = ok ? L(`If ${v} has saved progress, a code is on its way. Type it in Settings.`, `Se ${v} tiver progresso salvo, um código está a caminho. Digite-o em Ajustes.`) : L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online.");
   };
 }
 
@@ -666,7 +666,7 @@ function infoPage(kind) {
       sec("Your data", P("The app saves everything on this phone first. To keep it safe and bring it back on another phone, it also keeps a copy online, linked to your email.")),
       sec("What is backed up online", P("Your email, first name, industry, progress, scores, the text of what you said (transcripts), your access code, and your two Day 1 recordings (so you can compare Day 1 with today on any phone). All your other recordings stay only on this phone. Tester notes are not uploaded.") + P("Where: Cloudflare (servers in the EU and the US). Why: backup and restore, nothing else. We don't sell or share it.")),
       sec("How long", P("Until you delete it. Accounts with no activity for 24 months are deleted.")),
-      sec("Emails", P("We email you only what you ask for (a link to continue, your access code). Tips and news only if you ticked the box; turn it off any time in Settings → Account and backup.")),
+      sec("Emails", P("We email you only what you ask for (a code to continue, your access code). Tips and news only if you ticked the box; turn it off any time in Settings → Account and backup.")),
       sec("Weekly ranking", P("Only if you join (it's off unless you tick it): other learners see your nickname with your points and minutes spoken this week. Never your email. You can change the name or leave any time in Settings → Account and backup; leaving removes you from the list at once. The weekly numbers are deleted with your account.")),
       sec("Usage numbers", P("To improve the course, the app counts a few anonymous steps (for example: Day 1 started, Day 3 finished, Buy tapped). Only daily totals are kept, with no name, email, ID or IP address, and nothing that identifies you. If the app hits an error, it sends a short technical report (the error, the screen, the phone type and app version), also without personal data, so we can fix it.")),
     ] : [sec("Your data stays on your phone", P("There is no account and no server. Your profile, progress, scores, notes and voice recordings are stored only on this device, in the app's own storage. We can't see them."))]),
@@ -688,7 +688,7 @@ function infoPage(kind) {
       sec("Seus dados", P("O app salva tudo primeiro neste celular. Para manter seus dados seguros e trazê-los de volta em outro celular, ele também guarda uma cópia online, ligada ao seu e-mail.")),
       sec("O que fica salvo online", P("Seu e-mail, primeiro nome, área, progresso, notas, o texto do que você falou (transcrições), seu código de acesso e suas duas gravações do Dia 1 (para comparar o Dia 1 com hoje em qualquer celular). Todas as outras gravações ficam só neste celular. As anotações de teste não são enviadas.") + P("Onde: Cloudflare (servidores na União Europeia e nos EUA). Para quê: backup e recuperação, nada mais. Não vendemos nem compartilhamos seus dados.")),
       sec("Por quanto tempo", P("Até você apagar. Contas sem atividade por 24 meses são apagadas.")),
-      sec("E-mails", P("Só enviamos o que você pede (um link para continuar, seu código de acesso). Dicas e novidades, só se você marcou a opção; desligue quando quiser em Ajustes → Conta e backup.")),
+      sec("E-mails", P("Só enviamos o que você pede (um código para continuar, seu código de acesso). Dicas e novidades, só se você marcou a opção; desligue quando quiser em Ajustes → Conta e backup.")),
       sec("Ranking da semana", P("Só se você entrar (vem desligado, a menos que você marque a opção): outros alunos veem seu apelido com seus pontos e minutos falados na semana. Nunca o seu e-mail. Você pode mudar o nome ou sair quando quiser em Ajustes → Conta e backup; ao sair, seu nome some da lista na hora. Os números da semana são apagados junto com a sua conta.")),
       sec("Números de uso", P("Para melhorar o curso, o app conta alguns passos de forma anônima (por exemplo: Dia 1 iniciado, Dia 3 concluído, Comprar tocado). Só guardamos totais por dia, sem nome, e-mail, identificador ou endereço IP, e nada que identifique você. Se o app tiver um erro, ele envia um relatório técnico curto (o erro, a tela, o tipo de celular e a versão do app), também sem dados pessoais, para podermos corrigir.")),
     ] : [sec("Seus dados ficam no seu celular", P("Não há conta nem servidor. Seu perfil, progresso, notas, anotações e gravações de voz ficam guardados só neste aparelho, no armazenamento do próprio app. Nós não temos acesso a eles."))]),
@@ -822,6 +822,7 @@ function home() {
       ? `<a class="btn primary block" href="#/listen/${n}">${I.headphones} ${D.boss ? L("Play the Boss Preview", "Ouvir o Boss Preview") : L("Play today's episode", "Ouvir o episódio de hoje")} · ${episodeMinutes(D)} min</a>`
       : `<a class="btn primary block" href="#/day/${n}/${resumeAt(n)}">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} ${resumeAt(n) ? L(`Continue · step ${resumeAt(n) + 1} of ${D.steps.length}`, `Continuar · etapa ${resumeAt(n) + 1} de ${D.steps.length}`) : L("Start", "Começar")}</a>`}
     ${syncOn() ? `<a class="card rankmini" href="#/progress" data-rankmini hidden></a>` : ""}
+    ${S.account?.waiting && !S.account?.sk ? `<div class="card accent codecard"><b>${L("Continue where you stopped", "Continue de onde parou")}</b><span class="small">${L(`This email already has saved progress. Type the code we sent to ${esc(S.account.email)}.`, `Este e-mail já tem progresso salvo. Digite o código que enviamos para ${esc(S.account.email)}.`)}</span>${codeClaimHTML("stack", false)}</div>` : ""}
     ${installCard()}
     ${vsStartCard()}
     ${speakLaterCard()}
@@ -836,6 +837,7 @@ function home() {
   app.querySelector("[data-rowinfo]").onclick = rowInfo;
   fillRankMini(app.querySelector("[data-rankmini]"));
   wireInstallCard();
+  wireCodeClaim(app.querySelector(".codecard [data-codeclaim]"), () => home());
   app.querySelector("[data-steps]").onclick = () => openSheet(L("Today's plan", "Plano de hoje"), `<ol class="steps">${stepNames.map((x, i) => `<li><span class="n">${i + 1}</span><span style="flex:1">${esc(x)}</span></li>`).join("")}</ol>
     <p class="small muted">${S.profile.mode === "listen" ? L("Listen mode turns these into a quiet audio episode.", "O modo Ouvir transforma estas etapas num episódio de áudio para ouvir em silêncio.") : L("About " + D.minutes + " minutes, most of it speaking out loud.", "Cerca de " + D.minutes + " minutos, quase todos falando em voz alta.")}</p>`);
   app.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { S.profile.mode = b.dataset.mode; persist(); home(); }));
@@ -2501,7 +2503,7 @@ function voiceOptions(voices) {
 function faqSheet() {
   const qa = [
     [L("I lost my access code", "Perdi meu código de acesso"), L(`Look for the email "Your access code" from ${SELLER.email} (also in spam). Or tap "I forgot my code" on the unlock screen: we send it again to the email you used to buy.`, `Procure o e-mail "Seu acesso ao Speak Like a Leader" de ${SELLER.email} (veja também o spam). Ou toque em "Esqueci meu código" na tela de desbloqueio: enviamos de novo para o e-mail da compra.`)],
-    [L("I changed phones (or my progress disappeared)", "Troquei de celular (ou meu progresso sumiu)"), L("Open the app on the new phone and type the same email on the welcome page: we email you a link and a 6-digit code that bring everything back (type the code in Settings if you use the installed app). Or open the link in your purchase email, or type your access code.", "Abra o app no celular novo e digite o mesmo e-mail na tela de boas-vindas: enviamos um link e um código de 6 números que trazem tudo de volta (se usa o app instalado, digite o código em Ajustes). Ou abra o link do e-mail da compra, ou digite seu código de acesso.")],
+    [L("I changed phones (or my progress disappeared)", "Troquei de celular (ou meu progresso sumiu)"), L("Open the app on the new phone and type the same email on the welcome page: we email you a 6-digit code. Type it on the Today screen (or in Settings) and everything comes back. Or type your access code.", "Abra o app no celular novo e digite o mesmo e-mail na tela de boas-vindas: enviamos um código de 6 números por e-mail. Digite-o na tela Hoje (ou em Ajustes) e tudo volta. Ou digite seu código de acesso.")],
     [L("The microphone doesn't work", "O microfone não funciona"), L(`iPhone: Settings → Safari → Microphone → Allow (or tap "aA" in the address bar → Website Settings). Android: tap the lock next to the address → Permissions → Microphone. Then reopen the app.`, `iPhone: Ajustes → Safari → Microfone → Permitir (ou toque em "aA" na barra de endereço → Ajustes do Site). Android: toque no cadeado ao lado do endereço → Permissões → Microfone. Depois abra o app de novo.`)],
     [L("My score didn't appear", "Minha nota não apareceu"), L("The speech model must be downloaded once (about 40 MB, on Wi-Fi): Settings → Speech recognition → Download. After that it works offline.", "O modelo de fala precisa ser baixado uma vez (cerca de 40 MB, no Wi-Fi): Ajustes → Reconhecimento de fala → Baixar. Depois funciona offline.")],
     [L("Can I use it on more than one device?", "Posso usar em mais de um aparelho?"), L("Yes, your own devices: use the same email or access code on each one. Your progress is kept in sync.", "Sim, nos seus próprios aparelhos: use o mesmo e-mail ou código em cada um. Seu progresso fica sincronizado.")],
@@ -2648,9 +2650,7 @@ function accountGroup(group, row, sw) {
   return group(L("Account and backup", "Conta e backup"), `
     ${row(L("Email", "E-mail"), esc(a.email))}
     ${row(L("Backup", "Backup"), `<span data-syncline>${syncLine()}</span>`, a.waiting && !a.sk ? `<button class="btn small ghost" data-relink>${L("Send again", "Reenviar e-mail")}</button>` : `<button class="btn small ghost" data-syncnow>${L("Save now", "Salvar agora")}</button>`)}
-    ${a.waiting && !a.sk ? `<form class="srow block" data-codeclaim novalidate><div class="stxt"><span class="st">${L("Code from the email", "Código do e-mail")}</span><span class="ss">${L("Type the 6 digits we sent to your email.", "Digite os 6 números que enviamos para seu e-mail.")}</span></div>
-      <div class="row" style="gap:8px"><input type="text" data-codein6 inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" style="flex:1;min-width:0;letter-spacing:.12em"><button class="btn primary" type="submit">${L("Confirm", "Confirmar")}</button></div>
-      <span class="small" data-codemsg6 role="status"></span></form>` : ""}
+    ${a.waiting && !a.sk ? codeClaimHTML() : ""}
     <button class="srow sbtn" type="button" data-otherphone>${L("Use on another phone", "Usar em outro celular")}</button>
     ${row(L("Tips and news by email", "Dicas e novidades por e-mail"), L("Optional. Stop any time.", "Opcional. Cancele quando quiser."), sw("data-amkt", !!a.marketing, L("Tips and news by email", "Dicas e novidades por e-mail")))}`,
     `<p class="sfoot" data-relinkmsg>${!a.waiting || a.sk ? L("Saved automatically: progress, scores and your two Day 1 recordings.", "Salvo automaticamente: progresso, notas e suas duas gravações do Dia 1.") : ""}</p>`);
@@ -2664,6 +2664,25 @@ function rankGroup(group, row, sw) {
     <label class="srow sfield" data-rankrow ${S.rank?.on ? "" : "hidden"}><span class="st">${L("Nickname", "Apelido")}</span><input type="text" data-rankname maxlength="24" value="${esc(S.rank?.name || defaultRankName(S.profile.name))}" placeholder="Ana S." autocomplete="off"></label>`,
     `<p class="sfoot bad" data-rankmsg hidden></p><p class="sfoot">${L("We never show your email or full name.", "Nunca mostramos seu e-mail nem seu nome completo.")}</p>`);
 }
+// The 6-digit code from the "continue" email: one form, used on Today and in Settings.
+const codeClaimHTML = (cls = "srow block", head = true) => `<form class="${cls}" data-codeclaim novalidate>${head ? `<div class="stxt"><span class="st">${L("Code from the email", "Código do e-mail")}</span><span class="ss">${L("Type the 6 digits we sent to your email.", "Digite os 6 números que enviamos para seu e-mail.")}</span></div>` : ""}
+      <div class="row" style="gap:8px"><input type="text" data-codein6 inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" style="flex:1;min-width:0;letter-spacing:.12em"><button class="btn primary" type="submit">${L("Confirm", "Confirmar")}</button></div>
+      <span class="small" data-codemsg6 role="status"></span></form>`;
+function wireCodeClaim(cf, after) {
+  if (cf) cf.onsubmit = async (e) => {
+    e.preventDefault();
+    const v = cf.querySelector("[data-codein6]").value.replace(/\D/g, ""), m = cf.querySelector("[data-codemsg6]");
+    if (v.length !== 6) { m.className = "small bad"; m.textContent = L("Type the 6 digits from the email.", "Digite os 6 números do e-mail."); return; }
+    m.className = "small"; m.innerHTML = `<span class="spinner"></span> ${L("Checking…", "Conferindo…")}`;
+    const r = await claimCode(v);
+    if (r.ok) { toast(L("Progress restored", "Progresso recuperado")); after(); return; }
+    m.className = "small bad";
+    m.textContent = r.error === "tries" ? L("Too many tries. Wait an hour, or ask for a new code.", "Tentativas demais. Espere uma hora ou peça um novo código.")
+      : r.error === "expired" ? L("This code has expired. Ask for a new one.", "Este código expirou. Peça um novo.")
+      : r.error === "net" ? L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online.")
+      : L("That code doesn't work. Check the 6 digits, or ask for a new one.", "Esse código não funciona. Confira os 6 números ou peça um novo.");
+  };
+}
 function syncLine() {
   const st = syncStatus();
   const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? L("just now", "agora mesmo") : m < 60 ? L(`${m} min ago`, `há ${m} min`) : m < 1440 ? L(`${Math.round(m / 60)} h ago`, `há ${Math.round(m / 60)} h`) : L(`${Math.round(m / 1440)} days ago`, `há ${Math.round(m / 1440)} dias`); };
@@ -2673,7 +2692,7 @@ function syncLine() {
     offline: L("Waiting for a connection", "Aguardando conexão"),
     pending: L("Saving…", "Salvando…"),
     error: L("Not saved yet. We'll try again.", "Ainda não salvo. Vamos tentar de novo.") + (st.why ? ` <span class="muted">(${esc(st.why === "big" ? L("too big", "grande demais") : st.why === "net" ? L("no connection", "sem conexão") : st.why)})</span>` : ""),
-    waiting: L(`Type below the code we sent to ${esc(st.email)} (or open the link on this phone)`, `Digite abaixo o código que enviamos para ${esc(st.email)} (ou abra o link neste celular)`),
+    waiting: L(`Type below the code we sent to ${esc(st.email)}`, `Digite abaixo o código que enviamos para ${esc(st.email)}`),
   })[st.state] || "";
 }
 function wireAccountGroup() {
@@ -2695,24 +2714,11 @@ function wireAccountGroup() {
     await syncNow(); b.disabled = false;
     if (q("[data-syncline]")) q("[data-syncline]").innerHTML = syncLine();
   };
-  const cf = q("[data-codeclaim]");
-  if (cf) cf.onsubmit = async (e) => {
-    e.preventDefault();
-    const v = cf.querySelector("[data-codein6]").value.replace(/\D/g, ""), m = cf.querySelector("[data-codemsg6]");
-    if (v.length !== 6) { m.className = "small bad"; m.textContent = L("Type the 6 digits from the email.", "Digite os 6 números do e-mail."); return; }
-    m.className = "small"; m.innerHTML = `<span class="spinner"></span> ${L("Checking…", "Conferindo…")}`;
-    const r = await claimCode(v);
-    if (r.ok) { toast(L("Progress restored", "Progresso recuperado")); settings(); return; }
-    m.className = "small bad";
-    m.textContent = r.error === "tries" ? L("Too many tries. Wait an hour, or ask for a new code.", "Tentativas demais. Espere uma hora ou peça um novo código.")
-      : r.error === "expired" ? L("This code has expired. Ask for a new one.", "Este código expirou. Peça um novo.")
-      : r.error === "net" ? L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online.")
-      : L("That code doesn't work. Check the 6 digits, or ask for a new one.", "Esse código não funciona. Confira os 6 números ou peça um novo.");
-  };
+  wireCodeClaim(q("[data-codeclaim]"), () => settings());
   if (q("[data-relink]")) q("[data-relink]").onclick = async (e) => {
     const b = e.currentTarget; b.disabled = true;
     const ok = await requestLink(S.account.email);
-    q("[data-relinkmsg]").textContent = ok ? L("Sent. Check your inbox and spam folder. Links can be sent once a minute.", "Enviado. Confira a caixa de entrada e o spam. Dá para enviar um link por minuto.") : L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online.");
+    q("[data-relinkmsg]").textContent = ok ? L("Sent. Check your inbox and spam folder. A new code can be sent once a minute.", "Enviado. Confira a caixa de entrada e o spam. Dá para enviar um novo código por minuto.") : L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online.");
     setTimeout(() => (b.disabled = false), 60000);
   };
   if (q("[data-amkt]")) q("[data-amkt]").onchange = (e) => setMarketing(e.target.checked);
@@ -2733,10 +2739,9 @@ function wireAccountGroup() {
     rName.onchange = apply;
   }
   if (q("[data-otherphone]")) q("[data-otherphone]").onclick = () => openSheet(L("Use on another phone", "Usar em outro celular"), `
-    <div class="card textcard"><b>${L("1. Open the link we email you", "1. Abra o link que enviamos por e-mail")}</b><span class="small muted">${L(`On the new phone, open the app and type ${esc(S.account.email)} on the welcome page, or tap the button below. Then open the email <b>on the new phone</b> and tap the link.`, `No celular novo, abra o app e digite ${esc(S.account.email)} na tela de boas-vindas, ou toque no botão abaixo. Depois abra o e-mail <b>no celular novo</b> e toque no link.`)}</span>
-      <form data-lform novalidate class="stack" style="gap:8px"><button class="btn primary block" type="submit">${L("Email me the link now", "Enviar o link para meu e-mail agora")}</button><span class="small" data-lmsg role="status"></span></form></div>
+    <div class="card textcard"><b>${L("1. Use the same email", "1. Use o mesmo e-mail")}</b><span class="small muted">${L(`On the new phone, open the app and type ${esc(S.account.email)} on the welcome page. We email you a 6-digit code: type it on the Today screen (or in Settings) and your progress comes back.`, `No celular novo, abra o app e digite ${esc(S.account.email)} na tela de boas-vindas. Enviamos um código de 6 números por e-mail: digite-o na tela Hoje (ou em Ajustes) e seu progresso volta.`)}</span></div>
     <div class="card textcard"><b>${L("2. Or type your access code", "2. Ou digite seu código de acesso")}</b><span class="small muted">${L("If you bought the full course: on the new phone, tap “Unlock the full course” and type the code from your purchase email. Your progress comes with it.", "Se você comprou o curso completo: no celular novo, toque em “Liberar o curso completo” e digite o código do e-mail da compra. Seu progresso vem junto.")}</span></div>`,
-    (sh) => wireLinkForm(sh.querySelector("[data-lform]")));
+    () => {});
   // the status line follows the backup while Settings is open
   const onSync = () => { const el = q("[data-syncline]"); if (!el || location.hash !== "#/settings") return window.removeEventListener("sll-sync", onSync); el.innerHTML = syncLine(); };
   window.addEventListener("sll-sync", onSync);
@@ -3010,7 +3015,7 @@ refreshRevoked(); window.addEventListener("online", refreshRevoked);
 // Online backup: pull + merge on start and when back online, push a few seconds after each change.
 initSync(S, {
   onChange: (why) => { if (why === "restored" || why === "revoked" || /^#?\/?(course|progress)?$/.test(location.hash.replace(/^#/, ""))) route(); },
-  onNotice: (what) => { if (what === "exists") toast(L("This email already has saved progress. We emailed you a link and a code: type the code in Settings to continue where you stopped.", "Este e-mail já tem progresso salvo. Enviamos um link e um código por e-mail: digite o código em Ajustes para continuar de onde parou."), 7000); },
+  onNotice: (what) => { if (what === "exists") toast(L("This email already has saved progress. We emailed you a 6-digit code: type it on the Today screen to continue where you stopped.", "Este e-mail já tem progresso salvo. Enviamos um código de 6 números por e-mail: digite-o na tela Hoje para continuar de onde parou."), 7000); },
 });
 
 // (Updates and the "Update ready" banner are handled in index.html, so they work even if this file fails to start.)
