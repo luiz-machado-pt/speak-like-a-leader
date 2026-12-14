@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "15.2";
+export const APP_VERSION = "15.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -3041,13 +3041,14 @@ function route() {
   return home();
 }
 window.addEventListener("hashchange", route);
-route();
 refreshRevoked(); window.addEventListener("online", refreshRevoked);
 // Online backup: pull + merge on start and when back online, push a few seconds after each change.
 initSync(S, {
   onChange: (why) => { if (why === "restored" || why === "revoked" || /^#?\/?(course|progress)?$/.test(location.hash.replace(/^#/, ""))) route(); },
   onNotice: (what) => { if (what === "exists") toast(L("This email already has saved progress. We emailed you a 6-digit code: type it on the Today screen to continue where you stopped.", "Este e-mail já tem progresso salvo. Enviamos um código de 6 números por e-mail: digite-o na tela Hoje para continuar de onde parou."), 7000); },
 });
+// first screen only after the backup module knows the account (otherwise Settings shows "turn on backup" after a reload)
+route();
 
 // (Updates and the "Update ready" banner are handled in index.html, so they work even if this file fails to start.)
 window.__appStarted = true;
