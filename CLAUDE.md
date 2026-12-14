@@ -75,4 +75,5 @@ address in ads and posts). First-time visitors of the app address are sent there
 `index.html` redirects anyone with nothing saved and no `#/…` link. Its buttons go to `/?start#/start`, which opens the
 welcome form and sets `localStorage["sll.landed"]` (no more automatic redirect; the page stays reachable at /curso/,
 from "Veja como o curso funciona" on the welcome form and Ajustes → Sobre o curso). `sw.js` serves `curso/` from the
-network, not as the app. Screenshots in `curso/img/` are real app screens (no speaker video frames).
+network, not as the app. Screenshots in `curso/img/` are real app screens (no speaker video frames); the one exception is
+`studio-video.jpg`, a heavily blurred frame of Obama's farewell address (White House video, public domain) for the player mock.
