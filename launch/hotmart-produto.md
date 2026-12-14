@@ -162,7 +162,7 @@ Cerca de 15 a 20 minutos, quase todo falando em voz alta. Os dias Boss levam um 
 Sim. O app abre no navegador do celular (Safari no iPhone, Chrome no Android). Não precisa baixar nada da App Store nem do Google Play. Você pode adicioná-lo à tela de início para abrir como um app.
 
 **Funciona offline?**
-Sim, depois da configuração inicial: o app baixa uma vez o modelo de fala (cerca de 40 MB, use o Wi-Fi). Depois disso, a análise da sua voz funciona sem internet, e o Modo Ouvir também. O backup do progresso acontece quando você estiver online.
+Sim, depois da configuração inicial: o app baixa uma vez o modelo de fala (cerca de 80 MB, use o Wi-Fi). Depois disso, a análise da sua voz funciona sem internet, e o Modo Ouvir também. O backup do progresso acontece quando você estiver online.
 
 **A voz do curso é de IA?**
 Sim. A voz do curso, Adam, é uma voz natural de estúdio feita com inteligência artificial (ElevenLabs). Os áudios foram gravados com antecedência; nada do que você fala é enviado para a ElevenLabs. No Leader Studio, você assiste às gravações reais dos discursos, nos arquivos oficiais.
