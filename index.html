@@ -19,6 +19,20 @@
 <meta property="og:image:alt" content="Speak Like a Leader: fale inglês com clareza em reuniões e apresentações">
 <meta property="og:locale" content="pt_BR">
 <meta name="twitter:card" content="summary_large_image">
+<script>
+// First-time visitors (nothing saved on this device, no link to follow) see the landing page first.
+// Its buttons come back here with #/start. sessionStorage stops any loop (e.g. an old offline copy).
+(function () {
+  try {
+    var h = location.hash.replace(/^#\/?/, "");
+    if (h || sessionStorage.getItem("sll.toLanding") || localStorage.getItem("sll.landed")) return;
+    var st = JSON.parse(localStorage.getItem("sll.progress.v1") || "{}"), pr = st.profile || {};
+    if (pr.onboarded || pr.name || (st.account && st.account.email) || pr.lang === "en") return;
+    sessionStorage.setItem("sll.toLanding", "1");
+    location.replace("landing/");
+  } catch (e) {}
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">

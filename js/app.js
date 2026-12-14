@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "15.3";
+export const APP_VERSION = "15.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -3018,6 +3018,7 @@ function route() {
   stopSpeech(); epToken++;
   const h = location.hash.slice(1) || "/";
   let m;
+  if (h === "/start") { try { localStorage.setItem("sll.landed", "1"); } catch {} history.replaceState(null, "", "#/"); return route(); } // from the landing page
   if (!S.profile.onboarded && /^\/(day|listen|done|hello)\b/.test(h)) { history.replaceState(null, "", "#/"); return onboarding(); } // the welcome form comes first
   if ((m = h.match(/^\/(?:day|listen)\/(\d+)/)) && needsCode(+m[1])) return unlockScreen(+m[1]);
   if (h === "/unlock") return unlockScreen();

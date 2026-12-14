@@ -5,6 +5,22 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Speak Like a Leader: fale inglês no trabalho sem travar</title>
 <meta name="description" content="Treino de 15 minutos por dia, no celular, para profissionais que entendem inglês mas travam na hora de falar. 3 dias grátis.">
+<meta name="theme-color" content="#0A0D1C">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Speak Like a Leader">
+<meta property="og:title" content="Speak Like a Leader · Inglês para o trabalho">
+<meta property="og:description" content="Fale inglês com clareza em reuniões e apresentações. 15 minutos por dia, no celular. Comece grátis: 3 dias.">
+<meta property="og:url" content="https://speak.sharp-answers.com/">
+<meta property="og:image" content="https://speak.sharp-answers.com/og-image.jpg">
+<meta property="og:locale" content="pt_BR">
+<script>
+// shown at the site's own address; a reload comes back here through the app's first-visit check
+try { history.replaceState(null, "", "/"); } catch (e) {}
+// any button into the app counts as "has seen the landing page"
+document.addEventListener("click", function (e) { var a = e.target.closest && e.target.closest('a[href^="/#/"]'); if (a) try { localStorage.setItem("sll.landed", "1"); } catch (x) {} });
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -225,7 +241,7 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
 
 <header class="top"><div class="wrap">
   <a class="logo" href="#"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0M12 18v3"/></svg></i>Speak Like a Leader</a>
-  <a class="btn primary" href="https://speak.sharp-answers.com">Começar grátis</a>
+  <a class="btn primary" href="/#/start">Começar grátis</a>
 </div></header>
 
 <!-- 1. HERO: who it is for + the outcome + one action -->
@@ -234,7 +250,7 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
     <span class="eyebrow"><b></b>Para quem entende inglês, mas trava na hora de falar</span>
     <h1>Você entende tudo.<br><em>Mas na reunião, a voz some.</em></h1>
     <p class="lead">Um treino de 15 minutos por dia, no seu celular, para falar inglês no trabalho com clareza e segurança. Sem professor, sem plateia, sem vergonha: só você, uma voz modelo e feedback na hora.</p>
-    <a class="btn primary" href="https://speak.sharp-answers.com">Começar meus 3 dias grátis
+    <a class="btn primary" href="/#/start">Começar meus 3 dias grátis
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
     <div class="micro">
       <span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>Sem cartão de crédito</span>
@@ -242,8 +258,8 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
     </div>
   </div>
   <div class="stage">
-    <div class="phone back"><img src="img/app-improviso.jpg" alt="Tela do app: pergunta do dia para responder em voz alta"></div>
-    <div class="phone front"><img src="img/app-twisters.jpg" alt="Tela do app: três tentativas com a nota de cada uma"></div>
+    <div class="phone back"><img src="/landing/img/app-improviso.jpg" alt="Tela do app: pergunta do dia para responder em voz alta"></div>
+    <div class="phone front"><img src="/landing/img/app-twisters.jpg" alt="Tela do app: três tentativas com a nota de cada uma"></div>
     <div class="float f1"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z"/><path d="M19 11a7 7 0 0 1-14 0"/></svg></div><div><b>3ª tentativa</b><br><span class="chip">100% entendido</span></div></div>
     <div class="float f2"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22c4 0 7-2.7 7-7 0-3.5-2.5-6.5-4-8 0 2.5-1.5 4-3 4 .5-3-1-6-4-8 0 4-3 6.5-3 11.5 0 4.3 3 7.5 7 7.5z"/></svg></div><div><b>12 dias seguidos</b><br><span style="color:var(--muted)">47 min falando inglês</span></div></div>
   </div>
@@ -282,9 +298,9 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
     <h2 style="margin-top:12px">Seu treino particular de fala, no bolso.</h2>
     <p class="lead" style="max-width:36em;margin:16px auto 0">Cada dia é uma sessão curta: você ouve, grava, recebe feedback e ouve a sua própria evolução.</p></div>
   <div class="steps">
-    <div class="step"><div class="txt"><span class="n">1</span><b>Ouça o exemplo</b><p>Uma voz nativa lê cada frase. As palavras acendem enquanto você ouve, no ritmo da fala, devagar ou natural.</p></div><div class="shot"><img src="img/app-hello.jpg" alt="Frase do dia com o player"></div></div>
-    <div class="step"><div class="txt"><span class="n">2</span><b>Grave a sua versão</b><p>Ninguém ouve além de você. Fale sem medo de errar: é aqui que o erro vira treino, não vergonha.</p></div><div class="shot"><img src="img/app-improviso.jpg" alt="Pergunta do dia para responder em voz alta"></div></div>
-    <div class="step"><div class="txt"><span class="n">3</span><b>Veja o que ficou claro</b><p>O app transforma a sua voz em texto, no próprio celular, e mostra o que foi entendido. Tente de novo e veja a nota subir.</p></div><div class="shot"><img src="img/app-twisters.jpg" alt="Três tentativas, de 67% a 100%"></div></div>
+    <div class="step"><div class="txt"><span class="n">1</span><b>Ouça o exemplo</b><p>Uma voz nativa lê cada frase. As palavras acendem enquanto você ouve, no ritmo da fala, devagar ou natural.</p></div><div class="shot"><img src="/landing/img/app-hello.jpg" alt="Frase do dia com o player"></div></div>
+    <div class="step"><div class="txt"><span class="n">2</span><b>Grave a sua versão</b><p>Ninguém ouve além de você. Fale sem medo de errar: é aqui que o erro vira treino, não vergonha.</p></div><div class="shot"><img src="/landing/img/app-improviso.jpg" alt="Pergunta do dia para responder em voz alta"></div></div>
+    <div class="step"><div class="txt"><span class="n">3</span><b>Veja o que ficou claro</b><p>O app transforma a sua voz em texto, no próprio celular, e mostra o que foi entendido. Tente de novo e veja a nota subir.</p></div><div class="shot"><img src="/landing/img/app-twisters.jpg" alt="Três tentativas, de 67% a 100%"></div></div>
   </div>
   <div class="ba">
     <div class="bacard before"><span class="lab">Primeira tentativa, sem ensaio</span><q>So… um… I think maybe we can start? Sorry, my internet is bad…</q><p>Todo dia começa assim: você responde a uma pergunta do trabalho, do seu jeito, e grava.</p></div>
@@ -357,7 +373,7 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>Certificado de conclusão com a sua evolução</li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>Sem mensalidade: pague uma vez</li>
     </ul>
-    <a class="btn primary" href="https://speak.sharp-answers.com">Começar grátis agora</a>
+    <a class="btn primary" href="/#/start">Começar grátis agora</a>
     <div class="guar"><div class="seal">7<small>DIAS</small></div><p><b>Garantia incondicional.</b> Se não for para você, peça o reembolso em até 7 dias após a compra, sem precisar explicar o motivo.</p></div>
   </div>
 </div></section>
@@ -389,15 +405,15 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
 <section class="final"><div class="wrap">
   <h2>Na próxima reunião,<br>fale primeiro.</h2>
   <p class="lead">Comece hoje o Dia 1: em 10 segundos você grava a sua primeira frase e ouve a sua voz.</p>
-  <a class="btn primary" href="https://speak.sharp-answers.com">Começar meus 3 dias grátis</a>
+  <a class="btn primary" href="/#/start">Começar meus 3 dias grátis</a>
   <div class="micro"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>Sem cartão</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>Garantia de 7 dias</span></div>
 </div></section>
 
 <footer><div class="wrap">
   <span>© Sharp Answers LDA · Portugal</span>
-  <span><a href="https://speak.sharp-answers.com/#/terms">Termos</a> · <a href="https://speak.sharp-answers.com/#/privacy">Privacidade</a> · <a href="mailto:support@sharp-answers.com">support@sharp-answers.com</a></span>
+  <span><a href="/#/terms">Termos</a> · <a href="/#/privacy">Privacidade</a> · <a href="mailto:support@sharp-answers.com">support@sharp-answers.com</a></span>
 </div></footer>
 
-<div class="sticky"><span><b>3 dias grátis</b>Sem cartão de crédito</span><a class="btn primary" href="https://speak.sharp-answers.com">Começar</a></div>
+<div class="sticky"><span><b>3 dias grátis</b>Sem cartão de crédito</span><a class="btn primary" href="/#/start">Começar</a></div>
 </body>
 </html>
