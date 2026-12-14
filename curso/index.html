@@ -398,16 +398,16 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
   <div class="speakers"><span>Barack Obama</span><span>Nelson Mandela</span><span>Malala Yousafzai</span><span>Steve Jobs</span><span>Bill Gates</span></div>
   <div class="vmock">
     <div class="vframe" aria-label="Exemplo do player de vídeo do Leader Studio">
-      <img src="/curso/img/studio-video.jpg" alt="">
-      <span class="vtag">Vídeo original · trecho de 35 s</span>
-      <span class="vill">Imagem ilustrativa</span>
+      <img src="/curso/img/studio-video.jpg" alt="Discurso de despedida de Barack Obama, imagem desfocada">
+      <span class="vtag">Vídeo original · trecho de 48 s</span>
+      <span class="vill">Imagem desfocada</span>
       <span class="vplay"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>
-      <div class="vbar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg><div class="vtrack"><i data-vprog></i></div><span data-vtime>0:20 / 0:55</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></div>
+      <div class="vbar"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg><div class="vtrack"><i data-vprog></i></div><span data-vtime>50:14 / 51:02</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></div>
     </div>
     <div class="vtext">
-      <span class="vwho">Steve Jobs · Stanford, 2005</span>
-      <p class="vquote" data-kara data-loop="video">Today I want to tell you three stories from my life. <b>//</b> That's it. <b>/</b> No big deal. <b>//</b> Just three stories.</p>
-      <span class="vleg"><b>/</b> pausa curta &nbsp; <b>//</b> pausa longa</span>
+      <span class="vwho">Barack Obama · Chicago, 2017</span>
+      <p class="vquote" data-kara data-loop="video">I'm asking you to believe. <b>//</b> Not in my ability to bring about change <b>//</b> but in yours.</p>
+      <span class="vleg"><b>//</b> pausa: pare um instante antes de continuar</span>
       <p class="vcap">Você assiste ao trecho do discurso original e depois vê a frase marcada, com as pausas, para ouvir no ritmo e repetir.</p>
     </div>
   </div>
@@ -542,7 +542,7 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
     var i = 0, timer = null;
     function paint() {
       ws.forEach(function (w, k) { w.classList.toggle("on", k === i); w.classList.toggle("done", k < i); });
-      if (video && prog) { var f = Math.min(1, (i + 1) / ws.length); prog.style.width = (f * 100) + "%"; var t = 20 + Math.round(f * 35); time.textContent = "0:" + (t < 10 ? "0" : "") + t + " / 0:55"; }
+      if (video && prog) { var f = Math.min(1, (i + 1) / ws.length); prog.style.width = (f * 100) + "%"; var t = 3014 + Math.round(f * 48), ss = t % 60; time.textContent = Math.floor(t / 60) + ":" + (ss < 10 ? "0" : "") + ss + " / 51:02"; }
     }
     function step() {
       paint();
