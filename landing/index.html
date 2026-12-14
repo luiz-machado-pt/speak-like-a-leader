@@ -70,7 +70,7 @@ section { padding: 80px 0; }
 .hero .micro svg { color: #5BE49B; }
 .stage { position: relative; height: 560px; display: flex; justify-content: center; }
 .phone { position: relative; width: 270px; border-radius: 44px; padding: 10px; background: linear-gradient(160deg, #2A2F4A, #0B0E1C); box-shadow: 0 50px 100px -30px rgba(0,0,0,.8), inset 0 0 0 1.5px rgba(255,255,255,.12); }
-.phone img { border-radius: 34px; width: 100%; aspect-ratio: 780 / 1520; object-fit: cover; object-position: top; }
+.phone img { border-radius: 34px; width: 100%; aspect-ratio: 780 / 1520; object-fit: cover; object-position: top; padding-top: 38px; background: #fff; } /* white strip = status bar, so the notch never covers the screen */
 .phone::before { content: ""; position: absolute; top: 20px; left: 50%; transform: translateX(-50%); width: 84px; height: 24px; border-radius: 20px; background: #05060C; z-index: 2; }
 .stage .phone.back { position: absolute; transform: translateX(120px) translateY(50px) rotate(7deg) scale(.86); opacity: .55; filter: saturate(.8); }
 .stage .phone.front { z-index: 2; }
@@ -138,6 +138,29 @@ section { padding: 80px 0; }
 .bacard.after .lab { color: var(--good); }
 .bacard q { display: block; font-family: var(--head); font-size: 20px; line-height: 1.35; letter-spacing: -.015em; margin-top: 10px; quotes: "“" "”"; }
 .bacard p { margin: 10px 0 0; color: var(--ink2); font-size: 14.5px; line-height: 1.5; }
+
+/* leader studio */
+.studio { background: radial-gradient(900px 500px at 100% 0%, rgba(122, 92, 255, .35), transparent 60%), radial-gradient(700px 400px at 0% 100%, rgba(47, 91, 255, .3), transparent 60%), var(--night); color: #fff; overflow: hidden; }
+.studio .eyebrow { color: #C6B6FF; }
+.studio h2 { font-size: clamp(32px, 6.5vw, 50px); line-height: 1.06; font-weight: 800; }
+.studio h2 em { font-style: normal; background: linear-gradient(90deg, #9DB2FF, #C6B6FF); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.studio .lead { color: rgba(255,255,255,.75); margin-top: 16px; max-width: 38em; }
+.speakers { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.speakers span { padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); font-size: 14px; font-weight: 500; }
+.sshots { display: grid; gap: 34px; margin-top: 48px; }
+.sshot { display: flex; flex-direction: column; align-items: center; text-align: center; }
+.sshot .phone { width: 250px; }
+.sshot .phone img { aspect-ratio: 780 / 1300; }
+.sshot .cap { margin-top: 22px; max-width: 300px; }
+.sshot .cap .n { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: linear-gradient(135deg, var(--blue), var(--violet)); font-family: var(--head); font-weight: 700; font-size: 14px; margin-bottom: 10px; }
+.sshot .cap b { display: block; font-family: var(--head); font-size: 19px; letter-spacing: -.02em; }
+.sshot .cap span { display: block; color: rgba(255,255,255,.68); font-size: 14.5px; line-height: 1.5; margin-top: 6px; }
+.techs { margin-top: 48px; padding: 22px; border-radius: 22px; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); }
+.techs b { font-family: var(--head); font-size: 16px; }
+.techs .speakers { margin-top: 12px; }
+.techs .speakers span { background: rgba(122, 92, 255, .18); border-color: rgba(198, 182, 255, .3); }
+.studio .note { margin-top: 18px; font-size: 12.5px; color: rgba(255,255,255,.45); }
+@media (min-width: 720px) { .sshots { grid-template-columns: repeat(3, 1fr); } .sshot.mid { transform: translateY(-24px); } }
 
 /* proof */
 .proof { background: var(--night); color: #fff; }
@@ -322,10 +345,29 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
     <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg></div><b>Textos da sua área</b><span>Tecnologia, vendas, marketing, finanças, RH, operações, saúde.</span></div>
     <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h3l3-8 4 16 3-8h3"/></svg></div><b>22 trava-línguas</b><span>Para aquecer a voz em 2 minutos antes de uma reunião.</span></div>
     <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg></div><b>Ranking da semana</b><span>Pontos e minutos falados. Um empurrão para não parar.</span></div>
-    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg></div><b>Leader Studio</b><span>Discursos reais de grandes líderes e a técnica por trás de cada um.</span></div>
+    <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg></div><b>Leader Studio</b><span>Discursos históricos e a técnica por trás de cada frase. Veja abaixo.</span></div>
     <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><b>Sua voz, no seu celular</b><span>A análise roda no aparelho e funciona até offline.</span></div>
     <div class="feat"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg></div><b>Certificado</b><span>Com a sua evolução desde o Dia 1, em cada habilidade.</span></div>
   </div>
+</div></section>
+
+<!-- 5b. LEADER STUDIO: the extra that makes the course different -->
+<section class="studio"><div class="wrap">
+  <span class="eyebrow">Incluído no curso · Leader Studio</span>
+  <h2 style="margin-top:12px">Aprenda com quem <em>mudou o mundo<br>com uma frase.</em></h2>
+  <p class="lead">Discursos históricos, um trecho de cada vez. Você vê a técnica marcada na frase, ouve o ritmo com as pausas e depois usa a mesma técnica numa frase do seu trabalho.</p>
+  <div class="speakers"><span>Barack Obama</span><span>Nelson Mandela</span><span>Malala Yousafzai</span><span>Steve Jobs</span><span>Bill Gates</span></div>
+  <div class="sshots">
+    <div class="sshot"><div class="phone"><img src="/landing/img/studio-list.jpg" alt="Leader Studio: lista de discursos"></div>
+      <div class="cap"><span class="n">1</span><b>Escolha um discurso</b><span>Cada um ensina uma técnica: a pausa, a regra de três, o contraste, o pouso.</span></div></div>
+    <div class="sshot mid"><div class="phone"><img src="/landing/img/studio-speech.jpg" alt="A frase do discurso com as pausas marcadas"></div>
+      <div class="cap"><span class="n">2</span><b>Veja onde estão as pausas</b><span>A frase vem marcada, com o ritmo para ouvir devagar, e o que reparar em cada parte.</span></div></div>
+    <div class="sshot"><div class="phone"><img src="/landing/img/studio-technique.jpg" alt="Técnica: a regra de três, com antes e depois"></div>
+      <div class="cap"><span class="n">3</span><b>Use no seu trabalho</b><span>Ouça a diferença com e sem a técnica e grave a sua versão, com uma frase da sua rotina.</span></div></div>
+  </div>
+  <div class="techs"><b>6 técnicas de oratória para usar já na próxima reunião</b>
+    <div class="speakers"><span>A pausa</span><span>A regra de três</span><span>O contraste</span><span>O pouso</span><span>O roteiro anunciado</span><span>Curto e seguro</span></div></div>
+  <p class="note">Os vídeos são os originais, dos arquivos oficiais de cada instituição. Os oradores não têm relação com o curso.</p>
 </div></section>
 
 <!-- 6. PROOF: real testimonials go here (placeholders in this mockup) -->
