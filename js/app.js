@@ -3018,7 +3018,7 @@ function route() {
   stopSpeech(); epToken++;
   const h = location.hash.slice(1) || "/";
   let m;
-  if (h === "/start") { try { localStorage.setItem("sll.landed", "1"); } catch {} history.replaceState(null, "", "#/"); return route(); } // from the landing page
+  if (h === "/start") { try { localStorage.setItem("sll.landed", "1"); } catch {} history.replaceState(null, "", location.pathname + "#/"); return route(); } // from the landing page
   if (!S.profile.onboarded && /^\/(day|listen|done|hello)\b/.test(h)) { history.replaceState(null, "", "#/"); return onboarding(); } // the welcome form comes first
   if ((m = h.match(/^\/(?:day|listen)\/(\d+)/)) && needsCode(+m[1])) return unlockScreen(+m[1]);
   if (h === "/unlock") return unlockScreen();

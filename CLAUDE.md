@@ -67,3 +67,10 @@ Every learner gives an email on the welcome page; progress (and the two Day 1 re
 Cloudflare Worker (`server/worker.js`, D1 binding `DB`) and restored by magic link, purchase link or access code.
 Client: `js/sync.js` (no-op while `CODES_URL` is empty). Merge rules: `mergeProgress` (union of days, max of points).
 Test locally with `node server/dev-server.mjs` and `localStorage["sll.devserver"]="http://localhost:8787"`.
+
+## Landing page
+
+`landing/index.html` (static, Portuguese) is shown to first-time visitors: an inline script at the top of `index.html`
+sends anyone with nothing saved and no `#/…` link there; the page then shows the plain site address. Its buttons go to
+`/?start#/start`, which opens the welcome form and sets `localStorage["sll.landed"]` (never shown again). `sw.js` serves
+`landing/` from the network, not as the app. Screenshots in `landing/img/` are real app screens (no speaker video frames).
