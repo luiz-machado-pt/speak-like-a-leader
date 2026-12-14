@@ -201,6 +201,31 @@ mark.mk.in { background-size: 100% 38%; }
 @media (min-width: 900px) { .vmock { grid-template-columns: 1.15fr 1fr; gap: 40px; } }
 @media (prefers-reduced-motion: reduce) { .vplay { animation: none; } }
 
+/* sample audio players (before / after cards): the app's player, with the words lighting up */
+.lp { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 10px 12px 10px 10px; border-radius: 18px; background: #fff; box-shadow: 0 1px 2px rgba(15,18,34,.05), 0 8px 20px -14px rgba(15,18,34,.35); }
+.lpbtn { flex: none; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--blue); color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 8px 18px -8px rgba(47, 91, 255, .9); position: relative; }
+.lpbtn svg { width: 20px; height: 20px; grid-area: 1 / 1; }
+.lpbtn .i-play { margin-left: 3px; }
+.lpbtn .i-pause, .lpbtn .spin, .lp.playing .i-play, .lp.loading .i-play { display: none; }
+.lp.playing .i-pause { display: block; }
+.lp.loading .spin { display: block; grid-area: 1 / 1; width: 20px; height: 20px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.bacard.before .lpbtn { background: #C2412E; box-shadow: 0 8px 18px -8px rgba(194, 65, 46, .8); }
+.bacard.after .lpbtn { background: var(--good); box-shadow: 0 8px 18px -8px rgba(31, 122, 77, .8); }
+.lpmid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.lplab { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lptrack { height: 6px; border-radius: 999px; background: #EEF0F5; overflow: hidden; cursor: pointer; }
+.lptrack i { display: block; height: 100%; width: 0; border-radius: inherit; background: currentColor; }
+.bacard.before .lptrack { color: #C2412E; } .bacard.after .lptrack { color: var(--good); }
+.lptime { flex: none; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 30px; text-align: right; }
+.lpspeed { flex: none; height: 30px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line); background: #fff; font: 600 12.5px var(--body); color: var(--ink); cursor: pointer; }
+/* the word being said, in the card's colour */
+[data-say] .k { border-radius: 6px; padding: 0 .08em; margin: 0 -.08em; transition: background-color .18s ease, color .18s ease; }
+.bacard.before [data-say] .k.done { background: rgba(194, 65, 46, .1); }
+.bacard.before [data-say] .k.on { background: #C2412E; color: #fff; }
+.bacard.after [data-say] .k.done { background: rgba(31, 122, 77, .12); }
+.bacard.after [data-say] .k.on { background: var(--good); color: #fff; }
+
 /* proof */
 .proof { background: var(--night); color: #fff; }
 .proof .lead { color: rgba(255,255,255,.7); }
@@ -365,8 +390,8 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
     <div class="step"><div class="txt"><span class="n">3</span><b>Veja o que ficou claro</b><p>O app transforma a sua voz em texto, no próprio celular, e mostra o que foi entendido. Tente de novo e veja a nota subir.</p></div><div class="shot"><img src="/curso/img/app-twisters.jpg" alt="Três tentativas, de 67% a 100%"></div></div>
   </div>
   <div class="ba">
-    <div class="bacard before"><span class="lab">Primeira tentativa, sem ensaio</span><q>So… um… I think maybe we can start? Sorry, my internet is bad…</q><p>Todo dia começa assim: você responde a uma pergunta do trabalho, do seu jeito, e grava.</p></div>
-    <div class="bacard after"><span class="lab">Improviso, depois da técnica do dia</span><q data-kara>Thanks for joining. The goal today is to agree on the budget.</q><p>No fim do mesmo dia, a mesma pergunta, agora com a técnica. Você ouve a diferença na sua própria voz.</p></div>
+    <div class="bacard before"><span class="lab">Primeira tentativa, sem ensaio</span><q data-say="before">So… um… I think maybe we can start? Sorry, my internet is bad…</q><div class="lp" data-lp="before"><button class="lpbtn" type="button" aria-label="Ouvir: Ouvir a primeira tentativa"><svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg><span class="spin"></span></button><div class="lpmid"><span class="lplab">Ouvir a primeira tentativa</span><div class="lptrack"><i></i></div></div><span class="lptime">0:00</span><button class="lpspeed" type="button" aria-label="Velocidade">1×</button></div><p>Todo dia começa assim: você responde a uma pergunta do trabalho, do seu jeito, e grava.</p></div>
+    <div class="bacard after"><span class="lab">Improviso, depois da técnica do dia</span><q data-say="after">Thanks for joining. The goal today is to agree on the budget.</q><div class="lp" data-lp="after"><button class="lpbtn" type="button" aria-label="Ouvir: Ouvir o improviso"><svg class="i-play" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" fill="currentColor"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg><span class="spin"></span></button><div class="lpmid"><span class="lplab">Ouvir o improviso</span><div class="lptrack"><i></i></div></div><span class="lptime">0:00</span><button class="lpspeed" type="button" aria-label="Velocidade">1×</button></div><p>No fim do mesmo dia, a mesma pergunta, agora com a técnica. Você ouve a diferença na sua própria voz.</p></div>
   </div>
 </div></section>
 
@@ -556,6 +581,48 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
     new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting && !timer) step(); else if (!e.isIntersecting && timer) { clearTimeout(timer); timer = null; } }); }, { threshold: .4 }).observe(el);
   }
   document.querySelectorAll("[data-kara]").forEach(karaoke);
+  // sample audio (before / after): the course voice, words lit in sync with the recording
+  var lpWords = null, current = null;
+  function lpLoad() { return lpWords || (lpWords = fetch("/curso/audio/words.json").then(function (r) { return r.json(); }).catch(function () { return {}; })); }
+  document.querySelectorAll("[data-lp]").forEach(function (box) {
+    var name = box.getAttribute("data-lp"), q = document.querySelector('[data-say="' + name + '"]');
+    var ws = split(q, "k"), btn = box.querySelector(".lpbtn"), bar = box.querySelector(".lptrack i"), time = box.querySelector(".lptime"), sp = box.querySelector(".lpspeed");
+    var audio = null, times = [], raf = 0, rate = 1;
+    function fmt(t) { t = Math.max(0, Math.round(t)); return Math.floor(t / 60) + ":" + (t % 60 < 10 ? "0" : "") + (t % 60); }
+    function paint() {
+      if (!audio) return;
+      var t = audio.currentTime, d = audio.duration || 1;
+      bar.style.width = Math.min(100, t / d * 100) + "%"; time.textContent = fmt(t);
+      ws.forEach(function (w, k) { var tt = times[k]; w.classList.toggle("on", !!tt && t >= tt[0] && t < (times[k + 1] ? times[k + 1][0] : tt[1] + .3)); w.classList.toggle("done", !!tt && t >= (times[k + 1] ? times[k + 1][0] : tt[1] + .3)); });
+      if (!audio.paused) raf = requestAnimationFrame(paint);
+    }
+    function stop() { if (!audio) return; audio.pause(); box.classList.remove("playing"); cancelAnimationFrame(raf); }
+    function reset() { ws.forEach(function (w) { w.classList.remove("on", "done"); }); bar.style.width = "0"; time.textContent = audio ? fmt(audio.duration) : "0:00"; }
+    btn.addEventListener("click", function () {
+      if (audio && !audio.paused) return stop();
+      if (current && current !== stop) current();
+      current = stop;
+      box.classList.add("loading");
+      lpLoad().then(function (all) {
+        times = all[name] || [];
+        if (!audio) {
+          audio = new Audio("/curso/audio/" + name + ".mp3"); audio.preload = "auto";
+          audio.addEventListener("ended", function () { box.classList.remove("playing"); cancelAnimationFrame(raf); setTimeout(reset, 900); });
+          audio.addEventListener("playing", function () { box.classList.remove("loading"); box.classList.add("playing"); raf = requestAnimationFrame(paint); });
+          audio.addEventListener("loadedmetadata", function () { if (audio.paused) time.textContent = fmt(audio.duration); });
+        }
+        audio.playbackRate = rate;
+        if (audio.ended || audio.currentTime >= (audio.duration || 99) - .05) audio.currentTime = 0;
+        audio.play().catch(function () { box.classList.remove("loading"); });
+      });
+    });
+    box.querySelector(".lptrack").addEventListener("click", function (e) {
+      if (!audio || !audio.duration) return;
+      var r = e.currentTarget.getBoundingClientRect(); audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration; paint();
+    });
+    sp.addEventListener("click", function () { rate = rate === 1 ? .75 : 1; sp.textContent = (rate === 1 ? "1" : "0,75") + "×"; if (audio) audio.playbackRate = rate; });
+  });
+
   // scroll reveal + marker sweep
   var targets = document.querySelectorAll(".pcard, .step, .week, .feat, .sshot, .vmock, .quote, .bacard, .price, .table, .turn, .who .col");
   targets.forEach(function (t, k) { t.classList.add("rv"); t.style.transitionDelay = (k % 3) * 90 + "ms"; });
