@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "15.4";
+export const APP_VERSION = "15.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1184,7 +1184,8 @@ function onboarding() {
     <div class="card welcomepitch"><ul class="paylist">
       <li>${L("<b>3 days free</b>, no credit card needed", "<b>3 dias grátis</b>, sem cartão de crédito")}</li>
       <li>${L("Each day: hear the example, record your version, get immediate feedback", "Cada dia: ouça o exemplo, grave sua versão e receba feedback na hora")}</li>
-      <li>${L("Texts and audio from your field, on your phone", "Textos e áudios da sua área, no seu celular")}</li></ul></div>
+      <li>${L("Texts and audio from your field, on your phone", "Textos e áudios da sua área, no seu celular")}</li></ul>
+      <a class="small" href="curso/" style="font-weight:600;color:var(--accent);margin-top:4px">${L("See how the course works ›", "Veja como o curso funciona ›")}</a></div>
     <label>${L("Your first name", "Seu primeiro nome")} <input type="text" data-name autocomplete="given-name" placeholder="Ana" value="${esc(S.profile.name)}"></label>
     <label>${L("Your email", "Seu e-mail")} <input type="email" data-email autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="ana@email.com" value="${esc(S.account?.email || "")}"></label>
     <p class="small bad" data-emailhint hidden style="margin-top:-8px">${L("This email looks incomplete. Example: ana@gmail.com", "Esse e-mail parece incompleto. Exemplo: ana@gmail.com")}</p>
@@ -2589,6 +2590,7 @@ function settings() {
       <button class="srow sbtn danger" type="button" data-reset>${L("Delete all my data", "Apagar todos os meus dados")}</button>`,
       `<p class="sfoot">${hasOnlineCopy() ? L("Delete removes your progress, recordings, access code and saved audio from this phone, and your online backup. Backup files you saved are in your Files.", "Apagar remove o progresso, as gravações, seu código de acesso e os áudios salvos deste celular, e também o backup online. Os arquivos de backup que você salvou ficam no app Arquivos.") : L("Delete removes progress, recordings, your access code and saved audio from this phone; backup files you saved are in your Files.", "Apagar remove o progresso, as gravações, seu código de acesso e os áudios salvos deste celular; os arquivos de backup que você salvou ficam no app Arquivos.")}</p>`)}
     ${group(L("Help", "Ajuda"), `
+      <a class="srow slink" href="curso/"><span class="st">${L("About the course", "Sobre o curso")}</span><span class="chev" aria-hidden="true">›</span></a>
       <button class="srow slink" type="button" data-faq><span class="st">${L("Questions and answers", "Perguntas frequentes")}</span><span class="chev" aria-hidden="true">›</span></button>
       <a class="srow slink" href="mailto:${esc(SELLER.email)}?subject=${encodeURIComponent("Speak Like a Leader")}"><span class="stxt"><span class="st">${L("Write to us", "Fale conosco")}</span><span class="ss">${esc(SELLER.email)}</span></span><span class="chev" aria-hidden="true">›</span></a>`,
       `<p class="sfoot">${L("We usually answer within one working day.", "Costumamos responder em até um dia útil.")}</p>`)}

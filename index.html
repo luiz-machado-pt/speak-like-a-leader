@@ -22,7 +22,7 @@
 <script>
 // First-time visitors (nothing saved on this device, no link to follow) see the landing page first.
 // Its buttons come back here with #/start. A second redirect within 4 s is skipped, so nothing can loop
-// (e.g. an old offline copy that answers landing/ with this page).
+// (e.g. an old offline copy that answers curso/ with this page).
 (function () {
   try {
     var h = location.hash.replace(/^#\/?/, "");
@@ -30,7 +30,7 @@
     var st = JSON.parse(localStorage.getItem("sll.progress.v1") || "{}"), pr = st.profile || {};
     if (pr.onboarded || pr.name || (st.account && st.account.email) || pr.lang === "en") return;
     sessionStorage.setItem("sll.toLanding", String(Date.now()));
-    location.replace("landing/");
+    location.replace("curso/");
   } catch (e) {}
 })();
 </script>

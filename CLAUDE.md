@@ -70,7 +70,9 @@ Test locally with `node server/dev-server.mjs` and `localStorage["sll.devserver"
 
 ## Landing page
 
-`landing/index.html` (static, Portuguese) is shown to first-time visitors: an inline script at the top of `index.html`
-sends anyone with nothing saved and no `#/…` link there; the page then shows the plain site address. Its buttons go to
-`/?start#/start`, which opens the welcome form and sets `localStorage["sll.landed"]` (never shown again). `sw.js` serves
-`landing/` from the network, not as the app. Screenshots in `landing/img/` are real app screens (no speaker video frames).
+`curso/index.html` (static, Portuguese) is the course page, always at https://speak.sharp-answers.com/curso/ (use this
+address in ads and posts). First-time visitors of the app address are sent there first: an inline script at the top of
+`index.html` redirects anyone with nothing saved and no `#/…` link. Its buttons go to `/?start#/start`, which opens the
+welcome form and sets `localStorage["sll.landed"]` (no more automatic redirect; the page stays reachable at /curso/,
+from "Veja como o curso funciona" on the welcome form and Ajustes → Sobre o curso). `sw.js` serves `curso/` from the
+network, not as the app. Screenshots in `curso/img/` are real app screens (no speaker video frames).
