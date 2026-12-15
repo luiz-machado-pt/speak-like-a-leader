@@ -72,12 +72,12 @@ export const WEEKS234 = [
       { type: "learn", title: "Two kinds of pause", title_pt: "Dois tipos de pausa", cards: [
         "A hesitation pause happens in the middle of a phrase, while you search for a word: “We need to… uh… improve the…”. It sounds unsure.",
         "A power pause happens on purpose, before or after something important: “We need one thing. [pause] Speed.” It sounds confident, and your listener uses it to think.",
-        "Many Brazilian professionals carry “né”, “tipo” and “então” into English. Fillers feel like they hide the silence. They don't: they show it. Silence is your microphone.",
+        "Many professionals carry the fillers of their first language into English, like “né”, “pues” or “euh”. Fillers feel like they hide the silence. They don't: they show it. Silence is your microphone.",
         "When you need time, use a Thinking Chunk instead of a filler: “Good question. Here's how I see it.” · “Let me think about that for a second.” · “There are two parts to this.”"
       ], cards_pt: [
         "A pausa de hesitação acontece no meio de uma frase, enquanto você procura uma palavra: “We need to… uh… improve the…”. Soa inseguro.",
         "A pausa de poder é feita de propósito, antes ou depois de algo importante: “We need one thing. [pausa] Speed.” Soa confiante, e quem ouve usa esse tempo para pensar.",
-        "Muitos profissionais brasileiros levam o “né”, o “tipo” e o “então” para o inglês. Os vícios de linguagem parecem esconder o silêncio. Não escondem: eles o mostram. O silêncio é o seu microfone.",
+        "Muitos profissionais levam os vícios de linguagem da língua materna para o inglês, como “né”, “pues” ou “euh”. Os vícios de linguagem parecem esconder o silêncio. Não escondem: eles o mostram. O silêncio é o seu microfone.",
         "Quando precisar de tempo, use uma frase para pensar em vez de um vício de linguagem: “Good question. Here's how I see it.” · “Let me think about that for a second.” · “There are two parts to this.”"
       ], repeat: ["Good question. [p] Here's how I see it.", "Let me think about that for a second.", "There are two parts to this."] },
       { type: "drill", title: "Power pauses", intro: "Pause where you see “/”. The app counts your pauses.", title_pt: "Pausas de poder", intro_pt: "Faça uma pausa onde aparece “/”. O app conta suas pausas.", reps: 2, items: [
@@ -133,11 +133,11 @@ export const WEEKS234 = [
       { type: "learn", title: "Which way does it go?", title_pt: "Para onde vai a voz?", cards: [
         "Listen: “We should launch in March?” (up) / “We should launch in March.” (down). Same words. The first asks for permission. The second gives direction.",
         "Statements and recommendations: down. Wh-questions (what, when, why): down. Yes/no questions: up. Lists: up, up, and down on the last item.",
-        "Brazilian Portuguese often marks questions with melody alone. In English business, a statement that rises sounds unsure. Leaders end recommendations down: not angry, just finished."
+        "In many languages, a rising voice is enough to turn a statement into a question. In English business, a statement that rises sounds unsure. Leaders end recommendations down: not angry, just finished."
       ], cards_pt: [
         "Ouça: “We should launch in March?” (sobe) / “We should launch in March.” (desce). Mesmas palavras. A primeira pede permissão. A segunda dá a direção.",
         "Afirmações e recomendações: descem. Perguntas com what, when, why: descem. Perguntas de sim ou não: sobem. Listas: sobe, sobe e desce no último item.",
-        "No português do Brasil, muitas vezes a pergunta é marcada só pela melodia. No inglês de negócios, uma afirmação que sobe soa insegura. Líderes terminam as recomendações para baixo: sem raiva, só concluídas."
+        "Em muitas línguas, basta a voz subir para transformar uma afirmação em pergunta. No inglês de negócios, uma afirmação que sobe soa insegura. Líderes terminam as recomendações para baixo: sem raiva, só concluídas."
       ], repeat: ["We should launch in March.", "Can we meet on Friday?"] },
       { type: "drill", title: "Down or up?", intro: "The arrow shows the target. The app detects your final melody.", title_pt: "Desce ou sobe?", intro_pt: "A seta mostra o alvo. O app detecta a melodia do seu final.", reps: 2, items: [
         { cue: "Sorry, maybe option B?", text: "I recommend option B.", tag: "↘ down", tag_pt: "↘ desce", check: { type: "fall" } },
@@ -336,12 +336,12 @@ export const WEEKS234 = [
         "Disagree: acknowledge, your view, why. “I see your point about cost. I see it differently, though. Here's why…” Avoid “With all due respect” and “Yes, but…”.",
         "Say no: no + reason + alternative. “I can't take that on this week. I'm leading the launch. I can start Monday, or Pedro may have time now.”",
         "Hold the floor: “Let me finish this point, and then I'd love your view.” Keep your volume, don't speed up, end down. Then really give the floor back.",
-        "In many cultures, Brazil included, people avoid a direct no to protect the relationship. In international business, a clear no with an alternative is professional, and your voice can stay warm."
+        "In many cultures, people avoid a direct no to protect the relationship. In international business, a clear no with an alternative is professional, and your voice can stay warm."
       ], cards_pt: [
         "Discordar: reconheça, dê sua opinião, explique por quê. “I see your point about cost. I see it differently, though. Here's why…” Evite “With all due respect” e “Yes, but…”.",
         "Dizer não: não + motivo + alternativa. “I can't take that on this week. I'm leading the launch. I can start Monday, or Pedro may have time now.”",
         "Manter a palavra: “Let me finish this point, and then I'd love your view.” Mantenha o volume, não acelere, termine para baixo. Depois, devolva a palavra de verdade.",
-        "Em muitas culturas, inclusive no Brasil, as pessoas evitam um não direto para proteger a relação. Nos negócios internacionais, um não claro com uma alternativa é profissional, e sua voz pode continuar acolhedora."
+        "Em muitas culturas, as pessoas evitam um não direto para proteger a relação. Nos negócios internacionais, um não claro com uma alternativa é profissional, e sua voz pode continuar acolhedora."
       ], repeat: ["I see it differently. Here's why.", "Let me finish this point, and then I'd love your view.", "Can I add something here?"] },
       { type: "record", role: "dojo", mode: "read", script: "DOJO", seconds: 90, title: "Interruption Dojo", note: "Read the update aloud. Someone will interrupt you. Hold the floor, finish your point, then answer.", title_pt: "Dojo da interrupção", note_pt: "Leia a atualização em voz alta. Alguém vai interromper você. Mantenha a palavra, termine seu ponto e depois responda.",
         interrupt: { at: 12, lines: ["But wait, isn't that too expensive?", "Sorry, can I just say something?", "Hold on, are you sure about March?"] }, checks: ["hold"] },
@@ -376,12 +376,12 @@ export const WEEKS234 = [
         "People decide in the first 30 seconds whether this meeting, and this person, is worth their attention.",
         "Weak: “So… um… is everybody here? Sorry, my internet is bad… I think we can maybe start?” Strong: “Thanks for being here. The goal today is to choose our new supplier. Three topics, thirty minutes. Let's begin.”",
         "The 4-Part Opener: Thanks → Goal → Agenda + time → “Let's begin” (falling ending, then pause). On video: look at the camera when you say the goal.",
-        "Brazilian meetings often start with longer small talk. Keep one line of warmth, then the goal: international colleagues expect the purpose in the first minute."
+        "In many countries, meetings start with longer small talk. Keep one line of warmth, then the goal: international colleagues expect the purpose in the first minute."
       ], cards_pt: [
         "Nos primeiros 30 segundos, as pessoas decidem se esta reunião, e esta pessoa, merecem a atenção delas.",
         "Fraco: “So… um… is everybody here? Sorry, my internet is bad… I think we can maybe start?” Forte: “Thanks for being here. The goal today is to choose our new supplier. Three topics, thirty minutes. Let's begin.”",
         "A abertura em 4 partes: Agradecimento → Objetivo → Pauta + tempo → “Let's begin” (final descendente, depois uma pausa). Em vídeo: olhe para a câmera quando disser o objetivo.",
-        "No Brasil, as reuniões muitas vezes começam com um bate-papo mais longo. Mantenha uma frase de simpatia e vá ao objetivo: colegas internacionais esperam o propósito no primeiro minuto."
+        "Em muitos países, as reuniões começam com um bate-papo mais longo. Mantenha uma frase de simpatia e vá ao objetivo: colegas internacionais esperam o propósito no primeiro minuto."
       ], repeat: ["Thanks for being here, everyone.", "The goal today is to decide on the budget.", "We have three topics and thirty minutes. Let's begin."] },
       { type: "record", role: "cold", mode: "free", seconds: 75, target: 30, title: "30-Second Opener · Round 1", title_pt: "Abertura de 30 segundos · Rodada 1", cards: "OPENER", checks: ["opener"] },
       { type: "record", role: "hot", mode: "free", seconds: 75, target: 30, title: "30-Second Opener · Round 2 (same card)", title_pt: "Abertura de 30 segundos · Rodada 2 (mesmo cartão)", cards: "OPENER", sameCardAs: "cold", checks: ["opener"] },

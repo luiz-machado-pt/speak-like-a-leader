@@ -1,4 +1,4 @@
-// Interface language: Portuguese (Brazil, default) or English.
+// Interface language: Portuguese or English (default: the phone's language; see app.js).
 // Only the app's own words change. Everything the learner reads aloud or hears (texts, lines,
 // examples, meetings, questions) stays in English: that is the course, and it's pre-recorded.
 //

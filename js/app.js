@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "15.8";
+export const APP_VERSION = "15.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -34,11 +34,18 @@ const MENU_COLORS = [
 ];
 function applyMenuColor() { document.documentElement.dataset.menu = S.profile.menu || "white"; }
 applyMenuColor();
-setLang(S.profile.lang || "pt");
+// Interface language: the learner's choice; else Portuguese on phones set to Portuguese and English for everyone else.
+// The English course page opens the app with ?lang=en. Learners who started before this keep Portuguese.
+{
+  const asked = new URLSearchParams(location.search).get("lang");
+  if (!S.profile.lang && S.profile.onboarded) S.profile.lang = "pt";
+  if (!S.profile.lang && (asked === "en" || asked === "pt")) S.profile.lang = asked;
+}
+setLang(S.profile.lang || (/^pt\b/i.test(navigator.language || "") ? "pt" : "en"));
 try { if (S.profile.tester && !CUSTOMER_RELEASE) localStorage.setItem("sll.notrack", "1"); } catch {} // testers are not counted
 track("first_open", true);
 window.__sllTrack = (e) => track(e);
-reportErrors(APP_VERSION); // anonymous error reports to the code service (none while it isn't set up) // interface language: Portuguese by default (Brazil launch)
+reportErrors(APP_VERSION); // anonymous error reports to the code service (none while it isn't set up) 
 function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || DEFAULT_VOICE, live: false }); } // everything is pre-recorded in Adam: no second voice on the phone
 S.profile.kvoice = DEFAULT_VOICE; S.profile.engine = "natural"; // one course voice for the launch: Adam (ElevenLabs studio recordings)
 applyEngine();
@@ -2187,7 +2194,7 @@ function stepDuel(day, idx) {
   render();
 }
 function stepStress(day, idx) {
-  shell(`${sessionHeader(day, idx)}<h2>${L("Cognate traps", "Armadilhas dos cognatos")}</h2><p class="muted">${L("These look like Portuguese, but the star is somewhere else. Tap your knee on the star.", "Parecem palavras em português, mas a estrela está em outro lugar. Bata no joelho na sílaba-estrela.")}</p>
+  shell(`${sessionHeader(day, idx)}<h2>${L("Look-alike words", "Palavras parecidas")}</h2><p class="muted">${L("These look like words in many languages, but in English the star is somewhere else. Tap your knee on the star.", "Parecem palavras de muitas línguas, mas em inglês a estrela está em outro lugar. Bata no joelho na sílaba-estrela.")}</p>
     <div data-pages>${COGNATES.map((c, i) => `<div class="item"><div class="row between"><span class="text">${esc(c.word)}</span><b style="color:var(--accent)">${esc(c.stress)}</b></div><span class="small muted">${esc(T(c, "note"))}</span>
       <div class="row"><button class="btn small ghost" data-slow="c${i}">${L("Slow", "Lento")}</button><button class="btn small ghost" data-nat="c${i}">Natural</button><button class="btn small primary" data-say="c${i}">${I.mic} ${L("Say it", "Falar")}</button></div><span class="result-line" data-res="c${i}"></span></div>`).join("")}</div>
     ${continueBtn()}`, { session: true });
@@ -2866,7 +2873,7 @@ function buildEpisode(D) {
         seg.push({ kind: "audio", title: "Your Signature Sounds", title_pt: "Seus sons-chave", lines: pats.flatMap((p) => [{ text: `${p.name.replace(/\(.*\)/, "")}. ${p.tip}` }, ...p.words.slice(0, 5).map((w) => shadow(w, true)), shadow(p.sentence)]) });
       }
     } else if (st.type === "stress") {
-      seg.push({ kind: "audio", title: "Cognate traps", title_pt: "Armadilhas dos cognatos", lines: [{ text: "Tap your knee on the star syllable while you hear each word." }, ...COGNATES.map((c) => shadow(c.word, true))] });
+      seg.push({ kind: "audio", title: "Look-alike words", title_pt: "Palavras parecidas", lines: [{ text: "Tap your knee on the star syllable while you hear each word." }, ...COGNATES.map((c) => shadow(c.word, true))] });
     }
   }
   // day-specific ear games

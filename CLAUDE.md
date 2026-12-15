@@ -26,6 +26,11 @@ Syntax-check JS as modules (`node --check` on a `.js` file is too lenient here):
 - **No long dashes (—)** anywhere in the app, its texts, emails or launch material (owner's rule). Use a colon,
   a comma or a full stop instead. (En dashes in ranges like "15–20 min" are fine.)
 
+## Tongue twisters
+
+`TWISTER_SETS` (js/content.js): 10 general ones (the default tab) + 5 per native language (pt, es, fr, zh, ar), shown
+as tabs on the Tongue twisters page; the free trial opens the first 3 general ones.
+
 ## Voice
 
 The course voice is **Adam** (ElevenLabs library voice `odA8FD1qaXhU4I3RXnQF`, model Eleven v4, paid Creator plan; a verified community Voice Library voice with a 2-year notice period:
@@ -53,8 +58,10 @@ setup in `server/README.md`); refunded codes are blocked via `CODES_URL/revoked`
 
 ## Interface language
 
-Portuguese (Brazil) is the default interface; English is the other option (Settings → Idioma, and a PT | EN
-switch on the welcome page; switching reloads). Use `L("English", "Português")` / `T(obj, "title")` from
+The course is for anyone who uses English at work (not only Brazilians). Interface: Portuguese or English
+(Settings → Idioma, and a PT | EN switch on the welcome page; switching reloads). Default: the learner's choice;
+else Portuguese on phones set to Portuguese and English for everyone else; `?lang=en|pt` (from the course pages) sets it
+for a new learner; learners who started before keep Portuguese. Use `L("English", "Português")` / `T(obj, "title")` from
 `js/i18n.js` for every new on-screen string. Never translate anything that is spoken (speak/speakHL/playLines
 texts, content passages, examples, lines): show a Portuguese gloss next to it instead (`_pt` fields, `.gloss`).
 The whole interface is translated; brand terms (Leader Line, Leader Studio, Boss, Mouth Gym)
@@ -71,8 +78,9 @@ Test locally with `node server/dev-server.mjs` and `localStorage["sll.devserver"
 ## Landing pages (one per course)
 
 The site is the home of the "Speak Like a…" series: one app at the root, one landing page per course in its own folder.
-- `leader/index.html` (static, Portuguese): this course, always at https://speak.sharp-answers.com/leader/ (use this
-  address in ads and posts). `curso/` only forwards there (an older address).
+- `leader/index.html` (Portuguese) and `leader/en/index.html` (English): this course, at /leader/ and /leader/en/,
+  with a PT | EN switch. First-time visitors go to the one matching their phone language. `curso/` forwards to /leader/.
+  English screenshots: `leader/img/en-*.jpg`.
 - `traveler/index.html`: "em breve" page for the future English-for-travel course (American spelling, owner's choice),
   with a waiting list: POST `CODES_URL/waitlist {email, course}`.
 - `leads/index.html` (noindex): the owner's leads page (waiting list + weekly-tips opt-ins). The password is the
