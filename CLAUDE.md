@@ -73,7 +73,10 @@ Test locally with `node server/dev-server.mjs` and `localStorage["sll.devserver"
 The site is the home of the "Speak Like a…" series: one app at the root, one landing page per course in its own folder.
 - `leader/index.html` (static, Portuguese): this course, always at https://speak.sharp-answers.com/leader/ (use this
   address in ads and posts). `curso/` only forwards there (an older address).
-- `traveler/`: reserved for the future English-for-travel course (American spelling, owner's choice).
+- `traveler/index.html`: "em breve" page for the future English-for-travel course (American spelling, owner's choice),
+  with a waiting list: POST `CODES_URL/waitlist {email, course}`.
+- `leads/index.html` (noindex): the owner's leads page (waiting list + weekly-tips opt-ins). The password is the
+  `ADMIN_KEY` secret, checked by the worker (never written in this public repo), remembered on the owner's device.
 First-time visitors of the app address are sent to /leader/ first: an inline script at the top of `index.html`
 redirects anyone with nothing saved and no `#/…` link. Its buttons go to `/?start#/start`, which opens the welcome form
 and sets `localStorage["sll.landed"]` (no more automatic redirect; the page stays reachable at /leader/, from
