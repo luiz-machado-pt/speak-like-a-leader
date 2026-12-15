@@ -227,6 +227,16 @@ mark.mk.in { background-size: 100% 38%; }
 .bacard.after [data-say] .k.done { background: rgba(31, 122, 77, .12); }
 .bacard.after [data-say] .k.on { background: var(--good); color: #fff; }
 
+/* founder's note */
+.founder { margin: 0 auto; max-width: 760px; position: relative; padding: 36px 28px 30px; border-radius: 28px; background: linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.02)); border: 1px solid rgba(255,255,255,.12); box-shadow: 0 40px 80px -40px rgba(0,0,0,.7); }
+.founder .qmark { display: block; width: 44px; height: 33px; color: #7A5CFF; margin: 18px 0 6px; opacity: .9; }
+.founder blockquote { margin: 0; }
+.founder blockquote p { margin: 16px 0 0; font-size: 17px; line-height: 1.65; color: rgba(255,255,255,.82); }
+.founder blockquote p.big { font-family: var(--head); font-size: clamp(24px, 4.6vw, 32px); line-height: 1.25; letter-spacing: -.02em; font-weight: 700; color: #fff; margin-top: 6px; }
+.founder figcaption { margin-top: 26px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.12); display: flex; flex-direction: column; gap: 2px; }
+.founder figcaption b { font-family: var(--head); font-size: 18px; letter-spacing: -.01em; }
+.founder figcaption span { color: rgba(255,255,255,.6); font-size: 14px; }
+
 /* proof */
 .proof { background: var(--night); color: #fff; }
 .proof .lead { color: rgba(255,255,255,.7); }
@@ -450,16 +460,20 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
   <p class="note">Os vídeos são os originais, dos arquivos oficiais de cada instituição. Os oradores não têm relação com o curso.</p>
 </div></section>
 
-<!-- 6. PROOF: real testimonials go here (placeholders in this mockup) -->
+<!-- 6. FOUNDER'S NOTE: why the course exists (honest; no invented testimonials) -->
 <section class="proof"><div class="wrap">
-  <span class="eyebrow" style="color:#9DB2FF">Quem já treinou</span>
-  <h2 style="margin-top:12px">Resultados de quem fez os primeiros dias.</h2>
-  <p class="lead" style="margin-top:14px">Mockup: estes cartões recebem depoimentos reais dos primeiros alunos, com nome, cargo e foto, depois dos testes.</p>
-  <div class="quotes">
-    <div class="quote"><span class="ph">Depoimento real aqui</span><p>Uma frase concreta sobre o que mudou: “Na daily de ontem eu falei primeiro, sem ensaiar.”</p><div class="who"><i></i><span>Nome, cargo · empresa</span></div></div>
-    <div class="quote"><span class="ph">Depoimento real aqui</span><p>Um número: a nota que subiu, os minutos falados, os dias seguidos.</p><div class="who"><i></i><span>Nome, cargo · empresa</span></div></div>
-    <div class="quote"><span class="ph">Depoimento real aqui</span><p>Uma objeção vencida: “Achei que não teria tempo. São 15 minutos no metrô.”</p><div class="who"><i></i><span>Nome, cargo · empresa</span></div></div>
-  </div>
+  <figure class="founder">
+    <span class="eyebrow" style="color:#9DB2FF">Uma nota do criador</span>
+    <svg class="qmark" viewBox="0 0 48 36" aria-hidden="true"><path d="M0 36V20C0 8.4 6 1.7 18 0l2 5c-6.4 1.8-9.6 5.6-9.6 11.3H18V36zm28 0V20C28 8.4 34 1.7 46 0l2 5c-6.4 1.8-9.6 5.6-9.6 11.3H46V36z" fill="currentColor"/></svg>
+    <blockquote>
+      <p class="big">Eu entendia inglês. Lia, escrevia, acompanhava reuniões. <mark class="mk dark">Mas na hora de falar, eu travava.</mark></p>
+      <p>Procurei um curso que me deixasse fazer o mais simples: falar em voz alta, ouvir a minha própria voz e saber o que melhorar. Não encontrei nada fácil assim. Sem isso, eu nunca saía do lugar na pronúncia.</p>
+      <p>E tinha algo maior: eu queria ser visto como um líder natural, alguém que se comunica com clareza em inglês.</p>
+      <p>Então construí o treino que eu queria ter tido. 15 minutos por dia, no celular, com uma voz modelo, a sua gravação e feedback na hora.</p>
+      <p>Eu uso todos os dias. Espero que ajude você também.</p>
+    </blockquote>
+    <figcaption><b>Luiz Machado</b><span>criador do Speak Like a Leader</span></figcaption>
+  </figure>
 </div></section>
 
 <!-- 7. COMPARE: position against the alternatives the reader already knows -->
@@ -625,7 +639,7 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
   });
 
   // scroll reveal + marker sweep
-  var targets = document.querySelectorAll(".pcard, .step, .week, .feat, .sshot, .vmock, .quote, .bacard, .price, .table, .turn, .who .col");
+  var targets = document.querySelectorAll(".pcard, .step, .week, .feat, .sshot, .vmock, .founder, .bacard, .price, .table, .turn, .who .col");
   targets.forEach(function (t, k) { t.classList.add("rv"); t.style.transitionDelay = (k % 3) * 90 + "ms"; });
   var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }); }, { threshold: .15, rootMargin: "0px 0px -8% 0px" });
   targets.forEach(function (t) { io.observe(t); });
