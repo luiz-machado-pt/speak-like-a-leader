@@ -60,6 +60,10 @@ section { padding: 80px 0; }
 .langsw { margin-left: auto; margin-right: 12px; display: inline-flex; gap: 6px; align-items: center; font-size: 13.5px; font-weight: 600; color: rgba(255,255,255,.6); text-decoration: none; padding: 8px 10px; border-radius: 10px; }
 .langsw .cur { color: #fff; } .langsw .sep { opacity: .35; }
 .langsw:hover { background: rgba(255,255,255,.08); }
+.logo { white-space: nowrap; }
+.top .btn { white-space: nowrap; }
+/* phones: the sticky bottom bar already has the main button, so the top bar keeps just the logo and PT | EN */
+@media (max-width: 719px) { .top .btn { display: none; } .langsw { margin-right: 0; } }
 .top .btn { height: 40px; padding: 0 16px; font-size: 14.5px; border-radius: 12px; }
 
 /* hero */
