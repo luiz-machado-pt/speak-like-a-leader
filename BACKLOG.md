@@ -38,6 +38,10 @@ Review the Portuguese interface on the phone and approve or change these word ch
 
 ## Future courses (one address, one account)
 All courses live in this one app at speak.sharp-answers.com, so one email/backup covers them all and a learner can
-buy the next course in one tap. Naming: a "Speak Like a…" series (Leader = business; Local = travel; later Pro =
+buy the next course in one tap. Naming: a "Speak Like a…" series (Leader = business; Traveler = travel; later Pro =
 interviews, Host = hospitality); optional umbrella brand "Speak Sharp" (check INPI/Portugal trademark first).
 When the second course comes: a course chooser, and progress kept per course under the same account.
+Addresses: one landing page per course folder: speak.sharp-answers.com/leader (live) and /traveler (reserved,
+American spelling). Each new folder goes into `LANDINGS` in sw.js. Also needed then: access codes tied to a course,
+one Hotmart product per course in the code service (today one `PRODUCT_ID`), and a landing button that opens the app
+on that course (e.g. `/?course=traveler#/start`). The main address can then show a small page listing the courses.

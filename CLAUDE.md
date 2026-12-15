@@ -68,12 +68,18 @@ Cloudflare Worker (`server/worker.js`, D1 binding `DB`) and restored by magic li
 Client: `js/sync.js` (no-op while `CODES_URL` is empty). Merge rules: `mergeProgress` (union of days, max of points).
 Test locally with `node server/dev-server.mjs` and `localStorage["sll.devserver"]="http://localhost:8787"`.
 
-## Landing page
+## Landing pages (one per course)
 
-`curso/index.html` (static, Portuguese) is the course page, always at https://speak.sharp-answers.com/curso/ (use this
-address in ads and posts). First-time visitors of the app address are sent there first: an inline script at the top of
-`index.html` redirects anyone with nothing saved and no `#/…` link. Its buttons go to `/?start#/start`, which opens the
-welcome form and sets `localStorage["sll.landed"]` (no more automatic redirect; the page stays reachable at /curso/,
-from "Veja como o curso funciona" on the welcome form and Ajustes → Sobre o curso). `sw.js` serves `curso/` from the
-network, not as the app. Screenshots in `curso/img/` are real app screens (no speaker video frames); the one exception is
+The site is the home of the "Speak Like a…" series: one app at the root, one landing page per course in its own folder.
+- `leader/index.html` (static, Portuguese): this course, always at https://speak.sharp-answers.com/leader/ (use this
+  address in ads and posts). `curso/` only forwards there (an older address).
+- `traveler/`: reserved for the future English-for-travel course (American spelling, owner's choice).
+First-time visitors of the app address are sent to /leader/ first: an inline script at the top of `index.html`
+redirects anyone with nothing saved and no `#/…` link. Its buttons go to `/?start#/start`, which opens the welcome form
+and sets `localStorage["sll.landed"]` (no more automatic redirect; the page stays reachable at /leader/, from
+"Veja como o curso funciona" on the welcome form and Ajustes → Sobre o curso). `sw.js` serves the folders in
+`LANDINGS` from the network, not as the app: add a new course's folder there. Plan for a second course: the same app
+with a course picker (one account, one install), course-specific access codes and one Hotmart product per course.
+Screenshots in `leader/img/` are real app screens (no speaker video frames); the one exception is
 `studio-video.jpg`, a heavily blurred frame of Obama's farewell address (White House video, public domain) for the player mock.
+Sample audio: `leader/audio/` (record with `NODE_USE_ENV_PROXY=1 node tools/landing-audio.mjs`).

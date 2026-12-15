@@ -1,7 +1,7 @@
-// Records the course page's sample lines (curso/index.html) in the course voice, with word timings
+// Records the course page's sample lines (leader/index.html) in the course voice, with word timings
 // for the highlight. Skips lines already recorded.
 //   NODE_USE_ENV_PROXY=1 node tools/landing-audio.mjs
-// Output: curso/audio/<name>.mp3 and curso/audio/words.json ({ name: [[start, end], …] } in seconds,
+// Output: leader/audio/<name>.mp3 and leader/audio/words.json ({ name: [[start, end], …] } in seconds,
 // one pair per word of the line split on spaces).
 import fs from "node:fs";
 import path from "node:path";
@@ -15,7 +15,7 @@ const LINES = {
   before: "So… um… I think maybe we can start? Sorry, my internet is bad…",
   after: "Thanks for joining. The goal today is to agree on the budget.",
 };
-const dir = path.join(ROOT, "curso/audio");
+const dir = path.join(ROOT, "leader/audio");
 fs.mkdirSync(dir, { recursive: true });
 const wordsFile = path.join(dir, "words.json");
 const words = fs.existsSync(wordsFile) ? JSON.parse(fs.readFileSync(wordsFile, "utf8")) : {};
