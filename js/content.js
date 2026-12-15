@@ -30,27 +30,81 @@ export const TONGUE_TWISTERS = [
   "Strong strategies start with clear structure."
 ];
 
-// Tongue twisters, any time from Today (Home → Trava-línguas). Grouped by the sounds Brazilians find hardest.
-export const TWISTER_GROUPS = [
-  { sound: "TH", tip: "Tongue tip lightly between your teeth. Blow air.", tip_pt: "Ponta da língua leve entre os dentes. Solte o ar.",
-    items: ["Think through these three things.", "Three thoughtful leaders think through the threats together.", "This month, the other three thanked their team together."] },
-  { sound: "R", tip: "Curl the tongue back. Don't touch. No throat noise.", tip_pt: "Curve a língua para trás, sem encostar. Nada de som na garganta.",
-    items: ["Red lorry, yellow lorry.", "Really rapid results require regular reviews.", "Rory's report reached the right regional manager."] },
-  { sound: "H", tip: "Soft air only, like fogging a mirror.", tip_pt: "Só um ar suave, como quem embaça um espelho.",
-    items: ["How high will the hiring numbers be this half?", "Henry helps his team handle hard questions."] },
-  { sound: "S + consonant", sound_pt: "S + consoante", tip: "Start with a hiss: no “e” before the S.", tip_pt: "Comece com um chiado: sem “e” antes do S.",
-    items: ["She sells seashells by the seashore.", "Strong strategies start with clear structure.", "Stakeholders still expect specific schedules.", "Six slippery snails slid slowly seaward."] },
-  { sound: "-ed", tip: "Finish every ending: /t/, /d/, or an extra syllable after t or d.", tip_pt: "Termine cada final: /t/, /d/, ou uma sílaba a mais depois de t ou d.",
-    items: ["We asked, worked and launched. Then we planned, delivered and improved.", "She started, needed and decided in one day."] },
-  { sound: "V / W", tip: "V: top teeth on the lower lip. W: round lips, no teeth.", tip_pt: "V: dentes de cima no lábio de baixo. W: lábios arredondados, sem dentes.",
-    items: ["Very well, we will review the vendor's view.", "Which wristwatches are Swiss wristwatches?"] },
-  { sound: "Final L", sound_pt: "L no final", tip: "Touch the tongue tip behind your top teeth at the end.", tip_pt: "No final, encoste a ponta da língua atrás dos dentes de cima.",
-    items: ["Our global goal will build a real deal.", "Paul will fill the twelve tall shelves."] },
-  { sound: "Fun warm-up", sound_pt: "Para aquecer", tip: "Slow and huge, then natural speed.", tip_pt: "Devagar e exagerado, depois na velocidade normal.",
-    items: ["Unique New York, you know you need unique New York.", "Peter Piper picked a peck of pickled peppers.", "Fred fed Ted bread, and Ted fed Fred bread.", "How can a clam cram in a clean cream can?"] },
+// Tongue twisters, any time from Today (Home → Tongue twisters). One general set (the default) and one set per
+// native language, aimed at the English sounds that speakers of that language find hardest.
+// Each item: the sentence (spoken, never translated), the sound it trains and a short tip.
+const tw = (text, sound, tip, tip_pt, sound_pt) => ({ text, sound, tip, tip_pt, ...(sound_pt ? { sound_pt } : {}) });
+const TIP = {
+  th: ["Tongue tip lightly between your teeth. Blow air.", "Ponta da língua leve entre os dentes. Solte o ar."],
+  s: ["Start with a hiss: no “e” before the S.", "Comece com um chiado: sem “e” antes do S."],
+  ed: ["Finish every ending: /t/, /d/, or an extra syllable after t or d.", "Termine cada final: /t/, /d/, ou uma sílaba a mais depois de t ou d."],
+  vw: ["V: top teeth on the lower lip. W: round lips, no teeth.", "V: dentes de cima no lábio de baixo. W: lábios arredondados, sem dentes."],
+  r: ["Curl the tongue back. Don't touch. No throat noise.", "Curve a língua para trás, sem encostar. Nada de som na garganta."],
+  h: ["Soft air only, like fogging a mirror.", "Só um ar suave, como quem embaça um espelho."],
+  l: ["Touch the tongue tip behind your top teeth at the end.", "No final, encoste a ponta da língua atrás dos dentes de cima."],
+  warm: ["Slow and huge, then natural speed.", "Devagar e exagerado, depois na velocidade normal."],
+  ii: ["Short i: relaxed and quick. Long ee: smile and hold it.", "i curto: relaxado e rápido. ee longo: sorria e segure o som."],
+  bv: ["B: both lips together. V: top teeth on the lower lip.", "B: os dois lábios juntos. V: dentes de cima no lábio de baixo."],
+  yj: ["Y: tongue relaxed, no buzz. J: tongue taps, like in “judge”.", "Y: língua relaxada, sem vibrar. J: a língua toca, como em “judge”."],
+  chsh: ["CH: a short stop, like a sneeze. SH: a long, soft rush of air.", "CH: um som curto, como um espirro. SH: um ar longo e suave."],
+  stress: ["The strong syllable moves. Say it louder and longer.", "A sílaba forte muda de lugar. Diga mais alto e mais longo."],
+  lr: ["L: tongue tip touches behind the teeth. R: curl back, don't touch.", "L: a ponta da língua toca atrás dos dentes. R: curve para trás, sem tocar."],
+  fin: ["Say the last sound of every word. Don't drop it.", "Diga o último som de cada palavra. Não deixe cair."],
+  pb: ["P: a puff of air, no voice. B: voice on, no puff.", "P: um sopro de ar, sem voz. B: com voz, sem sopro."],
+  fv: ["F: just air. V: the same position, with your voice on.", "F: só ar. V: a mesma posição, com a voz ligada."],
+  vowel: ["Five short vowels: keep each one clear and different.", "Cinco vogais curtas: cada uma clara e diferente."],
+};
+export const TWISTER_SETS = [
+  { id: "general", name: "General", name_pt: "Geral", items: [
+    tw("Think through these three things.", "TH", ...TIP.th),
+    tw("Strong strategies start with clear structure.", "S + consonant", ...TIP.s, "S + consoante"),
+    tw("We asked, worked and launched. Then we planned, delivered and improved.", "-ed", ...TIP.ed),
+    tw("Very well, we will review the vendor's view.", "V / W", ...TIP.vw),
+    tw("Red lorry, yellow lorry.", "R / L", ...TIP.lr),
+    tw("She sells seashells by the seashore.", "S / SH", ...TIP.chsh),
+    tw("Unique New York, you know you need unique New York.", "Warm-up", ...TIP.warm, "Para aquecer"),
+    tw("Peter Piper picked a peck of pickled peppers.", "P", ...TIP.pb),
+    tw("Fred fed Ted bread, and Ted fed Fred bread.", "Warm-up", ...TIP.warm, "Para aquecer"),
+    tw("How can a clam cram in a clean cream can?", "Warm-up", ...TIP.warm, "Para aquecer"),
+  ] },
+  { id: "pt", name: "Português", lang_en: "Portuguese", lang_pt: "português", items: [
+    tw("Three thoughtful leaders think through the threats together.", "TH", ...TIP.th),
+    tw("How high will the hiring numbers be this half?", "H", ...TIP.h),
+    tw("Rory's report reached the right regional manager.", "R", ...TIP.r),
+    tw("Stakeholders still expect specific schedules.", "S + consonant", ...TIP.s, "S + consoante"),
+    tw("Paul will fill the twelve tall shelves.", "Final L", ...TIP.l, "L no final"),
+  ] },
+  { id: "es", name: "Español", lang_en: "Spanish", lang_pt: "espanhol", items: [
+    tw("Very busy vendors value their best buyers.", "B / V", ...TIP.bv),
+    tw("Six slippery snails slid slowly seaward.", "S + consonant", ...TIP.s, "S + consoante"),
+    tw("Sheep should sleep in a shed, not a ship.", "ee / i", ...TIP.ii),
+    tw("Yes, the young manager just joined in June.", "Y / J", ...TIP.yj),
+    tw("Charlie shares cheap chips and fresh fish.", "CH / SH", ...TIP.chsh),
+  ] },
+  { id: "fr", name: "Français", lang_en: "French", lang_pt: "francês", items: [
+    tw("This month, the other three thanked their team together.", "TH", ...TIP.th),
+    tw("Henry helps his team handle hard questions.", "H", ...TIP.h),
+    tw("Really rapid results require regular reviews.", "R", ...TIP.r),
+    tw("Photograph, photography, photographic: the stress moves.", "Word stress", ...TIP.stress, "Sílaba forte"),
+    tw("Bill will feel ill until he fills the field.", "ee / i", ...TIP.ii),
+  ] },
+  { id: "zh", name: "中文", lang_en: "Mandarin Chinese", lang_pt: "mandarim", items: [
+    tw("Light rain on the right lane makes a long road.", "L / R", ...TIP.lr),
+    tw("Thirty-three thirsty thinkers thought of Thursday.", "TH", ...TIP.th),
+    tw("Victor's van went west very quickly.", "V / W", ...TIP.vw),
+    tw("The bags, cups and books sit on the desks.", "Final sounds", ...TIP.fin, "Sons finais"),
+    tw("She started, needed and decided in one day.", "-ed", ...TIP.ed),
+  ] },
+  { id: "ar", name: "العربية", lang_en: "Arabic", lang_pt: "árabe", items: [
+    tw("Paul's pink pen is in Bob's black bag.", "P / B", ...TIP.pb),
+    tw("Five very valuable files for every visitor.", "F / V", ...TIP.fv),
+    tw("Spring sprints bring strong results.", "Clusters", ...TIP.s, "Encontros consonantais"),
+    tw("Ten men sat in a big black van.", "Short vowels", ...TIP.vowel, "Vogais curtas"),
+    tw("She chose a cheap chair and a short chat.", "CH / SH", ...TIP.chsh),
+  ] },
 ];
 
-// Brazilian Portuguese pattern menu (Day 4). Each learner keeps 2.
+// Pronunciation pattern menu (Day 4). Each learner keeps 2.
 export const SOUND_PATTERNS = {
   TH: { name: "TH (think, this)", tip: "Tongue tip lightly between your teeth. Blow air.", name_pt: "TH (think, this)", tip_pt: "A ponta da língua de leve entre os dentes. Solte o ar.", slip_pt: "“tink”, “fink”, “tree” no lugar de three", words: ["think","thanks","three","growth","month","this","other","together"], sentence: "Thanks for thinking through these three things.", more: ["Three things matter this month: growth, health and teamwork.", "Thank you for thinking about the other options together."], slip: "“tink”, “fink”, “tree” for three", watch: ["think","thanks","three","growth","month","this","the","other","together","these","things","thursday","thing"] },
   IY: { name: "Short i vs long ee (ship / sheep)", tip: "Short: relaxed. Long: smile and hold it.", name_pt: "i curto vs. i longo (ship / sheep)", tip_pt: "Curto: relaxado. Longo: sorria e segure o som.", slip_pt: "“ship” e “sheep” soam iguais", words: ["live","leave","fill","feel","it","eat","sheet","piece"], sentence: "Please send me the sheet with these numbers.", more: ["We need these sheets by the end of the week.", "Please leave the team a clear piece of feedback."], slip: "“ship” and “sheep” sound the same", watch: ["sheet","these","leave","feel","piece","team","need","week","clear"] },

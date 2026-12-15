@@ -1,4 +1,4 @@
-import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, TWISTER_GROUPS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
+import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, TWISTER_SETS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, exportReport, deleteEverything } from "./store.js";
 import { speak, seek as seekSpeech, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "15.7";
+export const APP_VERSION = "15.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -831,7 +831,7 @@ function home() {
       <div class="stack" style="gap:0"><span class="small muted">${L("Leader Line of the day", "Leader Line do dia")}</span><b style="font-family:var(--head)" data-hline>“${esc(lineFor(n).replace(/\s*\[p\]\s*/g, " "))}”</b></div></div>
     <a class="card studiocard" href="#/twisters"><div class="stack" style="gap:2px;min-width:0"><span class="label">${L("Practice any time", "Pratique quando quiser")}</span>
       <b style="font-family:var(--head);font-size:17px">${L("Tongue twisters", "Trava-línguas")}</b>
-      <span class="small muted">${hasAccess() ? L(`${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} twisters for the sounds that are hardest for Brazilians · 2 minutes`, `${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} frases para os sons mais difíceis para brasileiros · 2 minutos`) : L(`For the sounds hardest for Brazilians · ${TWISTER_FREE} free, ${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} in the full course`, `Para os sons mais difíceis para brasileiros · ${TWISTER_FREE} grátis, ${TWISTER_GROUPS.reduce((n, g) => n + g.items.length, 0)} no curso completo`)}</span></div><span class="chev" aria-hidden="true">›</span></a>
+      <span class="small muted">${hasAccess() ? L(`${TWISTER_TOTAL} twisters, with a set for your native language · 2 minutes`, `${TWISTER_TOTAL} frases, com um conjunto para a sua língua materna · 2 minutos`) : L(`${TWISTER_FREE} free · a set for your native language in the full course`, `${TWISTER_FREE} grátis · um conjunto para a sua língua materna no curso completo`)}</span></div><span class="chev" aria-hidden="true">›</span></a>
     ${studioHomeCard()}`, { tab: "home" });
   app.querySelector("[data-line]").onclick = () => speakHL(app.querySelector("[data-hline]"), lineFor(n), { voiceName: S.profile.voice });
   app.querySelector("[data-ptsinfo]").onclick = pointsInfo;
@@ -868,32 +868,34 @@ function wireInstallCard() {
 }
 // Tongue twisters page (from Today): grouped by sound, each with listen (slow / natural) and Say it.
 // Free days: 3 twisters, each for a different sound: [group, item] = TH, S + consonant, -ed. The rest is in the full course.
-const TWISTER_FREE_PICKS = [[0, 0], [3, 1], [4, 0]];
-const TWISTER_FREE = TWISTER_FREE_PICKS.length;
+// Tongue twisters: one general set (the default) plus one set per native language. Free trial: the first 3 general ones.
+const TWISTER_FREE = 3;
+const TWISTER_TOTAL = TWISTER_SETS.reduce((a, g) => a + g.items.length, 0);
 function twisters() {
   const open = hasAccess();
-  const isFree = (gi, i) => open || TWISTER_FREE_PICKS.some(([g, k]) => g === gi && k === i);
-  const total = TWISTER_GROUPS.reduce((a, g) => a + g.items.length, 0);
-  const head = (g) => `<div class="stack" style="gap:2px"><span class="label">${esc(T(g, "sound"))}</span><span class="small muted">${esc(T(g, "tip"))}</span></div>`;
-  const locked = (t) => `<a class="item twlocked" href="#/unlock" aria-label="${L("Locked: in the full course", "Bloqueado: faz parte do curso completo")}"><span class="text" aria-hidden="true">${esc(t)}</span><span class="tag paytag" style="align-self:flex-start">${I.lock}${L("Full course", "Curso completo")}</span></a>`;
-  let body;
-  if (open) {
-    body = TWISTER_GROUPS.map((g, gi) => `<div class="stack" style="gap:10px">${head(g)}<div class="stack twlist" style="gap:12px">${g.items.map((t, i) => repeatItems([t], `tw${gi}_${i}_`)).join("")}</div></div>`).join("");
-  } else {
-    // Free trial: the 3 free ones first (three different sounds), then one clear card, then the rest, blurred.
-    const free = TWISTER_FREE_PICKS.map(([gi, i]) => { const g = TWISTER_GROUPS[gi]; return `<div class="stack" style="gap:10px">${head(g)}<div class="stack twlist">${repeatItems([g.items[i]], `tw${gi}_${i}_`)}</div></div>`; }).join("");
-    const upsell = `<div class="card accent twupsell"><b>${I.lock} ${L(`${total - TWISTER_FREE} more tongue twisters in the full course`, `Mais ${total - TWISTER_FREE} trava-línguas no curso completo`)}</b>
-      <span class="small">${L("More TH, S + consonant and -ed, plus R, H, V / W, final L and more. Below you can see what's included.", "Mais TH, S + consoante e -ed, além de R, H, V / W, L no final e mais. Veja abaixo o que está incluído.")}</span>
+  const setId = TWISTER_SETS.some((g) => g.id === S.profile.twSet) ? S.profile.twSet : "general";
+  const set = TWISTER_SETS.find((g) => g.id === setId);
+  const isFree = (i) => open || (setId === "general" && i < TWISTER_FREE);
+  const tabs = `<div class="twtabs" role="tablist" aria-label="${L("Tongue twister sets", "Conjuntos de trava-línguas")}">${TWISTER_SETS.map((g) => `<button type="button" role="tab" data-twset="${g.id}" class="${g.id === setId ? "on" : ""}" aria-selected="${g.id === setId}"${g.id === "ar" ? ' dir="rtl"' : ""}>${esc(g.id === "general" ? L(g.name, g.name_pt) : g.name)}</button>`).join("")}</div>`;
+  const note = setId === "general"
+    ? L("Useful for everyone. Pick your native language above for the sounds that are hardest for you.", "Úteis para todos. Escolha sua língua materna acima para os sons mais difíceis para você.")
+    : L(`For native speakers of ${set.lang_en}: the English sounds that are usually hardest.`, `Para quem fala ${set.lang_pt}: os sons do inglês que costumam ser mais difíceis.`);
+  const head = (t) => `<div class="stack" style="gap:2px"><span class="label">${esc(T(t, "sound"))}</span><span class="small muted">${esc(T(t, "tip"))}</span></div>`;
+  const locked = (t) => `<div class="stack" style="gap:10px">${head(t)}<a class="item twlocked" href="#/unlock" aria-label="${L("Locked: in the full course", "Bloqueado: faz parte do curso completo")}"><span class="text" aria-hidden="true">${esc(t.text)}</span><span class="tag paytag" style="align-self:flex-start">${I.lock}${L("Full course", "Curso completo")}</span></a></div>`;
+  const freeOnes = set.items.map((t, i) => (isFree(i) ? `<div class="stack" style="gap:10px">${head(t)}<div class="stack twlist">${repeatItems([t.text], `tw-${setId}-${i}-`)}</div></div>` : "")).join("");
+  const lockedOnes = set.items.map((t, i) => (isFree(i) ? "" : locked(t))).join("");
+  const upsell = open ? "" : `<div class="card accent twupsell"><b>${I.lock} ${L(`${TWISTER_TOTAL - TWISTER_FREE} more tongue twisters in the full course`, `Mais ${TWISTER_TOTAL - TWISTER_FREE} trava-línguas no curso completo`)}</b>
+      <span class="small">${L("10 general ones plus 5 for each native language: Portuguese, Spanish, French, Chinese and Arabic.", "10 gerais e mais 5 para cada língua materna: português, espanhol, francês, chinês e árabe.")}</span>
       <a class="btn primary block" href="#/unlock">${L("See the full course", "Ver o curso completo")}</a></div>`;
-    const rest = TWISTER_GROUPS.map((g, gi) => { const items = g.items.filter((_, i) => !isFree(gi, i)); return items.length ? `<div class="stack" style="gap:10px">${head(g)}<div class="stack twlist" style="gap:12px">${items.map(locked).join("")}</div></div>` : ""; }).join("");
-    body = free + upsell + rest;
-  }
   shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Back to Today", "Voltar para Hoje")}">${I.back}</a><span class="label" style="flex:1">${L("Practice any time", "Pratique quando quiser")}</span></div>
     <div class="stack" style="gap:6px"><h1 style="font-size:28px">${L("Tongue twisters", "Trava-línguas")}</h1>
-      <p class="muted">${L("Listen, then say it: slow and huge first, then at natural speed. Great for getting your voice ready before a meeting.", "Ouça e repita: primeiro devagar e exagerado, depois na velocidade normal. Ótimo para preparar a voz antes de uma reunião.")}</p>
-      ${open ? "" : `<p class="small" style="font-weight:600;color:var(--good)">${L(`${TWISTER_FREE} free twisters, each for a different sound. Try them now.`, `${TWISTER_FREE} trava-línguas grátis, cada um para um som diferente. Experimente agora.`)}</p>`}</div>
-    ${body}`, { tab: "home" });
-  TWISTER_GROUPS.forEach((g, gi) => g.items.forEach((t, i) => { if (isFree(gi, i)) wireRepeat([t], `tw${gi}_${i}_`); }));
+      <p class="muted">${L("Listen, then say it: slow and huge first, then at natural speed. Great for getting your voice ready before a meeting.", "Ouça e repita: primeiro devagar e exagerado, depois na velocidade normal. Ótimo para preparar a voz antes de uma reunião.")}</p></div>
+    ${tabs}
+    <p class="small muted" style="margin-top:-4px">${note}</p>
+    ${open ? "" : setId === "general" ? `<p class="small" style="font-weight:600;color:var(--good)">${L(`${TWISTER_FREE} free twisters, each for a different sound. Try them now.`, `${TWISTER_FREE} trava-línguas grátis, cada um para um som diferente. Experimente agora.`)}</p>` : ""}
+    ${freeOnes}${open ? "" : upsell + lockedOnes}`, { tab: "home" });
+  app.querySelectorAll("[data-twset]").forEach((b) => (b.onclick = () => { S.profile.twSet = b.dataset.twset; persist(); twisters(); }));
+  set.items.forEach((t, i) => { if (isFree(i)) wireRepeat([t.text], `tw-${setId}-${i}-`); });
 }
 // Home: what Leader Studio is, who is in it, and how far the learner got.
 function studioHomeCard() {
