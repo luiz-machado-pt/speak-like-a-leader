@@ -126,13 +126,14 @@ export default {
     if (path.startsWith("/admin/")) {
       // the key comes in the x-admin-key header; read-only pages (GET) also take ?key= so they open in a browser
       const key = req.headers.get("x-admin-key") || (req.method === "GET" ? url.searchParams.get("key") : null);
-      if (!env.ADMIN_KEY || key !== env.ADMIN_KEY) return json({ error: "forbidden" }, 403);
+      if (!env.ADMIN_KEY || key !== env.ADMIN_KEY) return json({ error: "forbidden" }, 403, cors());
+      const ajson = (o, st = 200) => json(o, st, { ...cors(), "cache-control": "no-store" }); // read by the leads page (/leads/)
       if (path === "/admin/waitlist") { // ?course=traveler → CSV of the waiting list (?format=json for JSON)
         if (!env.DB) return json({ error: "no DB" }, 503);
         const course = url.searchParams.get("course") || "traveler";
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS waitlist (course TEXT, email TEXT, lang TEXT, created TEXT, PRIMARY KEY (course, email))").run();
         const rows = (await env.DB.prepare("SELECT email, lang, created FROM waitlist WHERE course = ? ORDER BY created").bind(course).all()).results || [];
-        if (url.searchParams.get("format") === "json") return json({ course, count: rows.length, rows });
+        if (url.searchParams.get("format") === "json") return ajson({ course, count: rows.length, rows });
         const csv = ["email,lang,signed_up", ...rows.map((r) => [r.email, r.lang || "pt", (r.created || "").slice(0, 10)].join(","))].join("\n") + "\n";
         return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="lista-de-espera-${course}.csv"`, "cache-control": "no-store" } });
       }
@@ -140,7 +141,7 @@ export default {
         if (!env.DB) return json({ error: "no DB" }, 503);
         await ready(env);
         const rows = (await env.DB.prepare("SELECT email, name, lang, created FROM accounts WHERE marketing = 1 ORDER BY created").all()).results || [];
-        if (url.searchParams.get("format") === "json") return json({ count: rows.length, rows });
+        if (url.searchParams.get("format") === "json") return ajson({ count: rows.length, rows });
         const cell = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
         const csv = ["email,first_name,lang,signed_up", ...rows.map((r) => [r.email, (r.name || "").split(" ")[0], r.lang || "pt", (r.created || "").slice(0, 10)].map(cell).join(","))].join("\n") + "\n";
         return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="dicas-semanais-${new Date().toISOString().slice(0, 10)}.csv"`, "cache-control": "no-store" } });
@@ -176,7 +177,7 @@ export default {
     return json({ error: "not found" }, 404);
   },
 };
-const cors = () => ({ "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-allow-headers": "authorization,content-type,if-match", "access-control-max-age": "86400" });
+const cors = () => ({ "access-control-allow-origin": "*", "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS", "access-control-allow-headers": "authorization,content-type,if-match,x-admin-key", "access-control-max-age": "86400" });
 
 async function hotmart(req, env) {
   const body = await req.json().catch(() => null);

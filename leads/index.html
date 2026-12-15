@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Leads · Speak Like a Leader</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root { --ink: #0F1222; --ink2: #3B4154; --muted: #6B7285; --line: #E6E8EF; --soft: #F5F6FA; --blue: #2F5BFF; --teal: #0F766E; --bad: #B4372C;
+  --head: "Inter Tight", Inter, system-ui, sans-serif; --body: Inter, system-ui, -apple-system, sans-serif; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--soft); color: var(--ink); font-family: var(--body); -webkit-font-smoothing: antialiased; }
+.wrap { max-width: 920px; margin: 0 auto; padding: 28px 16px 60px; }
+h1 { font-family: var(--head); font-size: 30px; letter-spacing: -.03em; margin: 0; }
+.sub { color: var(--muted); margin: 6px 0 24px; font-size: 14.5px; }
+.card { background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 1px 2px rgba(15,18,34,.05), 0 14px 30px -20px rgba(15,18,34,.3); }
+.login { max-width: 420px; margin: 60px auto 0; }
+.login label { display: block; font-weight: 600; font-size: 14px; margin: 16px 0 8px; }
+input { width: 100%; height: 50px; border-radius: 14px; border: 1.5px solid var(--line); padding: 0 16px; font: 500 16px var(--body); outline: none; background: #fff; }
+input:focus { border-color: var(--blue); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 12px; border: 0; font: 600 14.5px var(--body); cursor: pointer; background: var(--soft); color: var(--ink); text-decoration: none; }
+.btn.primary { background: var(--blue); color: #fff; height: 50px; width: 100%; margin-top: 14px; font-size: 16px; }
+.btn:disabled { opacity: .6; }
+.err { color: var(--bad); font-size: 14px; margin-top: 10px; min-height: 1px; }
+.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.tabs { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: #E9EBF2; }
+.tabs button { border: 0; background: transparent; height: 38px; padding: 0 14px; border-radius: 10px; font: 600 14px var(--body); color: var(--muted); cursor: pointer; }
+.tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(15,18,34,.12); }
+.tabs .n { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--soft); font-size: 12px; }
+.tabs button.on .n { background: #EEF2FF; color: var(--blue); }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.stat { background: #fff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(15,18,34,.05); }
+.stat b { display: block; font-family: var(--head); font-size: 26px; letter-spacing: -.02em; }
+.stat span { color: var(--muted); font-size: 12.5px; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.tools input { flex: 1 1 220px; height: 44px; }
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 12px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+td.email { font-weight: 600; word-break: break-all; }
+td.muted { color: var(--muted); white-space: nowrap; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--soft); color: var(--ink2); }
+.empty { text-align: center; color: var(--muted); padding: 30px 0; }
+.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; }
+.toast.in { opacity: 1; }
+[hidden] { display: none !important; }
+@media (max-width: 560px) { .stat { padding: 12px; } .stat b { font-size: 22px; } .stat span { font-size: 11.5px; } .hide-m { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <form class="card login" data-login hidden>
+    <h1>Leads</h1>
+    <p class="sub" style="margin-bottom:0">Área restrita do Speak Like a Leader.</p>
+    <label for="pw">Senha (a sua ADMIN_KEY do Cloudflare)</label>
+    <input id="pw" type="password" autocomplete="current-password" data-pw>
+    <button class="btn primary" type="submit" data-enter>Entrar</button>
+    <p class="err" data-err></p>
+  </form>
+
+  <div data-app hidden>
+    <div class="bar">
+      <div><h1>Leads</h1><p class="sub" style="margin:4px 0 0" data-updated></p></div>
+      <div style="display:flex;gap:8px"><button class="btn" type="button" data-refresh>Atualizar</button><button class="btn" type="button" data-logout>Sair</button></div>
+    </div>
+    <div class="stats" data-stats></div>
+    <div class="card">
+      <div class="bar" style="margin-bottom:12px">
+        <div class="tabs" role="tablist">
+          <button type="button" class="on" data-tab="waitlist">Traveler <span class="n" data-n="waitlist">0</span></button>
+          <button type="button" data-tab="optins">Dicas <span class="n" data-n="optins">0</span></button>
+        </div>
+      </div>
+      <div class="tools"><input type="search" placeholder="Buscar e-mail ou nome" data-q><button class="btn" type="button" data-copy>Copiar e-mails</button></div>
+      <div style="overflow-x:auto"><table><thead data-head></thead><tbody data-rows></tbody></table></div>
+    </div>
+  </div>
+
+</div>
+<div class="toast" data-toast></div>
+
+<script type="module">
+import { CODES_URL } from "/js/access.js";
+const KEY = "sll.leads.key", $ = (s) => document.querySelector(s);
+let key = ""; try { key = localStorage.getItem(KEY) || ""; } catch {}
+let data = { waitlist: [], optins: [] }, tab = "waitlist";
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+const day = (iso) => { if (!iso) return ""; const [y, m, d] = iso.slice(0, 10).split("-"); return `${d}/${m}/${y}`; };
+const toast = (t) => { const el = $("[data-toast]"); el.textContent = t; el.classList.add("in"); setTimeout(() => el.classList.remove("in"), 1800); };
+
+async function get(path) {
+  const r = await fetch(CODES_URL + path, { headers: { "x-admin-key": key }, cache: "no-store" });
+  if (r.status === 403) throw new Error("senha");
+  if (!r.ok) throw new Error("servidor " + r.status);
+  return r.json();
+}
+async function load() {
+  const [w, o] = await Promise.all([get("/admin/waitlist?course=traveler&format=json"), get("/admin/optins?format=json")]);
+  data = { waitlist: w.rows || [], optins: o.rows || [] };
+  $("[data-updated]").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const today = new Date().toISOString().slice(0, 10), week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+  const recent = [...data.waitlist, ...data.optins].filter((r) => (r.created || "") >= week).length;
+  $("[data-stats]").innerHTML = `
+    <div class="stat"><b>${data.waitlist.length}</b><span>lista de espera Traveler</span></div>
+    <div class="stat"><b>${data.optins.length}</b><span>dicas semanais</span></div>
+    <div class="stat"><b>${recent}</b><span>novos em 7 dias</span></div>`;
+  $('[data-n="waitlist"]').textContent = data.waitlist.length; $('[data-n="optins"]').textContent = data.optins.length;
+  draw();
+}
+function rows() {
+  const q = $("[data-q]").value.trim().toLowerCase();
+  return [...data[tab]].reverse().filter((r) => !q || (r.email + " " + (r.name || "")).toLowerCase().includes(q));
+}
+function draw() {
+  const list = rows();
+  $("[data-head]").innerHTML = tab === "waitlist"
+    ? "<tr><th>E-mail</th><th class='hide-m'>Idioma</th><th>Entrou em</th></tr>"
+    : "<tr><th>E-mail</th><th>Nome</th><th class='hide-m'>Idioma</th><th>Desde</th></tr>";
+  $("[data-rows]").innerHTML = list.length ? list.map((r) => tab === "waitlist"
+    ? `<tr><td class="email">${esc(r.email)}</td><td class="hide-m"><span class="tag">${r.lang === "en" ? "EN" : "PT"}</span></td><td class="muted">${day(r.created)}</td></tr>`
+    : `<tr><td class="email">${esc(r.email)}</td><td>${esc(r.name || "")}</td><td class="hide-m"><span class="tag">${r.lang === "en" ? "EN" : "PT"}</span></td><td class="muted">${day(r.created)}</td></tr>`).join("")
+    : `<tr><td colspan="4" class="empty">${$("[data-q]").value ? "Nada encontrado." : "Ninguém ainda."}</td></tr>`;
+}
+function show(app) { $("[data-login]").hidden = app; $("[data-app]").hidden = !app; }
+
+$("[data-login]").addEventListener("submit", async (e) => {
+  e.preventDefault(); key = $("[data-pw]").value.trim(); if (!key) return;
+  const b = $("[data-enter]"); b.disabled = true; b.textContent = "Entrando…"; $("[data-err]").textContent = "";
+  try { await load(); try { localStorage.setItem(KEY, key); } catch {} show(true); }
+  catch (err) { $("[data-err]").textContent = err.message === "senha" ? "Senha incorreta." : "Não foi possível conectar (" + err.message + "). Tente de novo."; }
+  finally { b.disabled = false; b.textContent = "Entrar"; }
+});
+$("[data-logout]").onclick = () => { try { localStorage.removeItem(KEY); } catch {} key = ""; $("[data-pw]").value = ""; show(false); };
+$("[data-refresh]").onclick = () => load().then(() => toast("Atualizado")).catch((e) => toast("Erro: " + e.message));
+document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
+$("[data-q]").oninput = draw;
+$("[data-copy]").onclick = async () => { const list = rows().map((r) => r.email); try { await navigator.clipboard.writeText(list.join(", ")); toast(`${list.length} e-mails copiados`); } catch { toast("Não foi possível copiar"); } };
+
+if (key) load().then(() => show(true)).catch(() => show(false)); else show(false);
+</script>
+</body>
+</html>
