@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Speak Like a Traveler: em breve</title>
+<meta name="description" content="Inglês para viajar sem travar: aeroporto, hotel, restaurante e imprevistos, treinados em voz alta no celular. Entre na lista e seja avisado no lançamento.">
+<meta name="theme-color" content="#06231F">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="canonical" href="https://speak.sharp-answers.com/traveler/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Speak Like a Traveler">
+<meta property="og:title" content="Speak Like a Traveler · em breve">
+<meta property="og:description" content="Inglês para viajar sem travar. Entre na lista e seja avisado no lançamento.">
+<meta property="og:url" content="https://speak.sharp-answers.com/traveler/">
+<meta property="og:locale" content="pt_BR">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+
+:root {
+  --ink: #0F1222; --ink2: #3B4154; --muted: #6B7285; --line: #E6E8EF; --bg: #FFFFFF; --soft: #F5F6FA;
+  --blue: #2F5BFF; --blue2: #6C8BFF; --violet: #7A5CFF; --night: #0A0D1C; --night2: #121735;
+  --good: #1F7A4D; --goodsoft: #E5F4EC; --warn: #9A6400; --warnsoft: #FFF3D6;
+  --head: "Inter Tight", Inter, system-ui, -apple-system, sans-serif; --body: Inter, system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--body); -webkit-font-smoothing: antialiased; }
+img { max-width: 100%; display: block; }
+a { color: inherit; }
+.wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+h1, h2, h3 { font-family: var(--head); letter-spacing: -0.03em; margin: 0; }
+.eyebrow { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--blue); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; height: 56px; padding: 0 28px; border-radius: 16px; font-weight: 600; font-size: 17px; text-decoration: none; border: 0; cursor: pointer; transition: transform .15s ease, box-shadow .2s ease; }
+.btn:active { transform: scale(.98); }
+.btn.primary { background: linear-gradient(135deg, var(--blue), var(--violet)); color: #fff; box-shadow: 0 12px 30px -10px rgba(47, 91, 255, .7); }
+.btn.primary:hover { box-shadow: 0 16px 40px -10px rgba(47, 91, 255, .85); }
+.btn.light { background: #fff; color: var(--ink); }
+.micro { font-size: 13.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.micro span { display: inline-flex; align-items: center; gap: 6px; }
+.micro svg { width: 15px; height: 15px; color: var(--good); flex: none; }
+section { padding: 80px 0; }
+.center { text-align: center; }
+.lead { font-size: 18px; line-height: 1.6; color: var(--ink2); }
+
+/* top bar */
+.top { position: sticky; top: 0; z-index: 20; backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); background: rgba(10, 13, 28, .72); border-bottom: 1px solid rgba(255,255,255,.06); }
+.top .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.logo { display: flex; align-items: center; gap: 10px; color: #fff; font-family: var(--head); font-weight: 700; font-size: 17px; letter-spacing: -.02em; text-decoration: none; }
+.logo i { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--blue), var(--violet)); display: grid; place-items: center; }
+.logo i svg { width: 17px; height: 17px; }
+.top .btn { height: 40px; padding: 0 16px; font-size: 14.5px; border-radius: 12px; }
+
+
+:root { --teal: #14B8A6; --teal2: #5EEAD4; --sun: #FFB547; --deep: #06231F; --deep2: #0B3A33; }
+.top { background: rgba(6, 35, 31, .75); }
+.logo i { background: linear-gradient(135deg, var(--teal), #0EA5E9); }
+.btn.primary { background: linear-gradient(135deg, var(--teal), #0EA5E9); box-shadow: 0 12px 30px -10px rgba(20, 184, 166, .7); }
+.top .ghostlink { color: rgba(255,255,255,.75); font-size: 13.5px; text-decoration: none; font-weight: 500; }
+.top .ghostlink b { color: #fff; }
+
+.hero { position: relative; overflow: hidden; color: #fff; padding: 64px 0 72px;
+  background: radial-gradient(900px 500px at 85% -10%, rgba(255, 181, 71, .35), transparent 60%), radial-gradient(900px 600px at -10% 40%, rgba(20, 184, 166, .45), transparent 60%), var(--deep); }
+.hero .eyebrow { color: var(--teal2); display: inline-flex; gap: 8px; align-items: center; background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.14); padding: 8px 14px; border-radius: 999px; letter-spacing: .06em; font-size: 12px; margin-bottom: 22px; }
+.hero .eyebrow b { width: 7px; height: 7px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 0 4px rgba(255, 181, 71, .25); animation: blink 2s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.hero h1 { font-size: clamp(42px, 10vw, 76px); line-height: 1.02; font-weight: 800; max-width: 12em; }
+.hero h1 em { font-style: normal; color: var(--sun); }
+.hero .lead { color: rgba(255,255,255,.8); margin: 22px 0 30px; max-width: 34em; }
+.wl { display: flex; flex-wrap: wrap; gap: 10px; max-width: 520px; }
+.wl input { flex: 1 1 240px; min-width: 0; height: 56px; border-radius: 16px; border: 1.5px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; padding: 0 18px; font: 500 16.5px var(--body); outline: none; }
+.wl input::placeholder { color: rgba(255,255,255,.45); }
+.wl input:focus { border-color: var(--teal2); background: rgba(255,255,255,.12); }
+.wl input.bad { border-color: #FF8A7A; }
+.wl .btn { flex: 0 0 auto; }
+.wl .btn[disabled] { opacity: .7; }
+.wlnote { margin-top: 12px; font-size: 13px; color: rgba(255,255,255,.6); max-width: 34em; line-height: 1.5; }
+.wlnote a { color: rgba(255,255,255,.8); }
+.wlmsg { margin-top: 12px; font-size: 14.5px; font-weight: 600; min-height: 1px; }
+.wlmsg.ok { color: var(--teal2); } .wlmsg.err { color: #FFB4A8; }
+.done .wl { display: none; }
+.donebox { display: none; max-width: 520px; padding: 18px 20px; border-radius: 18px; background: rgba(94, 234, 212, .12); border: 1px solid rgba(94, 234, 212, .35); }
+.done .donebox { display: flex; gap: 14px; align-items: center; }
+.donebox svg { flex: none; width: 28px; height: 28px; color: var(--teal2); }
+.donebox b { display: block; font-family: var(--head); font-size: 18px; }
+.donebox span { color: rgba(255,255,255,.75); font-size: 14.5px; }
+
+/* situations */
+.sits h2, .method h2 { font-size: clamp(30px, 6vw, 46px); line-height: 1.08; font-weight: 800; }
+.sgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 36px; }
+.sit { border-radius: 20px; padding: 20px; background: var(--soft); box-shadow: 0 1px 2px rgba(15,18,34,.04), 0 12px 28px -18px rgba(15,18,34,.25); }
+.sit .ico { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: #fff; color: #0F766E; box-shadow: 0 2px 6px rgba(15,18,34,.08); margin-bottom: 14px; }
+.sit .ico svg { width: 21px; height: 21px; }
+.sit b { display: block; font-family: var(--head); font-size: 17px; letter-spacing: -.01em; }
+.sit span { display: block; margin-top: 6px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.sit q { display: block; margin-top: 10px; font-family: var(--head); font-weight: 600; font-size: 14.5px; color: #0F766E; quotes: "“" "”"; }
+.soon { margin-top: 18px; font-size: 13px; color: var(--muted); }
+
+/* method */
+.method { background: var(--soft); }
+.msteps { display: grid; gap: 14px; margin-top: 36px; }
+.mstep { background: #fff; border-radius: 22px; padding: 24px; box-shadow: 0 1px 2px rgba(15,18,34,.04), 0 18px 40px -24px rgba(15,18,34,.3); }
+.mstep .n { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: linear-gradient(135deg, var(--teal), #0EA5E9); color: #fff; font-family: var(--head); font-weight: 700; margin-bottom: 12px; }
+.mstep b { display: block; font-family: var(--head); font-size: 20px; letter-spacing: -.02em; }
+.mstep p { margin: 8px 0 0; color: var(--ink2); line-height: 1.55; font-size: 15.5px; }
+.cross { margin-top: 26px; border-radius: 22px; padding: 22px 24px; background: linear-gradient(135deg, #EEF2FF, #F3EEFF); display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: center; justify-content: space-between; }
+.cross b { font-family: var(--head); font-size: 18px; display: block; }
+.cross span { color: var(--ink2); font-size: 14.5px; }
+.cross a.btn { height: 48px; font-size: 15px; background: linear-gradient(135deg, var(--blue), var(--violet)); color: #fff; box-shadow: 0 12px 30px -10px rgba(47, 91, 255, .6); }
+
+.final { background: radial-gradient(900px 500px at 50% 120%, rgba(20, 184, 166, .45), transparent 60%), var(--deep); color: #fff; text-align: center; }
+.final h2 { font-size: clamp(32px, 7vw, 52px); line-height: 1.05; font-weight: 800; }
+.final .lead { color: rgba(255,255,255,.75); margin: 16px auto 26px; max-width: 30em; }
+.final .wl, .final .donebox { margin: 0 auto; }
+.final .wlnote, .final .wlmsg { margin-left: auto; margin-right: auto; }
+footer { background: var(--deep); color: rgba(255,255,255,.5); font-size: 13px; padding: 28px 0; border-top: 1px solid rgba(255,255,255,.08); }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 10px 22px; justify-content: space-between; }
+footer a { color: rgba(255,255,255,.7); text-decoration: none; }
+
+[data-words] .w { display: inline-block; opacity: 0; transform: translateY(14px); transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.2,1); }
+[data-words] .w.in { opacity: 1; transform: none; }
+.rv { opacity: 0; transform: translateY(24px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.7,.2,1); }
+.rv.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .rv, [data-words] .w { opacity: 1 !important; transform: none !important; transition: none !important; } .hero .eyebrow b { animation: none; } }
+@media (min-width: 720px) { .sgrid { grid-template-columns: repeat(3, 1fr); } .msteps { grid-template-columns: repeat(3, 1fr); } }
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <a class="logo" href="/traveler/"><i><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/></svg></i>Speak Like a Traveler</a>
+  <a class="ghostlink" href="/leader/">Do criador do <b>Speak Like a Leader</b></a>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <span class="eyebrow"><b></b>Em breve · novo curso</span>
+  <h1 data-words>Viaje sem travar <em>no inglês.</em></h1>
+  <p class="lead">Do check-in ao jantar: as frases de que você vai precisar na viagem, treinadas em voz alta no seu celular, com feedback na hora. O mesmo método do Speak Like a Leader, agora para viajar.</p>
+  <div data-wlbox>
+    <form class="wl" data-wl novalidate><input type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="seu@email.com" aria-label="Seu e-mail"><button class="btn primary" type="submit">Quero ser avisado</button></form>
+    <div class="donebox" role="status"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg><div><b>Pronto, você está na lista.</b><span>Avisamos por e-mail assim que o curso abrir.</span></div></div>
+    <p class="wlmsg" data-wlmsg aria-live="polite"></p>
+    <p class="wlnote">Usamos seu e-mail só para avisar do lançamento deste curso. Para sair da lista, escreva para <a href="mailto:support@sharp-answers.com">support@sharp-answers.com</a>.</p>
+  </div>
+</div></section>
+
+<section class="sits"><div class="wrap">
+  <span class="eyebrow" style="color:#0F766E">O que estamos preparando</span>
+  <h2 style="margin-top:12px">Cada situação da viagem,<br>treinada antes de você embarcar.</h2>
+  <div class="sgrid">
+    <div class="sit"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 22h20M6.4 17.5 3 12l2-1 4 2 4-6 2.5-1-2 7 5 .5c1 .1 1.5 1.5.5 2L7.5 18"/></svg></div><b>Aeroporto e imigração</b><span>Check-in, segurança e as perguntas do agente.</span><q>I'm here on vacation for ten days.</q></div>
+    <div class="sit"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V7l9-4 9 4v14"/><path d="M9 21v-6h6v6M8 10h.01M12 10h.01M16 10h.01"/></svg></div><b>Hotel</b><span>Check-in, pedidos e problemas no quarto.</span><q>Could I get a late checkout?</q></div>
+    <div class="sit"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3v8a3 3 0 0 0 3 3v7M7 3v5M10 3v8a3 3 0 0 1-3 3M17 21V3c-2 1-3 4-3 7s1 4 3 4"/></svg></div><b>Restaurantes e cafés</b><span>Pedir, perguntar sobre o prato, pedir a conta.</span><q>Could we get the check, please?</q></div>
+    <div class="sit"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="10" r="3"/><path d="M12 21s-7-6.3-7-11a7 7 0 0 1 14 0c0 4.7-7 11-7 11z"/></svg></div><b>Transporte e direções</b><span>Táxi, metrô, perguntar o caminho e entender a resposta.</span><q>How do I get to the station?</q></div>
+    <div class="sit"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18M16 10a4 4 0 0 1-8 0"/></svg></div><b>Compras e pagamentos</b><span>Tamanhos, trocas, cartão ou dinheiro.</span><q>Do you have this in a medium?</q></div>
+    <div class="sit"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17h.01"/></svg></div><b>Imprevistos</b><span>Bagagem perdida, farmácia, pedir ajuda com calma.</span><q>My bag didn't arrive. What should I do?</q></div>
+  </div>
+  <p class="soon">Temas previstos. O conteúdo final pode mudar até o lançamento.</p>
+</div></section>
+
+<section class="method"><div class="wrap">
+  <span class="eyebrow" style="color:#0F766E">Mesmo método</span>
+  <h2 style="margin-top:12px">Você não decora frases.<br>Você treina a fala.</h2>
+  <div class="msteps">
+    <div class="mstep"><span class="n">1</span><b>Ouça</b><p>Uma voz natural diz cada frase, com as palavras acendendo enquanto você ouve.</p></div>
+    <div class="mstep"><span class="n">2</span><b>Grave</b><p>Você fala em voz alta, sem plateia. Ninguém ouve além de você.</p></div>
+    <div class="mstep"><span class="n">3</span><b>Veja o que ficou claro</b><p>O celular mostra o que foi entendido. Tente de novo até sair natural.</p></div>
+  </div>
+  <div class="cross"><div><b>Precisa de inglês para o trabalho agora?</b><span>Conheça o primeiro curso da série: reuniões, apresentações e calls.</span></div><a class="btn" href="/leader/">Ver o Speak Like a Leader</a></div>
+</div></section>
+
+<section class="final"><div class="wrap">
+  <h2>Seja o primeiro a saber.</h2>
+  <p class="lead">Entre na lista e receba o aviso no dia do lançamento.</p>
+  <div data-wlbox>
+    <form class="wl" data-wl novalidate><input type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false" placeholder="seu@email.com" aria-label="Seu e-mail"><button class="btn primary" type="submit">Quero ser avisado</button></form>
+    <div class="donebox" role="status" style="text-align:left"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg><div><b>Pronto, você está na lista.</b><span>Avisamos por e-mail assim que o curso abrir.</span></div></div>
+    <p class="wlmsg" data-wlmsg aria-live="polite"></p>
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  <span>© Sharp Answers LDA · Portugal</span>
+  <span><a href="/leader/">Speak Like a Leader</a> · <a href="mailto:support@sharp-answers.com">support@sharp-answers.com</a></span>
+</div></footer>
+
+<script type="module">
+import { CODES_URL } from "/js/access.js";
+const KEY = "sll.waitlist.traveler";
+const ok = (v) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v);
+const boxes = [...document.querySelectorAll("[data-wlbox]")];
+const markDone = () => boxes.forEach((b) => b.classList.add("done"));
+try { if (localStorage.getItem(KEY)) markDone(); } catch {}
+boxes.forEach((box) => {
+  const form = box.querySelector("[data-wl]"), input = form.querySelector("input"), btn = form.querySelector("button"), msg = box.querySelector("[data-wlmsg]");
+  input.addEventListener("input", () => { input.value = input.value.replace(/\s+/g, ""); input.classList.remove("bad"); msg.textContent = ""; });
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = input.value.trim().replace(/\.+$/, "");
+    if (!ok(email)) { input.classList.add("bad"); msg.className = "wlmsg err"; msg.textContent = "Confira o e-mail. Exemplo: ana@gmail.com"; input.focus(); return; }
+    btn.disabled = true; btn.textContent = "Enviando…"; msg.textContent = "";
+    try {
+      const r = await fetch(CODES_URL + "/waitlist", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, course: "traveler", lang: "pt" }) });
+      if (!r.ok) throw new Error(r.status);
+      try { localStorage.setItem(KEY, "1"); } catch {}
+      markDone();
+    } catch {
+      msg.className = "wlmsg err"; msg.textContent = "Não conseguimos enviar agora. Confira a conexão e tente de novo.";
+    } finally { btn.disabled = false; btn.textContent = "Quero ser avisado"; }
+  });
+});
+// headline words arrive one by one; sections rise in as they scroll into view
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+document.querySelectorAll("[data-words]").forEach((h) => {
+  const walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT), nodes = []; while (walk.nextNode()) nodes.push(walk.currentNode);
+  nodes.forEach((n) => { const f = document.createDocumentFragment(); n.textContent.split(/(\s+)/).forEach((p) => { if (!p) return; if (/^\s+$/.test(p)) f.append(p); else { const s = document.createElement("span"); s.className = "w"; s.textContent = p; f.append(s); } }); n.replaceWith(f); });
+  h.querySelectorAll(".w").forEach((w, i) => setTimeout(() => w.classList.add("in"), reduce ? 0 : 150 + i * 120));
+});
+const items = document.querySelectorAll(".sit, .mstep, .cross");
+items.forEach((t, k) => { t.classList.add("rv"); t.style.transitionDelay = (k % 3) * 90 + "ms"; });
+const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { threshold: .15 });
+items.forEach((t) => io.observe(t));
+</script>
+</body>
+</html>

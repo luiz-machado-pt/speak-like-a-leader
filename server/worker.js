@@ -32,6 +32,7 @@
 //   GET  /acct/progress  · PUT /acct/progress (If-Match: <rev>, {data})  → 409 {rev,data} when out of date
 //   PUT|GET /acct/clip/baseline-free|baseline-read  → the two Day 1 recordings (raw audio)
 //   PUT  /acct/prefs {marketing}                 · DELETE /acct → deletes the account and everything in it
+//   POST /waitlist {email, course, lang}      → joins a course's waiting list (GET /admin/waitlist?course= exports it)
 //   PUT  /acct/rank {on, name}                   → join or leave the weekly ranking, with a display name
 // GET  /rank?by=points|minutes                  → the weekly ranking (top 10, opt-in only; never emails or ids).
 //                                                  With the device key: also "me" (own numbers, position, gap)
@@ -74,6 +75,18 @@ export default {
       catch (e) { console.error(e); return json({ error: "server", detail: String(e?.message || e).slice(0, 160) }, 500, cors()); } // detail: shown in the app (Settings) so problems are clear
     }
     // Launch numbers: anonymous counters per day (no IDs, no IP, no personal data).
+    // Waiting list for a course that isn't out yet (e.g. /traveler): {email, course, lang} → {ok}
+    if (path === "/waitlist" && req.method === "POST") {
+      if (!env.DB) return json({ error: "not set up" }, 503, cors());
+      const b = await req.json().catch(() => ({}));
+      const email = normEmail(b.email), course = String(b.course || "");
+      if (!email) return json({ error: "email" }, 400, cors());
+      if (!/^[a-z]{2,20}$/.test(course)) return json({ error: "course" }, 400, cors());
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS waitlist (course TEXT, email TEXT, lang TEXT, created TEXT, PRIMARY KEY (course, email))").run();
+      const r = await env.DB.prepare("INSERT OR IGNORE INTO waitlist (course, email, lang, created) VALUES (?, ?, ?, ?)").bind(course, email, b.lang === "en" ? "en" : "pt", now()).run();
+      if (r.meta?.changes) await bump(env, `waitlist_${course}`); // counted once per email, in the nightly summary
+      return json({ ok: true }, 200, cors());
+    }
     if (path === "/ev" && req.method === "POST") {
       if (!env.DB) return new Response(null, { status: 204, headers: cors() });
       const b = await req.json().catch(() => ({}));
@@ -114,6 +127,15 @@ export default {
       // the key comes in the x-admin-key header; read-only pages (GET) also take ?key= so they open in a browser
       const key = req.headers.get("x-admin-key") || (req.method === "GET" ? url.searchParams.get("key") : null);
       if (!env.ADMIN_KEY || key !== env.ADMIN_KEY) return json({ error: "forbidden" }, 403);
+      if (path === "/admin/waitlist") { // ?course=traveler → CSV of the waiting list (?format=json for JSON)
+        if (!env.DB) return json({ error: "no DB" }, 503);
+        const course = url.searchParams.get("course") || "traveler";
+        await env.DB.prepare("CREATE TABLE IF NOT EXISTS waitlist (course TEXT, email TEXT, lang TEXT, created TEXT, PRIMARY KEY (course, email))").run();
+        const rows = (await env.DB.prepare("SELECT email, lang, created FROM waitlist WHERE course = ? ORDER BY created").bind(course).all()).results || [];
+        if (url.searchParams.get("format") === "json") return json({ course, count: rows.length, rows });
+        const csv = ["email,lang,signed_up", ...rows.map((r) => [r.email, r.lang || "pt", (r.created || "").slice(0, 10)].join(","))].join("\n") + "\n";
+        return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="lista-de-espera-${course}.csv"`, "cache-control": "no-store" } });
+      }
       if (path === "/admin/optins") { // learners who ticked "dicas semanais": CSV for a Resend audience (?format=json for JSON)
         if (!env.DB) return json({ error: "no DB" }, 503);
         await ready(env);
@@ -658,7 +680,7 @@ async function bump(env, name) {
   } catch (e) { console.error(e); }
 }
 const INDUSTRY_PT = { general: "Geral", tech: "Tecnologia", sales: "Vendas", marketing: "Marketing", finance: "Finanças", hr: "RH", ops: "Operações", health: "Saúde" };
-const EVENT_PT = { first_open: "Abriram o app", welcome_done: "Terminaram a página de boas-vindas", welcome_skip_steps: "Começaram sem baixar o modelo", day1_start: "Começaram o Dia 1", day1_done: "Concluíram o Dia 1", day2_done: "Concluíram o Dia 2", day3_done: "Concluíram o Dia 3 (fim do grátis)", unlock_view: "Viram a tela de compra", buy_click: "Tocaram em Comprar", code_ok: "Ativaram um código", installed: "Instalaram na Tela de Início", sale: "Vendas", refund: "Reembolsos" };
+const EVENT_PT = { first_open: "Abriram o app", welcome_done: "Terminaram a página de boas-vindas", welcome_skip_steps: "Começaram sem baixar o modelo", day1_start: "Começaram o Dia 1", day1_done: "Concluíram o Dia 1", day2_done: "Concluíram o Dia 2", day3_done: "Concluíram o Dia 3 (fim do grátis)", unlock_view: "Viram a tela de compra", buy_click: "Tocaram em Comprar", code_ok: "Ativaram um código", installed: "Instalaram na Tela de Início", sale: "Vendas", refund: "Reembolsos", waitlist_traveler: "Lista de espera: Traveler" };
 const mailBox = (title, rows) => `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#0F1222">
   <h2 style="margin:0 0 16px;font-size:20px">${title}</h2><table style="border-collapse:collapse;width:100%;font-size:15px">${rows}</table>
   <p style="color:#6B7280;font-size:12px;margin-top:24px">Speak Like a Leader · aviso para o dono do curso</p></div>`;
