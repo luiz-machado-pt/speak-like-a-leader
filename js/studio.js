@@ -90,7 +90,41 @@ export const SPEECHES = [
       "Ele não é um showman, e isso não importa: uma preparação clara, uma pausa, uma frase curta para fechar."
     ],
     passage: "I've been waiting more than thirty years to say this: // Dad, / I always told you / I'd come back and get my degree."
-  }
+  },
+  {
+    id: "mobama-dnc", kind: "video", embed: "cBxTwFiF9QI", speaker: "Michelle Obama", country: "United States", title: "Democratic National Convention speech", where: "Philadelphia", date: "25 July 2016",
+    country_pt: "Estados Unidos", title_pt: "Discurso na Convenção Nacional Democrata", date_pt: "25 de julho de 2016",
+    url: "https://www.youtube.com/watch?v=cBxTwFiF9QI", linkLabel: "Watch the official video", source: "the Democratic National Convention", linkLabel_pt: "Assistir ao vídeo oficial", source_pt: "a Convenção Nacional Democrata",
+    technique: "contrast", focus: "Two halves, one change", focus_pt: "Duas metades, uma mudança",
+    notice: [
+      "Two short halves with the same shape: “they go”, then “we go”.",
+      "Only the last word changes: low, then high. That change is the whole message.",
+      "A small pause in the middle lets the contrast land. The second half ends down and strong."
+    ],
+    notice_pt: [
+      "Duas metades curtas com o mesmo formato: “they go”, depois “we go”.",
+      "Só a última palavra muda: low, depois high. Essa mudança é a mensagem inteira.",
+      "Uma pequena pausa no meio deixa o contraste chegar. A segunda metade termina para baixo e firme."
+    ],
+    passage: "When they go low, // we go high."
+  },
+  {
+    id: "thunberg-un", kind: "video", embed: "KAJsdgTPJpU", speaker: "Greta Thunberg", country: "Sweden", title: "UN Climate Action Summit", where: "United Nations, New York", date: "23 September 2019",
+    country_pt: "Suécia", title_pt: "Cúpula de Ação Climática da ONU", where_pt: "Nações Unidas, Nova York", date_pt: "23 de setembro de 2019",
+    url: "https://www.youtube.com/watch?v=KAJsdgTPJpU", linkLabel: "Watch the full speech (PBS NewsHour)", source: "PBS NewsHour", linkLabel_pt: "Assistir ao discurso completo (PBS NewsHour)", source_pt: "a PBS NewsHour",
+    technique: "short", focus: "Short sentences, no apology", focus_pt: "Frases curtas, sem pedir desculpas",
+    notice: [
+      "Two very short sentences: four words, then five. Nothing to hide behind.",
+      "Each sentence ends down and stops. No rush, no “sorry”, no filler.",
+      "English is her second language. Her accent doesn't matter: the clarity does."
+    ],
+    notice_pt: [
+      "Duas frases bem curtas: quatro palavras, depois cinco. Nada para se esconder atrás.",
+      "Cada frase termina para baixo e para. Sem pressa, sem “sorry”, sem vício de linguagem.",
+      "O inglês é a segunda língua dela. O sotaque não importa: a clareza, sim."
+    ],
+    passage: "This is all wrong. // I shouldn't be up here."
+  },
 ];
 
 // Technique drills: the app's voice shows the line without and with the technique, then the learner

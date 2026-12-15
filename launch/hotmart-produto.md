@@ -122,7 +122,7 @@ Cerca de 15 a 20 minutos, quase todos falando em voz alta.
 ### O que você recebe
 
 - Acesso aos 24 dias do curso, incluindo os 4 desafios Boss.
-- Todo o Leader Studio (5 discursos e 6 técnicas).
+- Todo o Leader Studio (7 discursos e 6 técnicas).
 - Modo Ouvir para praticar em silêncio.
 - Feedback automático em cada gravação, e o antes e depois da sua própria voz.
 - Textos adaptados à sua área.
