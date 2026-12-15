@@ -3,7 +3,7 @@
 // (Before, files were fetched one by one, so a phone could get a new app.js with an older tts.js
 // right after an update, and show a blank screen.)
 // The speech model is cached by Transformers.js itself.
-const CACHE = "sll-v139";
+const CACHE = "sll-v140";
 const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/content.js", "js/store.js", "js/tts.js", "js/audio.js", "js/asr.js", "js/asr-worker.js", "js/score.js", "js/coach.js", "js/content2.js", "js/industries.js", "js/kokoro-worker.js", "js/speechkey.js", "js/studio.js", "js/access.js", "js/i18n.js", "js/sync.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 const LANDINGS = new Set(["leader", "traveler", "curso", "leads"]); // one folder per course landing page
@@ -38,7 +38,7 @@ self.addEventListener("fetch", (e) => {
   // Course landing pages (/leader/, /traveler/, the old /curso/ address): their own pages, network first.
   const top = url.pathname.slice(new URL(abs("./")).pathname.length).split("/")[0];
   if (LANDINGS.has(top)) {
-    e.respondWith(fetch(e.request).catch(() => caches.match(e.request, { ignoreSearch: true })));
+    e.respondWith(fetch(e.request, { cache: "no-cache" }).catch(() => caches.match(e.request, { ignoreSearch: true }))); // always the newest page (checks with the server)
     return;
   }
   // App files: always from this version's stored set (the page itself counts as "./").
