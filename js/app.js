@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "17.4";
+export const APP_VERSION = "17.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1161,8 +1161,7 @@ function courseMap() {
     ${[1, 2, 3, 4].map((w) => { const ds = ALL.filter((d) => d.week === w); const done = ds.filter((d) => S.days[d.day]?.done).length;
       return `<details class="week" data-week="${w}" ${weekOpen(CD).has(w) ? "open" : ""}><summary><span class="wk"><span>${L("Week", "Semana")} ${w} · ${weekName(w)}</span><span class="small muted">${done}/${ds.length}</span></span><div class="mbar"><i style="width:${Math.round((done / ds.length) * 100)}%"></i></div></summary>
         <div class="daylist">${ds.map((d) => `<a class="${d.day === cur ? "here" : ""}" href="${needsCode(d.day) ? "#/unlock" : unlocked(d.day) ? `#/day/${d.day}/${resumeAt(d.day)}` : "#/course"}" ${needsCode(d.day) || unlocked(d.day) ? "" : 'aria-disabled="true" style="opacity:.5"'}><b style="width:56px;flex:none;font-size:13px;color:var(--muted)">${esc(dayLabel(d))}</b><span style="flex:1;min-width:0">${esc(T(d, "title"))}${d.day === cur ? `<span class="herepill">${L("You are here", "Você está aqui")}</span>` : ""}</span>${status(d)}</a>`).join("")}</div></details>`; }).join("")}
-    <a class="card studiocard" href="#/studio"><div class="stack" style="gap:2px"><span class="label">${L("Optional extra · any time", "Extra opcional · quando quiser")}</span><b style="font-family:var(--head);font-size:17px">${L("Leader Studio: learn from great speeches", "Leader Studio: aprenda com grandes discursos")}</b>
-      <span class="small muted">${L(`${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done · 3 minutes each`, `${studioDone()} de ${SPEECHES.length + TECHNIQUES.length} feitos · 3 minutos cada`)}</span></div><span class="chev" aria-hidden="true">›</span></a>`;
+`;
 }
 function calendar(view) {
   if (view) calView = view;
