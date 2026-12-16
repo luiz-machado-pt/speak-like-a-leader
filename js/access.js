@@ -8,12 +8,12 @@
 export const FREE_DAYS = 3;
 
 // Sales page / checkout. Empty until the Kiwify (or Hotmart) product exists: the Buy button is then hidden.
-export const CHECKOUT_URL = "";
+export const CHECKOUT_URL = "https://pay.hotmart.com/V109005425X?off=ebghzgm7"; // Regular (parcelado), R$ 297
 // Hotmart offer link with the launch price (R$ 197). Used while launch places are left; then CHECKOUT_URL.
-export const CHECKOUT_URL_PROMO = "";
+export const CHECKOUT_URL_PROMO = "https://pay.hotmart.com/V109005425X?off=x9pjl1mo"; // Lançamento (50 vagas), R$ 197
 // The same two offers priced in euros (Hotmart, same product): used when the app is in English.
-export const CHECKOUT_URL_EUR = "";
-export const CHECKOUT_URL_PROMO_EUR = "";
+export const CHECKOUT_URL_EUR = "https://pay.hotmart.com/V109005425X?off=c1zs7e9w"; // Regular EUR, €59
+export const CHECKOUT_URL_PROMO_EUR = "https://pay.hotmart.com/V109005425X?off=kpz2wv5b"; // Launch EUR (50 places), €39
 // Who sells the course, shown on the Terms and Privacy pages. Fill in before the launch.
 export const SELLER = { name: "Sharp Answers LDA", email: "support@sharp-answers.com", country: "Portugal" };
 export const GUARANTEE_DAYS = 15;
