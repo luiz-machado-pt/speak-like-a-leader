@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "16.3";
+export const APP_VERSION = "16.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1621,6 +1621,10 @@ function stepRecord(day, idx, step) {
   const listenStep = step.replayListen ? D.steps.find((x) => x.type === "listen") : null;
   const hasExamples = !card && !question && !step.promptText && step.mode !== "read" && P.examples?.length;
   const ds = dayState(day);
+  // Hot Take after a First Take: the same example (or none), locked, so the before and after compare the same text
+  const coldDone = isHot && coldIdx >= 0 ? ds.steps[coldIdx] : null;
+  const lockGuide = !!(hasExamples && coldDone && coldDone.guide != null);
+  if (lockGuide) { const g = coldDone.guide >= 0 ? coldDone.guide : null; if (ds.guide !== g) { ds.guide = g; persist(); } }
   shell(`${sessionHeader(day, idx)}
     <h2>${esc(T(step, "title"))}</h2>
     ${step.note ? `<p class="small muted">${esc(T(step, "note"))}</p>` : ""}
@@ -1634,7 +1638,7 @@ function stepRecord(day, idx, step) {
       : question ? "" : `<div class="card"><span class="label">${L("Your prompt", "Sua pergunta")}</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${isPT() && (step.promptText ? step.promptText_pt : P.text_pt) ? `<p class="gloss" lang="pt-BR">${esc(step.promptText ? step.promptText_pt : P.text_pt)}</p>` : ""}${P.starter && !card ? `<p class="small muted">${L("Starter", "Para começar")}: “${esc(P.starter)}”</p>` : ""}</div>`}
     ${hasExamples ? `${ds.guide != null ? `<div class="guidecard" data-guidecard>
         <div class="guidehead"><span class="label">${L("Your guide", "Seu guia")}</span>
-          <div class="gactions"><button class="gbtn" data-kwview aria-pressed="${ds.kw ? "true" : "false"}">${ds.kw ? L("Full text", "Texto") : L("Keywords", "Tópicos")}</button><button class="gbtn" data-editguide>${I.pen} ${L("Change", "Trocar")}</button><button class="gbtn" data-noguide aria-label="${L("Hide the guide", "Ocultar o guia")}">${L("Hide", "Ocultar")}</button></div></div>
+          <div class="gactions"><button class="gbtn" data-kwview aria-pressed="${ds.kw ? "true" : "false"}">${ds.kw ? L("Full text", "Texto") : L("Keywords", "Tópicos")}</button>${lockGuide ? "" : `<button class="gbtn" data-editguide>${I.pen} ${L("Change", "Trocar")}</button><button class="gbtn" data-noguide aria-label="${L("Hide the guide", "Ocultar o guia")}">${L("Hide", "Ocultar")}</button>`}</div></div>
         <div class="gtextwrap"><div class="textbox" data-guide></div>
           <div class="gover" data-gover hidden><span class="spinner"></span><b>${L("Converting to audio…", "Convertendo em áudio…")}</b><span class="small" data-goverpct></span></div></div>
         <div class="gplayer" data-selfui>
@@ -1642,9 +1646,9 @@ function stepRecord(day, idx, step) {
           <div class="gmeta"><b data-gstate>${L("Listen to your guide", "Ouvir seu guia")}</b><div class="gprog"><i data-gprog></i></div>${SKIP_CHIPS.replace("data-pzspeed", "data-gspeed")}</div>
           <button class="gstop" data-gstop aria-label="${L("Stop", "Parar")}" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
         </div></div>` : ""}
-      ${ds.guide == null ? `<button class="excard" data-examples><span class="exicon">${I.pen}</span><span class="stack" style="gap:2px;flex:1;min-width:0"><b>${L("Ready-to-use examples", "Exemplos prontos")}</b><span class="small muted">${L(`${P.examples.length} answers to read aloud`, `${P.examples.length} respostas para ler em voz alta`)}</span></span><span class="chev" aria-hidden="true">›</span></button>` : ""}` : ""}
+      ${ds.guide == null && !lockGuide ? `<button class="excard" data-examples><span class="exicon">${I.pen}</span><span class="stack" style="gap:2px;flex:1;min-width:0"><b>${L("Ready-to-use examples", "Exemplos prontos")}</b><span class="small muted">${L(`${P.examples.length} answers to read aloud`, `${P.examples.length} respostas para ler em voz alta`)}</span></span><span class="chev" aria-hidden="true">›</span></button>` : ""}` : ""}
     ${listenStep ? `<button class="btn small ghost" style="align-self:flex-start" data-replay>${I.speaker} ${L("Replay the meeting", "Ouvir a reunião de novo")}</button>` : ""}
-    ${isHot ? `<p class="small muted">${L("Same prompt as your First Take. Today's skill:", "Mesmo tema da sua primeira tentativa. Habilidade de hoje:")} <b>${esc(T(D, "summary"))}</b></p>` : ""}
+    ${isHot ? `<p class="small muted">${lockGuide ? (ds.guide != null ? L("Same text as your First Take, so you can compare before and after. Today's skill:", "Mesmo texto da sua primeira tentativa, para comparar o antes e o depois. Habilidade de hoje:") : L("Same prompt as your First Take, in your own words again, so you can compare before and after. Today's skill:", "Mesmo tema da sua primeira tentativa, de novo com suas palavras, para comparar o antes e o depois. Habilidade de hoje:")) : L("Same prompt as your First Take. Today's skill:", "Mesmo tema da sua primeira tentativa. Habilidade de hoje:")} <b>${esc(T(D, "summary"))}</b></p>` : ""}
     ${step.interrupt ? DOJO_HINT : ""}
     ${step.prep ? `<button class="btn small ghost" data-prep>${L(`Take ${step.prep} seconds to think`, `Pense por ${step.prep} segundos`)}</button>` : ""}
     <div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div>`, { session: true });
@@ -1737,7 +1741,7 @@ function stepRecord(day, idx, step) {
       const metrics = scoreMetrics(step, script, r);
       const clipId = `d${day}s${idx}`;
       await putClip(clipId, blob);
-      const result = { role: step.role, transcript: r.text, metrics, peaks: r.sound.peaks, at: Date.now(), clipId, card, question };
+      const result = { role: step.role, transcript: r.text, metrics, peaks: r.sound.peaks, at: Date.now(), clipId, card, question, ...(step.role === "cold" && hasExamples ? { guide: ds.guide ?? -1 } : {}) };
       if (r.error) { result.pending = true; q("[data-status]").innerHTML = ""; ensureModel(); }
       ds.steps[idx] = result;
       if (step.baseline && !S.baseline[step.baseline]) { await putClip("baseline-" + step.baseline, blob); S.baseline[step.baseline] = { ...result, clipId: "baseline-" + step.baseline, script: step.mode === "read" ? script : undefined, industry: S.profile.industry || "general" }; queueClip("baseline-" + step.baseline); }
