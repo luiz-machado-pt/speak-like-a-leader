@@ -284,12 +284,14 @@ mark.mk.in { background-size: 100% 38%; }
 .amount b { font-family: var(--head); font-size: 64px; letter-spacing: -.04em; line-height: 1; }
 .amount span { color: var(--muted); font-size: 15px; }
 .bar { height: 10px; border-radius: 999px; background: #EEF0F5; margin: 18px 0 8px; overflow: hidden; }
-.bar i { display: block; height: 100%; width: 18%; border-radius: inherit; background: linear-gradient(90deg, #FFB547, #FF7A45); }
+.bar i { display: block; height: 100%; width: 0%; border-radius: inherit; background: linear-gradient(90deg, #FFB547, #FF7A45); }
 .left { font-size: 13.5px; color: var(--muted); display: flex; justify-content: space-between; }
 .incl { list-style: none; padding: 0; margin: 24px 0; display: grid; gap: 12px; }
 .incl li { display: flex; gap: 12px; font-size: 15.5px; line-height: 1.45; }
 .incl svg { flex: none; width: 20px; height: 20px; color: var(--good); margin-top: 1px; }
 .price .btn { width: 100%; }
+.buynow { display: block; margin-top: 14px; text-align: center; font-size: 15px; font-weight: 600; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
+
 .guar { margin-top: 20px; display: flex; gap: 14px; align-items: center; padding: 16px; border-radius: 18px; background: var(--goodsoft); }
 .guar .seal { flex: none; width: 58px; height: 58px; border-radius: 50%; background: var(--good); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-family: var(--head); font-weight: 800; font-size: 22px; line-height: 1; text-align: center; box-shadow: inset 0 0 0 3px rgba(255,255,255,.22); }
 .guar .seal small { display: block; font-size: 8.5px; font-weight: 700; letter-spacing: .1em; line-height: 1; }
@@ -516,7 +518,7 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
     <span class="badge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Launch price for the first 50 buyers</span>
     <div class="amount"><s>€59</s><b>€39</b><span>one-time payment · VAT included</span></div>
     <div class="bar"><i></i></div>
-    <div class="left"><span>Places at this price</span><b style="color:var(--ink)">41 of 50 left</b></div>
+    <div class="left"><span>Places at this price</span><b style="color:var(--ink)" id="placesleft">50 of 50 left</b></div>
     <ul class="incl">
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>24 days of speaking practice, with 4 Boss challenges</li>
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>Instant feedback on every recording, and your before and after</li>
@@ -526,6 +528,7 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>No subscription: pay once</li>
     </ul>
     <a class="btn primary" href="/?start&lang=en#/start">Start free now</a>
+    <a class="buynow" id="buynow" href="https://pay.hotmart.com/V109005425X?off=kpz2wv5b" target="_blank" rel="noopener">Already decided? Buy now for €39 ↗</a>
     <div class="guar"><div class="seal">15<small>DAYS</small></div><p><b>No-questions-asked guarantee.</b> If it isn't for you, ask for a refund within 15 days of buying, no reason needed.</p></div>
   </div>
 </div></section>
@@ -661,6 +664,19 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
   targets.forEach(function (t) { io.observe(t); });
   document.querySelectorAll("mark.mk").forEach(function (m) { io.observe(m); });
 })();
+</script>
+<script>
+// Live launch places from the code service; after the 50th sale the page switches to the regular price.
+fetch("https://sll-codes.luiz-machado.workers.dev/promo").then(function (r) { return r.json(); }).then(function (d) {
+  var limit = d.limit, left = Math.max(0, d.left), el = document.getElementById("placesleft"), bar = document.querySelector(".price .bar i");
+  if (!limit) return;
+  if (left > 0) { el.textContent = left + " of " + limit + " left"; bar.style.width = Math.round(100 * (limit - left) / limit) + "%"; return; }
+  var buy = document.getElementById("buynow"), amt = document.querySelector(".price .amount");
+  buy.href = "https://pay.hotmart.com/V109005425X?off=c1zs7e9w"; buy.textContent = "Already decided? Buy now for €59 ↗";
+  amt.querySelector("s").remove(); amt.querySelector("b").textContent = "€59";
+  document.querySelector(".price .badge").lastChild.textContent = "Launch price sold out";
+  document.querySelector(".price .bar").style.display = "none"; el.parentNode.style.display = "none";
+}).catch(function () {});
 </script>
 </body>
 </html>
