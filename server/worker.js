@@ -5,6 +5,7 @@
 //   refund / chargeback / cancel      → block that code (the app checks GET /revoked)
 // GET  /revoked                       → codes that were refunded (the app downloads this)
 // /acct/...                           → learner accounts and the online backup of progress (see below)
+// GET  /admin/learners[?format=csv]            (header x-admin-key) → every learner and how far they got (leads page)
 // GET  /admin/find?q=<email|code|transaction>   (header x-admin-key) → find a sale, for support
 // POST /admin/resend?t=<transaction>            (header x-admin-key) → send the email again
 // POST /admin/issue?email=&name=                (header x-admin-key) → a code by hand (gift, test)
@@ -145,6 +146,24 @@ export default {
         const cell = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
         const csv = ["email,first_name,lang,signed_up", ...rows.map((r) => [r.email, (r.name || "").split(" ")[0], r.lang || "pt", (r.created || "").slice(0, 10)].map(cell).join(","))].join("\n") + "\n";
         return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="dicas-semanais-${new Date().toISOString().slice(0, 10)}.csv"`, "cache-control": "no-store" } });
+      }
+      if (path === "/admin/learners") { // every learner who started (welcome page done), with how far they got; ?format=csv for a CSV
+        if (!env.DB) return json({ error: "no DB" }, 503);
+        await ready(env);
+        const res = (await env.DB.prepare("SELECT a.email, a.name, a.lang, a.created, a.marketing, a.code, p.data, p.updated FROM accounts a LEFT JOIN progress p ON p.id = a.id ORDER BY a.created").all()).results || [];
+        const rows = await Promise.all(res.map(async (r) => {
+          let d = {}; try { d = (await unpack(r.data)) || {}; } catch {}
+          const days = Object.entries(d.days || {}).filter(([, x]) => x && typeof x === "object");
+          const done = days.filter(([, x]) => x.done).map(([k]) => +k).sort((x, y) => x - y);
+          const open = days.filter(([, x]) => !x.done && x.at > 0).map(([k, x]) => ({ day: +k, step: x.at })).sort((x, y) => y.day - x.day)[0] || null;
+          return { email: r.email, name: r.name || "", lang: r.lang || "pt", created: r.created || "", active: r.updated || "", marketing: !!r.marketing, bought: !!r.code,
+            done, open, industry: d.profile?.industry || "", tester: !!d.profile?.tester, talkMin: Math.round((d.talkSeconds || 0) / 60) };
+        }));
+        if (url.searchParams.get("format") !== "csv") return ajson({ count: rows.length, rows });
+        const cell = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; };
+        const csv = ["email,name,lang,signed_up,last_active,days_done,last_day_done,in_progress_day,bought,weekly_tips,industry,talk_minutes,tester",
+          ...rows.map((r) => [r.email, r.name, r.lang, r.created.slice(0, 10), r.active.slice(0, 10), r.done.length, r.done.length ? Math.max(...r.done) : "", r.open ? r.open.day : "", r.bought ? "yes" : "no", r.marketing ? "yes" : "no", r.industry, r.talkMin, r.tester ? "yes" : "no"].map(cell).join(","))].join("\n") + "\n";
+        return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="alunos-${new Date().toISOString().slice(0, 10)}.csv"`, "cache-control": "no-store", ...cors() } });
       }
       if (path === "/admin/find") return json(await find(env, url.searchParams.get("q") || ""));
       if (path === "/admin/errors") { // ?days=7 → most frequent errors first
