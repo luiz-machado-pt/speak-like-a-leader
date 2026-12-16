@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "17.3";
+export const APP_VERSION = "17.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1130,6 +1130,13 @@ function practiceDays() {
   }
   return map;
 }
+// Weeks open on the course map: the learner's last choice (kept on the phone); at first, the week of the next day
+// plus any week with a day in progress (e.g. Day 8 started while Day 1 is not done yet).
+function weekOpen(CD) {
+  let saved = null; try { saved = JSON.parse(localStorage.getItem("sll.weeksOpen") || "null"); } catch {}
+  if (Array.isArray(saved)) return new Set(saved);
+  return new Set([CD.week, ...ALL.filter((d) => resumeAt(d.day)).map((d) => d.week)]);
+}
 function courseMap() {
   const cur = currentDay(), CD = dayDef(cur), at = resumeAt(cur);
   const doneN = ALL.filter((d) => S.days[d.day]?.done).length, pct = Math.round((doneN / ALL.length) * 100);
@@ -1152,7 +1159,7 @@ function courseMap() {
         <a class="btn primary block" href="#/day/${cur}/${at}">${at ? L("Continue where you left off", "Continuar de onde parou") : L("Start " + esc(CD.label), "Começar o " + esc(dayLabel(CD)))}</a></div></div>
     ${hasAccess() ? "" : `<a class="card outline freenote" href="#/unlock"><span class="small">${L(`<b>Days 1–${FREE_DAYS} are free.</b> Day ${FREE_DAYS + 1} onward is in the full course.`, `<b>Os dias 1–${FREE_DAYS} são grátis.</b> Do dia ${FREE_DAYS + 1} em diante, é o curso completo.`)}</span><span class="small linkish">${I.lock} ${L("Unlock", "Liberar")}</span></a>`}
     ${[1, 2, 3, 4].map((w) => { const ds = ALL.filter((d) => d.week === w); const done = ds.filter((d) => S.days[d.day]?.done).length;
-      return `<details class="week" ${CD.week === w ? "open" : ""}><summary><span class="wk"><span>${L("Week", "Semana")} ${w} · ${weekName(w)}</span><span class="small muted">${done}/${ds.length}</span></span><div class="mbar"><i style="width:${Math.round((done / ds.length) * 100)}%"></i></div></summary>
+      return `<details class="week" data-week="${w}" ${weekOpen(CD).has(w) ? "open" : ""}><summary><span class="wk"><span>${L("Week", "Semana")} ${w} · ${weekName(w)}</span><span class="small muted">${done}/${ds.length}</span></span><div class="mbar"><i style="width:${Math.round((done / ds.length) * 100)}%"></i></div></summary>
         <div class="daylist">${ds.map((d) => `<a class="${d.day === cur ? "here" : ""}" href="${needsCode(d.day) ? "#/unlock" : unlocked(d.day) ? `#/day/${d.day}/${resumeAt(d.day)}` : "#/course"}" ${needsCode(d.day) || unlocked(d.day) ? "" : 'aria-disabled="true" style="opacity:.5"'}><b style="width:56px;flex:none;font-size:13px;color:var(--muted)">${esc(dayLabel(d))}</b><span style="flex:1;min-width:0">${esc(T(d, "title"))}${d.day === cur ? `<span class="herepill">${L("You are here", "Você está aqui")}</span>` : ""}</span>${status(d)}</a>`).join("")}</div></details>`; }).join("")}
     <a class="card studiocard" href="#/studio"><div class="stack" style="gap:2px"><span class="label">${L("Optional extra · any time", "Extra opcional · quando quiser")}</span><b style="font-family:var(--head);font-size:17px">${L("Leader Studio: learn from great speeches", "Leader Studio: aprenda com grandes discursos")}</b>
       <span class="small muted">${L(`${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done · 3 minutes each`, `${studioDone()} de ${SPEECHES.length + TECHNIQUES.length} feitos · 3 minutos cada`)}</span></div><span class="chev" aria-hidden="true">›</span></a>`;
@@ -1180,6 +1187,10 @@ function calendar(view) {
       <div class="row small muted" style="gap:14px;flex-wrap:wrap"><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent)"></i>${L("Spoke", "Falou")}</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent-soft);outline:1px solid var(--accent)"></i>${L("Listened", "Ouviu")}</span><span>${L(`${monthCount} practice day${monthCount === 1 ? "" : "s"} this month`, `${monthCount} ${monthCount === 1 ? "dia" : "dias"} de prática este mês`)}</span></div>
       <div class="small muted" data-dayinfo>${L("Tap a day to see what you practised.", "Toque num dia para ver o que você praticou.")}</div>`
     : courseMap()}`, { tab: "calendar" });
+  app.querySelectorAll("details.week").forEach((d) => d.addEventListener("toggle", () => {
+    const open = [...app.querySelectorAll("details.week[open]")].map((x) => +x.dataset.week);
+    try { localStorage.setItem("sll.weeksOpen", JSON.stringify(open)); } catch {}
+  }));
   app.querySelectorAll("[data-view]").forEach((b) => (b.onclick = () => { calView = b.dataset.view; history.replaceState(null, "", calView === "month" ? "#/calendar" : "#/course"); calendar(); }));
   if (calView === "month") {
     app.querySelector("[data-mprev]").onclick = () => { calMonth = new Date(y, mo - 1, 1); calendar(); };
