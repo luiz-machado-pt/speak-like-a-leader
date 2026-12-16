@@ -92,7 +92,7 @@ export const SPEECHES = [
     passage: "I've been waiting more than thirty years to say this: // Dad, / I always told you / I'd come back and get my degree."
   },
   {
-    id: "mobama-dnc", kind: "video", embed: "cBxTwFiF9QI", speaker: "Michelle Obama", country: "United States", title: "Democratic National Convention speech", where: "Philadelphia", date: "25 July 2016",
+    id: "mobama-dnc", kind: "video", embed: "cBxTwFiF9QI", clip: [185, 215], speaker: "Michelle Obama", country: "United States", title: "Democratic National Convention speech", where: "Philadelphia", date: "25 July 2016",
     country_pt: "Estados Unidos", title_pt: "Discurso na Convenção Nacional Democrata", date_pt: "25 de julho de 2016",
     url: "https://www.youtube.com/watch?v=cBxTwFiF9QI", linkLabel: "Watch the official video", source: "the Democratic National Convention", linkLabel_pt: "Assistir ao vídeo oficial", source_pt: "a Convenção Nacional Democrata",
     technique: "contrast", focus: "Two halves, one change", focus_pt: "Duas metades, uma mudança",
@@ -109,7 +109,7 @@ export const SPEECHES = [
     passage: "When they go low, // we go high."
   },
   {
-    id: "thunberg-un", kind: "video", embed: "KAJsdgTPJpU", speaker: "Greta Thunberg", country: "Sweden", title: "UN Climate Action Summit", where: "United Nations, New York", date: "23 September 2019",
+    id: "thunberg-un", kind: "video", embed: "KAJsdgTPJpU", clip: [35, 85], speaker: "Greta Thunberg", country: "Sweden", title: "UN Climate Action Summit", where: "United Nations, New York", date: "23 September 2019",
     country_pt: "Suécia", title_pt: "Cúpula de Ação Climática da ONU", where_pt: "Nações Unidas, Nova York", date_pt: "23 de setembro de 2019",
     url: "https://www.youtube.com/watch?v=KAJsdgTPJpU", linkLabel: "Watch the full speech (PBS NewsHour)", source: "PBS NewsHour", linkLabel_pt: "Assistir ao discurso completo (PBS NewsHour)", source_pt: "a PBS NewsHour",
     technique: "short", focus: "Short sentences, no apology", focus_pt: "Frases curtas, sem pedir desculpas",
