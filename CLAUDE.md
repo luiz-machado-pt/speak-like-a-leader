@@ -38,6 +38,9 @@ audio already generated stays usable if it's removed; commercial use is covered 
 pre-recorded as `audio/el_adam/<hash>.mp3` with word timings in `audio/el_adam/words.json`.
 After changing lesson text, record the new sentences: `NODE_USE_ENV_PROXY=1 node tools/prerender-eleven.mjs el_adam`
 (only new sentences are recorded and paid), then `node tools/prerender.mjs --manifest`.
+The voice sometimes starts a sentence with a loud burst of noise (it depends on the seed): the tool checks every take
+and retries with other seeds (kept in `tools/eleven-seeds.json`). `--check` lists noisy starts, `--check --fix` removes
+them for re-recording. Re-recorded files keep their name, so add them to `REDONE` in `sw.js` (phones drop the cached copy).
 Listen mode builds its narration from titles, summaries and questions: before recording, serve the app on :8765 and run
 `node tools/episode-sentences.mjs` (writes tools/episode-sentences.json, read by tools/sentences.mjs). The Kokoro voices are still
 recorded by the GitHub workflow. Examples are fixed (learners can't edit them; `{name}` etc. use `PROFILE_EX`), so

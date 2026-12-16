@@ -92,7 +92,7 @@ export const TWISTER_SETS = [
     tw("Light rain on the right lane makes a long road.", "L / R", ...TIP.lr),
     tw("Thirty-three thirsty thinkers thought of Thursday.", "TH", ...TIP.th),
     tw("Victor's van went west very quickly.", "V / W", ...TIP.vw),
-    tw("The bags, cups and books sit on the desks.", "Final sounds", ...TIP.fin, "Sons finais"),
+    tw("Pack six maps, two books and big bags.", "Final sounds", ...TIP.fin, "Sons finais"),
     tw("She started, needed and decided in one day.", "-ed", ...TIP.ed),
   ] },
   { id: "ar", name: "العربية", lang_en: "Arabic", lang_pt: "árabe", items: [

@@ -3,6 +3,7 @@
 // changes and only pays for the new sentences.
 //   node tools/prerender-eleven.mjs el_adam --dry   # how many sentences / characters it would record
 //   node tools/prerender-eleven.mjs el_adam         # record (key: ELEVENLABS_API_KEY, or the session proxy)
+//   node tools/prerender-eleven.mjs el_adam --check [--fix]  # list (and remove) recordings with a noisy start
 // Output: audio/<voice>/<hash>.mp3 and audio/<voice>/words.json ({ hash: [[start, end], …] } in seconds,
 // one pair per word of the sentence split on spaces), then audio/manifest.json.
 import fs from "node:fs";
@@ -23,6 +24,13 @@ const dir = path.join(ROOT, "audio", voice);
 fs.mkdirSync(dir, { recursive: true });
 const wordsFile = path.join(dir, "words.json");
 const words = fs.existsSync(wordsFile) ? JSON.parse(fs.readFileSync(wordsFile, "utf8")) : {};
+if (flags.includes("--check")) {
+  const bad = allSentences().filter((s) => { const f = path.join(dir, `${hashKey(voice, s)}.mp3`); return fs.existsSync(f) && noisyStart(f); });
+  bad.forEach((s) => console.log(`noisy start: ${hashKey(voice, s)} "${s.slice(0, 70)}"`));
+  console.log(`${bad.length} recordings with a noisy start${flags.includes("--fix") ? ": removed, run again without --check to record them" : ""}`);
+  if (flags.includes("--fix")) bad.forEach((s) => fs.unlinkSync(path.join(dir, `${hashKey(voice, s)}.mp3`)));
+  process.exit(0);
+}
 const todo = allSentences().filter((s) => !fs.existsSync(path.join(dir, `${hashKey(voice, s)}.mp3`)));
 const chars = todo.reduce((a, s) => a + s.length, 0);
 console.log(`${voice}: ${todo.length} sentences to record, ${chars} characters (model ${conf.model})`);
@@ -44,8 +52,37 @@ function wordTimes(al) {
   return out.map(([s, e]) => [Math.round(s * 100) / 100, Math.round(e * 100) / 100]);
 }
 
+// The voice sometimes starts a sentence with a loud burst of noise (heard as a robotic sound before the
+// first word). It comes from the API itself and depends on the seed, so every take is checked and, if its
+// start is noisy, recorded again with another seed. Seeds that differ from the default are kept in
+// tools/eleven-seeds.json so a re-recording gives the same clean take.
+const seedsFile = path.join(ROOT, "tools/eleven-seeds.json");
+const seeds = fs.existsSync(seedsFile) ? JSON.parse(fs.readFileSync(seedsFile, "utf8")) : {};
+const SEED_TRIES = [conf.seed ?? 7, 11, 23, 31, 42, 57, 64, 77, 88, 99];
+// true when the first 80 ms of speech are loud (>= 68 dB) and noisy (many zero crossings) in 2+ of 4 windows
+function noisyStart(file) {
+  const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-t", "0.8", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"]);
+  const a = new Int16Array(pcm.buffer, pcm.byteOffset, Math.floor(pcm.length / 2)), w = 320, win = [];
+  for (let i = 0; i + w < a.length; i += w) {
+    let e = 0, z = 0;
+    for (let j = 0; j < w; j++) { e += a[i + j] * a[i + j]; if (j && (a[i + j - 1] < 0) !== (a[i + j] < 0)) z++; }
+    win.push([20 * Math.log10(Math.max(1, Math.sqrt(e / w))), z]);
+  }
+  const on = win.findIndex(([db]) => db > 30);
+  return on >= 0 && win.slice(on, on + 4).filter(([db, z]) => db >= 68 && z >= 35).length >= 2;
+}
 async function one(s) {
-  const body = { text: s, model_id: conf.model, seed: conf.seed ?? 7, ...(conf.settings ? { voice_settings: conf.settings } : {}) };
+  const h = hashKey(voice, s);
+  const order = seeds[h] != null ? [seeds[h], ...SEED_TRIES.filter((x) => x !== seeds[h])] : SEED_TRIES;
+  for (const seed of order) {
+    await take(s, seed);
+    if (!noisyStart(path.join(dir, `${h}.mp3`))) { if (seed !== (conf.seed ?? 7)) seeds[h] = seed; else delete seeds[h]; return; }
+    console.log(`noisy start, trying another seed: "${s.slice(0, 50)}"`);
+  }
+  throw new Error("noisy start with every seed");
+}
+async function take(s, seed) {
+  const body = { text: s, model_id: conf.model, seed, ...(conf.settings ? { voice_settings: conf.settings } : {}) };
   for (let attempt = 1; attempt <= 5; attempt++) {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${conf.id}/with-timestamps?output_format=mp3_44100_128`, {
       method: "POST", headers: { "xi-api-key": KEY, "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -78,4 +115,5 @@ async function worker() {
 }
 await Promise.all([worker(), worker(), worker()]);
 fs.writeFileSync(wordsFile, JSON.stringify(words));
+fs.writeFileSync(seedsFile, JSON.stringify(seeds, null, 1) + "\n");
 console.log(`${voice}: ${done} recorded, ${failed} failed. Now run: node tools/prerender.mjs --manifest`);
