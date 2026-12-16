@@ -243,7 +243,10 @@ mark.mk.in { background-size: 100% 38%; }
 .founder blockquote { margin: 0; }
 .founder blockquote p { margin: 16px 0 0; font-size: 17px; line-height: 1.65; color: rgba(255,255,255,.82); }
 .founder blockquote p.big { font-family: var(--head); font-size: clamp(24px, 4.6vw, 32px); line-height: 1.25; letter-spacing: -.02em; font-weight: 700; color: #fff; margin-top: 6px; }
-.founder figcaption { margin-top: 26px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.12); display: flex; flex-direction: column; gap: 2px; }
+.founder figcaption { margin-top: 26px; padding-top: 20px; border-top: 1px solid rgba(255,255,255,.12); display: flex; align-items: center; gap: 16px; }
+.founder .avatar { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; flex: none; box-shadow: 0 0 0 3px rgba(255,255,255,.14), 0 10px 24px -10px rgba(0,0,0,.6); }
+.founder figcaption .who { display: flex; flex-direction: column; gap: 2px; color: #fff; }
+.founder figcaption .who b { color: #fff; }
 .founder figcaption b { font-family: var(--head); font-size: 18px; letter-spacing: -.01em; }
 .founder figcaption span { color: rgba(255,255,255,.6); font-size: 14px; }
 
@@ -487,7 +490,7 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
       <p>Então construí o treino que eu queria ter tido. 15 minutos por dia, no celular, com uma voz modelo, a sua gravação e feedback na hora.</p>
       <p>Eu uso todos os dias. Espero que ajude você também.</p>
     </blockquote>
-    <figcaption><b>Luiz Machado</b><span>criador do Speak Like a Leader</span></figcaption>
+    <figcaption><img class="avatar" src="/leader/img/founder.jpg" alt="Luiz Machado" width="64" height="64"><span class="who"><b>Luiz Machado</b><span>criador do Speak Like a Leader</span></span></figcaption>
   </figure>
 </div></section>
 
