@@ -3,7 +3,7 @@
 // (Before, files were fetched one by one, so a phone could get a new app.js with an older tts.js
 // right after an update, and show a blank screen.)
 // The speech model is cached by Transformers.js itself.
-const CACHE = "sll-v151";
+const CACHE = "sll-v152";
 const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/content.js", "js/store.js", "js/tts.js", "js/audio.js", "js/asr.js", "js/asr-worker.js", "js/score.js", "js/coach.js", "js/content2.js", "js/industries.js", "js/kokoro-worker.js", "js/speechkey.js", "js/studio.js", "js/access.js", "js/i18n.js", "js/sync.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 const LANDINGS = new Set(["leader", "traveler", "curso", "leads"]); // one folder per course landing page
@@ -22,7 +22,10 @@ self.addEventListener("install", (e) => {
     await self.skipWaiting();
   })());
 });
-self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== "sll-audio3").map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
+// Recordings replaced after release: phones that already cached the old file drop it and fetch the new one.
+const REDONE = ["/audio/el_adam/97e1bec4.mp3"];
+const dropRedone = () => caches.open("sll-audio3").then((c) => c.keys().then((rs) => Promise.all(rs.filter((r) => REDONE.some((p) => new URL(r.url).pathname.endsWith(p))).map((r) => c.delete(r)))));
+self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== "sll-audio3").map((k) => caches.delete(k)))).then(dropRedone).then(() => self.clients.claim())); });
 
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
