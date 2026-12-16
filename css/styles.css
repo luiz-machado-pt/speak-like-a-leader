@@ -638,3 +638,5 @@ input.invalid { border-color: #C8211B !important; box-shadow: 0 0 0 3px rgba(200
 .twtabs::-webkit-scrollbar { display: none; }
 .twtabs button { flex: none; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--muted); font: 600 14px var(--body); cursor: pointer; white-space: nowrap; }
 .twtabs button.on { background: var(--hl); border-color: var(--hl); color: #fff; }
+/* typing on a phone: the bottom menu steps aside (iPhone Safari misplaces fixed bars while the keyboard is open) */
+@media (hover: none) { html.kb nav.tabs, html.kb .fb, html.kb .ver { visibility: hidden; } }

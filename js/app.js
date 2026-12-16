@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "17.0";
+export const APP_VERSION = "17.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -94,6 +94,17 @@ onSpeechProgress((f) => {
   const v = (seqProg ? (seqProg.i + f) / seqProg.n : f) * 100 + "%";
   document.querySelectorAll('.gplayer[data-state="playing"] [data-pzprog], .gplayer[data-state="paused"] [data-pzprog]').forEach((x) => (x.style.width = v));
 });
+// iPhone: while the keyboard is open (and just after it closes) Safari places fixed bars at the wrong height,
+// so the bottom menu floated in the middle of the screen. Hide it while typing; after the keyboard closes,
+// nudge the page so Safari lays the fixed menu out again at the bottom.
+const isTyping = (el) => el && (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|color|file)$/i.test(el.type)));
+document.addEventListener("focusin", (e) => { if (isTyping(e.target)) document.documentElement.classList.add("kb"); });
+document.addEventListener("focusout", () => setTimeout(() => {
+  if (isTyping(document.activeElement)) return;
+  document.documentElement.classList.remove("kb");
+  window.scrollTo(window.scrollX, window.scrollY + 1); window.scrollTo(window.scrollX, window.scrollY - 1);
+}, 120));
+window.visualViewport?.addEventListener("resize", () => { if (!isTyping(document.activeElement)) document.documentElement.classList.remove("kb"); });
 function showPauseBar() {
   if (pauseBar || !spkOwner?.isConnected || spkOwner.closest("[data-nopause], [data-selfui]")) return;
   pauseBar = document.createElement("div");
