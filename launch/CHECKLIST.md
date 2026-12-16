@@ -22,7 +22,7 @@ Work through it in order. Each step says who does it.
 13. Claude puts the worker address in `CODES_URL` (js/access.js) and releases. Backup, codes, refunds and the launch counter all switch on.
 
 ## D. Hotmart product (owner, with the texts in launch/hotmart-produto.md)
-14. Create the product: name, description, cover and images from `launch/`, the 7-day guarantee, and the thank-you page text.
+14. Create the product: name, description, cover and images from `launch/`, the 15-day refund period (Hotmart requires 15 for EU buyers), and the thank-you page text.
 15. Create two offers:
     - **Lançamento:** R$ 197. If Hotmart allows it, limit it to 50 sales. Otherwise close it by hand when the app shows "restam 0".
     - **Regular:** R$ 297.

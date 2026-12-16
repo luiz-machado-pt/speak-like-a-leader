@@ -8,7 +8,7 @@ Fatos que todos os textos usam (iguais à página da Hotmart):
 - Link: **https://speak.sharp-answers.com**
 - Dias 1 a 3 grátis, sem cartão de crédito.
 - Lançamento: **R$ 197** para os **50 primeiros compradores**; depois, R$ 297. Pagamento único.
-- Garantia de 7 dias.
+- Garantia de 15 dias.
 - 24 dias, 15 a 20 min por dia, falando em voz alta no celular, com feedback automático.
 - iPhone e Android, no navegador. Nada para instalar da loja.
 - Interface em português, lições em inglês.
@@ -41,7 +41,7 @@ São 24 dias, 15 a 20 minutos por dia, no celular. Você lê, responde e grava e
 Os Dias 1 a 3 são grátis, sem cartão de crédito:
 https://speak.sharp-answers.com
 
-Para os 50 primeiros compradores, o preço é R$ 197 (depois, R$ 297), com garantia de 7 dias.
+Para os 50 primeiros compradores, o preço é R$ 197 (depois, R$ 297), com garantia de 15 dias.
 
 Se você conhece alguém que precisa disso, encaminha para essa pessoa? Ajuda muito.
 ```
@@ -104,7 +104,7 @@ O Speak Like a Leader é um treino de 24 dias para falar inglês no trabalho com
 
 No Dia 1 você grava o seu ponto de partida. No fim, ouve a diferença.
 
-Os 3 primeiros dias são grátis, sem cartão de crédito. Para os 50 primeiros compradores, o curso completo sai por R$ 197 (depois, R$ 297), com garantia de 7 dias.
+Os 3 primeiros dias são grátis, sem cartão de crédito. Para os 50 primeiros compradores, o curso completo sai por R$ 197 (depois, R$ 297), com garantia de 15 dias.
 
 Link na bio 👉 speak.sharp-answers.com
 ```
@@ -277,7 +277,7 @@ O vídeo 2c "Dia 1 vs hoje" entra quando você tiver a sua comparação real gra
 **Preço**
 
 ```text
-O curso completo custa R$ 197 para os 50 primeiros compradores (depois, R$ 297). É pagamento único, sem mensalidade, e tem garantia de 7 dias. Antes de comprar, você pode fazer os 3 primeiros dias grátis: speak.sharp-answers.com
+O curso completo custa R$ 197 para os 50 primeiros compradores (depois, R$ 297). É pagamento único, sem mensalidade, e tem garantia de 15 dias. Antes de comprar, você pode fazer os 3 primeiros dias grátis: speak.sharp-answers.com
 ```
 
 **Nível**
@@ -295,7 +295,7 @@ Funciona nos dois. O app abre no navegador do celular (Safari no iPhone, Chrome 
 **Garantia**
 
 ```text
-Tem garantia de 7 dias. Se não for para você, é só pedir o reembolso pela Hotmart ou escrever para support@sharp-answers.com, sem precisar explicar o motivo.
+Tem garantia de 15 dias. Se não for para você, é só pedir o reembolso pela Hotmart ou escrever para support@sharp-answers.com, sem precisar explicar o motivo.
 ```
 
 **Como recebo o acesso**

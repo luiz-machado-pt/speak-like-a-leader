@@ -16,7 +16,7 @@ export const CHECKOUT_URL_EUR = "";
 export const CHECKOUT_URL_PROMO_EUR = "";
 // Who sells the course, shown on the Terms and Privacy pages. Fill in before the launch.
 export const SELLER = { name: "Sharp Answers LDA", email: "support@sharp-answers.com", country: "Portugal" };
-export const GUARANTEE_DAYS = 7;
+export const GUARANTEE_DAYS = 15;
 // The code service (Cloudflare Worker). Empty until it is deployed: then no refund check.
 export const CODES_URL = "https://sll-codes.luiz-machado.workers.dev";
 // true for the customer launch: removes the tester tools (note button, "How was today?", unlock all days,

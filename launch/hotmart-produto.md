@@ -145,9 +145,9 @@ Pagamento único, sem mensalidade. O código de acesso chega no seu e-mail logo 
 
 [conferir] Se for oferecer parcelamento no checkout da Hotmart, acrescente aqui a linha com as parcelas exatas.
 
-### Garantia de 7 dias
+### Garantia de 15 dias
 
-Se o curso não for para você, peça o reembolso em até **7 dias** após a compra, sem precisar explicar o motivo.
+Se o curso não for para você, peça o reembolso em até **15 dias** após a compra, sem precisar explicar o motivo.
 É só pedir pela Hotmart ou escrever para support@sharp-answers.com.
 
 ### Perguntas frequentes
@@ -180,7 +180,7 @@ Procure o e-mail "Seu acesso ao Speak Like a Leader" (veja também o spam e a ab
 Sim, nos seus próprios aparelhos. Use o mesmo e-mail ou o mesmo código em cada um, e o seu progresso fica sincronizado. O código é pessoal: um código, uma pessoa.
 
 **Como peço reembolso?**
-Dentro de 7 dias após a compra, pela própria Hotmart (na sua área de compras) ou por e-mail para support@sharp-answers.com. Não precisa explicar o motivo.
+Dentro de 15 dias após a compra, pela própria Hotmart (na sua área de compras) ou por e-mail para support@sharp-answers.com. Não precisa explicar o motivo.
 
 ### Sua próxima reunião pode soar diferente
 
@@ -225,7 +225,7 @@ Vendido por Sharp Answers LDA, Portugal · support@sharp-answers.com
 | Idioma do produto | Português (a interface é em português; as lições são em inglês, diga isso na descrição) |
 | Formato | Aplicativo / software com acesso externo. Se esse formato não estiver disponível na sua conta, use "Curso online" com entrega externa: o acesso chega por e-mail, com o código, enviado pelo serviço de códigos. |
 | Preço | R$ 197 (lançamento, 50 primeiros) → R$ 297 |
-| Garantia | 7 dias |
+| Garantia | 15 dias |
 | Página de vendas | Esta descrição, ou a sua própria página, com link para o app grátis: speak.sharp-answers.com |
 | E-mail de suporte | support@sharp-answers.com |
 

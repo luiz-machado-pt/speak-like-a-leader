@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "16.5";
+export const APP_VERSION = "16.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -689,7 +689,7 @@ function infoPage(kind) {
   ] : [
     sec("What you buy", P(`An access code that unlocks Days ${FREE_DAYS + 1} to ${ALL.length} of Speak Like a Leader and all of Leader Studio, sold by ${who}. One code is for one person. You can use it on your own devices, for as long as the app is available. Days 1 to ${FREE_DAYS} are free.`)),
     sec("Price and payment", P("The price is the one shown at checkout. Payment, receipts and invoices are handled by the checkout platform. Your access code arrives by email right after payment.")),
-    sec(`${GUARANTEE_DAYS}-day money-back guarantee`, P(`If the course isn't right for you, ask for a refund within ${GUARANTEE_DAYS} days of buying, no questions asked, through the checkout platform or ${contact}. If the law of your country gives you a longer right to cancel (for example 14 days in the European Union), that right applies.`)),
+    sec(`${GUARANTEE_DAYS}-day money-back guarantee`, P(`If the course isn't right for you, ask for a refund within ${GUARANTEE_DAYS} days of buying, no questions asked, through the checkout platform or ${contact}. If the law of your country gives you a longer right to cancel, that right applies.`)),
     sec("How the course works", P("Speak Like a Leader is a self-study app. It gives practice and automatic feedback; results depend on your practice, and the automatic scores are guides, not certificates of level. We improve the lessons over time.") + P("The course voice is an AI voice (ElevenLabs).")),
     ...(cloud ? [sec("Your account and backup", P("Your email is your account: the app backs up your progress online so you can continue on another phone. You can delete it any time in Settings → Delete all my data. Details in Privacy."))] : []),
     sec("Fair use", P("Please don't share or resell your access code. The lessons, texts and audio are for your personal learning.")),
@@ -711,7 +711,7 @@ function infoPage(kind) {
   ] : [
     sec("O que você compra", P(`Um código de acesso que libera os dias ${FREE_DAYS + 1} a ${ALL.length} do Speak Like a Leader e todo o Leader Studio, vendido por ${who}. Um código é para uma pessoa. Você pode usá-lo nos seus próprios aparelhos, enquanto o app estiver disponível. Os dias 1 a ${FREE_DAYS} são grátis.`)),
     sec("Preço e pagamento", P("O preço é o que aparece no checkout. Pagamento, recibos e notas fiscais são processados pela plataforma de checkout. Seu código de acesso chega por e-mail logo após o pagamento.")),
-    sec(`Garantia de ${GUARANTEE_DAYS} dias ou seu dinheiro de volta`, P(`Se o curso não for para você, peça o reembolso em até ${GUARANTEE_DAYS} dias após a compra, sem precisar explicar o motivo, pela plataforma de checkout ou por ${contact}. Se a lei do seu país lhe der um prazo maior para desistir da compra (por exemplo, 14 dias na União Europeia), vale esse prazo.`)),
+    sec(`Garantia de ${GUARANTEE_DAYS} dias ou seu dinheiro de volta`, P(`Se o curso não for para você, peça o reembolso em até ${GUARANTEE_DAYS} dias após a compra, sem precisar explicar o motivo, pela plataforma de checkout ou por ${contact}. Se a lei do seu país lhe der um prazo maior para desistir da compra, vale esse prazo.`)),
     sec("Como o curso funciona", P("O Speak Like a Leader é um app de estudo individual. Ele oferece prática e feedback automático; os resultados dependem da sua prática, e as notas automáticas são uma orientação, não um certificado de nível. Melhoramos as lições ao longo do tempo.") + P("A voz do curso é uma voz de IA (ElevenLabs).")),
     ...(cloud ? [sec("Sua conta e backup", P("Seu e-mail é a sua conta: o app guarda uma cópia do seu progresso online para você continuar em outro celular. Você pode apagá-la quando quiser em Ajustes → Apagar todos os meus dados. Detalhes em Privacidade."))] : []),
     sec("Uso justo", P("Por favor, não compartilhe nem revenda seu código de acesso. As lições, os textos e os áudios são para o seu aprendizado pessoal.")),
