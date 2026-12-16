@@ -8,13 +8,13 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
-import { FREE_DAYS, CHECKOUT_URL, CHECKOUT_URL_PROMO, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
+import { FREE_DAYS, CHECKOUT_URL, CHECKOUT_URL_PROMO, CHECKOUT_URL_EUR, CHECKOUT_URL_PROMO_EUR, PRICE_EUR, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { L, T, setLang, isPT } from "./i18n.js";
 import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "16.4";
+export const APP_VERSION = "16.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -586,14 +586,17 @@ function unlockScreen(day) {
   if (hasAccess()) { history.replaceState(null, "", "#/"); return home(); }
   track("unlock_view", true);
   const left = promoLeft(), promo = promoOn(left), finished = S.days[FREE_DAYS]?.done;
-  const buyURL = (promo && CHECKOUT_URL_PROMO) || CHECKOUT_URL;
+  // English interface: prices and checkout in euros (if the euro offers exist, or before any checkout exists)
+  const eur = !isPT() && (CHECKOUT_URL_EUR || !CHECKOUT_URL);
+  const PR = eur ? { ...PRICE, ...PRICE_EUR } : PRICE;
+  const buyURL = eur ? (promo && CHECKOUT_URL_PROMO_EUR) || CHECKOUT_URL_EUR : (promo && CHECKOUT_URL_PROMO) || CHECKOUT_URL;
   refreshPromo().then((n) => { if (n !== left && location.hash.startsWith("#/unlock") && !hasAccess()) unlockScreen(day); }); // live count of launch places
   shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Back to Today", "Voltar para Hoje")}">${I.back}</a><span class="label" style="flex:1">${L("Full course", "Curso completo")}</span></div>
     <div class="stack" style="gap:6px"><h1 style="font-size:28px">${finished ? L("You finished the free days", "Você terminou os dias grátis") : day ? (typeof day === "string" ? L(`${esc(day)} is in the full course`, `O ${esc(day)} faz parte do curso completo`) : L(`Day ${day} is in the full course`, `O ${esc(dayLabel(dayDef(day)) || "Dia " + day)} faz parte do curso completo`)) : L("Unlock the full course", "Libere o curso completo")}</h1>
       <p class="muted">${L(`Keep going: Days ${FREE_DAYS + 1} to ${ALL.length}, 15 minutes a day.`, `Continue: dias ${FREE_DAYS + 1} a ${ALL.length}, 15 minutos por dia.`)}</p></div>
     <div class="card textcard"><span class="label">${L("What you get", "O que você recebe")}</span>
       <ul class="paylist"><li>${L(`${ALL.length - FREE_DAYS} more guided days: meetings, presentations, the Boss Challenges`, `Mais ${ALL.length - FREE_DAYS} dias guiados: reuniões, apresentações e os Boss Challenges`)}</li><li>${L("Leader Lines and the before/after of your own voice", "As Leader Lines e o antes e depois da sua própria voz")}</li><li>${L("Listen mode for the car, and offline use", "Modo Ouvir para o carro, e uso offline")}</li><li>${L(`One payment, no subscription · ${GUARANTEE_DAYS}-day money-back guarantee`, `Pagamento único, sem mensalidade · garantia de ${GUARANTEE_DAYS} dias ou seu dinheiro de volta`)}</li></ul>
-      <div class="price">${promo ? `<s class="muted">${PRICE.regular}</s> <b>${PRICE.promo}</b><span class="small muted">${esc(T(PRICE, "promoLabel"))}${left != null ? ` · ${L(`${left} of ${PRICE.promoLimit} left`, `restam ${left} de ${PRICE.promoLimit}`)}` : ""}</span>` : `<b>${PRICE.regular}</b>`}</div>
+      <div class="price">${promo ? `<s class="muted">${PR.regular}</s> <b>${PR.promo}</b><span class="small muted">${esc(T(PRICE, "promoLabel"))}${left != null ? ` · ${L(`${left} of ${PRICE.promoLimit} left`, `restam ${left} de ${PRICE.promoLimit}`)}` : ""}</span>` : `<b>${PR.regular}</b>`}</div>
       ${buyURL ? `<a class="btn primary block" href="${esc(buyURL)}" target="_blank" rel="noopener" onclick="window.__sllTrack&&window.__sllTrack('buy_click')">${L("Buy the full course ↗", "Comprar o curso completo ↗")}</a><span class="small muted">${L("You get your access code by email right after paying (Pix or card).", "Você recebe seu código de acesso por e-mail logo após o pagamento (Pix ou cartão).")}</span>` : `<span class="small muted">${L("Sales open soon. If you already paid, enter the code you received.", "As vendas abrem em breve. Se você já pagou, digite o código que recebeu.")}</span>`}</div>
     <div class="card"><b>${L("I have a code", "Tenho um código")}</b><span class="small muted">${L("From your purchase email or a gift card.", "Do e-mail da compra ou de um cartão-presente.")}</span>${codeForm()}<a href="#" class="small" data-forgot>${L("I forgot my code", "Esqueci meu código")}</a></div>
     <p class="small muted" style="text-align:center"><a href="#/terms">${L("Terms of sale", "Termos de venda")}</a> · <a href="#/privacy">${L("Privacy and AI voices", "Privacidade e vozes de IA")}</a></p>`, { tab: "home" });

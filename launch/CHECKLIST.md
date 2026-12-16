@@ -27,7 +27,8 @@ Work through it in order. Each step says who does it.
     - **Lançamento:** R$ 197. If Hotmart allows it, limit it to 50 sales. Otherwise close it by hand when the app shows "restam 0".
     - **Regular:** R$ 297.
 16. Webhook: Tools → Webhook → URL `https://<worker>/hotmart`, version 2.0.0. Tick the events Purchase approved, Purchase complete, Refunded, Chargeback, Canceled and Dispute. Copy the hottok into `HOTTOK`.
-17. Send Claude both offer links. Claude sets `CHECKOUT_URL_PROMO` (R$ 197) and `CHECKOUT_URL` (R$ 297), which turns on the Comprar button.
+16b. In the same product, create two more offers priced in euros (VAT included): **Launch EUR: €39** and **Regular EUR: €59**. English-speaking buyers see these.
+17. Send Claude all four offer links (R$ 197, R$ 297, €39, €59). Claude sets `CHECKOUT_URL_PROMO` (R$ 197) and `CHECKOUT_URL` (R$ 297), which turns on the Comprar button.
 
 ## E. Test as a real customer (owner)
 18. On a phone that has never used the app, open the link, go through the welcome page, finish Day 1, and check that the backup shows "salvo na nuvem".

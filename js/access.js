@@ -11,6 +11,9 @@ export const FREE_DAYS = 3;
 export const CHECKOUT_URL = "";
 // Hotmart offer link with the launch price (R$ 197). Used while launch places are left; then CHECKOUT_URL.
 export const CHECKOUT_URL_PROMO = "";
+// The same two offers priced in euros (Hotmart, same product): used when the app is in English.
+export const CHECKOUT_URL_EUR = "";
+export const CHECKOUT_URL_PROMO_EUR = "";
 // Who sells the course, shown on the Terms and Privacy pages. Fill in before the launch.
 export const SELLER = { name: "Sharp Answers LDA", email: "support@sharp-answers.com", country: "Portugal" };
 export const GUARANTEE_DAYS = 7;
@@ -19,6 +22,7 @@ export const CODES_URL = "https://sll-codes.luiz-machado.workers.dev";
 // true for the customer launch: removes the tester tools (note button, "How was today?", unlock all days,
 // five taps on the version line) for everyone, including people who tested earlier versions.
 export const CUSTOMER_RELEASE = false;
+export const PRICE_EUR = { regular: "€59", promo: "€39" }; // VAT included
 export const PRICE = { regular: "R$ 297", promo: "R$ 197", promoLimit: 50, promoLabel: "Launch price for the first 50 buyers", promoLabel_pt: "Preço de lançamento para os 50 primeiros" };
 
 const ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O, 1/I
