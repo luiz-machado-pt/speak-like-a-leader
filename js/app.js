@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "16.2";
+export const APP_VERSION = "16.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1634,7 +1634,7 @@ function stepRecord(day, idx, step) {
       : question ? "" : `<div class="card"><span class="label">${L("Your prompt", "Sua pergunta")}</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${isPT() && (step.promptText ? step.promptText_pt : P.text_pt) ? `<p class="gloss" lang="pt-BR">${esc(step.promptText ? step.promptText_pt : P.text_pt)}</p>` : ""}${P.starter && !card ? `<p class="small muted">${L("Starter", "Para começar")}: “${esc(P.starter)}”</p>` : ""}</div>`}
     ${hasExamples ? `${ds.guide != null ? `<div class="guidecard" data-guidecard>
         <div class="guidehead"><span class="label">${L("Your guide", "Seu guia")}</span>
-          <div class="gactions"><button class="gbtn" data-kwview aria-pressed="${ds.kw ? "true" : "false"}">${ds.kw ? L("Full text", "Texto") : L("Keywords", "Tópicos")}</button><button class="gbtn" data-editguide>${I.pen} ${L("Edit or change", "Trocar")}</button><button class="gbtn" data-noguide aria-label="${L("Hide the guide", "Ocultar o guia")}">${L("Hide", "Ocultar")}</button></div></div>
+          <div class="gactions"><button class="gbtn" data-kwview aria-pressed="${ds.kw ? "true" : "false"}">${ds.kw ? L("Full text", "Texto") : L("Keywords", "Tópicos")}</button><button class="gbtn" data-editguide>${I.pen} ${L("Change", "Trocar")}</button><button class="gbtn" data-noguide aria-label="${L("Hide the guide", "Ocultar o guia")}">${L("Hide", "Ocultar")}</button></div></div>
         <div class="gtextwrap"><div class="textbox" data-guide></div>
           <div class="gover" data-gover hidden><span class="spinner"></span><b>${L("Converting to audio…", "Convertendo em áudio…")}</b><span class="small" data-goverpct></span></div></div>
         <div class="gplayer" data-selfui>
@@ -1642,7 +1642,7 @@ function stepRecord(day, idx, step) {
           <div class="gmeta"><b data-gstate>${L("Listen to your guide", "Ouvir seu guia")}</b><div class="gprog"><i data-gprog></i></div>${SKIP_CHIPS.replace("data-pzspeed", "data-gspeed")}</div>
           <button class="gstop" data-gstop aria-label="${L("Stop", "Parar")}" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
         </div></div>` : ""}
-      ${ds.guide == null ? `<button class="excard" data-examples><span class="exicon">${I.pen}</span><span class="stack" style="gap:2px;flex:1;min-width:0"><b>${L("Ready-to-use examples", "Exemplos prontos")}</b><span class="small muted">${L(`${P.examples.length} answers you can edit and read aloud`, `${P.examples.length} respostas para ler em voz alta`)}</span></span><span class="chev" aria-hidden="true">›</span></button>` : ""}` : ""}
+      ${ds.guide == null ? `<button class="excard" data-examples><span class="exicon">${I.pen}</span><span class="stack" style="gap:2px;flex:1;min-width:0"><b>${L("Ready-to-use examples", "Exemplos prontos")}</b><span class="small muted">${L(`${P.examples.length} answers to read aloud`, `${P.examples.length} respostas para ler em voz alta`)}</span></span><span class="chev" aria-hidden="true">›</span></button>` : ""}` : ""}
     ${listenStep ? `<button class="btn small ghost" style="align-self:flex-start" data-replay>${I.speaker} ${L("Replay the meeting", "Ouvir a reunião de novo")}</button>` : ""}
     ${isHot ? `<p class="small muted">${L("Same prompt as your First Take. Today's skill:", "Mesmo tema da sua primeira tentativa. Habilidade de hoje:")} <b>${esc(T(D, "summary"))}</b></p>` : ""}
     ${step.interrupt ? DOJO_HINT : ""}
