@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "16.9";
+export const APP_VERSION = "17.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2063,8 +2063,9 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     }
     const tEl = app.querySelector(`[data-rt="${id}"]`);
     const sl = app.querySelector(`[data-slow="${id}"]`), nt = app.querySelector(`[data-nat="${id}"]`); // absent when the screen uses the standard player
-    if (sl) sl.onclick = () => speakHL(tEl, t, { slow: true, voiceName: S.profile.voice });
-    if (nt) nt.onclick = () => speakHL(tEl, t, { voiceName: S.profile.voice });
+    // always the standard player (play/pause, progress, speed, Stop), also for short lines
+    if (sl) sl.onclick = () => speakHL(tEl, t, { slow: true, long: true, voiceName: S.profile.voice });
+    if (nt) nt.onclick = () => speakHL(tEl, t, { long: true, voiceName: S.profile.voice });
     const res = app.querySelector(`[data-res="${id}"]`);
     inlineRecord(app.querySelector(`[data-say="${id}"]`), {
       onBlob: async (blob) => {
