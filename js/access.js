@@ -8,12 +8,12 @@
 export const FREE_DAYS = 3;
 
 // Sales page / checkout. Empty until the Kiwify (or Hotmart) product exists: the Buy button is then hidden.
-export const CHECKOUT_URL = "https://pay.hotmart.com/V109005425X?off=ebghzgm7"; // Regular (parcelado), R$ 297
-// Hotmart offer link with the launch price (R$ 197). Used while launch places are left; then CHECKOUT_URL.
-export const CHECKOUT_URL_PROMO = "https://pay.hotmart.com/V109005425X?off=x9pjl1mo"; // Lançamento (50 vagas), R$ 197
+export const CHECKOUT_URL = "https://pay.hotmart.com/V109005425X?off=ebghzgm7"; // Regular (parcelado), R$ 497
+// Hotmart offer link with the founding price (R$ 397). Used while launch places are left; then CHECKOUT_URL.
+export const CHECKOUT_URL_PROMO = "https://pay.hotmart.com/V109005425X?off=x9pjl1mo"; // Lançamento (50 vagas), R$ 397
 // The same two offers priced in euros (Hotmart, same product): used when the app is in English.
-export const CHECKOUT_URL_EUR = "https://pay.hotmart.com/V109005425X?off=c1zs7e9w"; // Regular EUR, €59
-export const CHECKOUT_URL_PROMO_EUR = "https://pay.hotmart.com/V109005425X?off=kpz2wv5b"; // Launch EUR (50 places), €39
+export const CHECKOUT_URL_EUR = "https://pay.hotmart.com/V109005425X?off=c1zs7e9w"; // Regular EUR, €149
+export const CHECKOUT_URL_PROMO_EUR = "https://pay.hotmart.com/V109005425X?off=kpz2wv5b"; // Launch EUR (50 places), €119
 // Who sells the course, shown on the Terms and Privacy pages. Fill in before the launch.
 export const SELLER = { name: "Sharp Answers LDA", email: "support@sharp-answers.com", country: "Portugal" };
 export const GUARANTEE_DAYS = 15;
@@ -22,8 +22,8 @@ export const CODES_URL = "https://sll-codes.luiz-machado.workers.dev";
 // true for the customer launch: removes the tester tools (note button, "How was today?", unlock all days,
 // five taps on the version line) for everyone, including people who tested earlier versions.
 export const CUSTOMER_RELEASE = false;
-export const PRICE_EUR = { regular: "€59", promo: "€39" }; // VAT included
-export const PRICE = { regular: "R$ 297", promo: "R$ 197", promoLimit: 50, promoLabel: "Launch price for the first 50 buyers", promoLabel_pt: "Preço de lançamento para os 50 primeiros" };
+export const PRICE_EUR = { regular: "€149", promo: "€119" }; // VAT included
+export const PRICE = { regular: "R$ 497", promo: "R$ 397", promoLimit: 50, promoLabel: "Founding price for the first 50 buyers", promoLabel_pt: "Preço de fundador para os 50 primeiros" };
 
 const ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O, 1/I
 const SALT = "sll-access-2026:";

@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "17.5";
+export const APP_VERSION = "17.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -607,7 +607,7 @@ function unlockScreen(day) {
       <p class="muted">${L(`Keep going: Days ${FREE_DAYS + 1} to ${ALL.length}, 15 minutes a day.`, `Continue: dias ${FREE_DAYS + 1} a ${ALL.length}, 15 minutos por dia.`)}</p></div>
     <div class="card textcard"><span class="label">${L("What you get", "O que você recebe")}</span>
       <ul class="paylist"><li>${L(`${ALL.length - FREE_DAYS} more guided days: meetings, presentations, the Boss Challenges`, `Mais ${ALL.length - FREE_DAYS} dias guiados: reuniões, apresentações e os Boss Challenges`)}</li><li>${L("Leader Lines and the before/after of your own voice", "As Leader Lines e o antes e depois da sua própria voz")}</li><li>${L("Listen mode for the car, and offline use", "Modo Ouvir para o carro, e uso offline")}</li><li>${L(`One payment, no subscription · ${GUARANTEE_DAYS}-day money-back guarantee`, `Pagamento único, sem mensalidade · garantia de ${GUARANTEE_DAYS} dias ou seu dinheiro de volta`)}</li></ul>
-      <div class="price">${promo ? `<s class="muted">${PR.regular}</s> <b>${PR.promo}</b><span class="small muted">${esc(T(PRICE, "promoLabel"))}${left != null ? ` · ${L(`${left} of ${PRICE.promoLimit} left`, `restam ${left} de ${PRICE.promoLimit}`)}` : ""}</span>` : `<b>${PR.regular}</b>`}</div>
+      <div class="price">${promo ? `<b>${PR.promo}</b><span class="small muted">${esc(T(PRICE, "promoLabel"))} · ${L(`then ${PR.regular}`, `depois ${PR.regular}`)}${left != null ? ` · ${L(`${left} of ${PRICE.promoLimit} left`, `restam ${left} de ${PRICE.promoLimit}`)}` : ""}</span>` : `<b>${PR.regular}</b>`}</div>
       ${buyURL ? `<a class="btn primary block" href="${esc(buyURL)}" target="_blank" rel="noopener" onclick="window.__sllTrack&&window.__sllTrack('buy_click')">${L("Buy the full course ↗", "Comprar o curso completo ↗")}</a><span class="small muted">${L("You get your access code by email right after paying (Pix or card).", "Você recebe seu código de acesso por e-mail logo após o pagamento (Pix ou cartão).")}</span>` : `<span class="small muted">${L("Sales open soon. If you already paid, enter the code you received.", "As vendas abrem em breve. Se você já pagou, digite o código que recebeu.")}</span>`}</div>
     <div class="card"><b>${L("I have a code", "Tenho um código")}</b><span class="small muted">${L("From your purchase email or a gift card.", "Do e-mail da compra ou de um cartão-presente.")}</span>${codeForm()}<a href="#" class="small" data-forgot>${L("I forgot my code", "Esqueci meu código")}</a></div>
     <p class="small muted" style="text-align:center"><a href="#/terms">${L("Terms of sale", "Termos de venda")}</a> · <a href="#/privacy">${L("Privacy and AI voices", "Privacidade e vozes de IA")}</a></p>`, { tab: "home" });

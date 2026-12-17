@@ -138,8 +138,8 @@ Abra no celular: **speak.sharp-answers.com**
 
 ### Preço
 
-**Preço de lançamento: R$ 197** para os **50 primeiros compradores**.
-Depois, o preço passa a ser **R$ 297**.
+**Preço de fundador: R$ 397** para os **50 primeiros compradores**.
+Depois, o preço passa a ser **R$ 497**.
 
 Pagamento único, sem mensalidade. O código de acesso chega no seu e-mail logo após o pagamento.
 
@@ -186,7 +186,7 @@ Dentro de 15 dias após a compra, pela própria Hotmart (na sua área de compras
 
 Você já sabe inglês. Agora é treinar a forma de falar: clara, calma, com começo, meio e fim.
 
-Comece pelos 3 dias grátis ou garanta já o preço de lançamento de R$ 197, válido para os 50 primeiros compradores.
+Comece pelos 3 dias grátis ou garanta já o preço de fundador de R$ 397, válido para os 50 primeiros compradores.
 
 **[Quero o Speak Like a Leader]**
 
@@ -224,7 +224,7 @@ Vendido por Sharp Answers LDA, Portugal · support@sharp-answers.com
 | Subcategoria / tema | Inglês (se a Hotmart pedir) |
 | Idioma do produto | Português (a interface é em português; as lições são em inglês, diga isso na descrição) |
 | Formato | Aplicativo / software com acesso externo. Se esse formato não estiver disponível na sua conta, use "Curso online" com entrega externa: o acesso chega por e-mail, com o código, enviado pelo serviço de códigos. |
-| Preço | R$ 197 (lançamento, 50 primeiros) → R$ 297 |
+| Preço | R$ 397 (lançamento, 50 primeiros) → R$ 497 |
 | Garantia | 15 dias |
 | Página de vendas | Esta descrição, ou a sua própria página, com link para o app grátis: speak.sharp-answers.com |
 | E-mail de suporte | support@sharp-answers.com |

@@ -513,12 +513,12 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
 
 <!-- 8. OFFER: price anchor, honest scarcity, risk reversal -->
 <section class="offer" id="oferta"><div class="wrap">
-  <div class="center"><span class="eyebrow">Oferta de lançamento</span>
+  <div class="center"><span class="eyebrow">Preço de fundador</span>
     <h2 style="margin-top:12px">Comece hoje. <mark class="mk">Pague só se quiser continuar.</mark></h2>
-    <p class="lead" style="max-width:34em;margin:16px auto 0">Os 3 primeiros dias são grátis. Se gostar, libere os 24 dias com o preço de lançamento.</p></div>
+    <p class="lead" style="max-width:34em;margin:16px auto 0">Os 3 primeiros dias são grátis. Se gostar, libere os 24 dias com o preço de fundador.</p></div>
   <div class="price">
-    <span class="badge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Preço de lançamento para os 50 primeiros</span>
-    <div class="amount"><s>R$ 297</s><b>R$ 197</b><span>pagamento único</span></div>
+    <span class="badge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Preço de fundador para os 50 primeiros</span>
+    <div class="amount"><b>R$ 397</b><span>pagamento único, em até 12x<br>depois dos 50 primeiros: R$ 497</span></div>
     <div class="bar"><i></i></div>
     <div class="left"><span>Vagas com este preço</span><b style="color:var(--ink)" id="placesleft">restam 50 de 50</b></div>
     <ul class="incl">
@@ -530,7 +530,7 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>Sem mensalidade: pague uma vez</li>
     </ul>
     <a class="btn primary" href="/?start&lang=pt#/start">Começar grátis agora</a>
-    <a class="buynow" id="buynow" href="https://pay.hotmart.com/V109005425X?off=x9pjl1mo" target="_blank" rel="noopener">Já decidiu? Comprar agora por R$ 197 ↗</a>
+    <a class="buynow" id="buynow" href="https://pay.hotmart.com/V109005425X?off=x9pjl1mo" target="_blank" rel="noopener">Já decidiu? Comprar agora por R$ 397 ↗</a>
     <div class="guar"><div class="seal">15<small>DIAS</small></div><p><b>Garantia incondicional.</b> Se não for para você, peça o reembolso em até 15 dias após a compra, sem precisar explicar o motivo.</p></div>
   </div>
 </div></section>
@@ -674,9 +674,9 @@ fetch("https://sll-codes.luiz-machado.workers.dev/promo").then(function (r) { re
   if (!limit) return;
   if (left > 0) { el.textContent = "restam " + left + " de " + limit; bar.style.width = Math.round(100 * (limit - left) / limit) + "%"; return; }
   var buy = document.getElementById("buynow"), amt = document.querySelector(".price .amount");
-  buy.href = "https://pay.hotmart.com/V109005425X?off=ebghzgm7"; buy.textContent = "Já decidiu? Comprar agora por R$ 297 ↗";
-  amt.querySelector("s").remove(); amt.querySelector("b").textContent = "R$ 297";
-  document.querySelector(".price .badge").lastChild.textContent = "Preço de lançamento esgotado";
+  buy.href = "https://pay.hotmart.com/V109005425X?off=ebghzgm7"; buy.textContent = "Já decidiu? Comprar agora por R$ 497 ↗";
+  amt.querySelector("b").textContent = "R$ 497"; amt.querySelector("span").textContent = "pagamento único, em até 12x";
+  document.querySelector(".price .badge").lastChild.textContent = "Preço de fundador esgotado";
   document.querySelector(".price .bar").style.display = "none"; el.parentNode.style.display = "none";
 }).catch(function () {});
 </script>

@@ -511,12 +511,12 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
 
 <!-- 8. OFFER: price anchor, honest scarcity, risk reversal -->
 <section class="offer" id="oferta"><div class="wrap">
-  <div class="center"><span class="eyebrow">Launch offer</span>
+  <div class="center"><span class="eyebrow">Founding price</span>
     <h2 style="margin-top:12px">Start today. <mark class="mk">Pay only if you want to continue.</mark></h2>
-    <p class="lead" style="max-width:34em;margin:16px auto 0">The first 3 days are free. If you like it, unlock all 24 days at the launch price.</p></div>
+    <p class="lead" style="max-width:34em;margin:16px auto 0">The first 3 days are free. If you like it, unlock all 24 days at the founding price.</p></div>
   <div class="price">
-    <span class="badge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Launch price for the first 50 buyers</span>
-    <div class="amount"><s>€59</s><b>€39</b><span>one-time payment · VAT included</span></div>
+    <span class="badge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg>Founding price for the first 50 buyers</span>
+    <div class="amount"><b>€119</b><span>one-time payment · VAT included<br>after the first 50: €149</span></div>
     <div class="bar"><i></i></div>
     <div class="left"><span>Places at this price</span><b style="color:var(--ink)" id="placesleft">50 of 50 left</b></div>
     <ul class="incl">
@@ -528,7 +528,7 @@ footer a { color: rgba(255,255,255,.7); text-decoration: none; }
       <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5L20 7"/></svg>No subscription: pay once</li>
     </ul>
     <a class="btn primary" href="/?start&lang=en#/start">Start free now</a>
-    <a class="buynow" id="buynow" href="https://pay.hotmart.com/V109005425X?off=kpz2wv5b" target="_blank" rel="noopener">Already decided? Buy now for €39 ↗</a>
+    <a class="buynow" id="buynow" href="https://pay.hotmart.com/V109005425X?off=kpz2wv5b" target="_blank" rel="noopener">Already decided? Buy now for €119 ↗</a>
     <div class="guar"><div class="seal">15<small>DAYS</small></div><p><b>No-questions-asked guarantee.</b> If it isn't for you, ask for a refund within 15 days of buying, no reason needed.</p></div>
   </div>
 </div></section>
@@ -672,9 +672,9 @@ fetch("https://sll-codes.luiz-machado.workers.dev/promo").then(function (r) { re
   if (!limit) return;
   if (left > 0) { el.textContent = left + " of " + limit + " left"; bar.style.width = Math.round(100 * (limit - left) / limit) + "%"; return; }
   var buy = document.getElementById("buynow"), amt = document.querySelector(".price .amount");
-  buy.href = "https://pay.hotmart.com/V109005425X?off=c1zs7e9w"; buy.textContent = "Already decided? Buy now for €59 ↗";
-  amt.querySelector("s").remove(); amt.querySelector("b").textContent = "€59";
-  document.querySelector(".price .badge").lastChild.textContent = "Launch price sold out";
+  buy.href = "https://pay.hotmart.com/V109005425X?off=c1zs7e9w"; buy.textContent = "Already decided? Buy now for €149 ↗";
+  amt.querySelector("b").textContent = "€149"; amt.querySelector("span").textContent = "one-time payment · VAT included";
+  document.querySelector(".price .badge").lastChild.textContent = "Founding price sold out";
   document.querySelector(".price .bar").style.display = "none"; el.parentNode.style.display = "none";
 }).catch(function () {});
 </script>

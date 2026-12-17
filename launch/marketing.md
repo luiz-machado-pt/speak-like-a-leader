@@ -7,7 +7,7 @@ Fatos que todos os textos usam (iguais à página da Hotmart):
 
 - Link: **https://speak.sharp-answers.com**
 - Dias 1 a 3 grátis, sem cartão de crédito.
-- Lançamento: **R$ 197** para os **50 primeiros compradores**; depois, R$ 297. Pagamento único.
+- Lançamento: **R$ 397** para os **50 primeiros compradores**; depois, R$ 497. Pagamento único.
 - Garantia de 15 dias.
 - 24 dias, 15 a 20 min por dia, falando em voz alta no celular, com feedback automático.
 - iPhone e Android, no navegador. Nada para instalar da loja.
@@ -41,7 +41,7 @@ São 24 dias, 15 a 20 minutos por dia, no celular. Você lê, responde e grava e
 Os Dias 1 a 3 são grátis, sem cartão de crédito:
 https://speak.sharp-answers.com
 
-Para os 50 primeiros compradores, o preço é R$ 197 (depois, R$ 297), com garantia de 15 dias.
+Para os 50 primeiros compradores, o preço é R$ 397 (depois, R$ 497), com garantia de 15 dias.
 
 Se você conhece alguém que precisa disso, encaminha para essa pessoa? Ajuda muito.
 ```
@@ -71,7 +71,7 @@ Isso se treina. Por isso eu criei o Speak Like a Leader.
 
 No Dia 1 você grava o seu ponto de partida. No fim, compara com a sua voz de hoje.
 
-Os 3 primeiros dias são grátis, sem cartão de crédito. Para os 50 primeiros compradores, o curso completo sai por R$ 197.
+Os 3 primeiros dias são grátis, sem cartão de crédito. Para os 50 primeiros compradores, o curso completo sai por R$ 397.
 
 Se você entende inglês, mas trava na hora de falar, comece por aqui:
 https://speak.sharp-answers.com
@@ -104,7 +104,7 @@ O Speak Like a Leader é um treino de 24 dias para falar inglês no trabalho com
 
 No Dia 1 você grava o seu ponto de partida. No fim, ouve a diferença.
 
-Os 3 primeiros dias são grátis, sem cartão de crédito. Para os 50 primeiros compradores, o curso completo sai por R$ 197 (depois, R$ 297), com garantia de 15 dias.
+Os 3 primeiros dias são grátis, sem cartão de crédito. Para os 50 primeiros compradores, o curso completo sai por R$ 397 (depois, R$ 497), com garantia de 15 dias.
 
 Link na bio 👉 speak.sharp-answers.com
 ```
@@ -123,7 +123,7 @@ Link na bio 👉 speak.sharp-answers.com
 |---|---|---|---|
 | 1 | `launch/tela-2.jpg` ou você falando para a câmera | **Você entende inglês, mas trava na reunião?** | Enquete: "Sim, sempre" / "Às vezes" |
 | 2 | `launch/tela-3.jpg` | **Fale em voz alta. O app mostra clareza, ritmo e vícios de linguagem na hora.** | Nenhuma (deixe a tela respirar) |
-| 3 | `launch/capa-produto.jpg` ou `launch/banner-vendas.jpg` | **3 dias grátis, sem cartão de crédito. R$ 197 para os 50 primeiros.** | Figurinha de link: speak.sharp-answers.com, com o texto "Começar grátis" |
+| 3 | `launch/capa-produto.jpg` ou `launch/banner-vendas.jpg` | **3 dias grátis, sem cartão de crédito. R$ 397 para os 50 primeiros.** | Figurinha de link: speak.sharp-answers.com, com o texto "Começar grátis" |
 
 ---
 
@@ -264,7 +264,7 @@ O seu Dia 1 é grátis 👉 speak.sharp-answers.com (link na bio)
 | Dia 4 (qui) | LinkedIn | O vídeo 2b nativo, com 2 linhas: "Como é um treino de inglês falado no celular. 3 dias grátis: speak.sharp-answers.com" | vídeo |
 | Dia 5 (sex) | WhatsApp | Status com o vídeo 2b | vídeo |
 | Dia 6 (sáb) | Stories | Uma frase do curso: "Sorry for the delay" → "Thanks for waiting. Here's where we are." + figurinha de link | fundo liso na cor do app |
-| Dia 7 (dom) | Todos | Lembrete curto: "O preço de R$ 197 vale para os 50 primeiros compradores. Os 3 primeiros dias continuam grátis." | `banner-vendas.jpg` |
+| Dia 7 (dom) | Todos | Lembrete curto: "O preço de R$ 397 vale para os 50 primeiros compradores. Os 3 primeiros dias continuam grátis." | `banner-vendas.jpg` |
 
 O vídeo 2c "Dia 1 vs hoje" entra quando você tiver a sua comparação real gravada (a partir do Dia 5 do curso).
 
@@ -277,7 +277,7 @@ O vídeo 2c "Dia 1 vs hoje" entra quando você tiver a sua comparação real gra
 **Preço**
 
 ```text
-O curso completo custa R$ 197 para os 50 primeiros compradores (depois, R$ 297). É pagamento único, sem mensalidade, e tem garantia de 15 dias. Antes de comprar, você pode fazer os 3 primeiros dias grátis: speak.sharp-answers.com
+O curso completo custa R$ 397 para os 50 primeiros compradores (depois, R$ 497). É pagamento único, sem mensalidade, e tem garantia de 15 dias. Antes de comprar, você pode fazer os 3 primeiros dias grátis: speak.sharp-answers.com
 ```
 
 **Nível**
