@@ -87,7 +87,8 @@ The site is the home of the "Speak Like a…" series: one app at the root, one l
   English screenshots: `leader/img/en-*.jpg`.
 - `traveler/index.html`: "em breve" page for the future English-for-travel course (American spelling, owner's choice),
   with a waiting list: POST `CODES_URL/waitlist {email, course}`.
-- `leads/index.html` (noindex): the owner's leads page (waiting list + weekly-tips opt-ins). The password is the
+- `leads/index.html` (noindex): the owner's leads page: learners (Alunos, `/admin/learners`), waiting list, weekly-tips opt-ins and
+  hand-made access codes (Códigos, `/admin/codes`: gifts, partners, the owner's; stored as `gift` sales in KV, never counted as purchases). The password is the
   `ADMIN_KEY` secret, checked by the worker (never written in this public repo), remembered on the owner's device.
 First-time visitors of the app address are sent to /leader/ first: an inline script at the top of `index.html`
 redirects anyone with nothing saved and no `#/…` link. Its buttons go to `/?start#/start`, which opens the welcome form

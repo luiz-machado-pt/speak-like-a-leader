@@ -5,6 +5,7 @@
 //   refund / chargeback / cancel      → block that code (the app checks GET /revoked)
 // GET  /revoked                       → codes that were refunded (the app downloads this)
 // /acct/...                           → learner accounts and the online backup of progress (see below)
+// GET  /admin/codes · POST /admin/codes {label,kind,code?} · POST /admin/codes/block {code}  (header x-admin-key) → hand-made codes
 // GET  /admin/learners[?format=csv]            (header x-admin-key) → every learner and how far they got (leads page)
 // GET  /admin/find?q=<email|code|transaction>   (header x-admin-key) → find a sale, for support
 // POST /admin/resend?t=<transaction>            (header x-admin-key) → send the email again
@@ -153,10 +154,11 @@ export default {
         const res = (await env.DB.prepare("SELECT a.email, a.name, a.lang, a.created, a.marketing, a.code, p.data, p.updated FROM accounts a LEFT JOIN progress p ON p.id = a.id ORDER BY a.created").all()).results || [];
         const rows = await Promise.all(res.map(async (r) => {
           let d = {}; try { d = (await unpack(r.data)) || {}; } catch {}
+          let gift = false; if (r.code) { try { const t = await env.SALES.get(`code:${r.code}`); gift = !!(t && (await env.SALES.get(`sale:${t}`, "json"))?.gift); } catch {} }
           const days = Object.entries(d.days || {}).filter(([, x]) => x && typeof x === "object");
           const done = days.filter(([, x]) => x.done).map(([k]) => +k).sort((x, y) => x - y);
           const open = days.filter(([, x]) => !x.done && x.at > 0).map(([k, x]) => ({ day: +k, step: x.at })).sort((x, y) => y.day - x.day)[0] || null;
-          return { email: r.email, name: r.name || "", lang: r.lang || "pt", created: r.created || "", active: r.updated || "", marketing: !!r.marketing, bought: !!r.code,
+          return { email: r.email, name: r.name || "", lang: r.lang || "pt", created: r.created || "", active: r.updated || "", marketing: !!r.marketing, bought: !!r.code && !gift, gift,
             done, open, industry: d.profile?.industry || "", tester: !!d.profile?.tester, talkMin: Math.round((d.talkSeconds || 0) / 60) };
         }));
         if (url.searchParams.get("format") !== "csv") return ajson({ count: rows.length, rows });
@@ -164,6 +166,42 @@ export default {
         const csv = ["email,name,lang,signed_up,last_active,days_done,last_day_done,in_progress_day,bought,weekly_tips,industry,talk_minutes,tester",
           ...rows.map((r) => [r.email, r.name, r.lang, r.created.slice(0, 10), r.active.slice(0, 10), r.done.length, r.done.length ? Math.max(...r.done) : "", r.open ? r.open.day : "", r.bought ? "yes" : "no", r.marketing ? "yes" : "no", r.industry, r.talkMin, r.tester ? "yes" : "no"].map(cell).join(","))].join("\n") + "\n";
         return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="alunos-${new Date().toISOString().slice(0, 10)}.csv"`, "cache-control": "no-store", ...cors() } });
+      }
+      if (path === "/admin/codes" && req.method === "GET") { // codes made by hand (gifts, partners, the owner's), with who used them
+        const list = (await env.SALES.get("gifts", "json")) || [];
+        const rows = [];
+        for (const t of list) {
+          const s = await env.SALES.get(`sale:${t}`, "json"); if (!s) continue;
+          let usedBy = "";
+          if (env.DB) { try { await ready(env); usedBy = (await env.DB.prepare("SELECT email FROM accounts WHERE code = ?").bind(s.code).first())?.email || ""; } catch {} }
+          rows.push({ code: s.code, label: s.name || "", kind: s.kind || "gift", created: s.at || "", status: s.status, usedBy, link: `${(env.APP_URL || "").replace(/\/?$/, "/")}#/unlock/${s.code}` });
+        }
+        return ajson({ count: rows.length, rows });
+      }
+      if (path === "/admin/codes" && req.method === "POST") { // {label, kind, code?}: a new code, or register one made with tools/codes.mjs
+        const b = await req.json().catch(() => ({}));
+        const label = String(b.label || "").trim().slice(0, 80), kind = ["gift", "partner", "owner", "test"].includes(b.kind) ? b.kind : "gift";
+        if (!label) return ajson({ error: "label" }, 400);
+        let code = String(b.code || "").trim().toUpperCase();
+        if (code && !/^SLL-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/.test(code)) return ajson({ error: "code format" }, 400);
+        if (code) { const raw = code.slice(4).replace("-", ""); if (check(raw.slice(0, 6)) !== raw.slice(6)) return ajson({ error: "not a valid code" }, 400); }
+        if (code && (await env.SALES.get(`code:${code}`))) return ajson({ error: "already registered" }, 409);
+        const t = code ? `gift-${code}` : `gift-${Date.now()}`;
+        if (!code) code = await codeFor(env.CODE_SECRET, t);
+        const s = { transaction: t, email: "", name: label, code, status: "approved", gift: true, kind, at: new Date().toISOString() };
+        await save(env, s);
+        const list = (await env.SALES.get("gifts", "json")) || []; list.push(t); await env.SALES.put("gifts", JSON.stringify(list));
+        return ajson({ ok: true, code, link: `${(env.APP_URL || "").replace(/\/?$/, "/")}#/unlock/${code}` });
+      }
+      if (path === "/admin/codes/block" && req.method === "POST") { // {code}: stop a hand-made code (it locks on the phone at the next check)
+        const b = await req.json().catch(() => ({})), code = String(b.code || "").trim().toUpperCase();
+        const t = code && (await env.SALES.get(`code:${code}`)), s = t && (await env.SALES.get(`sale:${t}`, "json"));
+        if (!s || !s.gift) return ajson({ error: "not a hand-made code" }, 404);
+        s.status = "revoked"; await save(env, s);
+        const list = (await env.SALES.get("revoked", "json")) || [];
+        if (!list.includes(code)) { list.push(code); await env.SALES.put("revoked", JSON.stringify(list)); }
+        if (env.DB) { try { await ready(env); await env.DB.prepare("UPDATE accounts SET code = NULL WHERE code = ?").bind(code).run(); } catch {} }
+        return ajson({ ok: true });
       }
       if (path === "/admin/find") return json(await find(env, url.searchParams.get("q") || ""));
       if (path === "/admin/errors") { // ?days=7 → most frequent errors first

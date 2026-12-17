@@ -67,6 +67,15 @@ td .sm { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px
   table.ltable td.muted .sm { display: inline; margin-left: 6px; }
   table.ltable .pbar { max-width: none; }
 }
+.tag.gift { background: #F3EEFF; color: #6B3FD6; }
+.newcode { display: grid; gap: 8px; grid-template-columns: 1fr 160px; margin-bottom: 12px; }
+.newcode select { height: 44px; border-radius: 12px; border: 1.5px solid var(--line); padding: 0 12px; font: 500 15px var(--body); background: #fff; }
+.newcode input { height: 44px; }
+.newcode .row3 { grid-column: 1 / -1; display: flex; gap: 8px; }
+.newcode .row3 input { flex: 1; }
+@media (max-width: 560px) { .newcode { grid-template-columns: 1fr; } }
+td.code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; white-space: nowrap; }
+.mini { height: 32px; padding: 0 10px; font-size: 12.5px; border-radius: 9px; }
 [hidden] { display: none !important; }
 @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } .stat { padding: 12px; } .stat b { font-size: 22px; } .stat span { font-size: 11.5px; } .hide-m { display: none; } }
 </style>
@@ -95,8 +104,14 @@ td .sm { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px
           <button type="button" class="on" data-tab="learners">Alunos <span class="n" data-n="learners">0</span></button>
           <button type="button" data-tab="waitlist">Traveler <span class="n" data-n="waitlist">0</span></button>
           <button type="button" data-tab="optins">Dicas <span class="n" data-n="optins">0</span></button>
+          <button type="button" data-tab="codes">Códigos <span class="n" data-n="codes">0</span></button>
         </div>
       </div>
+      <form class="newcode" data-newcode hidden>
+        <input placeholder="Para quem? (ex.: Vinh Giang team)" data-cl required maxlength="80">
+        <select data-ck><option value="partner">Parceiro</option><option value="gift">Presente</option><option value="test">Teste</option><option value="owner">Meu</option></select>
+        <div class="row3"><input placeholder="Código existente (opcional)" data-cc><button class="btn" type="submit" style="background:var(--blue);color:#fff">Gerar código</button></div>
+      </form>
       <div class="chips" data-filters></div>
       <div class="tools"><input type="search" placeholder="Buscar e-mail ou nome" data-q><button class="btn" type="button" data-copy>Copiar e-mails</button><button class="btn" type="button" data-csv>Baixar CSV</button></div>
       <div style="overflow-x:auto"><table data-table><thead data-head></thead><tbody data-rows></tbody></table></div>
@@ -118,7 +133,7 @@ const dayName = (n) => { const d = DAYS.find((x) => x.day === n); if (!d) return
   const num = (d.label || "").replace(/\D+/g, ""); return num ? "Dia " + num : d.label ? "Desafio final" : "Dia " + d.day; };
 const KEY = "sll.leads.key", $ = (s) => document.querySelector(s);
 let key = ""; try { key = localStorage.getItem(KEY) || ""; } catch {}
-let data = { learners: [], waitlist: [], optins: [] }, tab = "learners", filter = "all";
+let data = { learners: [], waitlist: [], optins: [], codes: [] }, tab = "learners", filter = "all";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const day = (iso) => { if (!iso) return ""; const [y, m, d] = iso.slice(0, 10).split("-"); return `${d}/${m}/${y}`; };
 const toast = (t) => { const el = $("[data-toast]"); el.textContent = t; el.classList.add("in"); setTimeout(() => el.classList.remove("in"), 1800); };
@@ -129,9 +144,16 @@ async function get(path) {
   if (!r.ok) throw new Error("servidor " + r.status);
   return r.json();
 }
+async function post(path, body) {
+  const r = await fetch(CODES_URL + path, { method: "POST", headers: { "x-admin-key": key, "content-type": "application/json" }, body: JSON.stringify(body), cache: "no-store" });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || "servidor " + r.status);
+  return j;
+}
 async function load() {
   const [l, w, o] = await Promise.all([get("/admin/learners").catch(() => ({ rows: [], missing: true })), get("/admin/waitlist?course=traveler&format=json"), get("/admin/optins?format=json")]);
-  data = { learners: l.rows || [], waitlist: w.rows || [], optins: o.rows || [] };
+  const c = await get("/admin/codes").catch(() => ({ rows: [], missing: true })); codesMissing = !!c.missing;
+  data = { learners: l.rows || [], waitlist: w.rows || [], optins: o.rows || [], codes: c.rows || [] };
   learnersMissing = !!l.missing;
   $("[data-updated]").textContent = "Atualizado às " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
   const today = new Date().toISOString().slice(0, 10), week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
@@ -142,17 +164,24 @@ async function load() {
     <div class="stat"><b>${real.filter((r) => r.bought).length}</b><span>compraram</span></div>
     <div class="stat"><b>${recent}</b><span>novos em 7 dias</span></div>
     <div class="stat"><b>${data.waitlist.length}</b><span>lista Traveler</span></div>`;
-  for (const k of ["learners", "waitlist", "optins"]) $(`[data-n="${k}"]`).textContent = k === "learners" ? real.length : data[k].length;
+  for (const k of ["learners", "waitlist", "optins", "codes"]) $(`[data-n="${k}"]`).textContent = k === "learners" ? real.length : data[k].length;
   draw();
 }
-let learnersMissing = false;
+let learnersMissing = false, codesMissing = false;
+const KIND = { partner: "Parceiro", gift: "Presente", test: "Teste", owner: "Meu" };
+function codeRow(r) {
+  const st = r.status === "revoked" ? '<span class="tag">Bloqueado</span>' : r.usedBy ? '<span class="tag buy">Em uso</span>' : '<span class="tag tip">Não usado</span>';
+  return `<tr><td><b>${esc(r.label)}</b><span class="sm">${KIND[r.kind] || r.kind} · ${day(r.created)}</span></td>
+    <td class="code">${esc(r.code)}<span class="sm" style="font-family:var(--body);font-weight:500">${r.usedBy ? "usado por " + esc(r.usedBy) : ""}</span></td><td>${st}</td>
+    <td style="white-space:nowrap"><button class="btn mini" type="button" data-copylink="${esc(r.link)}">Copiar link</button>${r.status !== "revoked" && r.kind !== "owner" ? ` <button class="btn mini" type="button" data-block="${esc(r.code)}">Bloquear</button>` : ""}</td></tr>`;
+}
 const daysAgo = (iso) => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : null;
 const FILTERS = [["all", "Todos"], ["nobuy", "Sem compra"], ["bought", "Compraram"], ["stopped", "Parados há 3+ dias"], ["tests", "Testes"]];
 const passes = (r) => filter === "all" ? !r.tester : filter === "nobuy" ? !r.tester && !r.bought : filter === "bought" ? !r.tester && r.bought
   : filter === "stopped" ? !r.tester && !r.bought && (daysAgo(r.active || r.created) ?? 0) >= 3 : r.tester;
 function rows() {
   const q = $("[data-q]").value.trim().toLowerCase();
-  return [...data[tab]].reverse().filter((r) => (tab !== "learners" || passes(r)) && (!q || (r.email + " " + (r.name || "")).toLowerCase().includes(q)));
+  return [...data[tab]].reverse().filter((r) => (tab !== "learners" || passes(r)) && (!q || [r.email, r.name, r.label, r.code, r.usedBy].filter(Boolean).join(" ").toLowerCase().includes(q)));
 }
 function progress(r) {
   const n = r.done.length, last = n ? Math.max(...r.done) : 0;
@@ -160,7 +189,7 @@ function progress(r) {
   return `<span class="prog">${n} de ${TOTAL} dias</span><span class="sm">${where}${r.talkMin ? ` · ${r.talkMin} min falando` : ""}</span><div class="pbar"><i style="width:${Math.round((n / TOTAL) * 100)}%"></i></div>`;
 }
 function learnerRow(r) {
-  const tags = [r.bought ? '<span class="tag buy">Comprou</span>' : "", r.marketing ? '<span class="tag tip">Dicas</span>' : "", r.tester ? '<span class="tag test">Teste</span>' : ""].filter(Boolean).join(" ");
+  const tags = [r.bought ? '<span class="tag buy">Comprou</span>' : "", r.gift ? '<span class="tag gift">Presente</span>' : "", r.marketing ? '<span class="tag tip">Dicas</span>' : "", r.tester ? '<span class="tag test">Teste</span>' : ""].filter(Boolean).join(" ");
   const ago = daysAgo(r.active || r.created);
   return `<tr><td class="email">${esc(r.email)}<span class="nm">${esc(r.name || "")}${r.lang === "en" ? " · EN" : ""}</span></td>
     <td>${progress(r)}</td><td>${tags}</td>
@@ -171,7 +200,20 @@ function draw() {
   $("[data-filters]").hidden = tab !== "learners"; $("[data-csv]").hidden = tab !== "learners";
   $("[data-filters]").innerHTML = FILTERS.map(([k, t]) => `<button type="button" class="${k === filter ? "on" : ""}" data-f="${k}">${t}</button>`).join("");
   document.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { filter = b.dataset.f; draw(); }));
-  $("[data-table]").classList.toggle("ltable", tab === "learners");
+  $("[data-table]").classList.toggle("ltable", tab === "learners" || tab === "codes");
+  $("[data-newcode]").hidden = tab !== "codes"; $("[data-copy]").hidden = tab === "codes";
+  if (tab === "codes") {
+    $("[data-filters]").hidden = true; $("[data-csv]").hidden = true;
+    $("[data-head]").innerHTML = "<tr><th>Para quem</th><th>Código</th><th>Status</th><th></th></tr>";
+    $("[data-rows]").innerHTML = codesMissing ? `<tr><td colspan="4" class="empty">Atualize o worker no Cloudflare para ver os códigos.</td></tr>`
+      : list.length ? list.map(codeRow).join("") : `<tr><td colspan="4" class="empty">Nenhum código ainda.</td></tr>`;
+    document.querySelectorAll("[data-copylink]").forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copylink); toast("Link copiado"); } catch { toast(b.dataset.copylink); } }));
+    document.querySelectorAll("[data-block]").forEach((b) => (b.onclick = async () => {
+      if (!confirm(`Bloquear ${b.dataset.block}? Quem usa este código perde o acesso.`)) return;
+      try { await post("/admin/codes/block", { code: b.dataset.block }); await load(); toast("Código bloqueado"); } catch (e) { toast("Erro: " + e.message); }
+    }));
+    return;
+  }
   if (tab === "learners") {
     $("[data-head]").innerHTML = "<tr><th>Aluno</th><th>Progresso</th><th>Status</th><th>Entrou</th></tr>";
     $("[data-rows]").innerHTML = learnersMissing ? `<tr><td colspan="4" class="empty">Atualize o worker no Cloudflare para ver os alunos.</td></tr>`
@@ -199,6 +241,16 @@ $("[data-logout]").onclick = () => { try { localStorage.removeItem(KEY); } catch
 $("[data-refresh]").onclick = () => load().then(() => toast("Atualizado")).catch((e) => toast("Erro: " + e.message));
 document.querySelectorAll("[data-tab]").forEach((b) => (b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll("[data-tab]").forEach((x) => x.classList.toggle("on", x === b)); draw(); }));
 $("[data-q]").oninput = draw;
+$("[data-newcode]").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const label = $("[data-cl]").value.trim(), code = $("[data-cc]").value.trim(), kind = $("[data-ck]").value;
+  if (!label) return;
+  try {
+    const j = await post("/admin/codes", { label, kind, ...(code ? { code } : {}) });
+    $("[data-cl]").value = ""; $("[data-cc]").value = ""; await load();
+    try { await navigator.clipboard.writeText(j.link); toast(`${j.code} criado · link copiado`); } catch { toast(`${j.code} criado`); }
+  } catch (err) { toast(err.message === "not a valid code" ? "Esse código não é válido" : err.message === "already registered" ? "Esse código já está registrado" : "Erro: " + err.message); }
+});
 $("[data-csv]").onclick = async () => {
   try {
     const r = await fetch(CODES_URL + "/admin/learners?format=csv", { headers: { "x-admin-key": key }, cache: "no-store" });
