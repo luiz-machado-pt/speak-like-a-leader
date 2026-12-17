@@ -640,3 +640,16 @@ input.invalid { border-color: #C8211B !important; box-shadow: 0 0 0 3px rgba(200
 .twtabs button.on { background: var(--hl); border-color: var(--hl); color: #fff; }
 /* typing on a phone: the bottom menu steps aside (iPhone Safari misplaces fixed bars while the keyboard is open) */
 @media (hover: none) { html.kb nav.tabs, html.kb .fb, html.kb .ver { visibility: hidden; } }
+/* First Take: choose one of the ready-made answers (numbered circles, one answer card) */
+.pick3 { display: flex; flex-direction: column; gap: 14px; }
+.pickhint { margin: 0; font-size: 14px; line-height: 1.45; color: var(--muted); }
+.pickdots { display: flex; justify-content: center; gap: 18px; padding: 4px 0; }
+.pickdot { width: 52px; height: 52px; border-radius: 50%; border: 2px solid var(--line); background: var(--surface, #fff); color: var(--ink); font: 700 19px var(--head, inherit); cursor: pointer; display: grid; place-items: center; transition: transform .15s ease, background .2s ease, border-color .2s ease, box-shadow .2s ease; -webkit-tap-highlight-color: transparent; }
+.pickdot:active { transform: scale(.94); }
+.pickdot.on { background: var(--hl); border-color: var(--hl); color: #fff; box-shadow: 0 0 0 5px color-mix(in srgb, var(--hl) 18%, transparent), 0 10px 22px -10px color-mix(in srgb, var(--hl) 70%, transparent); }
+.pickcard { background: #fff; border-radius: 22px; padding: 18px 18px 16px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 1px 2px rgba(15,18,34,.05), 0 14px 34px -18px rgba(15,18,34,.28); border: 1px solid color-mix(in srgb, var(--hl) 14%, var(--line)); }
+.pickcard:has(.kara.playing) { box-shadow: 0 0 0 2px color-mix(in srgb, var(--hl) 55%, transparent), 0 10px 30px -12px color-mix(in srgb, var(--hl) 60%, transparent); }
+.picktitle { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--hl); }
+.pickcard .example { margin: 0; font-size: 16.5px; line-height: 1.6; color: var(--ink); max-height: 34vh; overflow-y: auto; }
+.pickactions { display: flex; gap: 10px; align-items: center; margin-top: 4px; }
+.pickactions .btn.primary { flex: 1; }

@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "17.7";
+export const APP_VERSION = "17.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1662,9 +1662,9 @@ function stepRecord(day, idx, step) {
       ? `<div class="textbox" data-readbox data-selfui><p class="script" data-script>${(script.match(/[^.!?]+[.!?]+/g) || [script]).map((t, i) => `<span class="sent" role="button" tabindex="0" data-sent="${i}">${esc(t.trim())}</span>`).join(" ")}</p></div>
          ${voicePlayerHTML(L("Hear the text", "Ouvir o texto"))}
          <div class="btnrow" style="align-items:center"><label class="toggle small"><input type="checkbox" data-slowmodel> ${L("Slow voice", "Voz lenta")}</label><span class="small muted" data-senthint>${L("Tap a sentence to hear only that one.", "Toque numa frase para ouvir só ela.")}</span></div>`
-      : question ? "" : `<div class="card"><span class="label">${L("Your prompt", "Sua pergunta")}</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${isPT() && (step.promptText ? step.promptText_pt : P.text_pt) ? `<p class="gloss" lang="pt-BR">${esc(step.promptText ? step.promptText_pt : P.text_pt)}</p>` : ""}${P.starter && !card ? `<p class="small muted">${L("Starter", "Para começar")}: “${esc(P.starter)}”</p>` : ""}</div>`}
+      : question || hasExamples ? "" : `<div class="card"><span class="label">${L("Your prompt", "Sua pergunta")}</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${isPT() && (step.promptText ? step.promptText_pt : P.text_pt) ? `<p class="gloss" lang="pt-BR">${esc(step.promptText ? step.promptText_pt : P.text_pt)}</p>` : ""}${P.starter && !card ? `<p class="small muted">${L("Starter", "Para começar")}: “${esc(P.starter)}”</p>` : ""}</div>`}
     ${hasExamples ? `${ds.guide != null ? `<div class="guidecard" data-guidecard>
-        <div class="guidehead"><span class="label">${L("Your guide", "Seu guia")}</span>
+        <div class="guidehead"><span class="label">${ds.guide != null && T(P, "suggestions")?.[ds.guide] ? esc(tok(T(P, "suggestions")[ds.guide])) : L("Your guide", "Seu guia")}</span>
           <div class="gactions"><button class="gbtn" data-kwview aria-pressed="${ds.kw ? "true" : "false"}">${ds.kw ? L("Full text", "Texto") : L("Keywords", "Tópicos")}</button>${lockGuide ? "" : `<button class="gbtn" data-editguide>${I.pen} ${L("Change", "Trocar")}</button>`}</div></div>
         <div class="gtextwrap"><div class="textbox" data-guide></div>
           <div class="gover" data-gover hidden><span class="spinner"></span><b>${L("Converting to audio…", "Convertendo em áudio…")}</b><span class="small" data-goverpct></span></div></div>
@@ -1673,10 +1673,13 @@ function stepRecord(day, idx, step) {
           <div class="gmeta"><b data-gstate>${L("Listen to your guide", "Ouvir seu guia")}</b><div class="gprog"><i data-gprog></i></div>${SKIP_CHIPS.replace("data-pzspeed", "data-gspeed")}</div>
           <button class="gstop" data-gstop aria-label="${L("Stop", "Parar")}" hidden><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/></svg></button>
         </div></div>` : ""}
-      ${needPick ? `<div class="howto" data-howto>${I.pen}<span>${L("<b>Pick one of these answers, then record it.</b> In the Hot Take you'll say the same text again, so you can hear your before and after.", "<b>Escolha uma destas respostas e depois grave.</b> No Improviso você vai dizer o mesmo texto de novo, para ouvir o seu antes e depois.")}</span></div>
-        <div data-pages data-pickpages>${P.examples.map((t, i) => `<div class="card accent"><b>${esc(tok(T(P, "suggestions")?.[i] || L("Answer ", "Resposta ") + (i + 1)))}</b>
+      ${needPick ? `<div class="pick3" data-pick3>
+        <p class="pickhint" data-howto>${L("Choose a situation, then record it. In the Hot Take you'll say the same text again.", "Escolha uma situação e depois grave. No Improviso você vai dizer o mesmo texto de novo.")}</p>
+        <div class="pickdots" role="tablist" aria-label="${L("Answers", "Respostas")}">${P.examples.map((t, i) => `<button type="button" role="tab" class="pickdot${i === (ds.peek ?? 0) ? " on" : ""}" aria-selected="${i === (ds.peek ?? 0)}" data-peek="${i}"><span>${i + 1}</span></button>`).join("")}</div>
+        ${P.examples.map((t, i) => `<div class="pickcard" data-pickcard="${i}"${i === (ds.peek ?? 0) ? "" : " hidden"}>
+          <span class="picktitle">${esc(tok(T(P, "suggestions")?.[i] || L("Answer ", "Resposta ") + (i + 1)))}</span>
           <p class="example" data-exin="${i}">${exampleHTML(t)}</p>
-          <div class="btnrow"><button class="btn small ghost" style="background:#fff" data-exinlisten="${i}">${I.speaker} ${L("Listen", "Ouvir")}</button><button class="btn small primary" data-exinuse="${i}">${L("Use this one", "Usar esta")}</button></div></div>`).join("")}</div>` : ""}` : ""}
+          <div class="pickactions"><button class="btn small ghost" data-exinlisten="${i}">${I.speaker} ${L("Listen", "Ouvir")}</button><button class="btn primary" data-exinuse="${i}">${L(`Use answer ${i + 1}`, `Usar a resposta ${i + 1}`)}</button></div></div>`).join("")}</div>` : ""}` : ""}
     ${listenStep ? `<button class="btn small ghost" style="align-self:flex-start" data-replay>${I.speaker} ${L("Replay the meeting", "Ouvir a reunião de novo")}</button>` : ""}
     ${isHot ? `<p class="small muted">${lockGuide ? (ds.guide != null ? L("Same text as your First Take, so you can compare before and after. Today's skill:", "Mesmo texto da sua primeira tentativa, para comparar o antes e o depois. Habilidade de hoje:") : L("Same prompt as your First Take, in your own words again, so you can compare before and after. Today's skill:", "Mesmo tema da sua primeira tentativa, de novo com suas palavras, para comparar o antes e o depois. Habilidade de hoje:")) : L("Same prompt as your First Take. Today's skill:", "Mesmo tema da sua primeira tentativa. Habilidade de hoje:")} <b>${esc(T(D, "summary"))}</b></p>` : ""}
     ${step.interrupt ? DOJO_HINT : ""}
@@ -1704,10 +1707,15 @@ function stepRecord(day, idx, step) {
   });
   const showGuide = () => { const g = q("[data-guide]"); if (!g || ds.guide == null || !P.examples?.[ds.guide]) return; g.hidden = false; g.innerHTML = ds.kw ? keywordsHTML(P.examples[ds.guide], `d${day}e${ds.guide}`) + `<p class="small muted" style="margin-top:8px">${L("Speak from these notes. Don't read: look up and talk.", "Fale a partir destas notas. Não leia: olhe para a frente e fale.")}</p>` : `<p class="example">${exampleHTML(P.examples[ds.guide], { key: `d${day}e${ds.guide}` })}</p>`; };
   showGuide();
+  app.querySelectorAll("[data-peek]").forEach((b) => (b.onclick = () => {
+    stopSpeech(); ds.peek = +b.dataset.peek;
+    app.querySelectorAll("[data-peek]").forEach((x) => { const on = x === b; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); });
+    app.querySelectorAll("[data-pickcard]").forEach((c) => (c.hidden = +c.dataset.pickcard !== ds.peek));
+  }));
   app.querySelectorAll("[data-exinlisten]").forEach((b) => (b.onclick = () => { const i = +b.dataset.exinlisten; speakHL(q(`[data-exin="${i}"]`), exampleSpeech(P.examples[i], `d${day}e${i}`), { voiceName: S.profile.voice, long: true }); }));
   app.querySelectorAll("[data-exinuse]").forEach((b) => (b.onclick = () => { stopSpeech(); ds.guide = +b.dataset.exinuse; persist(); stepRecord(day, idx, step); }));
   if (q("[data-examples]")) q("[data-examples]").onclick = () => examplesSheet(day, P, (i) => { ds.guide = i; persist(); stepRecord(day, idx, step); });
-  if (q("[data-editguide]")) q("[data-editguide]").onclick = () => examplesSheet(day, P, (i) => { ds.guide = i; persist(); stepRecord(day, idx, step); }, ds.guide);
+  if (q("[data-editguide]")) q("[data-editguide]").onclick = () => { stopSpeech(); ds.peek = ds.guide; ds.guide = null; persist(); stepRecord(day, idx, step); }; // back to the 1 · 2 · 3 choice
   // Guide player: one round button plays / pauses / resumes; speed and stop sit beside it.
   const gp = q("[data-guidecard]");
   if (gp) {
