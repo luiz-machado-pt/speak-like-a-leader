@@ -97,4 +97,6 @@ and sets `localStorage["sll.landed"]` (no more automatic redirect; the page stay
 with a course picker (one account, one install), course-specific access codes and one Hotmart product per course.
 Screenshots in `leader/img/` are real app screens (no speaker video frames); the one exception is
 `studio-video.jpg`, a heavily blurred frame of Obama's farewell address (White House video, public domain) for the player mock.
+Schools one-pager: source `launch/schools/one-pager.html`, printed to `launch/schools/speak-like-a-leader-for-schools.pdf` (A4, Playwright `page.pdf`);
+a copy at `leader/speak-like-a-leader-for-schools.pdf` is linked from the "For language schools" block on both course pages (copy it again after changes).
 Sample audio: `leader/audio/` (record with `NODE_USE_ENV_PROXY=1 node tools/landing-audio.mjs`).
