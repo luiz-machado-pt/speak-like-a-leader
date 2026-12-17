@@ -173,7 +173,7 @@ function codeRow(r) {
   const st = r.status === "revoked" ? '<span class="tag">Blocked</span>' : r.usedBy ? '<span class="tag buy">In use</span>' : '<span class="tag tip">Not used</span>';
   return `<tr><td><b>${esc(r.label)}</b><span class="sm">${KIND[r.kind] || r.kind} · ${day(r.created)}</span></td>
     <td class="code">${esc(r.code)}<span class="sm" style="font-family:var(--body);font-weight:500">${r.usedBy ? "used by " + esc(r.usedBy) : ""}</span></td><td>${st}</td>
-    <td style="white-space:nowrap"><button class="btn mini" type="button" data-copylink="${esc(r.link)}">Copy link</button>${r.status !== "revoked" && r.kind !== "owner" ? ` <button class="btn mini" type="button" data-block="${esc(r.code)}">Block</button>` : ""}</td></tr>`;
+    <td style="white-space:nowrap"><button class="btn mini" type="button" data-copylink="${esc(r.link)}">Copy link</button>${r.status !== "revoked" && r.kind !== "owner" ? ` <button class="btn mini" type="button" data-block="${esc(r.code)}">Block</button>` : ""}${r.status === "revoked" ? ` <button class="btn mini" type="button" data-remove="${esc(r.code)}">Remove</button>` : ""}</td></tr>`;
 }
 const daysAgo = (iso) => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : null;
 const FILTERS = [["all", "All"], ["nobuy", "Not bought"], ["bought", "Bought"], ["stopped", "Inactive 3+ days"], ["tests", "Testers"]];
@@ -208,6 +208,10 @@ function draw() {
     $("[data-rows]").innerHTML = codesMissing ? `<tr><td colspan="4" class="empty">Update the worker in Cloudflare to see the codes.</td></tr>`
       : list.length ? list.map(codeRow).join("") : `<tr><td colspan="4" class="empty">No codes yet.</td></tr>`;
     document.querySelectorAll("[data-copylink]").forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copylink); toast("Link copied"); } catch { toast(b.dataset.copylink); } }));
+    document.querySelectorAll("[data-remove]").forEach((b) => (b.onclick = async () => {
+      if (!confirm(`Remove ${b.dataset.remove} from the list? It stays blocked.`)) return;
+      try { await post("/admin/codes/remove", { code: b.dataset.remove }); await load(); toast("Code removed"); } catch (e) { toast("Error: " + e.message); }
+    }));
     document.querySelectorAll("[data-block]").forEach((b) => (b.onclick = async () => {
       if (!confirm(`Block ${b.dataset.block}? Whoever uses this code loses access.`)) return;
       try { await post("/admin/codes/block", { code: b.dataset.block }); await load(); toast("Code blocked"); } catch (e) { toast("Error: " + e.message); }

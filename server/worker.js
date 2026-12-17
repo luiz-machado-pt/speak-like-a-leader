@@ -5,7 +5,7 @@
 //   refund / chargeback / cancel      → block that code (the app checks GET /revoked)
 // GET  /revoked                       → codes that were refunded (the app downloads this)
 // /acct/...                           → learner accounts and the online backup of progress (see below)
-// GET  /admin/codes · POST /admin/codes {label,kind,code?} · POST /admin/codes/block {code}  (header x-admin-key) → hand-made codes
+// GET  /admin/codes · POST /admin/codes {label,kind,code?} · POST /admin/codes/block|remove {code}  (header x-admin-key) → hand-made codes
 // GET  /admin/learners[?format=csv]            (header x-admin-key) → every learner and how far they got (leads page)
 // GET  /admin/find?q=<email|code|transaction>   (header x-admin-key) → find a sale, for support
 // POST /admin/resend?t=<transaction>            (header x-admin-key) → send the email again
@@ -192,6 +192,15 @@ export default {
         await save(env, s);
         const list = (await env.SALES.get("gifts", "json")) || []; list.push(t); await env.SALES.put("gifts", JSON.stringify(list));
         return ajson({ ok: true, code, link: `${(env.APP_URL || "").replace(/\/?$/, "/")}#/unlock/${code}` });
+      }
+      if (path === "/admin/codes/remove" && req.method === "POST") { // {code}: take a blocked code off the list (it stays blocked)
+        const b = await req.json().catch(() => ({})), code = String(b.code || "").trim().toUpperCase();
+        const t = code && (await env.SALES.get(`code:${code}`)), s = t && (await env.SALES.get(`sale:${t}`, "json"));
+        if (!s || !s.gift) return ajson({ error: "not a hand-made code" }, 404);
+        if (s.status !== "revoked") return ajson({ error: "block it first" }, 409);
+        const list = ((await env.SALES.get("gifts", "json")) || []).filter((x) => x !== t);
+        await env.SALES.put("gifts", JSON.stringify(list));
+        return ajson({ ok: true });
       }
       if (path === "/admin/codes/block" && req.method === "POST") { // {code}: stop a hand-made code (it locks on the phone at the next check)
         const b = await req.json().catch(() => ({})), code = String(b.code || "").trim().toUpperCase();
