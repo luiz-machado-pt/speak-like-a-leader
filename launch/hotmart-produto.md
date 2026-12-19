@@ -65,7 +65,7 @@ O app grava, mostra o que funcionou e o que ajustar, e você tenta de novo na ho
 - **Você ouve a sua própria voz.** No Dia 1 você grava o seu ponto de partida. No último dia, compara com hoje.
 - **Feedback automático em cada gravação:** quanto do que você disse foi entendido, palavras por minuto, vícios de linguagem ("um", "uh") por minuto, melodia e força dos finais de frase, e estrutura da sua resposta.
 - **A análise acontece no próprio celular.** Suas gravações ficam no seu aparelho.
-- **Textos da sua área.** As leituras, reuniões e perguntas se adaptam à sua área: negócios em geral, tecnologia/TI, vendas e sucesso do cliente, finanças, RH, marketing, operações e logística, ou saúde.
+- **Textos da sua área.** As leituras, reuniões e perguntas se adaptam à sua área: negócios em geral, tecnologia/TI, vendas e sucesso do cliente, finanças, RH, marketing, operações e logística, saúde, ou alimentação e hospitalidade.
 - **Uma voz modelo para imitar.** Todos os textos têm áudio com uma voz natural de estúdio (uma voz de IA), e cada palavra se destaca na tela enquanto você ouve.
 
 ### O que tem dentro: 4 semanas, 24 sessões

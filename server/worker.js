@@ -746,7 +746,7 @@ async function bump(env, name) {
     await env.DB.prepare("INSERT INTO events (day, name, n) VALUES (?, ?, 1) ON CONFLICT (day, name) DO UPDATE SET n = n + 1").bind(now().slice(0, 10), name).run();
   } catch (e) { console.error(e); }
 }
-const INDUSTRY_PT = { general: "Geral", tech: "Tecnologia", sales: "Vendas", marketing: "Marketing", finance: "Finanças", hr: "RH", ops: "Operações", health: "Saúde" };
+const INDUSTRY_PT = { general: "Geral", tech: "Tecnologia", sales: "Vendas", marketing: "Marketing", finance: "Finanças", hr: "RH", ops: "Operações", health: "Saúde", food: "Alimentação" };
 const EVENT_PT = { first_open: "Abriram o app", welcome_done: "Terminaram a página de boas-vindas", welcome_skip_steps: "Começaram sem baixar o modelo", day1_start: "Começaram o Dia 1", day1_done: "Concluíram o Dia 1", day2_done: "Concluíram o Dia 2", day3_done: "Concluíram o Dia 3 (fim do grátis)", unlock_view: "Viram a tela de compra", buy_click: "Tocaram em Comprar", code_ok: "Ativaram um código", installed: "Instalaram na Tela de Início", sale: "Vendas", refund: "Reembolsos", waitlist_traveler: "Lista de espera: Traveler" };
 const mailBox = (title, rows) => `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#0F1222">
   <h2 style="margin:0 0 16px;font-size:20px">${title}</h2><table style="border-collapse:collapse;width:100%;font-size:15px">${rows}</table>

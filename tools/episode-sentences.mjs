@@ -1,3 +1,4 @@
+import { INDUSTRY_ORDER } from "../js/industries.js";
 // Collect every sentence Listen mode can speak (all days, all industries) into tools/episode-sentences.json,
 // so the recording list (tools/sentences.mjs) includes them and episodes play fully in the course voice.
 // Run after changing lesson content (needs the app served on :8765, e.g. `python3 -m http.server 8765`):
@@ -12,7 +13,7 @@ await p.goto(base + "?ep" + Date.now());
 await p.evaluate(() => { localStorage.clear(); localStorage.setItem("sll.progress.v1", JSON.stringify({ profile: { name: "Ana", onboarded: true, lang: "en", industry: "general" }, days: {}, sounds: [] })); });
 await p.goto(base + "?ep" + Date.now()); await p.waitForFunction(() => typeof window.__epTexts === "function");
 const all = new Set();
-for (const ind of ["general", "tech", "sales", "marketing", "finance", "hr", "ops", "health"])
+for (const ind of INDUSTRY_ORDER)
   for (let r = 0; r < 12; r++) { // questions and cards are drawn at random: draw many times
     (await p.evaluate((i) => window.__epTexts(i), ind)).forEach((t) => all.add(t));
   }
