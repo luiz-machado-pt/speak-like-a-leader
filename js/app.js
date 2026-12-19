@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "18.9";
+export const APP_VERSION = "19.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2141,7 +2141,17 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     const resEl = app.querySelector(`[data-res="${id}"]`);
     let list = resEl && resEl.parentNode.querySelector(`[data-tries="${id}"]`);
     if (resEl && !list) { list = document.createElement("div"); list.className = "tries"; list.dataset.tries = id; resEl.after(list); }
-    const drawTries = () => { if (!list) return; list.innerHTML = tries.map((x) => `<div class="try">${x.clip ? `<button class="trplay" type="button" data-tryplay="${esc(x.clip)}" aria-label="${L(`Play try ${x.n}`, `Ouvir a ${x.n}ª tentativa`)}">${PLAY_SVG}</button>` : ""}<span class="tn">${L(`#${x.n}`, `${x.n}ª`)}</span>${x.match != null ? `<span class="chip ${x.match >= 90 ? "on" : "miss"}">${x.match}%</span>` : `<span class="chip${x.miss ? " miss" : ""}">${esc(x.msg || "")}</span>`}${x.text ? `<span class="small muted">“${esc(x.text)}”</span>` : ""}${x.pts ? `<span class="trpts${x.fresh ? " pop" : ""}">+${x.pts} ★</span>` : ""}<button class="trdel" type="button" data-trydel="${x.n}" aria-label="${L(`Delete try ${x.n}`, `Apagar a ${x.n}ª tentativa`)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`).join(""); };
+    // one calm line per try: play, score, try number, points, delete; what the machine heard only when it differs
+    const TRASH = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
+    const heard = (x) => { const want = new Set(words(t)); return x.text.split(/(\s+)/).map((w) => (/\S/.test(w) && !want.has(words(w)[0]) ? esc(w).replace(/[\p{L}\p{N}'’-]+/u, (m) => `<mark>${m}</mark>`) : esc(w))).join(""); };
+    const drawTries = () => { if (!list) return; list.innerHTML = tries.map((x) => `<div class="try">
+      ${x.clip ? `<button class="trplay" type="button" data-tryplay="${esc(x.clip)}" aria-label="${L(`Play try ${x.n}`, `Ouvir a ${x.n}ª tentativa`)}">${PLAY_SVG}</button>` : `<span class="trplay off" aria-hidden="true"></span>`}
+      <span class="trscore ${x.match == null ? "none" : x.match >= 90 ? "good" : "fair"}">${x.match != null ? `${x.match}%` : "–"}</span>
+      <span class="tn">${L(`Try ${x.n}`, `${x.n}ª tentativa`)}</span>
+      ${x.pts ? `<span class="trpts${x.fresh ? " pop" : ""}">+${x.pts} ★</span>` : ""}
+      <button class="trdel" type="button" data-trydel="${x.n}" aria-label="${L(`Delete try ${x.n}`, `Apagar a ${x.n}ª tentativa`)}">${TRASH}</button>
+      ${x.match == null && x.msg ? `<p class="trnote${x.miss ? " warn" : ""}">${esc(x.msg)}</p>` : x.text && x.match < 100 ? `<p class="trnote">${L("Heard:", "Ouvimos:")} “${heard(x)}”</p>` : ""}
+    </div>`).join(""); };
     // play a try's own recording (one at a time; tapping again pauses)
     list?.addEventListener("click", (e) => {
       const b = e.target.closest("[data-tryplay]"); if (b) return playTry(b);
