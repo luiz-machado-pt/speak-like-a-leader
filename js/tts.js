@@ -169,6 +169,28 @@ for (const ev of ["touchend", "click", "keydown"]) document.addEventListener(ev,
 // ---------- word-by-word progress (for highlighting the words being said) ----------
 // Words are whitespace-separated tokens of each spoken sentence, as split by splitForSpeech.
 const wordsOf = (t) => normalize(t).split(/\s+/).filter(Boolean);
+// Say one word of a recorded text in the course voice: the n-th spoken word, cut from its sentence's clip.
+let wctx = null, wsrc = null;
+export async function sayWord(text, n, voiceName = "") {
+  // the audio context is opened inside the tap (iPhone only allows sound started by a gesture)
+  try { wctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (wctx.state === "suspended") wctx.resume(); } catch { return false; }
+  try { wsrc?.stop(); } catch {}
+  const items = splitForSpeech(text).filter((x) => x.text);
+  let it = null, k = n;
+  for (const x of items) { const c = wordsOf(x.text).length; if (k < c) { it = x; break; } k -= c; }
+  if (!it) return false;
+  const voice = await recordedVoice(naturalVoiceFor(voiceName), [it]), h = hashKey(voice, it.text);
+  if (!(await prerecorded())[voice]?.has(h)) return false;
+  try {
+    const [r, w] = await Promise.all([fetch(audioUrl(voice, h)), wordTimes(voice)]);
+    const t = w[h]?.[k]; if (!r.ok || !t) return false;
+    const buf = await wctx.decodeAudioData(await r.arrayBuffer());
+    stop();
+    const a = Math.max(0, t[0] - 0.06), d = Math.min(buf.duration - a, t[1] - a + 0.14);
+    const s = wctx.createBufferSource(); s.buffer = buf; s.connect(wctx.destination); wsrc = s;
+    return await new Promise((res) => { s.onended = () => res(true); s.start(0, a, d); });
+  } catch { return false; }
+}
 export const spokenWords = (text) => splitForSpeech(text).filter((x) => x.text).flatMap((x) => wordsOf(x.text));
 // Where the speech really starts and ends inside a clip (clips begin and end with silence),
 // as fractions of its length. Measured once per clip, so the highlight starts and stops on time.

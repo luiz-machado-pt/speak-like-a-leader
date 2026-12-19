@@ -1,6 +1,6 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, TWISTER_SETS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, exportReport, deleteEverything } from "./store.js";
-import { speak, seek as seekSpeech, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
+import { speak, sayWord, seek as seekSpeech, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck, checkLabel, catLabel } from "./score.js";
@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "18.4";
+export const APP_VERSION = "18.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1672,7 +1672,7 @@ function stepRecord(day, idx, step) {
     ${step.mode === "read"
       ? `<div class="textbox" data-readbox data-selfui><p class="script" data-script>${(script.match(/[^.!?]+[.!?]+/g) || [script]).map((t, i) => `<span class="sent" role="button" tabindex="0" data-sent="${i}">${esc(t.trim())}</span>`).join(" ")}</p></div>
          ${voicePlayerHTML(L("Hear the text", "Ouvir o texto"))}
-         <div class="btnrow" style="align-items:center"><label class="toggle small"><input type="checkbox" data-slowmodel> ${L("Slow voice", "Voz lenta")}</label><span class="small muted" data-senthint>${L("Tap a sentence to hear only that one.", "Toque numa frase para ouvir só ela.")}</span></div>`
+         <div class="btnrow readopts" style="align-items:center"><label class="toggle small"><input type="checkbox" data-slowmodel> ${L("Slow voice", "Voz lenta")}</label><span class="small muted" data-senthint>${L("Tap a sentence to hear only that one.", "Toque numa frase para ouvir só ela.")}</span></div>`
       : question || hasExamples ? "" : `<div class="card"><span class="label">${L("Your prompt", "Sua pergunta")}</span><p style="font-weight:600" data-prompt>${esc(promptText)}</p>${isPT() && (step.promptText ? step.promptText_pt : P.text_pt) ? `<p class="gloss" lang="pt-BR">${esc(step.promptText ? step.promptText_pt : P.text_pt)}</p>` : ""}${P.starter && !card ? `<p class="small muted">${L("Starter", "Para começar")}: “${esc(P.starter)}”</p>` : ""}</div>`}
     ${hasExamples ? `${ds.guide != null ? `<div class="guidecard" data-guidecard>
         <div class="guidehead"><span class="label">${ds.guide != null && T(P, "suggestions")?.[ds.guide] ? esc(tok(T(P, "suggestions")[ds.guide])) : L("Your guide", "Seu guia")}</span>
@@ -1807,6 +1807,11 @@ function stepRecord(day, idx, step) {
     }
   });
   // With an example to read, the recorder card carries the instruction, right under the example (until recorded)
+  if (step.mode === "read" && !prev?.metrics) {
+    const rb = q("[data-recbox]"); rb.classList.add("recdock");
+    rb.insertAdjacentHTML("afterbegin", `<p class="dockhint">${L("Tap the microphone and read the text aloud", "Toque no microfone e leia o texto em voz alta")}</p>
+      <p class="docksub">${L("Your way, at your normal pace. Listening first is fine.", "Do seu jeito, no seu ritmo normal. Pode ouvir antes.")}</p>`);
+  }
   if (hasExamples && ds.guide != null && !prev?.metrics) {
     const rb = q("[data-recbox]"); rb.classList.add("recdock");
     rb.insertAdjacentHTML("afterbegin", `<p class="dockhint">${isHot ? L("Tap the microphone and read it again", "Toque no microfone e leia de novo") : L("Tap the microphone and read it aloud", "Toque no microfone e leia em voz alta")}</p>
@@ -1851,7 +1856,8 @@ function stepRecord(day, idx, step) {
     q("[data-next]").onclick = () => next(day, idx);
     q("[data-details]").onclick = () => {
       const missed = new Set(m.missed || []);
-      const marked = script ? script.split(/(\s+)/).map((t) => (missed.has(words(t)[0]) ? `<span class="miss">${esc(t)}</span>` : esc(t))).join("") : "";
+      let wi = -1; // each missed word can be tapped to hear the course voice say it
+      const marked = script ? script.split(/(\s+)/).map((t) => { if (/\S/.test(t)) wi++; return missed.has(words(t)[0]) ? `<span class="miss" role="button" tabindex="0" data-wsay="${wi}" aria-label="${L(`Hear "${esc(t)}"`, `Ouvir "${esc(t)}"`)}">${esc(t)}</span>` : esc(t); }).join("") : "";
       openSheet(L("Details", "Detalhes"), `
         ${m.checks?.length ? `<div class="card outline"><span class="label">${L("Structure check", "Checagem de estrutura")}</span>${m.checks.map((k) => `<div class="row"><span class="chip ${k.ok ? "on" : "miss"}">${k.ok ? "✓" : "–"}</span><span>${esc(checkLabel(k.label))}</span></div>`).join("")}</div>` : ""}
         <div class="metrics"><div class="metric"><span>${L("Pace", "Ritmo")}</span><b>${m.wpm || "–"}</b><span>${L("words per minute", "palavras por minuto")}</span></div><div class="metric"><span>${L("Fillers", "Vícios de linguagem")}</span><b>${num(m.fillersPerMin)}</b><span>${L("per minute", "por minuto")}</span></div><div class="metric"><span>${L("Speaking", "Fala")}</span><b>${Math.round(m.speakSeconds)}s</b><span>${L("out loud", "em voz alta")}</span></div></div>
@@ -1865,14 +1871,28 @@ function stepRecord(day, idx, step) {
           ${showPower && ref.metrics.power != null ? `<div><span>${L("Power language", "Linguagem de poder")}</span><span><s>${ref.metrics.power}</s><b>${m.power}</b></span></div>` : ""}</div></div>` : ""}
         ${cold ? playerHTML(cold.clipId, L("Round 1", "Rodada 1")) : base?.clipId ? playerHTML(base.clipId, L("Day 1", "Dia 1")) : ""}${playerHTML(res.clipId, cold ? L("Round 2", "Rodada 2") : L("Your recording", "Sua gravação"))}
         <p class="small muted">${L("<b>Ear review:</b> play it with your phone face down. Would you follow this speaker?", "<b>Revisão de ouvido:</b> toque a gravação com o celular virado para baixo. Você seguiria essa pessoa falando?")}</p>
-        ${script ? `<div class="card outline"><span class="label">${L("What the machine missed", "O que a máquina não entendeu")}</span><p class="script" style="font-size:15px">${marked}</p></div>`
+        ${script ? `<div class="card outline"><span class="label">${L("What the machine missed", "O que a máquina não entendeu")}</span>${missed.size ? `<p class="small muted" style="margin:2px 0 6px">${L("Tap a marked word to hear how it sounds.", "Toque numa palavra marcada para ouvir como se fala.")}</p>` : ""}<p class="script" style="font-size:15px">${marked}</p></div>`
           : res.transcript ? `<div class="card outline"><span class="label">${L("What the machine heard", "O que a máquina ouviu")}</span><p>“${esc(res.transcript)}”</p></div>` : ""}
         <div class="row"><span class="small muted">${L("Was the coach helpful?", "O coach ajudou?")}</span><button class="btn small ghost" data-vote="up">${L("Yes", "Sim")}</button><button class="btn small ghost" data-vote="down">${L("No", "Não")}</button></div>`,
-        (sh) => { wirePlayers(sh); sh.querySelectorAll("[data-vote]").forEach((b) => (b.onclick = () => { res.coachVote = b.dataset.vote; persist(); toast(L("Thanks, noted", "Obrigado, anotado")); })); });
+        (sh) => { wirePlayers(sh); wireWordSay(sh, script); sh.querySelectorAll("[data-vote]").forEach((b) => (b.onclick = () => { res.coachVote = b.dataset.vote; persist(); toast(L("Thanks, noted", "Obrigado, anotado")); })); });
     };
   }
 }
 
+// Tap a word the machine missed: the course voice says it (the word lights up while it plays)
+function wireWordSay(root, script) {
+  root.querySelectorAll("[data-wsay]").forEach((el) => {
+    const go = async () => {
+      if (window.__sllPlaying && !window.__sllPlaying.paused) window.__sllPlaying.pause();
+      root.querySelectorAll(".miss.saying").forEach((x) => x.classList.remove("saying", "loading"));
+      el.classList.add("saying", "loading");
+      const ok = await sayWord(script, +el.dataset.wsay, S.profile.voice);
+      el.classList.remove("saying", "loading");
+      if (!ok) toast(L("This word's audio isn't available offline", "O áudio desta palavra não está disponível offline"));
+    };
+    el.onclick = go; el.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go());
+  });
+}
 // ----- emphasis: which word did you make the hero? -----
 function emphasisResult(target, r) {
   const toks = target.split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
