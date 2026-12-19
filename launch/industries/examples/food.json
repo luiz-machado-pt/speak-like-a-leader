@@ -1,0 +1,236 @@
+{
+ "role": "Restaurant Operations Manager",
+ "examples": {
+  "1": [
+   "Good morning, everyone, and thanks for having me. I'm {name}, {role} at {company}. Let me tell you briefly who we are. My team makes sure that [what your team does|our guests get great food and fast service], every single day, for [number|five hundred thousand] guests in [number|twelve] restaurants. When we do our job well, nobody notices us, and that's exactly the goal. This year, I'm especially proud of one result: we [your best result|moved all our restaurants to a new ordering system]. We delivered it on time and on budget, and the business saw [the benefit|fifteen percent fewer complaints]. Today, my goal is simple. I want to understand your priorities, share what we have learned, and agree on the next steps together. Let's make this project a success for both of us.",
+   [
+    "hotel operations",
+    "eight",
+    "busy city restaurants",
+    "making complex things simple",
+    "cut our waiting times in half",
+    "a small kitchen",
+    "the way we plan the daily prep"
+   ],
+   [
+    "companies",
+    "feed their teams well",
+    "enjoy a real lunch break",
+    "menu planning",
+    "six",
+    "launched a new vegetarian menu",
+    "our chefs",
+    "cutting food waste"
+   ]
+  ],
+  "2": [
+   [
+    "our kitchens",
+    "the restaurant managers",
+    "fixing problems before guests see them",
+    "a quick check of last night's sales",
+    "planning the menus and orders",
+    "timing",
+    "every change can affect hundreds of meals",
+    "order their food"
+   ],
+   "Let me explain what I do for you. My job is to make sure your [service|online ordering system] works every day. My team works with [who|our delivery partners] to find and fix problems before you see them. For example, last month we [example of a problem you prevented|fixed a payment error before it reached your guests]. We also plan improvements: right now we are working on [current improvement|faster ordering on mobile phones]. That matters because your teams can focus on their guests, not on technology. If something goes wrong, you call me, and I take ownership until it's solved.",
+   [
+    "the kitchen",
+    "check that every dish leaves on time and right",
+    "the waiters",
+    "a conductor",
+    "people only notice me when something goes wrong",
+    "guests wait and leave unhappy",
+    "a busy Saturday goes without problems",
+    "two large groups arrive at the same time"
+   ]
+  ],
+  "3": [
+   [
+    "the menu tests",
+    "the new menu",
+    "the head chefs",
+    "our regular guests",
+    "smaller portions at lunch",
+    "the lunch menu",
+    "the new ordering app",
+    "five",
+    "the fish supplier may deliver late",
+    "find a second supplier this week",
+    "faster",
+    "the kitchen team worked very well together",
+    "finish the staff training",
+    "update the allergy list",
+    "launch in all restaurants",
+    "the end of the month"
+   ],
+   "Last week, we reached an important milestone. We launched [what|the new ordering app] for [number|ten thousand] guests in [where|Lisbon]. Before the launch, we tested [what|every order step], trained [number|forty] people, and fixed [number|twelve] issues. The launch itself started at [time|eleven in the morning] and finished [on time or early|on time]. Since then, guests reported [feedback|only small problems], and we improved [what|the payment page]. The numbers look good: [a key number|half of all lunch orders came through the app in week one]. Next, we will [next step|add table booking] by [date|March], and we will share a full report with the owners.",
+   "Last week, we had a problem with [system|the kitchen display system]. On Friday evening, the waiters reported [symptom|orders not reaching the kitchen]. We analysed the cause, contacted [who|our supplier], and found that [cause|a network cable was damaged]. We fixed it in [number|two] hours and informed all the affected restaurants. After that, we reviewed the process and changed [process|the way we check our equipment], so it won't happen again. We also added [new check or alert|an alert for lost orders]. In total, the problem affected [number|three hundred] guests for [time|most of the dinner service]. I want to thank [who|the waiters] for their support. The next step is to [next step|test the new alert next week]."
+  ],
+  "6": [
+   "I want to share a quick win. Last month, we closed a deal with [client|Nova Hotels], one of the biggest hotel groups in [where|Portugal]. It started when they asked for [need|healthier breakfast options]. We listened carefully, visited their kitchens, and adapted our menu to [what you adapted|their summer season]. We delivered the final offer in [number|five] days, faster than the other caterers. The result: [value|two million euros] in new business, and a three-year contract. This shows that when we listen first, we win.",
+   [
+    "table booking",
+    "six",
+    "an old database",
+    "ten",
+    "forty"
+   ],
+   [
+    "stock ordering",
+    "twelve",
+    "two days",
+    "five",
+    "the daily stock count",
+    "thirty",
+    "forty",
+    "sixty"
+   ]
+  ],
+  "7": [
+   "Let me walk you through one number. Every month, our restaurants get around [number|three hundred] requests and complaints from [who|our guests]. Most of them are routine. But there's one number I want you to remember: [your key number|ninety-two percent]. [What it measures|It's the share of complaints we solve before the guest leaves]. That's [higher or lower|higher] than last year, because [reason|we trained every shift manager]. For us, it means [impact|fewer bad reviews and happier guests]. So my message is simple: if we keep this number where it is, [benefit|our guests come back].",
+   "Our guests tell us many things, but one number tells the real story. Our satisfaction score is [number|eighty-seven] percent. Last year it was [number|seventy-five] percent. The difference came from [what you changed|a quick check at every table]. Behind that number there are [number|two thousand] guests who now [benefit|recommend us to their friends]. So my recommendation is to keep investing in [area|service quality].",
+   [
+    "ten",
+    "train a new waiter",
+    "three",
+    "June",
+    "new staff serve guests sooner",
+    "to shorten the training plan"
+   ]
+  ],
+  "9": [
+   [
+    "plan the summer menu",
+    "three",
+    "thirty",
+    "the costs",
+    "the suppliers",
+    "the timeline",
+    "one clear decision"
+   ],
+   [
+    "the event plan",
+    "six",
+    "Maria"
+   ],
+   [
+    "weekly",
+    "the new terrace project",
+    "the opening date"
+   ]
+  ],
+  "10": [
+   [
+    "sous chef",
+    "thirty",
+    "the new catering service",
+    "March",
+    "the summer season"
+   ],
+   [
+    "a stock management tool",
+    "ten",
+    "counting stock by hand",
+    "this tool",
+    "five thousand euros",
+    "six",
+    "the main kitchen",
+    "April"
+   ],
+   [
+    "approve new dishes",
+    "seven",
+    "ten",
+    "one tasting with one approval"
+   ]
+  ],
+  "11": [
+   [
+    "five",
+    "three"
+   ],
+   [
+    "David"
+   ],
+   [
+    "forty"
+   ]
+  ],
+  "13": [
+   [
+    "agree on the summer menu",
+    "the costs",
+    "the timeline",
+    "Maria",
+    "the tasting"
+   ],
+   [
+    "twenty",
+    "a decision on the new supplier",
+    "the cost of the delay"
+   ],
+   [
+    "review the first guest reviews",
+    "we are on time and on budget"
+   ]
+  ],
+  "14": [
+   [
+    "a shared kitchen schedule",
+    "everyone can see the prep plan in real time",
+    "five",
+    "some people may not use it",
+    "a short training for each shift",
+    "Friday"
+   ],
+   [
+    "forty"
+   ],
+   [
+    "Friday",
+    "outsourcing is faster to start"
+   ]
+  ],
+  "15": [
+   [
+    "the food costs and the main risks",
+    "the sales numbers",
+    "the finance team"
+   ],
+   [
+    "Monday",
+    "David",
+    "Wednesday"
+   ],
+   "Happy to help. I'll pull the food cost data for the last six months and share it with you tomorrow by noon. Which format works best for you?"
+  ],
+  "17": [
+   [
+    "Maria"
+   ],
+   "I understand why the deadline matters. Friday doesn't work for us: testing the new dishes alone takes four days. We can serve the first part of the menu by Friday and the rest next Wednesday. If that works, I'll confirm the plan today.",
+   [
+    "David"
+   ]
+  ],
+  "20": [
+   [],
+   [],
+   []
+  ],
+  "22": [
+   "Twenty-two minutes. That's how long our guests wait for a main course today. In the next ten minutes, I'll show you the problem, the solution, and what I need from you. [Middle of the talk.] So, three things to remember: the wait is too long, a shorter menu solves it, and we cut food waste from the first month. What I need from you is a decision by Friday.",
+   [
+    "the new kitchen planning tool",
+    "May"
+   ],
+   []
+  ],
+  "23": [
+   "My recommendation is to invest in training for the waiters. Here's why: forty percent of guest complaints are about the same three topics. Last quarter, the team in Lisbon trained for two days, and their complaints dropped by a third. So my recommendation is clear: two days of training for every restaurant. Here's what I need from you: approval of the budget this week.",
+   "My recommendation is to change our vegetable supplier. Today we pay [amount|three hundred thousand euros] a year and we had [number|six] late deliveries this quarter. We tested [new supplier|Green Valley Farm] for a month with zero late deliveries. So: let's move in [month|June]. What I need from you is a decision by [date|Friday]."
+  ]
+ }
+}

@@ -5,6 +5,7 @@ import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck, checkLabel, catLabel } from "./score.js";
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
+import { localExample } from "./examples.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
@@ -14,7 +15,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "19.3";
+export const APP_VERSION = "19.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -198,6 +199,13 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const persist = () => { syncChanged(); save(S); }; // saved on the phone at once; the online backup follows a few seconds later (sync.js)
 WEEK1.forEach((d) => { d.week = 1; d.label = d.boss ? "Boss" : "Day " + d.day; });
 const ALL = [...WEEK1, ...WEEKS234];
+// Recording examples follow the learner's industry: the same sentences with that industry's words
+// (js/examples.js). Read through a getter, so screens, the voice, keywords and Listen mode all agree.
+for (const D of ALL) {
+  const P = D.prompt; if (!P?.examples) continue;
+  const base = P.examples, cache = {};
+  Object.defineProperty(P, "examples", { configurable: true, get() { const ind = S?.profile?.industry || "general"; return (cache[ind] ||= base.map((t, i) => localExample(t, ind, D.day, i))); } });
+}
 const WEEK_NAMES = { 1: "Clear Pronunciation", 2: "The Music", 3: "Leader Language", 4: "Command the Room" };
 const WEEK_NAMES_PT = { 1: "Pronúncia clara", 2: "A música", 3: "Linguagem de líder", 4: "Domine a sala" };
 const weekName = (w) => L(WEEK_NAMES[w], WEEK_NAMES_PT[w]);
@@ -857,8 +865,6 @@ function home() {
     ${installCard()}
     ${vsStartCard()}
     ${speakLaterCard()}
-    <div class="card" style="flex-direction:row;align-items:center;gap:12px;padding:12px 14px"><button class="gplay" data-line aria-label="${L("Play Leader Line", "Ouvir a Leader Line")}">${I.play}</button>
-      <div class="stack" style="gap:0"><span class="small muted">${L("Leader Line of the day", "Leader Line do dia")}</span><b style="font-family:var(--head)" data-hline>“${esc(lineFor(n).replace(/\s*\[p\]\s*/g, " "))}”</b></div></div>
     <div class="hsec"><span class="label">${L("Practice any time", "Pratique quando quiser")}</span></div>
     <div class="posters">
       <a class="poster ptw" href="#/twisters"><div class="pcover" style="--pimg:url(${homeImg("twisters")})"><span>TH</span><span>S</span><span>-ED</span></div>
@@ -866,7 +872,6 @@ function home() {
       <a class="poster pst" href="#/studio"><div class="pcover" style="--pimg:url(${homeImg("stage")})"><i>“</i><small>${SPEECHES.slice(0, 4).map((x) => esc(x.speaker.split(" ").slice(-1)[0])).join(" · ")}</small></div>
         <b>Leader Studio</b><span class="small muted">${studioDone() ? L(`${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done`, `${studioDone()} de ${SPEECHES.length + TECHNIQUES.length} feitos`) : L(`${SPEECHES.length} speeches · 3 min`, `${SPEECHES.length} discursos · 3 min`)}</span></a>
     </div>`, { tab: "home" });
-  app.querySelector("[data-line]").onclick = () => speakHL(app.querySelector("[data-hline]"), lineFor(n), { voiceName: S.profile.voice });
   app.querySelector("[data-ptsinfo]").onclick = pointsInfo;
   app.querySelector("[data-rowinfo]").onclick = rowInfo;
   fillRankMini(app.querySelector("[data-rankmini]"));

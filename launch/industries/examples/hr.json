@@ -1,0 +1,236 @@
+{
+ "role": "HR Manager",
+ "examples": {
+  "1": [
+   "Good morning, everyone, and thanks for having me. I'm {name}, {role} at {company}. Let me tell you briefly who we are. My team makes sure that [what your team does|every colleague is hired, paid and supported well], every single day, for [number|eight thousand] people in [number|twelve] countries. When we do our job well, nobody notices us, and that's exactly the goal. This year, I'm especially proud of one result: we [your best result|moved all our HR services to one new portal]. We delivered it on time and on budget, and the business saw [the benefit|thirty percent fewer payroll errors]. Today, my goal is simple. I want to understand your team's priorities, share what we have learned, and agree on the next steps together. Let's make this year a success for your people.",
+   [
+    "recruiting",
+    "eight",
+    "tech companies",
+    "making complex policies simple",
+    "cut our time to hire in half",
+    "a small team",
+    "the way we screen candidates"
+   ],
+   [
+    "our managers",
+    "build strong teams",
+    "focus on their best work",
+    "talent development",
+    "six",
+    "launched our new onboarding program",
+    "our managers",
+    "creating career paths for every role"
+   ]
+  ],
+  "2": [
+   [
+    "our hiring process",
+    "the managers",
+    "filling positions before the work piles up",
+    "a quick check of new applications",
+    "interviews with candidates",
+    "speed",
+    "good candidates accept other offers fast",
+    "start their new jobs"
+   ],
+   "Let me explain what I do for your team. My job is to make sure your [service|hiring] works every month. My team works with [who|your managers] to find and fix problems before they grow. For example, last month we [example of a problem you prevented|filled two key positions before the busy season started]. We also plan improvements: right now we are working on [current improvement|a faster onboarding for new hires]. That matters because your managers can focus on their teams, not on paperwork. If something goes wrong, you call me, and I take ownership until it's solved.",
+   [
+    "the hiring process",
+    "meet candidates and help managers choose",
+    "the managers in every team",
+    "a matchmaker",
+    "I connect the right people with the right jobs",
+    "the teams can't grow",
+    "a new hire becomes a star in their first year",
+    "a great candidate says no at the last minute"
+   ]
+  ],
+  "3": [
+   [
+    "the manager interviews",
+    "the new onboarding plan",
+    "the leadership team",
+    "our newest hires",
+    "a clearer first week",
+    "the welcome agenda",
+    "the new HR portal",
+    "five",
+    "the training provider may deliver late",
+    "book the trainers this week",
+    "faster",
+    "the managers gave us quick feedback",
+    "finish the manager training",
+    "update the employee handbook",
+    "launch to all new hires",
+    "the end of the month"
+   ],
+   "Last week, we reached an important milestone. We launched [what|the new HR portal] for [number|eight thousand] colleagues in [where|Mexico]. Before the launch, we tested [what|every request form], trained [number|forty] managers, and fixed [number|twelve] issues. The launch itself started at [time|eight in the morning] and finished [on time or early|on time]. Since then, colleagues reported [feedback|only small problems], and we improved [what|the holiday request page]. The numbers look good: [a key number|ninety percent of employees logged in on day one]. Next, we will [next step|add online payslips] by [date|March], and we will share a full report with the leadership team.",
+   "Last week, we had a problem with [system|the payroll system]. On Monday morning, colleagues reported [symptom|missing payslips]. We analysed the cause, contacted [who|our payroll provider], and found that [cause|a tax table was out of date]. We fixed it in [number|three] hours and informed all the affected teams. After that, we reviewed the process and changed [process|the way we check tax updates], so it won't happen again. We also added [new check or alert|a monthly check of the tax tables]. In total, the problem affected [number|two thousand] employees for [time|half a day]. I want to thank [who|the payroll team] for their support. The next step is to [next step|test the new check next month]."
+  ],
+  "6": [
+   "I want to share a quick win. Last month, we signed a partnership with [partner|Lisbon Tech], one of the best universities in [field|engineering]. It started when our managers asked for [need|more junior engineers]. We listened carefully, visited their campus, and adapted our offer to [what you adapted|their students' calendar]. We sent the final proposal in [number|five] days, faster than other employers. The result: [value|forty] new graduates a year, and a three-year agreement. This shows that when we listen first, we win.",
+   [
+    "HR portal",
+    "six",
+    "an old login system",
+    "ten",
+    "forty"
+   ],
+   [
+    "hiring",
+    "twelve",
+    "six weeks",
+    "five",
+    "the interview scheduling",
+    "thirty",
+    "forty",
+    "sixty"
+   ]
+  ],
+  "7": [
+   "Let me walk you through one number. Every month, our team handles around [number|five hundred] questions from [who|our colleagues]. Most of them are routine. But there's one number I want you to remember: [your key number|eighty-five percent]. [What it measures|It's the share of questions we answer on the same day]. That's [higher or lower|higher] than last year, because [reason|we launched a simple HR portal]. For us, it means [impact|fewer emails and happier colleagues]. So my message is simple: if we keep this number where it is, [benefit|our managers can focus on their teams].",
+   "Our colleagues tell us many things, but one number tells the real story. Our engagement score is [number|seventy-eight] percent. Last year it was [number|sixty-six] percent. The difference came from [what you changed|a monthly career talk with each manager]. Behind that number there are [number|two hundred] colleagues who now [benefit|recommend us as an employer]. So my recommendation is to keep investing in [area|career development].",
+   [
+    "forty-five",
+    "fill an open position",
+    "thirty",
+    "June",
+    "we keep good candidates",
+    "to cut one interview round"
+   ]
+  ],
+  "9": [
+   [
+    "choose our new training provider",
+    "three",
+    "thirty",
+    "the costs",
+    "the quality",
+    "the timeline",
+    "one clear decision"
+   ],
+   [
+    "the program scope",
+    "six",
+    "Maria"
+   ],
+   [
+    "monthly",
+    "the onboarding project",
+    "the go-live date"
+   ]
+  ],
+  "10": [
+   [
+    "recruiter",
+    "forty",
+    "the new graduate program",
+    "March",
+    "the graduate intake"
+   ],
+   [
+    "a recruiting tool",
+    "ten",
+    "scheduling interviews",
+    "this tool",
+    "five thousand euros",
+    "six",
+    "the recruiting team",
+    "April"
+   ],
+   [
+    "approve new positions",
+    "seven",
+    "ten",
+    "one online form with one approval"
+   ]
+  ],
+  "11": [
+   [
+    "five",
+    "three"
+   ],
+   [
+    "David"
+   ],
+   [
+    "forty"
+   ]
+  ],
+  "13": [
+   [
+    "agree on the onboarding plan",
+    "the budget",
+    "the timeline",
+    "Maria",
+    "the manager training"
+   ],
+   [
+    "twenty",
+    "a decision on the salary budget",
+    "the cost of the open positions"
+   ],
+   [
+    "review the survey results",
+    "the response rate is above eighty percent"
+   ]
+  ],
+  "14": [
+   [
+    "a shared recruiting board",
+    "managers can see every candidate in real time",
+    "five",
+    "some managers may not use it",
+    "a short training for every manager",
+    "Friday"
+   ],
+   [
+    "forty"
+   ],
+   [
+    "Friday",
+    "an agency can start next week"
+   ]
+  ],
+  "15": [
+   [
+    "the hiring costs and the main risks",
+    "the headcount numbers",
+    "the finance team"
+   ],
+   [
+    "Monday",
+    "David",
+    "Wednesday"
+   ],
+   "Happy to help. I'll pull the turnover data for the last six months and share it with you tomorrow by noon. Which format works best for you?"
+  ],
+  "17": [
+   [
+    "Maria"
+   ],
+   "I understand why the deadline matters. Friday doesn't work for us: the interviews alone take four days. We can send the first shortlist by Friday and the rest next Wednesday. If that works, I'll confirm the plan today.",
+   [
+    "David"
+   ]
+  ],
+  "20": [
+   [],
+   [],
+   []
+  ],
+  "22": [
+   "Nine months. That's how long our new managers wait for any training today. In the next ten minutes, I'll show you the problem, the solution, and what I need from you. [Middle of the talk.] So, three things to remember: the wait is too long, a leadership program solves it, and lower turnover pays for it in eighteen months. What I need from you is a decision by Friday.",
+   [
+    "the new HR portal",
+    "May"
+   ],
+   "Last Tuesday, a manager called me. She was upset, and she was right. Today I want to show you what went wrong and how we fix it. [Middle.] Three things: we listened too late, we fixed the process, and we'll measure it every month. What I need from you is support for the new process."
+  ],
+  "23": [
+   "My recommendation is to invest in training for our new managers. Here's why: forty percent of our resignations come from teams with a new manager. Last year, the new managers in Lisbon trained for two days, and resignations in their teams dropped by a third. So my recommendation is clear: two days of training for every new manager. Here's what I need from you: approval of the budget this week.",
+   "My recommendation is to change our payroll provider. Today we pay [amount|one hundred and fifty thousand euros] a year and we had [number|four] late payroll runs this quarter. We tested [new supplier|PayOne] for a month with zero delays. So: let's move in [month|June]. What I need from you is a decision by [date|Friday]."
+  ]
+ }
+}

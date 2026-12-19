@@ -6,6 +6,7 @@ import { WEEKS234, TEXTS, DECKS, LINES2 } from "../js/content2.js";
 import { INDUSTRIES } from "../js/industries.js";
 import { SPEECHES, TECHNIQUES } from "../js/studio.js";
 import { splitForSpeech, exampleDefault } from "../js/speechkey.js";
+import { EXAMPLE_FILLS, localExample } from "../js/examples.js";
 
 const raw = new Set();
 const add = (t) => { if (t && typeof t === "string") raw.add(t); };
@@ -39,6 +40,7 @@ for (const D of [...WEEK1, ...WEEKS234]) {
   const P = D.prompt || {};
   add(P.text);
   (P.examples || []).forEach((e) => add(exampleDefault(e))); // as spoken until the learner edits it
+  for (const ind of Object.keys(EXAMPLE_FILLS)) (P.examples || []).forEach((e, i) => add(exampleDefault(localExample(e, ind, D.day, i)))); // industry versions
   (P.suggestions || []).forEach(add);
   for (const st of D.steps) {
     if (Array.isArray(st.cards)) st.cards.forEach(add);

@@ -478,7 +478,7 @@ export const WEEKS234 = [
     summary: "Free your body so your voice can do what you trained it to do.", summary_pt: "Solte o corpo para que sua voz faça o que você treinou.",
     prompt: { text: "Stand up. Give a recommendation to your leadership team, with free hands and a falling ending. Aim for 60–90 seconds.", text_pt: "Fique de pé. Faça uma recomendação à diretoria, com as mãos livres e final descendente. Tente falar de 60 a 90 segundos.", starter: "My recommendation is ___.",
       frame: ["Recommendation ↘", "Reason · Example", "What I need from you"], frame_pt: ["Recomendação ↘", "Motivo · Exemplo", "Do que preciso de você"],
-      suggestions: ["Hire a new person", "Invest in training", "Change a supplier"], suggestions_pt: ["Contratar uma pessoa", "Investir em treinamento", "Trocar de fornecedor"],
+      suggestions: ["Invest in training", "Change a supplier", "Hire a new person"], suggestions_pt: ["Investir em treinamento", "Trocar de fornecedor", "Contratar uma pessoa"],
       examples: ex(
         "My recommendation is to invest in training for the support team. Here's why: forty percent of our tickets are about the same three topics. Last quarter, the team in Lisbon trained for two days, and their tickets dropped by a third. So my recommendation is clear: two days of training for every team. Here's what I need from you: approval of the budget this week.",
         "My recommendation is to change our cloud supplier. Today we pay [amount|two hundred thousand euros] a year and we had [number|four] outages this quarter. We tested [new supplier|CloudOne] for a month with zero outages. So: let's move in [month|June]. What I need from you is a decision by [date|Friday]."

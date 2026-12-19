@@ -1,0 +1,236 @@
+{
+ "role": "Clinic Operations Manager",
+ "examples": {
+  "1": [
+   "Good morning, everyone, and thanks for having me. I'm {name}, {role} at {company}. Let me tell you briefly who we are. My team makes sure that [what your team does|patients are seen on time], every single day, for [number|three hundred thousand] patients in [number|twenty] clinics. When we do our job well, nobody notices us, and that's exactly the goal. This year, I'm especially proud of one result: we [your best result|moved all our clinics to a new booking system]. We delivered it on time and on budget, and our patients saw [the benefit|twenty percent shorter waiting times]. Today, my goal is simple. I want to understand your priorities, share what we have learned, and agree on the next steps together. Let's make this project a success for both of us.",
+   [
+    "patient services",
+    "eight",
+    "hospital and clinic teams",
+    "making complex things simple",
+    "cut our waiting times in half",
+    "a small budget",
+    "the way we plan our shifts"
+   ],
+   [
+    "patients",
+    "find the right clinic quickly",
+    "start their care sooner",
+    "clinic operations",
+    "twelve",
+    "launched online appointment booking",
+    "our reception teams",
+    "reducing waiting times for new patients"
+   ]
+  ],
+  "2": [
+   [
+    "our appointment system",
+    "the nursing teams",
+    "fixing problems before patients see them",
+    "a quick check of the overnight reports",
+    "planning staff and rooms",
+    "timing",
+    "every change can affect hundreds of appointments",
+    "book appointments"
+   ],
+   "Let me explain what I do for you. My job is to make sure your [service|patient booking system] works every day. My team works with [who|our software suppliers] to find and fix problems before you see them. For example, last month we [example of a problem you prevented|fixed a reminder problem before your patients missed their appointments]. We also plan improvements: right now we are working on [current improvement|faster check-in at reception]. That matters because your teams can focus on their patients, not on technology. If something goes wrong, you call me, and I take ownership until it's solved.",
+   [
+    "the patient scheduling system",
+    "check that every clinic has the right staff and rooms",
+    "the nursing managers",
+    "an air traffic controller",
+    "people only notice me when something goes wrong",
+    "patients can't get their appointments",
+    "a new clinic opens without problems",
+    "two clinics call for help at the same time"
+   ]
+  ],
+  "3": [
+   [
+    "the staff training",
+    "the new check-in process",
+    "the reception teams",
+    "our patients",
+    "clearer appointment reminders",
+    "the reminder messages",
+    "the online check-in",
+    "five",
+    "we may not have enough nurses in August",
+    "book extra staff this week",
+    "faster",
+    "the clinic teams worked very well together",
+    "finish the training",
+    "update the reception guide",
+    "launch in all clinics",
+    "the end of the month"
+   ],
+   "Last week, we reached an important milestone. We launched [what|online appointment booking] for [number|fifty thousand] patients in [where|Porto]. Before the launch, we tested [what|every booking step], trained [number|forty] people, and fixed [number|twelve] issues. The launch itself started at [time|seven in the morning] and finished [on time or early|on time]. Since then, patients reported [feedback|only small problems], and we improved [what|the reminder messages]. The numbers look good: [a key number|seventy percent of appointments were booked online in week one]. Next, we will [next step|open booking for evening clinics] by [date|March], and we will share a full report with the board.",
+   "Last week, we had a problem with [system|the appointment system]. On Monday morning, patients reported [symptom|double bookings]. We analysed the cause, contacted [who|our software supplier], and found that [cause|an update had changed the calendar settings]. We fixed it in [number|three] hours and informed all the affected clinics. After that, we reviewed the process and changed [process|the way we test updates], so it won't happen again. We also added [new check or alert|a daily check for double bookings]. In total, the problem affected [number|two hundred] patients for [time|half a day]. I want to thank [who|the reception teams] for their support. The next step is to [next step|test the new check next week]."
+  ],
+  "6": [
+   "I want to share a quick win. Last month, we signed a contract with [client|Nova Logistics], one of the biggest employers in [where|our region]. It started when they asked for [need|regular health checks for their staff]. We listened carefully, visited their sites, and adapted our offer to [what you adapted|their night shifts]. We delivered the final offer in [number|five] days, faster than the other providers. The result: [value|three thousand] new patients a year, and a three-year contract. This shows that when we listen first, we win.",
+   [
+    "online booking",
+    "six",
+    "an old patient database",
+    "ten",
+    "forty"
+   ],
+   [
+    "patient admission",
+    "twelve",
+    "two hours",
+    "five",
+    "the insurance checks",
+    "thirty",
+    "forty",
+    "sixty"
+   ]
+  ],
+  "7": [
+   "Let me walk you through one number. Every month, our reception team handles around [number|two thousand] calls from [who|our patients]. Most of them are routine. But there's one number I want you to remember: [your key number|ninety-two percent]. [What it measures|It's the share of calls we solve on the first contact]. That's [higher or lower|higher] than last year, because [reason|we trained the whole reception team]. For us, it means [impact|fewer calls and happier patients]. So my message is simple: if we keep this number where it is, [benefit|our patients stay with us].",
+   "Our patients tell us many things, but one number tells the real story. Our satisfaction score is [number|eighty-seven] percent. Last year it was [number|seventy-five] percent. The difference came from [what you changed|a follow-up call after each visit]. Behind that number there are [number|two thousand] patients who now [benefit|recommend our clinics to others]. So my recommendation is to keep investing in [area|patient experience].",
+   [
+    "ten",
+    "book a first appointment",
+    "three",
+    "June",
+    "patients start their treatment sooner",
+    "to open more evening appointments"
+   ]
+  ],
+  "9": [
+   [
+    "agree on the winter staff plan",
+    "three",
+    "thirty",
+    "the patient numbers",
+    "the staff needs",
+    "the timeline",
+    "one clear plan"
+   ],
+   [
+    "the scope of the new clinic",
+    "six",
+    "Maria"
+   ],
+   [
+    "monthly",
+    "the new clinic project",
+    "the opening date"
+   ]
+  ],
+  "10": [
+   [
+    "nurse coordinator",
+    "thirty",
+    "the new evening clinic",
+    "March",
+    "the winter peak"
+   ],
+   [
+    "an online check-in tool",
+    "ten",
+    "checking in patients by hand",
+    "this tool",
+    "five thousand euros",
+    "six",
+    "the reception team",
+    "April"
+   ],
+   [
+    "book follow-up appointments",
+    "seven",
+    "ten",
+    "one online form with one confirmation"
+   ]
+  ],
+  "11": [
+   [
+    "five",
+    "three"
+   ],
+   [
+    "David"
+   ],
+   [
+    "forty"
+   ]
+  ],
+  "13": [
+   [
+    "agree on the winter plan",
+    "the staffing",
+    "the timeline",
+    "Maria",
+    "the patient survey"
+   ],
+   [
+    "twenty",
+    "a decision on the extra shifts",
+    "the cost of the waiting list"
+   ],
+   [
+    "review the first patient feedback",
+    "we are on time and on budget"
+   ]
+  ],
+  "14": [
+   [
+    "a shared staff schedule",
+    "every manager can see the gaps in real time",
+    "five",
+    "some people may not use it",
+    "a short training for each clinic",
+    "Friday"
+   ],
+   [
+    "forty"
+   ],
+   [
+    "Friday",
+    "outsourcing is faster to start"
+   ]
+  ],
+  "15": [
+   [
+    "the waiting times and the main risks",
+    "the staffing numbers",
+    "the HR team"
+   ],
+   [
+    "Monday",
+    "David",
+    "Wednesday"
+   ],
+   "Happy to help. I'll pull the waiting time data for the last six months and share it with you tomorrow by noon. Which format works best for you?"
+  ],
+  "17": [
+   [
+    "Maria"
+   ],
+   "I understand why the deadline matters. Friday doesn't work for us: training the reception teams alone takes four days. We can open booking in two clinics by Friday and in the rest next Wednesday. If that works, I'll confirm the plan today.",
+   [
+    "David"
+   ]
+  ],
+  "20": [
+   [],
+   [],
+   []
+  ],
+  "22": [
+   "Nine days. That's how long our patients wait for an appointment today. In the next ten minutes, I'll show you the problem, the solution, and what I need from you. [Middle of the talk.] So, three things to remember: the wait is too long, online booking solves it, and we recover the cost in eighteen months. What I need from you is a decision by Friday.",
+   [
+    "the new scheduling tool",
+    "May"
+   ],
+   []
+  ],
+  "23": [
+   "My recommendation is to invest in training for the reception teams. Here's why: forty percent of patient complaints are about the same three topics. Last quarter, the team in Porto trained for two days, and their complaints dropped by a third. So my recommendation is clear: two days of training for every clinic. Here's what I need from you: approval of the budget this week.",
+   "My recommendation is to change our laundry supplier. Today we pay [amount|two hundred thousand euros] a year and we had [number|four] late deliveries this quarter. We tested [new supplier|CleanLine] for a month with zero late deliveries. So: let's move in [month|June]. What I need from you is a decision by [date|Friday]."
+  ]
+ }
+}

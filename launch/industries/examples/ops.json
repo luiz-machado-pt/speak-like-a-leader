@@ -1,0 +1,241 @@
+{
+ "role": "Operations Manager",
+ "examples": {
+  "1": [
+   "Good morning, everyone, and thanks for having me. I'm {name}, {role} at {company}. Let me tell you briefly who we are. My team makes sure that [what your team does|every order leaves our warehouses on time], every single day, for [number|two thousand] stores in [number|twelve] countries. When we do our job well, nobody notices us, and that's exactly the goal. This year, I'm especially proud of one result: we [your best result|moved all our warehouses to a new tracking system]. We delivered it on time and on budget, and the business saw [the benefit|fifteen percent fewer late deliveries]. Today, my goal is simple. I want to understand your priorities, share what we have learned, and agree on the next steps together. Let's make this project a success for both of us.",
+   [
+    "logistics",
+    "eight",
+    "retail clients",
+    "planning under pressure",
+    "cut our delivery time in half",
+    "a small budget",
+    "the way we plan our routes"
+   ],
+   [
+    "online shops",
+    "deliver their orders",
+    "grow without stress",
+    "route planning",
+    "six",
+    "opened our new warehouse",
+    "our drivers",
+    "making deliveries faster"
+   ]
+  ],
+  "2": [
+   [
+    "our warehouse",
+    "the sales team",
+    "making sure every order ships on time",
+    "a quick check of the night shipments",
+    "planning routes",
+    "timing",
+    "one delay can affect thousands of orders",
+    "get their orders"
+   ],
+   [
+    "delivery service",
+    "our carriers",
+    "stopped a stock error before it delayed your orders",
+    "live tracking for every delivery"
+   ],
+   [
+    "the delivery network",
+    "check that every truck leaves on time",
+    "the warehouse team",
+    "an air traffic controller",
+    "everything must arrive in the right place at the right time",
+    "the shelves in the stores stay empty",
+    "a busy peak season ends without delays",
+    "two trucks break down on the same day"
+   ]
+  ],
+  "3": [
+   [
+    "the dock tests",
+    "the first orders",
+    "our biggest client",
+    "the drivers",
+    "a clearer loading plan",
+    "the dock schedule",
+    "the new scanners",
+    "five",
+    "the new trucks may arrive late",
+    "rent extra trucks this week",
+    "faster",
+    "the team worked very well together",
+    "finish the training",
+    "update the safety guide",
+    "move all orders to the new warehouse",
+    "the end of the month"
+   ],
+   "Last week, we reached an important milestone. We launched [what|the new tracking app] for [number|two thousand] drivers in [where|Mexico]. Before the launch, we tested [what|every route], trained [number|forty] team leaders, and fixed [number|twelve] issues. The launch itself started at [time|six in the morning] and finished [on time or early|on time]. Since then, drivers reported [feedback|only small problems], and we improved [what|the delivery screen]. The numbers look good: [a key number|ninety-five percent of deliveries were scanned on day one]. Next, we will [next step|add two new warehouses] by [date|March], and we will share a full report with the operations board.",
+   "Last week, we had a problem with [system|the warehouse system]. On Monday morning, operators reported [symptom|slow scanners]. We analysed the cause, contacted [who|our supplier], and found that [cause|a server was full]. We fixed it in [number|three] hours and informed all the affected teams. After that, we reviewed the process and changed [process|the way we monitor our servers], so it won't happen again. We also added [new check or alert|an alert for full servers]. In total, the problem delayed [number|two thousand] orders by [time|half a day]. I want to thank [who|the night shift] for their support. The next step is to [next step|test the new alert next week]."
+  ],
+  "6": [
+   "I want to share a quick win. Last month, we closed a deal with [client|Nova Foods], one of the biggest companies in [industry|retail]. It started when they asked for [need|faster deliveries to their stores]. We listened carefully, visited their warehouses, and adapted our proposal to [what you adapted|their busy season]. We delivered the final offer in [number|five] days, faster than our competitors. The result: [value|two million euros] in new business, and a three-year contract. This shows that when we listen first, we win.",
+   [
+    "tracking system",
+    "six",
+    "an old database",
+    "ten",
+    "forty"
+   ],
+   [
+    "returns",
+    "twelve",
+    "three weeks",
+    "five",
+    "the refund approval",
+    "thirty",
+    "forty",
+    "sixty"
+   ]
+  ],
+  "7": [
+   "Let me walk you through one number. Every month, our team handles around [number|forty thousand] orders from [who|our clients]. Most of them are routine. But there's one number I want you to remember: [your key number|ninety-four percent]. [What it measures|It's the share of orders we deliver on time]. That's [higher or lower|higher] than last year, because [reason|we changed our routes]. For us, it means [impact|fewer complaints and happier clients]. So my message is simple: if we keep this number where it is, [benefit|our clients stay with us].",
+   "Our clients tell us many things, but one number tells the real story. Our on-time delivery rate is [number|ninety-four] percent. Last year it was [number|eighty-five] percent. The difference came from [what you changed|live tracking for every truck]. Behind that number there are [number|two hundred] clients who now [benefit|order from us every week]. So my recommendation is to keep investing in [area|delivery tracking].",
+   [
+    "ten",
+    "approve a new carrier",
+    "three",
+    "June",
+    "we ship to new regions sooner",
+    "to remove two approval steps"
+   ]
+  ],
+  "9": [
+   [
+    "choose our new carrier",
+    "three",
+    "thirty",
+    "the costs",
+    "the risks",
+    "the delivery times",
+    "one clear decision"
+   ],
+   [
+    "the project scope",
+    "six",
+    "Maria"
+   ],
+   [
+    "monthly",
+    "the warehouse project",
+    "the move date"
+   ]
+  ],
+  "10": [
+   [
+    "transport planner",
+    "thirty",
+    "the new routing system",
+    "March",
+    "the peak season"
+   ],
+   [
+    "a route planning tool",
+    "ten",
+    "planning routes by hand",
+    "this tool",
+    "five thousand euros",
+    "six",
+    "the night shift",
+    "April"
+   ],
+   [
+    "approve purchase orders",
+    "seven",
+    "ten",
+    "one online form with one approval"
+   ]
+  ],
+  "11": [
+   [
+    "five",
+    "three"
+   ],
+   [
+    "David"
+   ],
+   [
+    "forty"
+   ]
+  ],
+  "13": [
+   [
+    "agree on the peak season plan",
+    "the budget",
+    "the staffing",
+    "Maria",
+    "the new routes"
+   ],
+   [
+    "twenty",
+    "a decision on the extra trucks",
+    "the cost of late deliveries"
+   ],
+   [
+    "review the first delivery results",
+    "we are on time and on budget"
+   ]
+  ],
+  "14": [
+   [
+    "a shared delivery board",
+    "everyone can see each truck in real time",
+    "five",
+    "some drivers may not use it",
+    "a short training for each shift",
+    "Friday"
+   ],
+   [
+    "forty"
+   ],
+   [
+    "Friday",
+    "outsourcing is faster to start"
+   ]
+  ],
+  "15": [
+   [
+    "the costs and the main risks",
+    "the delivery numbers",
+    "the warehouse team"
+   ],
+   [
+    "Monday",
+    "David",
+    "Wednesday"
+   ],
+   "Happy to help. I'll pull the delivery data for the last six months and share it with you tomorrow by noon. Which format works best for you?"
+  ],
+  "17": [
+   [
+    "Maria"
+   ],
+   "I understand why the deadline matters. Friday doesn't work for us: the warehouse move alone takes four days. We can ship the first orders by Friday and the rest next Wednesday. If that works, I'll confirm the plan today.",
+   [
+    "David"
+   ]
+  ],
+  "20": [
+   [],
+   [],
+   []
+  ],
+  "22": [
+   "Nine days. That's how long our clients wait for a delivery today. In the next ten minutes, I'll show you the problem, the solution, and what I need from you. [Middle of the talk.] So, three things to remember: the wait is too long, a second warehouse solves it, and we recover the cost in eighteen months. What I need from you is a decision by Friday.",
+   [
+    "the new route planner",
+    "May"
+   ],
+   []
+  ],
+  "23": [
+   "My recommendation is to invest in training for the warehouse team. Here's why: forty percent of our picking errors happen in the same three steps. Last quarter, the team in Lisbon trained for two days, and their errors dropped by a third. So my recommendation is clear: two days of training for every warehouse. Here's what I need from you: approval of the budget this week.",
+   "My recommendation is to change our main carrier. Today we pay [amount|two million euros] a year and we had [number|four hundred] late deliveries this quarter. We tested [new carrier|FastLane] for a month with only ten late deliveries. So: let's move in [month|June]. What I need from you is a decision by [date|Friday]."
+  ]
+ }
+}
