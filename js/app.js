@@ -1,11 +1,12 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, TWISTER_SETS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
-import { load, save, reset, putClip, getClip, delClip, exportReport, deleteEverything } from "./store.js";
+import { load, save, reset, putClip, getClip, delClip, listClips, exportReport, deleteEverything } from "./store.js";
 import { speak, sayWord, seek as seekSpeech, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
 import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck, checkLabel, catLabel } from "./score.js";
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { localExample } from "./examples.js";
+import { makeZip } from "./zip.js";
 import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
@@ -15,7 +16,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "20.0";
+export const APP_VERSION = "20.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -763,6 +764,44 @@ function shell(inner, { tab = "", session = false } = {}) {
   window.scrollTo(0, 0);
   // the "Update ready" banner sits just above the menu
   const nv = app.querySelector("nav.tabs"); if (nv) document.documentElement.style.setProperty("--navh", nv.offsetHeight + "px");
+}
+
+// Every recording kept on this phone, in one .zip, with readable names (Day 03 - Step title.m4a …).
+function clipName(id, type) {
+  const ext = /mp4|aac|m4a/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : /wav/.test(type) ? "wav" : "webm";
+  const clean = (t) => String(t || "").replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
+  const dd = (n) => L(`Day ${String(n).padStart(2, "0")}`, `Dia ${String(n).padStart(2, "0")}`);
+  let m;
+  if ((m = /^d(\d+)s(\d+)(?:i(\d+))?$/.exec(id))) { const st = dayDef(+m[1])?.steps?.[+m[2]]; return `${dd(+m[1])} - ${clean(T(st || {}, "title") || L("Recording", "Gravação"))}${m[3] ? ` - ${+m[3] + 1}` : ""}.${ext}`; }
+  if (id === "baseline-read") return `${dd(1)} - ${L("Starting line (read aloud)", "Ponto de partida (leitura)")}.${ext}`;
+  if (id === "baseline-free") return `${dd(1)} - ${L("Starting line (free)", "Ponto de partida (livre)")}.${ext}`;
+  if (id === "hello") return `${dd(1)} - ${L("First sentence", "Primeira frase")}.${ext}`;
+  if (id.startsWith("studio-t-")) { const t = TECHNIQUES.find((x) => x.id === id.slice(9)); return `Leader Studio - ${clean(t ? T(t, "name") : id.slice(9))}.${ext}`; }
+  if (id.startsWith("studio-")) { const sp = SPEECHES.find((x) => x.id === id.slice(7)); return `Leader Studio - ${clean(sp ? `${sp.speaker}, ${T(sp, "title")}` : id.slice(7))}.${ext}`; }
+  if (id.startsWith("try:")) { const p = id.slice(4).split(":"); return `${L("Practice", "Prática")} - ${clean(p.slice(1, -1).join(":"))} - ${+p[p.length - 1] + 1}.${ext}`; }
+  return `${clean(id)}.${ext}`;
+}
+async function downloadRecordings(btn) {
+  const label = btn.innerHTML;
+  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${L("Preparing your recordings…", "Preparando suas gravações…")}`;
+  try {
+    const files = [], used = new Set();
+    for (const id of await listClips()) {
+      const blob = await getClip(id); if (!blob || !blob.size) continue;
+      let name = clipName(id, blob.type || ""), k = 2;
+      while (used.has(name)) name = name.replace(/(\.\w+)$/, ` (${k++})$1`);
+      used.add(name); files.push({ name, blob });
+    }
+    if (!files.length) return toast(L("There are no recordings on this phone yet", "Ainda não há gravações neste celular"));
+    files.sort((a, b) => a.name.localeCompare(b.name));
+    const zip = await makeZip(files), fname = `speak-like-a-leader-${L("recordings", "gravacoes")}.zip`;
+    const file = new File([zip], fname, { type: "application/zip" });
+    // phones: the share sheet (Save to Files, AirDrop, email…); elsewhere: a normal download
+    if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e?.name === "AbortError") return; } }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(zip); a.download = fname; document.body.appendChild(a); a.click(); a.remove();
+    toast(L(`${files.length} recordings saved`, `${files.length} gravações salvas`));
+  } catch { toast(L("Couldn't prepare the recordings. Please try again.", "Não foi possível preparar as gravações. Tente de novo.")); }
+  finally { btn.disabled = false; btn.innerHTML = label; }
 }
 
 // Bottom sheet for details, so screens stay short.
@@ -2736,6 +2775,7 @@ function settings() {
       <button class="srow sbtn" type="button" data-report>${L("Download test report", "Baixar relatório de teste")}</button>`,
       `<p class="sfoot">${L("The report has your scores, transcripts and notes (no audio). Send it to the course designer.", "O relatório tem suas notas, transcrições e anotações (sem áudio). Envie para quem criou o curso.")}</p>`) : ""}
     ${group(L("Your data", "Seus dados"), `
+      <button class="srow sbtn" type="button" data-recdl>${L("Download my recordings", "Baixar minhas gravações")}</button>
       <button class="srow sbtn" type="button" data-export>${L("Save a backup file", "Salvar um arquivo de backup")}</button>
       <label class="srow sbtn">${L("Restore from a backup file", "Restaurar de um arquivo de backup")}<input type="file" accept="application/json" data-import hidden></label>
       <button class="srow sbtn danger" type="button" data-reset>${L("Delete all my data", "Apagar todos os meus dados")}</button>`,
@@ -2759,9 +2799,24 @@ function settings() {
   if (q("[data-industry]")) q("[data-industry]").onchange = (e) => {
     const to = e.target.value;
     if (hasLessonProgress()) {
-      if (!confirm(L(`Change your industry to ${INDUSTRIES[to].name}? The course starts again at Day 1 with the new texts, so your before and after can be compared. Your lesson progress and recordings are cleared. Your points, Leader Studio and access code stay.`, `Mudar sua área para ${indName(to)}? O curso recomeça no Dia 1 com os novos textos, para comparar o antes e o depois. Seu progresso nas aulas e suas gravações são apagados. Seus pontos, o Leader Studio e seu código de acesso continuam.`))) { e.target.value = S.profile.industry || "general"; return; }
-      S.days = {}; S.baseline = {}; S.rating = {}; S.cards = []; S.restartedAt = Date.now(); // the backup follows this restart (mergeProgress)
-      S.profile.industry = to; persist(); toast(L("New industry: the course starts again at Day 1", "Nova área: o curso recomeça no Dia 1")); location.hash = "#/"; return;
+      const sel = e.target, keep = S.profile.industry || "general"; sel.value = keep; // nothing changes until they confirm
+      openSheet(L("Change your industry?", "Mudar sua área?"), `
+        <p>${L(`Changing to <b>${esc(INDUSTRIES[to].name)}</b> restarts the course at Day 1 with the new texts, so your before and after can be compared.`, `Mudar para <b>${esc(indName(to))}</b> reinicia o curso no Dia 1 com os novos textos, para comparar o antes e o depois.`)}</p>
+        <p class="small muted">${L("Your lesson progress and recordings are cleared. Your points, Leader Studio and access code stay.", "Seu progresso nas aulas e suas gravações são apagados. Seus pontos, o Leader Studio e seu código de acesso continuam.")}</p>
+        <div class="card accent" style="gap:8px"><b>${L("Keep your recordings first", "Guarde suas gravações antes")}</b><span class="small">${L("Save them to your phone to hear your progress later.", "Salve no celular para ouvir sua evolução depois.")}</span>
+          <button class="btn ghost block" style="background:#fff" data-chdl><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> ${L("Download my recordings", "Baixar minhas gravações")}</button></div>
+        <button class="btn primary block danger" data-chgo>${L("Change and restart at Day 1", "Mudar e recomeçar no Dia 1")}</button>
+        <button class="btn ghost block" data-chno>${L("Cancel", "Cancelar")}</button>`, (sh, close) => {
+        sh.querySelector("[data-chdl]").onclick = (ev) => downloadRecordings(ev.currentTarget);
+        sh.querySelector("[data-chno]").onclick = close;
+        sh.querySelector("[data-chgo]").onclick = () => {
+          close();
+          S.days = {}; S.baseline = {}; S.rating = {}; S.cards = []; S.restartedAt = Date.now(); // the backup follows this restart (mergeProgress)
+          listClips().then((ids) => ids.filter((id) => /^(d\d+s\d+|baseline-|hello$)/.test(id)).forEach(delClip)); // the lesson recordings go too
+          S.profile.industry = to; persist(); toast(L("New industry: the course starts again at Day 1", "Nova área: o curso recomeça no Dia 1")); location.hash = "#/";
+        };
+      });
+      return;
     }
     S.profile.industry = to; persist(); toast(L(`Texts set to ${INDUSTRIES[e.target.value].name}`, `Textos ajustados para ${indName(e.target.value)}`)); };
   // Voices can load a moment after the page opens: redraw once they arrive.
@@ -2794,6 +2849,7 @@ function settings() {
   const download = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); };
   const noKey = () => ({ ...S, account: undefined }); // the device key never goes into a file
   if (q("[data-report]")) q("[data-report]").onclick = () => download(`speak-leader-report-${new Date().toISOString().slice(0, 10)}.md`, exportReport(noKey()), "text/markdown");
+  q("[data-recdl]").onclick = (e) => downloadRecordings(e.currentTarget);
   q("[data-export]").onclick = () => download("speak-leader-backup.json", JSON.stringify(noKey()), "application/json");
   q("[data-import]").onchange = async (e) => { try { const { account, ...data } = JSON.parse(await e.target.files[0].text()); Object.assign(S, data); persist(); toast(L("Backup restored", "Backup restaurado")); settings(); } catch { toast(L("That file didn't work", "Esse arquivo não funcionou")); } };
   q("[data-checkupd]").onclick = () => checkForUpdate(q("[data-checkupd]"), q("[data-updmsg]"));

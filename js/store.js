@@ -45,6 +45,9 @@ export async function putClip(id, blob) {
 export async function delClip(id) {
   try { const d = await db(); d.transaction("clips", "readwrite").objectStore("clips").delete(id); } catch {}
 }
+export async function listClips() {
+  try { const d = await db(); return await new Promise((res) => { const r = d.transaction("clips").objectStore("clips").getAllKeys(); r.onsuccess = () => res(r.result || []); r.onerror = () => res([]); }); } catch { return []; }
+}
 export async function getClip(id) {
   try {
     const d = await db();
