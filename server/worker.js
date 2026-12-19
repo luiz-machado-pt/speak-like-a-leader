@@ -346,10 +346,14 @@ const SCHEMA = [
   "CREATE INDEX IF NOT EXISTS keys_id ON keys (id)",
   "CREATE INDEX IF NOT EXISTS accounts_code ON accounts (code)",
 ];
-let schemaReady = null;
-function ready(env) {
-  if (!schemaReady) schemaReady = (async () => { for (const q of SCHEMA) await env.DB.prepare(q).run(); })().catch((e) => { schemaReady = null; throw e; });
-  return schemaReady;
+// Tables are created once per worker instance. Only a "done" flag is shared between requests: Cloudflare does not
+// let one request wait on a promise started by another (if that request ends first, the wait fails with
+// "This promise was created by a request that has since ended"). CREATE ... IF NOT EXISTS is safe to repeat.
+let schemaDone = false;
+async function ready(env) {
+  if (schemaDone) return;
+  for (const q of SCHEMA) await env.DB.prepare(q).run();
+  schemaDone = true;
 }
 // Progress is stored gzip-compressed (base64, prefixed "gz:"): 5-10x smaller, far below D1's size limits.
 // Rows saved before this change are plain JSON and still read fine.
