@@ -823,7 +823,7 @@ function openFeedback() {
 // Home photos (Unsplash licence): full addresses, because CSS resolves url() from the stylesheet's folder
 const homeImg = (n) => new URL(`img/home/${n}.jpg`, location.href).href;
 // The Today photo follows the learner's industry: [file in img/home, focus point]
-const HERO_PHOTOS = { food: ["kitchen", "52% 0%"], tech: ["tech", "50% 40%"], sales: ["sales", "50% 40%"], marketing: ["marketing", "62% 40%"], finance: ["finance", "56% 20%"], hr: ["hr", "52% 30%"], ops: ["ops", "70% 30%"] };
+const HERO_PHOTOS = { food: ["kitchen", "52% 0%"], tech: ["tech", "50% 40%"], sales: ["sales", "50% 40%"], marketing: ["marketing", "62% 40%"], finance: ["finance", "56% 20%"], hr: ["hr", "52% 30%"], ops: ["ops", "70% 30%"], health: ["health", "62% 45%", "bright"] };
 const heroPhoto = () => HERO_PHOTOS[S.profile.industry] || ["meeting", "72% 30%"];
 function home() {
   if (!S.profile.onboarded) return onboarding();
@@ -840,7 +840,7 @@ function home() {
         <button class="hstat" data-ptsinfo><span class="hico pts">★</span><b>${S.xp}</b><span>${L("points", "pontos")}</span></button>
       </div>
     </header>
-    <section class="hero" style="--hero-img:url(${homeImg(heroPhoto()[0])});--hero-pos:${heroPhoto()[1]}">
+    <section class="hero${heroPhoto()[2] ? " bright" : ""}" style="--hero-img:url(${homeImg(heroPhoto()[0])});--hero-pos:${heroPhoto()[1]}">
       <div class="herochips"><span class="hchip">${esc(dayLabel(D))}</span><span class="hchip">${L("Week", "Semana")} ${D.week} · ${weekName(D.week)}</span><span class="hchip">${D.minutes} min</span></div>
       <div class="herodays" aria-label="${L("This week", "Esta semana")}">${ALL.filter((d) => d.week === D.week).map((d) => { const done = S.days[d.day]?.done, now = d.day === n, boss = d.boss || /boss/i.test(d.label || "");
         return `<span class="hd${done ? " done" : now ? " now" : ""}${boss ? " boss" : ""}" title="${esc(dayLabel(d))}">${done ? I.check : boss ? "★" : esc((dayLabel(d).match(/\d+/) || [""])[0])}</span>`; }).join(`<i class="hdl"></i>`)}</div>
@@ -861,7 +861,7 @@ function home() {
       <div class="stack" style="gap:0"><span class="small muted">${L("Leader Line of the day", "Leader Line do dia")}</span><b style="font-family:var(--head)" data-hline>“${esc(lineFor(n).replace(/\s*\[p\]\s*/g, " "))}”</b></div></div>
     <div class="hsec"><span class="label">${L("Practice any time", "Pratique quando quiser")}</span></div>
     <div class="posters">
-      <a class="poster ptw" href="#/twisters"><div class="pcover" style="--pimg:url(${homeImg("charts")})"><span>TH</span><span>S</span><span>-ED</span></div>
+      <a class="poster ptw" href="#/twisters"><div class="pcover" style="--pimg:url(${homeImg("twisters")})"><span>TH</span><span>S</span><span>-ED</span></div>
         <b>${L("Tongue twisters", "Trava-línguas")}</b><span class="small muted">${hasAccess() ? L(`${TWISTER_TOTAL} twisters · 2 min`, `${TWISTER_TOTAL} frases · 2 min`) : L(`${TWISTER_FREE} free · 2 min`, `${TWISTER_FREE} grátis · 2 min`)}</span></a>
       <a class="poster pst" href="#/studio"><div class="pcover" style="--pimg:url(${homeImg("stage")})"><i>“</i><small>${SPEECHES.slice(0, 4).map((x) => esc(x.speaker.split(" ").slice(-1)[0])).join(" · ")}</small></div>
         <b>Leader Studio</b><span class="small muted">${studioDone() ? L(`${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done`, `${studioDone()} de ${SPEECHES.length + TECHNIQUES.length} feitos`) : L(`${SPEECHES.length} speeches · 3 min`, `${SPEECHES.length} discursos · 3 min`)}</span></a>

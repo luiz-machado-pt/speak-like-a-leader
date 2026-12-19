@@ -719,3 +719,4 @@ html[data-home="photo"] .pcover { height: 190px; background: linear-gradient(180
 html[data-home="photo"] .pst .pcover { background-position: center, 30% 40%; }
 html[data-home="photo"] .pcover > * { display: none; }
 html[data-home="photo"] .hstat { background: #fff; box-shadow: 0 1px 2px rgba(15,18,34,.05), 0 10px 24px -18px rgba(15,18,34,.35); border: 1px solid var(--line); }
+html[data-home="photo"] .hero.bright { background: linear-gradient(180deg, rgba(10,13,28,.25) 0%, rgba(10,13,28,.45) 35%, rgba(10,13,28,.88) 62%, rgba(10,13,28,.96) 100%), var(--hero-img) var(--hero-pos, 72% 30%) / cover no-repeat, #0E1224; }
