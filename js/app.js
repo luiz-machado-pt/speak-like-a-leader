@@ -822,6 +822,9 @@ function openFeedback() {
 // ---------- screens ----------
 // Home photos (Unsplash licence): full addresses, because CSS resolves url() from the stylesheet's folder
 const homeImg = (n) => new URL(`img/home/${n}.jpg`, location.href).href;
+// The Today photo follows the learner's industry: [file in img/home, focus point]
+const HERO_PHOTOS = { food: ["kitchen", "52% 0%"], tech: ["tech", "50% 40%"], sales: ["sales", "50% 40%"], marketing: ["marketing", "62% 40%"], finance: ["finance", "56% 20%"], hr: ["hr", "52% 30%"], ops: ["ops", "70% 30%"] };
+const heroPhoto = () => HERO_PHOTOS[S.profile.industry] || ["meeting", "72% 30%"];
 function home() {
   if (!S.profile.onboarded) return onboarding();
   let hs = "photo"; try { hs = localStorage.getItem("sll.homeStyle") || "photo"; } catch {}
@@ -837,7 +840,7 @@ function home() {
         <button class="hstat" data-ptsinfo><span class="hico pts">★</span><b>${S.xp}</b><span>${L("points", "pontos")}</span></button>
       </div>
     </header>
-    <section class="hero" style="--hero-img:url(${homeImg(S.profile.industry === "food" ? "kitchen" : "meeting")});--hero-pos:${S.profile.industry === "food" ? "52% 0%" : "72% 30%"}">
+    <section class="hero" style="--hero-img:url(${homeImg(heroPhoto()[0])});--hero-pos:${heroPhoto()[1]}">
       <div class="herochips"><span class="hchip">${esc(dayLabel(D))}</span><span class="hchip">${L("Week", "Semana")} ${D.week} · ${weekName(D.week)}</span><span class="hchip">${D.minutes} min</span></div>
       <div class="herodays" aria-label="${L("This week", "Esta semana")}">${ALL.filter((d) => d.week === D.week).map((d) => { const done = S.days[d.day]?.done, now = d.day === n, boss = d.boss || /boss/i.test(d.label || "");
         return `<span class="hd${done ? " done" : now ? " now" : ""}${boss ? " boss" : ""}" title="${esc(dayLabel(d))}">${done ? I.check : boss ? "★" : esc((dayLabel(d).match(/\d+/) || [""])[0])}</span>`; }).join(`<i class="hdl"></i>`)}</div>
