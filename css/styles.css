@@ -672,12 +672,16 @@ input.invalid { border-color: #C8211B !important; box-shadow: 0 0 0 3px rgba(200
   box-shadow: 0 24px 50px -28px color-mix(in srgb, var(--hl) 70%, #000); }
 .herochips { display: flex; flex-wrap: wrap; gap: 6px; }
 .hchip { font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.88); backdrop-filter: blur(6px); }
-.herodays { gap: 5px; }
-.herodays span { height: 8px; border-radius: 4px; background: rgba(255,255,255,.14); }
-.herodays span.done { background: repeating-linear-gradient(-45deg, #4ADE80 0 6px, #34C46A 6px 12px); }
-.herodays span.now { background: rgba(255,255,255,.85); animation: heroPulse 2.4s ease-in-out infinite; }
-@keyframes heroPulse { 50% { opacity: .55; } }
-@media (prefers-reduced-motion: reduce) { .herodays span.now { animation: none; } }
+.herodays { display: flex; align-items: center; margin: 4px 0 2px; }
+.herodays .hdl { flex: 1; height: 2px; margin: 0 4px; border-radius: 1px; background: rgba(255,255,255,.22); }
+.herodays .hd { flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 13px var(--head, inherit); color: rgba(255,255,255,.75); border: 1.5px solid rgba(255,255,255,.32); background: rgba(10,13,28,.25); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.herodays .hd svg { width: 15px; height: 15px; }
+.herodays .hd.done { background: #fff; border-color: #fff; color: var(--hl); }
+.herodays .hd.done svg { stroke: var(--hl); }
+.herodays .hd.now { width: 36px; height: 36px; background: var(--hl); border-color: #fff; color: #fff; font-size: 15px; box-shadow: 0 0 0 5px color-mix(in srgb, var(--hl) 35%, transparent); animation: heroRing 2.4s ease-in-out infinite; }
+.herodays .hd.boss:not(.done):not(.now) { color: #FFD46B; }
+@keyframes heroRing { 50% { box-shadow: 0 0 0 9px color-mix(in srgb, var(--hl) 12%, transparent); } }
+@media (prefers-reduced-motion: reduce) { .herodays .hd.now { animation: none; } }
 .herotitle { font-family: var(--head); font-size: 34px; line-height: 1.05; letter-spacing: -.035em; margin: 6px 0 0; color: #fff; }
 .herosum { margin: 0; font-size: 15px; line-height: 1.5; color: rgba(255,255,255,.72); }
 .herosteps { align-self: flex-start; border: 0; background: none; color: #fff; font: 600 14px var(--body); padding: 2px 0; cursor: pointer; text-decoration: underline; text-decoration-color: rgba(255,255,255,.35); text-underline-offset: 4px; }

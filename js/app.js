@@ -839,7 +839,8 @@ function home() {
     </header>
     <section class="hero" style="--hero-img:url(${homeImg(S.profile.industry === "food" ? "kitchen" : "meeting")});--hero-pos:${S.profile.industry === "food" ? "52% 0%" : "72% 30%"}">
       <div class="herochips"><span class="hchip">${esc(dayLabel(D))}</span><span class="hchip">${L("Week", "Semana")} ${D.week} · ${weekName(D.week)}</span><span class="hchip">${D.minutes} min</span></div>
-      <div class="days herodays" style="grid-template-columns:repeat(6,1fr)">${ALL.filter((d) => d.week === D.week).map((d) => `<span class="${S.days[d.day]?.done ? "done" : d.day === n ? "now" : ""}"></span>`).join("")}</div>
+      <div class="herodays" aria-label="${L("This week", "Esta semana")}">${ALL.filter((d) => d.week === D.week).map((d) => { const done = S.days[d.day]?.done, now = d.day === n, boss = d.boss || /boss/i.test(d.label || "");
+        return `<span class="hd${done ? " done" : now ? " now" : ""}${boss ? " boss" : ""}" title="${esc(dayLabel(d))}">${done ? I.check : boss ? "★" : esc((dayLabel(d).match(/\d+/) || [""])[0])}</span>`; }).join(`<i class="hdl"></i>`)}</div>
       <h2 class="herotitle">${esc(T(D, "title"))}</h2><p class="herosum">${esc(T(D, "summary"))}</p>
       <button class="herosteps" data-steps>${L(`${stepNames.length} steps · see today's plan`, `${stepNames.length} etapas · ver o plano de hoje`)}</button>
     <div role="group" aria-label="${L("Session mode", "Modo da sessão")}" class="modes heromodes"><button class="${S.profile.mode !== "listen" ? "on" : ""}" data-mode="speak">${I.mic} ${L("Speak mode", "Modo Falar")}</button><button class="${S.profile.mode === "listen" ? "on" : ""}" data-mode="listen">${I.headphones} ${L("Listen · quiet", "Ouvir · em silêncio")}</button></div>
