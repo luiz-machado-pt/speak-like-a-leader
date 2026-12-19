@@ -468,7 +468,7 @@ Here's where we are. Last week, we finished **the staff training** and delivered
 
 **2. A project milestone**
 
-Last week, we reached an important milestone. We launched **online appointment booking** for **fifty thousand** patients in **Porto**. Before the launch, we tested **every booking step**, trained **forty** people, and fixed **twelve** issues. The launch itself started at **seven in the morning** and finished **on time**. Since then, patients reported **only small problems**, and we improved **the reminder messages**. The numbers look good: **seventy percent of appointments were booked online in week one**. Next, we will **open booking for evening clinics** by **March**, and we will share a full report with the board.
+Last week, we reached an important milestone. We launched **online appointment booking** for **fifty thousand** patients in **Porto**. Before the launch, we tested **every booking step**, trained **forty** people, and fixed **twelve** issues. The launch itself started at **seven in the morning** and finished **on time**. Since then, patients reported **only small problems**, and we improved **the reminder messages**. The numbers look good: **online bookings reached seventy percent in week one**. Next, we will **open booking for evening clinics** by **March**, and we will share a full report with the board.
 
 **3. A problem you fixed**
 
@@ -892,7 +892,7 @@ Here's where we are. Last week, we finished **the customer interviews** and deli
 
 **2. A project milestone**
 
-Last week, we reached an important milestone. We launched **our new loyalty program** for **fifty thousand** customers in **Mexico**. Before the launch, we tested **every email**, briefed **forty** store managers, and fixed **twelve** issues. The first emails went out at **eight in the morning** and the launch finished **on time**. Since then, customers reported **only small problems**, and we improved **the sign-up page**. The numbers look good: **thirty percent of customers joined in the first week**. Next, we will **add two new rewards** by **March**, and we will share a full report with the steering committee.
+Last week, we reached an important milestone. We launched **our new loyalty program** for **fifty thousand** customers in **Mexico**. Before the launch, we tested **every email**, briefed **forty** store managers, and fixed **twelve** issues. The first emails went out at **eight in the morning** and the launch finished **on time**. Since then, customers reported **only small problems**, and we improved **the sign-up page**. The numbers look good: **almost a third of customers joined in week one**. Next, we will **add two new rewards** by **March**, and we will share a full report with the steering committee.
 
 **3. A problem you fixed**
 
