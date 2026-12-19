@@ -15,7 +15,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "19.5";
+export const APP_VERSION = "19.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2547,7 +2547,12 @@ function wireRankSection(box) {
     const j = await rankGet(by);
     if (!box.isConnected || by !== rankBy) return;
     if (j) draw(j);
-    else if (!c) body.innerHTML = `<p class="small muted">${L("The ranking shows up when you're online.", "O ranking aparece quando você estiver online.")}</p>`;
+    else if (!c) {
+      // offline, or the server didn't answer: say which, and offer to try again
+      body.innerHTML = navigator.onLine === false ? `<p class="small muted">${L("The ranking shows up when you're online.", "O ranking aparece quando você estiver online.")}</p>`
+        : `<div class="stack" style="gap:8px"><p class="small muted">${L("The ranking couldn't load right now.", "Não foi possível carregar o ranking agora.")}</p><button class="btn small ghost" style="align-self:flex-start;background:#fff" data-rankretry>${L("Try again", "Tentar de novo")}</button></div>`;
+      const rb = body.querySelector("[data-rankretry]"); if (rb) rb.onclick = () => load();
+    }
   };
   box.querySelectorAll("[data-rby]").forEach((b) => (b.onclick = () => {
     rankBy = b.dataset.rby;
