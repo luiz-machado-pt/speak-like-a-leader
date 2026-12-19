@@ -769,3 +769,7 @@ main:has([data-rec] .sq) [data-readbox] { max-height: 52vh; }
 .trpts.pop { animation: trpop .7s cubic-bezier(.2,1.6,.4,1) both; }
 @keyframes trpop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .trpts.pop { animation: none; } }
+.trdel { flex: none; width: 30px; height: 30px; border: 0; border-radius: 50%; background: transparent; color: var(--muted); display: grid; place-items: center; cursor: pointer; margin-left: -2px; }
+.trdel:active { background: var(--surface); color: #C0392B; }
+.try .trpts + .trdel { margin-left: 0; }
+.try:not(:has(.trpts)) .trdel { margin-left: auto; }

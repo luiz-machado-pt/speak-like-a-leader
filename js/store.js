@@ -42,6 +42,9 @@ export async function putClip(id, blob) {
     await new Promise((res, rej) => { const t = d.transaction("clips", "readwrite"); t.objectStore("clips").put(blob, id); t.oncomplete = res; t.onerror = () => rej(t.error); });
   } catch (e) { console.warn("clip save failed", e); }
 }
+export async function delClip(id) {
+  try { const d = await db(); d.transaction("clips", "readwrite").objectStore("clips").delete(id); } catch {}
+}
 export async function getClip(id) {
   try {
     const d = await db();

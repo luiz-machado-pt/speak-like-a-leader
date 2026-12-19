@@ -1,5 +1,5 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, TWISTER_SETS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
-import { load, save, reset, putClip, getClip, exportReport, deleteEverything } from "./store.js";
+import { load, save, reset, putClip, getClip, delClip, exportReport, deleteEverything } from "./store.js";
 import { speak, sayWord, seek as seekSpeech, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis } from "./audio.js";
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "18.7";
+export const APP_VERSION = "18.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2141,9 +2141,17 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     const resEl = app.querySelector(`[data-res="${id}"]`);
     let list = resEl && resEl.parentNode.querySelector(`[data-tries="${id}"]`);
     if (resEl && !list) { list = document.createElement("div"); list.className = "tries"; list.dataset.tries = id; resEl.after(list); }
-    const drawTries = () => { if (!list) return; list.innerHTML = tries.map((x) => `<div class="try">${x.clip ? `<button class="trplay" type="button" data-tryplay="${esc(x.clip)}" aria-label="${L(`Play try ${x.n}`, `Ouvir a ${x.n}ª tentativa`)}">${PLAY_SVG}</button>` : ""}<span class="tn">${L(`#${x.n}`, `${x.n}ª`)}</span>${x.match != null ? `<span class="chip ${x.match >= 90 ? "on" : "miss"}">${x.match}%</span>` : `<span class="chip${x.miss ? " miss" : ""}">${esc(x.msg || "")}</span>`}${x.text ? `<span class="small muted">“${esc(x.text)}”</span>` : ""}${x.pts ? `<span class="trpts${x.fresh ? " pop" : ""}">+${x.pts} ★</span>` : ""}</div>`).join(""); };
+    const drawTries = () => { if (!list) return; list.innerHTML = tries.map((x) => `<div class="try">${x.clip ? `<button class="trplay" type="button" data-tryplay="${esc(x.clip)}" aria-label="${L(`Play try ${x.n}`, `Ouvir a ${x.n}ª tentativa`)}">${PLAY_SVG}</button>` : ""}<span class="tn">${L(`#${x.n}`, `${x.n}ª`)}</span>${x.match != null ? `<span class="chip ${x.match >= 90 ? "on" : "miss"}">${x.match}%</span>` : `<span class="chip${x.miss ? " miss" : ""}">${esc(x.msg || "")}</span>`}${x.text ? `<span class="small muted">“${esc(x.text)}”</span>` : ""}${x.pts ? `<span class="trpts${x.fresh ? " pop" : ""}">+${x.pts} ★</span>` : ""}<button class="trdel" type="button" data-trydel="${x.n}" aria-label="${L(`Delete try ${x.n}`, `Apagar a ${x.n}ª tentativa`)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg></button></div>`).join(""); };
     // play a try's own recording (one at a time; tapping again pauses)
-    list?.addEventListener("click", (e) => { const b = e.target.closest("[data-tryplay]"); if (b) playTry(b); });
+    list?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-tryplay]"); if (b) return playTry(b);
+      // delete a try: its row and its recording go (the points it earned stay)
+      const d = e.target.closest("[data-trydel]"); if (!d) return;
+      const x = tries.find((y) => y.n === +d.dataset.trydel); if (!x) return;
+      if (x.clip) { if (tryBtn && tryBtn.dataset.tryplay === x.clip) { tryAudio?.pause(); tryAudio = tryBtn = null; } if (!tries.some((y) => y !== x && y.clip === x.clip)) delClip(x.clip); }
+      tries = tries.filter((y) => y !== x); drawTries();
+      if (keepTries) { S.twTries ||= {}; S.twTries[triesKey] = tries; persist(); }
+    });
     let lastClip = null;
     const addTry = (x) => {
       tries.push({ n, ...x, ...(lastClip ? { clip: lastClip } : {}) }); tries = tries.slice(-reps); drawTries();
