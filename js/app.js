@@ -1960,7 +1960,7 @@ function stepDrill(day, idx, step) {
       max: it.open ? 60 : 20,
       onBlob: async (blob) => {
         n++;
-        if (reps > 1) { btn.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")} <span class="small" style="opacity:.7">✓ ${reps}/${reps}</span>` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`; if (n >= reps) btn.classList.replace("primary", "ghost"); }
+        if (reps > 1) { btn.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")}` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`; if (n >= reps) btn.classList.replace("primary", "ghost"); }
         const isEmph = it.check?.type === "emphasis";
         const r = await processBlob(blob, res, { words: isEmph });
         if (!r.sound) return (res.textContent = r.error);
@@ -2153,7 +2153,7 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     if (tries.length) {
       n = tries[tries.length - 1].n; drawTries();
       const b = app.querySelector(`[data-say="${id}"]`);
-      if (b && reps > 1) { b.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")} <span class="small" style="opacity:.7">✓ ${reps}/${reps}</span>` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`; if (n >= reps) b.classList.replace("primary", "ghost"); }
+      if (b && reps > 1) { b.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")}` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`; if (n >= reps) b.classList.replace("primary", "ghost"); }
     }
     const tEl = app.querySelector(`[data-rt="${id}"]`);
     const sl = app.querySelector(`[data-slow="${id}"]`), nt = app.querySelector(`[data-nat="${id}"]`); // absent when the screen uses the standard player
@@ -2167,7 +2167,7 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
         n++;
         try { onTry && onTry(i, n); } catch {}
         const sayBtn = app.querySelector(`[data-say="${id}"]`);
-        if (reps > 1) sayBtn.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")} <span class="small" style="opacity:.7">✓ ${reps}/${reps}</span>` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`;
+        if (reps > 1) sayBtn.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")}` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`;
         if (reps > 1 && n >= reps) sayBtn.classList.replace("primary", "ghost");
         const r = await processBlob(blob, res);
         if (!r.sound) { res.textContent = ""; return addTry({ msg: r.error || L("Recording failed", "A gravação falhou"), miss: true }); }
