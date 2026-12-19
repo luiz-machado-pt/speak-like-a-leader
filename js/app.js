@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "18.0";
+export const APP_VERSION = "18.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1796,6 +1796,7 @@ function stepRecord(day, idx, step) {
       await putClip(clipId, blob);
       const result = { role: step.role, transcript: r.text, metrics, peaks: r.sound.peaks, at: Date.now(), clipId, card, question, ...(step.role === "cold" && hasExamples ? { guide: ds.guide ?? -1 } : {}) };
       if (r.error) { result.pending = true; q("[data-status]").innerHTML = ""; ensureModel(); }
+      q("[data-recbox]")?.classList.remove("recdock"); q("[data-recbox] .dockhint")?.remove();
       ds.steps[idx] = result;
       if (step.baseline && !S.baseline[step.baseline]) { await putClip("baseline-" + step.baseline, blob); S.baseline[step.baseline] = { ...result, clipId: "baseline-" + step.baseline, script: step.mode === "read" ? script : undefined, industry: S.profile.industry || "general" }; queueClip("baseline-" + step.baseline); }
       addTalk(r.sound.speakSeconds);
@@ -1806,6 +1807,11 @@ function stepRecord(day, idx, step) {
       q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
+  // With an example to read, the recorder docks above the menu so the microphone is always in view (until recorded)
+  if (hasExamples && ds.guide != null && !prev?.metrics) {
+    const rb = q("[data-recbox]"); rb.classList.add("recdock");
+    rb.insertAdjacentHTML("afterbegin", `<p class="dockhint">${isHot ? L("Tap the microphone and read it again, with today's skill", "Toque no microfone e leia de novo, com a habilidade de hoje") : L("Tap the microphone and read it aloud", "Toque no microfone e leia em voz alta")}</p>`);
+  }
 
   function showResult(res, old) {
     const m = res.metrics, vm = m.vm;
