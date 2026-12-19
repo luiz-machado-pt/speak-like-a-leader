@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "18.5";
+export const APP_VERSION = "18.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -518,6 +518,7 @@ function inlineRecord(button, { max = 15, onBlob }) {
     if (!rec) return;
     const r = rec; rec = null;
     button.innerHTML = label; box?.remove(); box = null;
+    await new Promise((res) => setTimeout(res, 350)); // keep the end: people often tap Stop on the last word
     const b = await r.stop();
     if (b) onBlob(b);
   }
@@ -1643,7 +1644,8 @@ const DOJO_HINT = `<p class="small muted">${L("Tip: when someone interrupts, say
 // Whisper writes things like [BLANK_AUDIO] or (silence) when it hears nothing.
 const cleanText = (t) => (t || "").replace(/\[[^\]]*\]|\([^)]*\)/g, " ").replace(/\s+/g, " ").trim();
 const NO_VOICE = `<div class="alert">${L("<b>We couldn't hear you.</b> Check that the microphone is allowed and not muted, hold the phone a little closer, and speak at a normal volume. Then tap the microphone and try again.", "<b>Não conseguimos ouvir você.</b> Confira se o microfone está permitido e fora do mudo, aproxime um pouco o celular e fale num volume normal. Depois toque no microfone e tente de novo.")}</div>`;
-const noVoice = (r) => !!r.sound && (r.sound.speakSeconds < 0.8 || (!r.error && words(r.text).length === 0));
+// a quick "Thanks for waiting." is only about 0.7 s of speech, so the floor must stay low; an empty transcript catches silence
+const noVoice = (r) => !!r.sound && (r.sound.speakSeconds < 0.3 || (!r.error && words(r.text).length === 0));
 
 function stepRecord(day, idx, step) {
   const D = dayDef(day), P = D.prompt;
