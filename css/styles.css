@@ -730,3 +730,21 @@ html[data-home="photo"] .hero.bright { background: linear-gradient(180deg, rgba(
 .recdock .stack { gap: 6px !important; }
 .guidecard .textbox { max-height: 22vh; }
 @media (max-height: 720px) { .guidecard .textbox { max-height: 14vh; } }
+
+/* Guide on record steps: a slim one-row player, a taller text, and a focus mode while recording */
+.guidecard .gplayer { padding: 6px 8px 6px 6px; gap: 10px; }
+.guidecard .gplay { width: 38px; height: 38px; }
+.guidecard .gplay svg { width: 16px; height: 16px; }
+.guidecard .gmeta { flex-direction: row; align-items: center; gap: 8px; }
+.guidecard .gmeta b { display: none; }
+.guidecard .gprog { flex: 1; }
+.guidecard .gchips { display: flex; gap: 4px; flex: none; }
+.guidecard .gchip { height: 28px; padding: 0 8px; font-size: 12px; }
+.guidecard .textbox { max-height: 30vh; }
+@media (max-height: 720px) { .guidecard .textbox { max-height: 20vh; } }
+/* while recording: only the text and the recorder */
+main:has([data-rec] .sq) .guidecard .gplayer,
+main:has([data-rec] .sq) .guidecard .gactions { display: none; }
+main:has([data-rec] .sq) .guidecard .textbox { max-height: 52vh; }
+@media (max-height: 720px) { main:has([data-rec] .sq) .guidecard .textbox { max-height: 40vh; } }
+main:has([data-rec] .sq) .recdock .dockhint, main:has([data-rec] .sq) .recdock .docksub { display: none; }
