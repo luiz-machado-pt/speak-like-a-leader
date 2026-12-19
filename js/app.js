@@ -15,7 +15,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "19.6";
+export const APP_VERSION = "19.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -246,6 +246,9 @@ function toast(msg, ms = 2400) { const t = document.createElement("div"); t.clas
 function dayState(n) { const d = (S.days[n] ||= { done: false, steps: {} }); d.steps ||= {}; return d; }
 // Industry pack chosen by the learner (texts, meetings, Director questions).
 const pack = () => INDUSTRIES[S.profile.industry] || INDUSTRIES.general;
+// The industry is fixed once the learner has recorded anything in the lessons: their before and after
+// (First Take / Hot Take, Day 1 / Boss) must use the same texts to be compared.
+const industryLocked = () => Object.keys(S.baseline || {}).length > 0 || Object.values(S.days || {}).some((d) => Object.values(d?.steps || {}).some((r) => r?.metrics));
 const deck = (name) => pack().decks?.[name] || DECKS[name] || [];
 const linesOf = (st) => (st.meeting && pack().meeting ? pack().meeting : st.lines);
 function scriptFor(key) {
@@ -1250,7 +1253,7 @@ function onboarding() {
       <p class="small muted">${L("Other learners see your nickname. We never show your email or full name.", "Outros alunos veem seu apelido. Nunca mostramos seu e-mail nem seu nome completo.")}</p>
       <label data-rankfield ${(S.rank ? S.rank.on : true) ? "" : "hidden"}>${L("Nickname in the ranking", "Apelido no ranking")} <input type="text" data-rankname maxlength="24" autocomplete="off" placeholder="Ana S." value="${esc(S.rank?.name || "")}"></label>
       <p class="small bad" data-rankmsg hidden></p></div>` : ""}
-    <label>${L("Your industry", "Sua área")} <select data-industry><option value="" ${S.profile.industry ? "" : "selected"} disabled>${L("Choose your industry", "Escolha sua área")}</option>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${S.profile.industry === k ? "selected" : ""}>${esc(indName(k))}</option>`).join("")}</select></label>
+    <label>${L("Your industry", "Sua área")} <select data-industry ${industryLocked() ? "disabled" : ""}><option value="" ${S.profile.industry ? "" : "selected"} disabled>${L("Choose your industry", "Escolha sua área")}</option>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${S.profile.industry === k ? "selected" : ""}>${esc(indName(k))}</option>`).join("")}</select></label>
     <p class="small muted">${L("Used to choose reading texts, meetings and questions from your world.", "Usada para escolher textos, reuniões e perguntas do seu mundo.")}</p>
     <div class="card" data-step="mic"><b>${L("1. Allow the microphone", "1. Permita o microfone")}</b><p class="small muted">${L("You'll speak in every session.", "Você vai falar em todas as sessões.")}</p><button class="btn small ghost" data-mic>${L("Test microphone", "Testar o microfone")}</button><div class="result" data-micres></div></div>
     <div class="card" data-step="model"><b>${L("2. Download the speech model (once)", "2. Baixe o modelo de fala (uma vez)")}</b><p class="small muted">${L(`About ${modelMB()} MB. Use Wi-Fi. After this, it works offline and turns your voice into text on your phone.`, `Cerca de ${modelMB()} MB. Use o Wi-Fi. Depois disso, funciona offline e transforma sua voz em texto no próprio celular.`)}</p><button class="btn small ghost" data-model>${L("Download now", "Baixar agora")}</button><div class="result" data-dlbox></div></div>
@@ -2706,8 +2709,11 @@ function settings() {
     ${accountGroup(group, row, sw)}
     ${group(L("Profile", "Perfil"), `
       ${field(L("Your name", "Seu nome"), "data-name", S.profile.name, L("Your name", "Seu nome"))}
-      <label class="srow sfield"><span class="st">${L("Industry", "Área")}</span><select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(indName(k))}</option>`).join("")}</select></label>`,
-      `<p class="sfoot">${L("Your name is used in greetings and on your certificate. Your industry changes the reading texts, meetings and Director questions.", "Seu nome aparece nas saudações e no certificado. Sua área muda os textos de leitura, as reuniões e as perguntas do Diretor.")}</p>`)}
+      ${industryLocked() ? `<div class="srow sfield"><span class="st">${L("Industry", "Área")}</span><span style="margin-left:auto;text-align:right;color:var(--ink)">${esc(indName(S.profile.industry || "general"))}</span></div>`
+        : `<label class="srow sfield"><span class="st">${L("Industry", "Área")}</span><select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(indName(k))}</option>`).join("")}</select></label>`}`,
+      `<p class="sfoot">${industryLocked()
+        ? L("Your industry is set for this course: your before and after recordings use the same texts, so the comparison is fair.", "Sua área fica definida para este curso: as gravações de antes e depois usam os mesmos textos, para a comparação ser justa.")
+        : L("Your name is used in greetings and on your certificate. Your industry changes the reading texts, examples, meetings and Director questions. It's fixed once you record your first take.", "Seu nome aparece nas saudações e no certificado. Sua área muda os textos de leitura, os exemplos, as reuniões e as perguntas do Diretor. Ela fica definida quando você grava a primeira tentativa.")}</p>`)}
     ${rankGroup(group, row, sw)}
     ${group(L("Full course", "Curso completo"), unlocked
       ? row(`${I.check} ${L("Unlocked", "Liberado")}`, L(`Access code ${esc(formatCode(S.license.code))}. Keep it for a new phone.`, `Código de acesso ${esc(formatCode(S.license.code))}. Guarde-o para um celular novo.`))
@@ -2751,7 +2757,7 @@ function settings() {
   // interface language: saved, then a fresh start (day labels and other texts are set when the app loads)
   q("[data-lang]").onchange = (e) => { S.profile.lang = e.target.value; persist(); location.reload(); };
   q("[data-name]").onchange = (e) => { S.profile.name = e.target.value.trim(); persist(); };
-  q("[data-industry]").onchange = (e) => { S.profile.industry = e.target.value; persist(); toast(L(`Texts set to ${INDUSTRIES[e.target.value].name}`, `Textos ajustados para ${indName(e.target.value)}`)); };
+  if (q("[data-industry]")) q("[data-industry]").onchange = (e) => { S.profile.industry = e.target.value; persist(); toast(L(`Texts set to ${INDUSTRIES[e.target.value].name}`, `Textos ajustados para ${indName(e.target.value)}`)); };
   // Voices can load a moment after the page opens: redraw once they arrive.
   if (!voices.length && window.speechSynthesis?.addEventListener) speechSynthesis.addEventListener("voiceschanged", () => location.hash === "#/settings" && settings(), { once: true });
   const sel = q("[data-voice]");
