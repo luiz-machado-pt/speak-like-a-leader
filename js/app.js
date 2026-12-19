@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "17.8";
+export const APP_VERSION = "17.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -825,24 +825,25 @@ function home() {
   const n = currentDay(), D = dayDef(n);
   const stepNames = D.steps.map(stepLabel);
   shell(`
-    <div class="row between pagehead" style="padding-top:6px">
-      <div class="stack" style="gap:0"><span class="small muted">${new Date().toLocaleDateString(L("en-GB", "pt-BR"), { weekday: "long", day: "numeric", month: "long" })}</span><b style="font-size:17px">${L("Hello", "Olá")}${S.profile.name ? ", " + esc(S.profile.name.split(" ")[0]) : ""}</b></div>
-    </div>
-    <div class="row" style="gap:8px">
-      <button class="pill" style="border:none;cursor:pointer" data-rowinfo>${I.flame} ${L(`${S.streak} day${S.streak === 1 ? "" : "s"} in a row`, `${S.streak} ${S.streak === 1 ? "dia seguido" : "dias seguidos"}`)}</button>
-      <button class="pill" style="border:none;cursor:pointer;color:var(--accent)" data-ptsinfo>${S.xp} ${L("points", "pontos")} ${I.info}</button>
-    </div>
-    <div class="card" style="gap:10px">
-      <div class="row between"><span class="small" style="font-weight:600;color:var(--muted)">${esc(dayLabel(D))} · ${L("Week", "Semana")} ${D.week}, ${weekName(D.week)}</span><span class="small muted">${D.minutes} min</span></div>
-      <div class="days" style="grid-template-columns:repeat(6,1fr)">${ALL.filter((d) => d.week === D.week).map((d) => `<span class="${S.days[d.day]?.done ? "done" : d.day === n ? "now" : ""}"></span>`).join("")}</div>
-      <h1 style="font-size:28px">${esc(T(D, "title"))}</h1><p class="small muted">${esc(T(D, "summary"))}</p>
-      <button class="btn small ghost" style="align-self:flex-start;background:#fff" data-steps>${L(`${stepNames.length} steps · see today's plan`, `${stepNames.length} etapas · ver o plano de hoje`)}</button>
-    </div>
-    <div role="group" aria-label="${L("Session mode", "Modo da sessão")}" class="modes"><button class="${S.profile.mode !== "listen" ? "on" : ""}" data-mode="speak">${I.mic} ${L("Speak mode", "Modo Falar")}</button><button class="${S.profile.mode === "listen" ? "on" : ""}" data-mode="listen">${I.headphones} ${L("Listen · quiet", "Ouvir · em silêncio")}</button></div>
+    <header class="hhead">
+      <span class="hdate">${new Date().toLocaleDateString(L("en-GB", "pt-BR"), { weekday: "long", day: "numeric", month: "long" })}</span>
+      <h1 class="hhello">${L("Hello", "Olá")}${S.profile.name ? ", " + esc(S.profile.name) : ""}</h1>
+      <div class="hstats">
+        <button class="hstat" data-rowinfo><span class="hico">${I.flame}</span><b>${S.streak}</b><span>${L(S.streak === 1 ? "day in a row" : "days in a row", S.streak === 1 ? "dia seguido" : "dias seguidos")}</span></button>
+        <button class="hstat" data-ptsinfo><span class="hico pts">★</span><b>${S.xp}</b><span>${L("points", "pontos")}</span></button>
+      </div>
+    </header>
+    <section class="hero">
+      <div class="herochips"><span class="hchip">${esc(dayLabel(D))}</span><span class="hchip">${L("Week", "Semana")} ${D.week} · ${weekName(D.week)}</span><span class="hchip">${D.minutes} min</span></div>
+      <div class="days herodays" style="grid-template-columns:repeat(6,1fr)">${ALL.filter((d) => d.week === D.week).map((d) => `<span class="${S.days[d.day]?.done ? "done" : d.day === n ? "now" : ""}"></span>`).join("")}</div>
+      <h2 class="herotitle">${esc(T(D, "title"))}</h2><p class="herosum">${esc(T(D, "summary"))}</p>
+      <button class="herosteps" data-steps>${L(`${stepNames.length} steps · see today's plan`, `${stepNames.length} etapas · ver o plano de hoje`)}</button>
+    <div role="group" aria-label="${L("Session mode", "Modo da sessão")}" class="modes heromodes"><button class="${S.profile.mode !== "listen" ? "on" : ""}" data-mode="speak">${I.mic} ${L("Speak mode", "Modo Falar")}</button><button class="${S.profile.mode === "listen" ? "on" : ""}" data-mode="listen">${I.headphones} ${L("Listen · quiet", "Ouvir · em silêncio")}</button></div>
     ${needsCode(n) ? `<div class="card accent paycard"><b>${L("You finished the free days", "Você terminou os dias grátis")}</b><span class="small">${L(`Days ${FREE_DAYS + 1} to ${ALL.length} are in the full course.`, `Os dias ${FREE_DAYS + 1} a ${ALL.length} fazem parte do curso completo. Continue com o seu código de acesso.`)}</span>
       <a class="btn primary block" href="#/unlock">${I.lock} ${L("Unlock the full course", "Liberar o curso completo")}</a></div>` : S.profile.mode === "listen"
       ? `<a class="btn primary block" href="#/listen/${n}">${I.headphones} ${D.boss ? L("Play the Boss Preview", "Ouvir o Boss Preview") : L("Play today's episode", "Ouvir o episódio de hoje")} · ${episodeMinutes(D)} min</a>`
       : `<a class="btn primary block" href="#/day/${n}/${resumeAt(n)}">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} ${resumeAt(n) ? L(`Continue · step ${resumeAt(n) + 1} of ${D.steps.length}`, `Continuar · etapa ${resumeAt(n) + 1} de ${D.steps.length}`) : L("Start", "Começar")}</a>`}
+    </section>
     ${syncOn() ? `<a class="card rankmini" href="#/progress" data-rankmini hidden></a>` : ""}
     ${S.account?.waiting && !S.account?.sk ? `<div class="card accent codecard"><b>${L("Continue where you stopped", "Continue de onde parou")}</b><span class="small">${L(`This email already has saved progress. Type the code we sent to ${esc(S.account.email)}.`, `Este e-mail já tem progresso salvo. Digite o código que enviamos para ${esc(S.account.email)}.`)}</span>${codeClaimHTML("stack", false)}</div>` : ""}
     ${installCard()}
@@ -850,10 +851,13 @@ function home() {
     ${speakLaterCard()}
     <div class="card" style="flex-direction:row;align-items:center;gap:12px;padding:12px 14px"><button class="gplay" data-line aria-label="${L("Play Leader Line", "Ouvir a Leader Line")}">${I.play}</button>
       <div class="stack" style="gap:0"><span class="small muted">${L("Leader Line of the day", "Leader Line do dia")}</span><b style="font-family:var(--head)" data-hline>“${esc(lineFor(n).replace(/\s*\[p\]\s*/g, " "))}”</b></div></div>
-    <a class="card studiocard" href="#/twisters"><div class="stack" style="gap:2px;min-width:0"><span class="label">${L("Practice any time", "Pratique quando quiser")}</span>
-      <b style="font-family:var(--head);font-size:17px">${L("Tongue twisters", "Trava-línguas")}</b>
-      <span class="small muted">${hasAccess() ? L(`${TWISTER_TOTAL} twisters, with a set for your native language · 2 minutes`, `${TWISTER_TOTAL} frases, com um conjunto para a sua língua materna · 2 minutos`) : L(`${TWISTER_FREE} free · a set for your native language in the full course`, `${TWISTER_FREE} grátis · um conjunto para a sua língua materna no curso completo`)}</span></div><span class="chev" aria-hidden="true">›</span></a>
-    ${studioHomeCard()}`, { tab: "home" });
+    <div class="hsec"><span class="label">${L("Practice any time", "Pratique quando quiser")}</span></div>
+    <div class="posters">
+      <a class="poster ptw" href="#/twisters"><div class="pcover"><span>TH</span><span>S</span><span>-ED</span></div>
+        <b>${L("Tongue twisters", "Trava-línguas")}</b><span class="small muted">${hasAccess() ? L(`${TWISTER_TOTAL} twisters · 2 min`, `${TWISTER_TOTAL} frases · 2 min`) : L(`${TWISTER_FREE} free · 2 min`, `${TWISTER_FREE} grátis · 2 min`)}</span></a>
+      <a class="poster pst" href="#/studio"><div class="pcover"><i>“</i><small>${SPEECHES.slice(0, 4).map((x) => esc(x.speaker.split(" ").slice(-1)[0])).join(" · ")}</small></div>
+        <b>Leader Studio</b><span class="small muted">${studioDone() ? L(`${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done`, `${studioDone()} de ${SPEECHES.length + TECHNIQUES.length} feitos`) : L(`${SPEECHES.length} speeches · 3 min`, `${SPEECHES.length} discursos · 3 min`)}</span></a>
+    </div>`, { tab: "home" });
   app.querySelector("[data-line]").onclick = () => speakHL(app.querySelector("[data-hline]"), lineFor(n), { voiceName: S.profile.voice });
   app.querySelector("[data-ptsinfo]").onclick = pointsInfo;
   app.querySelector("[data-rowinfo]").onclick = rowInfo;
