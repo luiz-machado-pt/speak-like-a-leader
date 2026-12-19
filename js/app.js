@@ -248,7 +248,7 @@ function dayState(n) { const d = (S.days[n] ||= { done: false, steps: {} }); d.s
 const pack = () => INDUSTRIES[S.profile.industry] || INDUSTRIES.general;
 // The industry is fixed once the learner has recorded anything in the lessons: their before and after
 // (First Take / Hot Take, Day 1 / Boss) must use the same texts to be compared.
-const industryLocked = () => Object.keys(S.baseline || {}).length > 0 || Object.values(S.days || {}).some((d) => Object.values(d?.steps || {}).some((r) => r?.metrics));
+const industryLocked = () => !S.profile.tester && (Object.keys(S.baseline || {}).length > 0 || Object.values(S.days || {}).some((d) => Object.values(d?.steps || {}).some((r) => r?.metrics)));
 const deck = (name) => pack().decks?.[name] || DECKS[name] || [];
 const linesOf = (st) => (st.meeting && pack().meeting ? pack().meeting : st.lines);
 function scriptFor(key) {
