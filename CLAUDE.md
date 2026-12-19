@@ -46,6 +46,13 @@ Listen mode builds its narration from titles, summaries and questions: before re
 recorded by the GitHub workflow. Examples are fixed (learners can't edit them; `{name}` etc. use `PROFILE_EX`), so
 everything that plays is pre-recorded in Adam: one voice, no voice engine on the phone (`live: false` in applyEngine).
 
+## Industry examples
+
+The 44 First Take / Hot Take examples follow the learner's industry: `launch/industries/examples/<industry>.json` holds,
+per day and example, either the fill-in values (in blank order) or a whole rewritten example (a string), plus the example
+person's `role`. Build with `node tools/build-examples.mjs` (writes `js/examples.js`; `--none` turns them off), review with
+`node tools/examples-review.mjs` (writes `review.md`), then record as usual. The app reads them through a getter on `prompt.examples`.
+
 ## Backlog
 
 Agreed but not-yet-built work is in `BACKLOG.md`. Add new items there when the course owner asks.
