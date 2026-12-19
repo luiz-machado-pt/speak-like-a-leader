@@ -173,6 +173,24 @@ export const INDUSTRIES = {
       QA: ["How much will this cost?", "What happens to patients if we do nothing?", "Who will own this project?", "Why now, and not next year?"],
       OPENER: ["Daily huddle: decide today's priorities, 15 minutes", "Project kick-off: agree the new clinic plan, 45 minutes", "Monthly quality review: approve the action plan, 30 minutes", "Incident review: choose two safety improvements, 25 minutes"]
     }
+  }),
+  food: pack("Food & hospitality", {
+    baseline: { what: "menu projects", who: "guests", w1: "faster service", w2: "vegetarian options", sched: "kitchen", reduce: "food waste", visit: "restaurants", org: "restaurant group" },
+    boss1: { launch: "the new seasonal menu", where: "restaurants", who: "guests", v1: "the fresher ingredients", v2: "the faster service", m1: "Food waste", m2: "guest ratings", change: "our main supplier is raising prices", tight: "the kitchen schedule is too tight", review: "the supplier contracts", staff: "kitchen", exec: "owners" },
+    day2: { review: "restaurant performance review", r1: "Guest satisfaction reached ninety-one percent", r2: "We served forty thousand guests, and most tables got their main course in under fifteen minutes", team: "kitchen", reqs: "orders", tool: "ordering", who: "guests", hire: "six new cooks", every: "late order with the team" },
+    day3: { finished: "the opening of the new terrace", a1: "trained eight new waiters", a2: "tested the new menu with forty guests", deliv: "the final menu", asked: "the head chefs", liked: "the new dishes", prob: "the delivery app", changed: "the order settings", approver: "the owners", approved: "the budget for the second kitchen", signed: "the contract with a local farm", started: "the allergy training", overall: "the opening", n1: "prepare the summer menu", n2: "book extra staff for the first weekend" },
+    speedmap: { nums: "food costs", units: "restaurants", key: "in Lisbon, food waste fell by eighteen percent", changed: "changed the way they plan the daily prep", noticed: "the other managers", rec: "we use the same prep plan in every restaurant" },
+    boring: { area: "restaurant operations", r1: "We served 42 thousand guests, which is 12 percent above plan", grew: "The city-centre restaurants grew the most.", complaints: "Guest complaints", problem: "the waiting time for main courses", avg: "On average, guests wait twenty-two minutes for their main course.", comp: "The best restaurants in the city need twelve.", risk: "guests will go elsewhere next year", invest: "a second kitchen line in our busiest restaurant" },
+    thought: { lost: "we had two serious complaints about allergies", reason: "the busy Friday shift", changing: "the briefing", every: "every service", will: "start with an allergy check" },
+    dojo: { what: "the new kitchen display system", result: "Orders reached the kitchen thirty seconds faster, and mistakes dropped by half.", for: "the waiters and cooks", risk: "the busy weekend shifts" },
+    meeting: { budget: "the new terrace", send: "the furniture list", book: "the health inspection", start: "hiring summer staff", prepare: "the job ads" },
+    hook: "why we should cut the menu by a third",
+    decks: {
+      HOTSEAT: ["Why are food costs up eight percent this month?", "Why should we approve your request for two more cooks?", "I'm not convinced by your guest satisfaction numbers.", "What's the biggest risk in the new menu?", "We got two bad reviews about slow service. What happened?", "What would you do differently next summer?", "Give me one reason not to close the terrace in winter.", "Can you give me an exact date for the new kitchen?", "Your team seems exhausted after the Christmas season. Is everything okay?"],
+      SAYNO: ["Can the kitchen add a tasting menu for Saturday's private event?", "Can you open the new restaurant a month earlier?", "Can you skip the allergy training to save time?"],
+      QA: ["How long until the new menu pays back?", "What happens if the supplier is late again?", "Who will own the food safety plan?", "Why change the menu now, before the summer?"],
+      OPENER: ["Pre-service briefing: today's specials, allergies and VIP tables, 10 minutes", "New menu kick-off: agree the dishes and prices, 45 minutes", "Monthly cost review: approve the supplier plan, 30 minutes", "Complaint review: choose two service improvements, 25 minutes"]
+    }
   })
 };
-export const INDUSTRY_ORDER = ["general", "tech", "sales", "marketing", "finance", "hr", "ops", "health"];
+export const INDUSTRY_ORDER = ["general", "tech", "sales", "marketing", "finance", "hr", "ops", "health", "food"];

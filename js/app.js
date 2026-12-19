@@ -205,7 +205,7 @@ const weekName = (w) => L(WEEK_NAMES[w], WEEK_NAMES_PT[w]);
 const num = (x) => (x == null ? "–" : isPT() ? String(x).replace(".", ",") : String(x)); // 4.2 → 4,2 in Portuguese
 const dayLabel = (d) => (!d ? "" : isPT() ? String(d.label).replace(/^Day /, "Dia ") : d.label);
 // Industry names in the interface (industries.js keeps the English names)
-const INDUSTRY_PT = { general: "Negócios em geral", tech: "Tecnologia / TI", sales: "Vendas e sucesso do cliente", finance: "Finanças", hr: "RH / Pessoas", marketing: "Marketing", ops: "Operações e logística", health: "Saúde" };
+const INDUSTRY_PT = { general: "Negócios em geral", tech: "Tecnologia / TI", sales: "Vendas e sucesso do cliente", finance: "Finanças", hr: "RH / Pessoas", marketing: "Marketing", ops: "Operações e logística", health: "Saúde", food: "Alimentação e hospitalidade" };
 const indName = (k) => L(INDUSTRIES[k]?.name, INDUSTRY_PT[k]);
 const RANKS = ["Contributor", "Voice", "Presence", "Leader"];
 const dayDef = (n) => ALL.find((d) => d.day === n);
