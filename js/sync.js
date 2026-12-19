@@ -94,6 +94,10 @@ export function mergeProgress(local, remote) {
   if (local.studio || remote.studio) out.studio = mergeMap(local.studio, remote.studio, (a, b) => (isObj(a) && isObj(b) ? { ...b, ...a, done: !!(a.done || b.done), last: newer(a.last, b.last) } : a ?? b));
   out.baseline = { ...(isObj(remote.baseline) ? remote.baseline : {}), ...(isObj(local.baseline) ? local.baseline : {}) };
   out.rating = { ...(isObj(remote.rating) ? remote.rating : {}), ...(isObj(local.rating) ? local.rating : {}) };
+  // a restart (new industry) clears the lessons: the copy that restarted later wins for them, so the old days don't come back
+  const lr = num(local.restartedAt), rr = num(remote.restartedAt);
+  if (lr !== rr) { const w = lr > rr ? local : remote; out.days = isObj(w.days) ? w.days : {}; out.baseline = isObj(w.baseline) ? w.baseline : {}; out.cards = Array.isArray(w.cards) ? w.cards : []; out.rating = isObj(w.rating) ? w.rating : {}; }
+  if (lr || rr) out.restartedAt = Math.max(lr, rr);
   if (isObj(local.rank) || isObj(remote.rank)) out.rank = newer(isObj(local.rank) ? local.rank : null, isObj(remote.rank) ? remote.rank : null); // the latest choice wins
   out.license = codeValid(local.license) ? local.license : codeValid(remote.license) ? remote.license : local.license ?? remote.license;
   if (out.license === undefined) delete out.license;
