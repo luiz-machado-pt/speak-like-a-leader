@@ -36,7 +36,7 @@ const STATE = (lang) => ({
 });
 
 const SHOTS = {
-  today: { hash: "#/" },
+  today: { hash: "#/", industry: "general" }, // the business meeting photo on Home
   hello: { hash: "#/hello", fresh: true },
   pick: { hash: "#/day/2/", find: "[data-pick3]" },
   twisters: { hash: "#/twisters", scrollTo: ".tries", up: ".textcard, .card, .item, .tw", offset: 120 },
@@ -59,7 +59,7 @@ for (const lang of LANGS) for (const [name, s] of Object.entries(SHOTS)) {
   await c.route(/js\/asr\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
   const p = await c.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));
   await p.goto(BASE + "?a#/terms");
-  const st = STATE(lang);
+  const st = STATE(lang); if (s.industry) st.profile.industry = s.industry;
   if (s.fresh) { st.days = {}; st.baseline = {}; st.xp = name === "hello" ? 0 : 5; st.streak = name === "hello" ? 0 : 1; st.twTries = {}; st.cards = []; }
   await p.evaluate((st) => { localStorage.clear(); localStorage.setItem("sll.landed", "1"); localStorage.setItem("sll.progress.v1", JSON.stringify(st)); }, st);
   let hash = s.hash;
