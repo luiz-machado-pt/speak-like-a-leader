@@ -78,7 +78,7 @@ export const SPEECHES = [
     id: "gates-harvard", kind: "video", embed: "zPx5N6Lh3sw", clip: [205, 229], speaker: "Bill Gates", country: "United States · Microsoft", title: "Harvard Commencement Address", where: "Harvard University, Massachusetts", date: "7 June 2007",
     country_pt: "Estados Unidos · Microsoft", title_pt: "Discurso de formatura em Harvard", where_pt: "Universidade Harvard, Massachusetts", date_pt: "7 de junho de 2007",
     url: "https://news.harvard.edu/gazette/story/2007/06/remarks-of-bill-gates-harvard-commencement-2007/", linkLabel: "Read Harvard's official text", source: "Harvard University", linkLabel_pt: "Ler o texto oficial de Harvard", source_pt: "a Universidade Harvard",
-    technique: "pause", focus: "The pause before the punchline", focus_pt: "A pausa antes da piada",
+    technique: "opener", focus: "A light opener about yourself", focus_pt: "Uma abertura leve sobre si mesmo",
     notice: [
       "He left Harvard to start Microsoft and never finished his degree. That day Harvard gave him an honorary one, so he opens with a joke about himself.",
       "Listen to the stop after “to say this”. He waits, and the room waits with him. The laugh comes because of the wait.",
@@ -136,6 +136,13 @@ export const TECHNIQUES = [
     flat: "So basically what we need from this meeting is a decision.", styled: "We need one thing from this meeting. [w:1500] A decision.",
     frame: "We need one thing from ___. (pause) ___.", example: "We need one thing from this project. (pause) A clear owner.",
     check: "pause"
+  },
+  {
+    id: "opener", name: "The Light Opener", line: "Open with one short, true line about yourself. Then pause.", name_pt: "A abertura leve", line_pt: "Abra com uma frase curta e verdadeira sobre você. Depois faça uma pausa.",
+    how: "A small joke about yourself relaxes the room and shows confidence. Keep it short and true, wait for the reaction, then start your real message.", how_pt: "Uma pequena piada sobre você mesmo relaxa a sala e mostra confiança. Seja breve e verdadeiro, espere a reação e depois comece sua mensagem de verdade.",
+    flat: "Hello everyone, thank you for having me, I'm going to talk about our quarterly results today.", styled: "I've been looking forward to this all week. [w:1500] Mostly because it means the slides are finally done.",
+    frame: "I've been ___ to say this: (pause) ___.", example: "I've been waiting three months to say this: (pause) the new system works.",
+    check: "opener"
   },
   {
     id: "three", name: "The Rule of Three", line: "Give three short items. The third one lands.", name_pt: "A regra de três", line_pt: "Dê três itens curtos. O terceiro fecha com força.",

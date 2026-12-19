@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "19.1";
+export const APP_VERSION = "19.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1094,6 +1094,7 @@ function studioTechnique(id, fromId) {
   const judge = (text, sound) => {
     const tx = " " + (text || "").toLowerCase() + " ";
     if (t.check === "pause") return sound.pauses >= 1 ? { ok: true, msg: L(`We heard ${sound.pauses} clear pause${sound.pauses > 1 ? "s" : ""}. Silence is working for you.`, `Ouvimos ${sound.pauses} ${sound.pauses > 1 ? "pausas claras" : "pausa clara"}. O silêncio está trabalhando por você.`) } : { ok: false, msg: L("No clear pause heard yet. Stop completely and count “one, two” before your point.", "Ainda não ouvimos uma pausa clara. Pare totalmente e conte “um, dois” antes do seu ponto principal.") };
+    if (t.check === "opener") { const ok = sound.pauses >= 1 && (text || "").split(/[.!?:]+/).filter((x) => x.trim()).length >= 2; return ok ? { ok, msg: L("A short opener, a pause, then your line. The room is with you.", "Uma abertura curta, uma pausa e depois a sua frase. A sala está com você.") } : { ok, msg: sound.pauses < 1 ? L("Wait a moment after the opener: the pause is where the smile happens.", "Espere um instante depois da abertura: é na pausa que vem o sorriso.") : L("Keep it to two short sentences: the opener, then the line.", "Use duas frases curtas: a abertura e depois a frase.") }; }
     if (t.check === "three") { const ok = /[^,.]+,\s*[^,.]+,?\s*(and|or)\s+[^,.]+/.test(tx) || sound.pauses >= 2; return ok ? { ok, msg: L("Three items, clearly separated. The last one lands.", "Três itens, bem separados. O último fecha com força.") } : { ok, msg: L("Make the three items shorter, and leave a small gap between them.", "Deixe os três itens mais curtos, com um pequeno espaço entre eles.") }; }
     if (t.check === "signpost") { const ok = /\b(two|three|four|five|2|3|4|5)\s+(\w+\s+)?(points?|things?|stories|reasons?|steps?|topics?|ideas?|updates?|questions?|options?)\b/.test(tx) || (/\bfirst\b/.test(tx) && /\bsecond\b/.test(tx)); return ok ? { ok, msg: L("Clear signpost: people know your plan before you start.", "Roteiro claro: as pessoas conhecem seu plano antes de você começar.") } : { ok, msg: L("Start with the plan: “I have three points.” Then “First… Second… Third…”.", "Comece pelo plano: “I have three points.” Depois: “First… Second… Third…”.") }; }
     if (t.check === "short") {
