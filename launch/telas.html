@@ -1,0 +1,45 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<!-- Hotmart / Instagram images from real app screens (launch/shots/tall/pt/*.png, made by tools/marketing-shots.mjs).
+     Open with ?t=1…5 for the 1080×1350 screens, or ?banner for the 1200×628 sales banner; printed by tools/telas.mjs. -->
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700;800&family=Inter:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0}
+body{font-family:Inter,sans-serif;color:#0F1222;overflow:hidden;
+ background:radial-gradient(700px 600px at 0% 0%,#EEF1FF 0%,transparent 60%),radial-gradient(800px 700px at 100% 100%,#EEF8F2 0%,transparent 55%),#F8F9FC}
+.tela{width:1080px;height:1350px;position:relative;text-align:center}
+.k{font-weight:700;font-size:24px;letter-spacing:.2em;color:#2F5BFF;text-transform:uppercase;padding-top:84px}
+h1{font-family:"Inter Tight";font-weight:800;font-size:66px;letter-spacing:-.03em;line-height:1.06;margin:18px auto 0;max-width:900px}
+.phone{position:absolute;left:50%;transform:translateX(-50%);top:340px;width:540px;border-radius:78px;background:#0F1222;padding:18px;
+ box-shadow:0 60px 120px -40px rgba(15,18,34,.45),0 0 0 2px #2A2F45 inset}
+.phone img{display:block;width:100%;border-radius:62px}
+.banner{width:1200px;height:628px;display:flex;align-items:center;position:relative;overflow:hidden}
+.banner .l{padding-left:76px;width:640px;flex:none}
+.logo{display:flex;align-items:center;gap:18px;font-family:"Inter Tight";font-weight:700;font-size:26px}
+.logo i{width:64px;height:64px;border-radius:16px;background:#2F5BFF;display:grid;place-items:center}
+.logo svg{width:40px;height:40px}
+.banner h2{font-family:"Inter Tight";font-weight:800;font-size:58px;letter-spacing:-.035em;line-height:1.04;margin:30px 0 18px}
+.banner h2 span{color:#2F5BFF}
+.banner p{font-weight:500;font-size:22px;line-height:1.45;color:#3B4154;margin:0}
+.cta{display:flex;align-items:center;gap:16px;margin-top:28px;font-size:18px;color:#3B4154}
+.cta b{background:#2F5BFF;color:#fff;font-weight:600;font-size:20px;padding:14px 26px;border-radius:999px}
+.banner .phone{top:52px;left:auto;right:96px;transform:rotate(6deg);width:300px;border-radius:52px;padding:12px}
+.banner .phone img{border-radius:42px}
+</style></head><body>
+<script>
+const T = {
+  1: ["Hoje", "Seu treino do dia, pronto em um toque", "today"],
+  2: ["Leitura em voz alta", "Ouça a voz modelo e acompanhe cada palavra", "read"],
+  3: ["Feedback automático", "Feedback na hora, a cada gravação", "result"],
+  4: ["Mapa do curso", "24 dias em 4 semanas, um passo de cada vez", "course"],
+  5: ["Leader Studio", "Aprenda com grandes discursos e pratique a técnica", "studio-list"],
+};
+const q = new URLSearchParams(location.search), shot = (n) => `shots/tall/pt/${n}.png`;
+if (q.has("banner")) document.body.innerHTML = `<div class="banner"><div class="l">
+  <div class="logo"><i><svg viewBox="0 0 100 100" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"><path d="M8 45v10M22 33v34M36 22v56M50 33v34M64 25v50M78 33v34M92 45v10"/></svg></i>Speak Like a Leader</div>
+  <h2>Você entende inglês.<br><span>Agora, fale com clareza.</span></h2>
+  <p>24 dias de treino em voz alta para reuniões, apresentações e calls. 15 a 20 minutos por dia, com feedback automático no celular.</p>
+  <div class="cta"><b>Comece grátis · 3 dias</b>iPhone e Android · sem instalar nada</div></div>
+  <div class="phone"><img src="${shot("today")}"></div></div>`;
+else { const [k, h, n] = T[q.get("t") || 1]; document.body.innerHTML = `<div class="tela"><div class="k">${k}</div><h1>${h}</h1><div class="phone"><img src="${shot(n)}"></div></div>`; }
+</script>
+</body></html>

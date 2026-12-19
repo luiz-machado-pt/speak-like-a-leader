@@ -13,6 +13,7 @@
 | `CHECKLIST.md` | Passo a passo do lançamento (domínio, código, Hotmart, teste) | Não vai para a Hotmart |
 
 As telas são capturas reais do app em português (aprendiz de exemplo "Ana", área Marketing, Dias 1 e 2 concluídos), em 390×844 com resolução 3×.
+Para refazer (depois de mudar o app): sirva o repositório (`python3 -m http.server 8765`), rode `node tools/marketing-shots.mjs` (telas das páginas do curso e do PDF) e `node tools/marketing-shots.mjs --size tall --lang pt`, depois `node tools/telas.mjs` (tela-1…5 e banner). Veja os comentários no topo de cada script.
 O formato 1080×1350 também serve para posts no Instagram e no LinkedIn.
 
 Antes de publicar, confira as linhas marcadas **[conferir]** em `hotmart-produto.md`.
