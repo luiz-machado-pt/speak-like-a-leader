@@ -702,3 +702,16 @@ input.invalid { border-color: #C8211B !important; box-shadow: 0 0 0 3px rgba(200
 .pst .pcover i { font-family: Georgia, serif; font-style: normal; font-size: 72px; line-height: 1; height: 48px; color: rgba(255,255,255,.9); }
 .pst .pcover small { color: rgba(255,255,255,.75); font-size: 12px; font-weight: 600; letter-spacing: .02em; }
 @media (min-width: 560px) { .posters { grid-auto-columns: calc(50% - 6px); margin: 0; padding: 2px 0 6px; } }
+
+/* Home, photo option: white page, the Today card and the practice posters are photos (like Glite) */
+html[data-home="photo"] .hero { min-height: 470px; justify-content: flex-end; padding: 18px; box-shadow: 0 26px 50px -30px rgba(15,18,34,.55);
+  background: linear-gradient(180deg, rgba(10,13,28,.05) 0%, rgba(10,13,28,.15) 35%, rgba(10,13,28,.82) 72%, rgba(10,13,28,.94) 100%), var(--hero-img) var(--hero-pos, 72% 30%) / cover no-repeat, #0E1224; }
+html[data-home="photo"] .herotitle { text-shadow: 0 2px 18px rgba(0,0,0,.35); }
+html[data-home="photo"] .hero .herochips { position: absolute; top: 16px; left: 16px; right: 16px; }
+html[data-home="photo"] .hchip { background: rgba(10,13,28,.38); border-color: rgba(255,255,255,.22); color: #fff; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+html[data-home="photo"] .herosum { color: rgba(255,255,255,.82); }
+html[data-home="photo"] .heromodes { background: rgba(10,13,28,.35); border-color: rgba(255,255,255,.16); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+html[data-home="photo"] .pcover { height: 190px; background: linear-gradient(180deg, transparent 45%, rgba(10,13,28,.55)), var(--pimg) center / cover no-repeat, #0E1224; }
+html[data-home="photo"] .pst .pcover { background-position: center, 30% 40%; }
+html[data-home="photo"] .pcover > * { display: none; }
+html[data-home="photo"] .hstat { background: #fff; box-shadow: 0 1px 2px rgba(15,18,34,.05), 0 10px 24px -18px rgba(15,18,34,.35); border: 1px solid var(--line); }
