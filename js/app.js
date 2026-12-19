@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "17.9";
+export const APP_VERSION = "18.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1690,7 +1690,7 @@ function stepRecord(day, idx, step) {
         ${P.examples.map((t, i) => `<div class="pickcard" data-pickcard="${i}"${i === (ds.peek ?? 0) ? "" : " hidden"}>
           <span class="picktitle">${esc(tok(T(P, "suggestions")?.[i] || L("Answer ", "Resposta ") + (i + 1)))}</span>
           <p class="example" data-exin="${i}">${exampleHTML(t)}</p>
-          <div class="pickactions"><button class="btn small ghost" data-exinlisten="${i}">${I.speaker} ${L("Listen", "Ouvir")}</button><button class="btn primary" data-exinuse="${i}">${L("Use this example", "Usar este exemplo")}</button></div></div>`).join("")}</div>` : ""}` : ""}
+          <div class="pickactions" data-pausebelow><button class="btn small ghost" data-exinlisten="${i}">${I.speaker} ${L("Listen", "Ouvir")}</button><button class="btn primary" data-exinuse="${i}">${L("Use this example", "Usar este exemplo")}</button></div></div>`).join("")}</div>` : ""}` : ""}
     ${listenStep ? `<button class="btn small ghost" style="align-self:flex-start" data-replay>${I.speaker} ${L("Replay the meeting", "Ouvir a reunião de novo")}</button>` : ""}
     ${step.role === "cold" && hasExamples && !needPick ? `<p class="small muted">${L("Read it aloud the way you would today, with no practice first. This is your <b>before</b>: in the Hot Take you'll say the same text again with today's skill, and hear the difference.", "Leia em voz alta do jeito que você falaria hoje, sem ensaiar. Este é o seu <b>antes</b>: no Improviso você vai dizer o mesmo texto de novo com a habilidade de hoje, e ouvir a diferença.")}</p>` : ""}
     ${isHot ? `<p class="small muted">${lockGuide ? (ds.guide != null ? L("Same text as your First Take, so you can compare before and after. Today's skill:", "Mesmo texto da sua primeira tentativa, para comparar o antes e o depois. Habilidade de hoje:") : L("Same prompt as your First Take, in your own words again, so you can compare before and after. Today's skill:", "Mesmo tema da sua primeira tentativa, de novo com suas palavras, para comparar o antes e o depois. Habilidade de hoje:")) : L("Same prompt as your First Take. Today's skill:", "Mesmo tema da sua primeira tentativa. Habilidade de hoje:")} <b>${esc(T(D, "summary"))}</b></p>` : ""}
