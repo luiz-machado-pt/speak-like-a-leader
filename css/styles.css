@@ -764,3 +764,8 @@ main:has([data-rec] .sq) .recdock .dockhint, main:has([data-rec] .sq) .recdock .
 main:has([data-rec] .sq) [data-readbox] ~ [data-vp], main:has([data-rec] .sq) .readopts { display: none; }
 main:has([data-rec] .sq) [data-readbox] { max-height: 52vh; }
 @media (max-height: 720px) { main:has([data-rec] .sq) [data-readbox] { max-height: 40vh; } }
+/* points earned by each try */
+.trpts { margin-left: auto; flex: none; font-size: 13px; font-weight: 700; color: var(--hl); white-space: nowrap; }
+.trpts.pop { animation: trpop .7s cubic-bezier(.2,1.6,.4,1) both; }
+@keyframes trpop { 0% { transform: scale(.3); opacity: 0; } 60% { transform: scale(1.25); opacity: 1; } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .trpts.pop { animation: none; } }

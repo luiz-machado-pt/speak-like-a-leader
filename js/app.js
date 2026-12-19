@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "18.6";
+export const APP_VERSION = "18.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1960,7 +1960,7 @@ function stepDrill(day, idx, step) {
       max: it.open ? 60 : 20,
       onBlob: async (blob) => {
         n++;
-        if (reps > 1) { btn.innerHTML = n >= reps ? `${I.mic} ${L("Done", "Feito")} ${reps}/${reps}` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`; if (n >= reps) btn.classList.replace("primary", "ghost"); }
+        if (reps > 1) { btn.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")} <span class="small" style="opacity:.7">✓ ${reps}/${reps}</span>` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`; if (n >= reps) btn.classList.replace("primary", "ghost"); }
         const isEmph = it.check?.type === "emphasis";
         const r = await processBlob(blob, res, { words: isEmph });
         if (!r.sound) return (res.textContent = r.error);
@@ -2141,18 +2141,19 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     const resEl = app.querySelector(`[data-res="${id}"]`);
     let list = resEl && resEl.parentNode.querySelector(`[data-tries="${id}"]`);
     if (resEl && !list) { list = document.createElement("div"); list.className = "tries"; list.dataset.tries = id; resEl.after(list); }
-    const drawTries = () => { if (!list) return; list.innerHTML = tries.map((x) => `<div class="try">${x.clip ? `<button class="trplay" type="button" data-tryplay="${esc(x.clip)}" aria-label="${L(`Play try ${x.n}`, `Ouvir a ${x.n}ª tentativa`)}">${PLAY_SVG}</button>` : ""}<span class="tn">${L(`#${x.n}`, `${x.n}ª`)}</span>${x.match != null ? `<span class="chip ${x.match >= 90 ? "on" : "miss"}">${x.match}%</span>` : `<span class="chip${x.miss ? " miss" : ""}">${esc(x.msg || "")}</span>`}${x.text ? `<span class="small muted">“${esc(x.text)}”</span>` : ""}</div>`).join(""); };
+    const drawTries = () => { if (!list) return; list.innerHTML = tries.map((x) => `<div class="try">${x.clip ? `<button class="trplay" type="button" data-tryplay="${esc(x.clip)}" aria-label="${L(`Play try ${x.n}`, `Ouvir a ${x.n}ª tentativa`)}">${PLAY_SVG}</button>` : ""}<span class="tn">${L(`#${x.n}`, `${x.n}ª`)}</span>${x.match != null ? `<span class="chip ${x.match >= 90 ? "on" : "miss"}">${x.match}%</span>` : `<span class="chip${x.miss ? " miss" : ""}">${esc(x.msg || "")}</span>`}${x.text ? `<span class="small muted">“${esc(x.text)}”</span>` : ""}${x.pts ? `<span class="trpts${x.fresh ? " pop" : ""}">+${x.pts} ★</span>` : ""}</div>`).join(""); };
     // play a try's own recording (one at a time; tapping again pauses)
     list?.addEventListener("click", (e) => { const b = e.target.closest("[data-tryplay]"); if (b) playTry(b); });
     let lastClip = null;
     const addTry = (x) => {
       tries.push({ n, ...x, ...(lastClip ? { clip: lastClip } : {}) }); tries = tries.slice(-reps); drawTries();
+      tries.forEach((x) => delete x.fresh);
       if (keepTries) { S.twTries ||= {}; S.twTries[triesKey] = tries; persist(); }
     };
     if (tries.length) {
       n = tries[tries.length - 1].n; drawTries();
       const b = app.querySelector(`[data-say="${id}"]`);
-      if (b && reps > 1) { b.innerHTML = n >= reps ? `${I.mic} ${L("Done", "Feito")} ${reps}/${reps}` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`; if (n >= reps) b.classList.replace("primary", "ghost"); }
+      if (b && reps > 1) { b.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")} <span class="small" style="opacity:.7">✓ ${reps}/${reps}</span>` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`; if (n >= reps) b.classList.replace("primary", "ghost"); }
     }
     const tEl = app.querySelector(`[data-rt="${id}"]`);
     const sl = app.querySelector(`[data-slow="${id}"]`), nt = app.querySelector(`[data-nat="${id}"]`); // absent when the screen uses the standard player
@@ -2166,15 +2167,16 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
         n++;
         try { onTry && onTry(i, n); } catch {}
         const sayBtn = app.querySelector(`[data-say="${id}"]`);
-        if (reps > 1) sayBtn.innerHTML = n >= reps ? `${I.mic} ${L("Done", "Feito")} ${reps}/${reps}` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`;
+        if (reps > 1) sayBtn.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")} <span class="small" style="opacity:.7">✓ ${reps}/${reps}</span>` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`;
         if (reps > 1 && n >= reps) sayBtn.classList.replace("primary", "ghost");
         const r = await processBlob(blob, res);
         if (!r.sound) { res.textContent = ""; return addTry({ msg: r.error || L("Recording failed", "A gravação falhou"), miss: true }); }
         if (noVoice(r)) { res.textContent = ""; return addTry({ msg: L("We couldn't hear you. Check the microphone.", "Não conseguimos ouvir você. Confira o microfone."), miss: true }); }
-        addTalk(r.sound.speakSeconds); addXP(3);
-        if (r.error) { res.textContent = ""; return addTry({ msg: L("Saved, no score offline", "Salvo, sem nota offline") }); }
-        const a = align(t, r.text);
-        res.textContent = ""; addTry({ match: a.match, text: r.text });
+        addTalk(r.sound.speakSeconds);
+        // every try earns points (extra practice too): 3, plus 2 for a clear one
+        if (r.error) { addXP(3); res.textContent = ""; return addTry({ msg: L("Saved, no score offline", "Salvo, sem nota offline"), pts: 3 }); }
+        const a = align(t, r.text), pts = 3 + (a.match >= 90 ? 2 : 0); addXP(pts);
+        res.textContent = ""; addTry({ match: a.match, text: r.text, pts, fresh: 1 });
         onScore && onScore(i, a.match);
       }
     });
