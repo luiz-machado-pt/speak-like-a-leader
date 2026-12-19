@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "19.2";
+export const APP_VERSION = "19.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1049,9 +1049,9 @@ function studioSpeech(id) {
   const rp = q("[data-replay]"); if (rp) rp.onclick = replay;
   if (q("[data-vwrap]")) wireClip(q("[data-vwrap]"), sp, replay);
   wireVoicePlayer(q("[data-vp]"), () => speakHL(q("[data-passage]"), passageSpeech(sp.passage), { slow: q("[data-slow]").checked, voiceName: S.profile.voice, long: true }));
-  const show = (r) => {
+  const show = (r, pts = 0) => {
     const paceOk = r.wpm <= 125, pauseOk = r.pauses >= Math.ceil(marks / 2);
-    q("[data-out]").innerHTML = `<div class="resultcard"><span class="label">${L("Your delivery", "Sua entrega")}</span>
+    q("[data-out]").innerHTML = `<div class="resultcard"><div class="pointsrow"><span class="label">${L("Your delivery", "Sua entrega")}</span>${pts ? `<span class="ptsbadge">+${pts} ★ ${L("points", "pontos")}</span>` : ""}</div>
       <div class="cmp">
         ${r.match != null ? `<div><span>${L("Clarity", "Clareza")}</span><span><b class="${r.match >= 85 ? "up" : ""}">${L(`${r.match}% understood`, `${r.match}% entendido`)}</b></span></div>` : ""}
         <div><span>${L("Pace", "Ritmo")}</span><span><b class="${paceOk ? "up" : ""}">${r.wpm || "–"} wpm</b> <span class="small muted">${paceOk ? L("slow and sure", "devagar e seguro") : L("slower: aim under 125", "mais devagar: abaixo de 125")}</span></span></div>
@@ -1070,8 +1070,10 @@ function studioSpeech(id) {
     await putClip("studio-" + sp.id, blob);
     const last = { match: r.error ? null : m.match, wpm: r.error ? Math.round(words(plain).length / (Math.max(r.sound.speakSeconds, 1) / 60)) : m.wpm, pauses: r.sound.pauses, at: Date.now() };
     const first = !st[id]?.done;
-    st[id] = { done: true, last }; addTalk(r.sound.speakSeconds); if (first) addXP(15); persist();
-    show(last); sfx(first ? "win" : "ding");
+    // points every time: 15 the first time, then 3 per extra try (5 when it's clear)
+    const pts = first ? 15 : (last.match == null || last.match >= 85 ? 5 : 3);
+    st[id] = { done: true, last }; addTalk(r.sound.speakSeconds); addXP(pts); persist();
+    show(last, pts); sfx(first ? "win" : "ding");
     q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
   } });
 }
@@ -1106,8 +1108,8 @@ function studioTechnique(id, fromId) {
     const vm = sound.vm; const ok = !!vm && vm.falling >= 60;
     return ok ? { ok, msg: L(`Your sentences ended down (${vm.falling}%). You sound sure.`, `Suas frases terminaram para baixo (${vm.falling}%). Você soa seguro.`) } : { ok, msg: L("Let your voice fall on the last word, like a full stop you can hear.", "Deixe a voz descer na última palavra, como um ponto final que dá para ouvir.") };
   };
-  const show = (r) => {
-    q("[data-out]").innerHTML = `<div class="resultcard"><span class="label">${r.ok ? L("You've got it", "Conseguiu") : L("Almost", "Quase")}</span>
+  const show = (r, pts = 0) => {
+    q("[data-out]").innerHTML = `<div class="resultcard"><div class="pointsrow"><span class="label">${r.ok ? L("You've got it", "Conseguiu") : L("Almost", "Quase")}</span>${pts ? `<span class="ptsbadge">+${pts} ★ ${L("points", "pontos")}</span>` : ""}</div>
       <p class="small"><b>${esc(r.msg)}</b></p>
       ${r.text ? `<div class="ownwords"><span class="label">${L("You said", "Você disse")}</span><p>“${esc(r.text)}”</p></div>` : ""}
       ${playerHTML("studio-" + key, L("Your recording", "Sua gravação"))}
@@ -1123,8 +1125,10 @@ function studioTechnique(id, fromId) {
     await putClip("studio-" + key, blob);
     const j = judge(r.text, r.sound), last = { ...j, text: r.text || "", at: Date.now() };
     const first = !st[key]?.done && j.ok;
-    st[key] = { done: st[key]?.done || j.ok, last }; addTalk(r.sound.speakSeconds); if (first) addXP(15); persist();
-    show(last); sfx(j.ok ? (first ? "win" : "ding") : "tap");
+    // points every time: 15 the first time it works, then 5 per good try (3 for one that isn't there yet)
+    const pts = first ? 15 : j.ok ? 5 : 3;
+    st[key] = { done: st[key]?.done || j.ok, last }; addTalk(r.sound.speakSeconds); addXP(pts); persist();
+    show(last, pts); sfx(j.ok ? (first ? "win" : "ding") : "tap");
     q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
   } });
 }

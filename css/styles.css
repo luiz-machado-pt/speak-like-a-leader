@@ -788,3 +788,7 @@ main:has([data-rec] .sq) [data-readbox] { max-height: 52vh; }
 .trnote.warn { color: #B26A00; }
 .trnote mark { background: var(--warn-soft, #FFF3DC); color: inherit; border-radius: 3px; padding: 0 2px; }
 .pausemark { font-weight: 500; font-style: italic; color: var(--muted); font-size: .9em; }
+/* points earned by a Leader Studio recording */
+.pointsrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.resultcard .ptsbadge { flex: none; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--hl) 12%, #fff); color: var(--hl); font-size: 13px; font-weight: 700; animation: trpop .7s cubic-bezier(.2,1.6,.4,1) both; }
+@media (prefers-reduced-motion: reduce) { .resultcard .ptsbadge { animation: none; } }
