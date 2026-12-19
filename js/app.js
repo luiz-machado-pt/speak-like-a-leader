@@ -15,7 +15,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "19.8";
+export const APP_VERSION = "19.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -836,7 +836,7 @@ function openFeedback() {
 const homeImg = (n) => new URL(`img/home/${n}.jpg`, location.href).href;
 // The Today photo follows the learner's industry: [file in img/home, focus point]
 const HERO_PHOTOS = { food: ["kitchen", "52% 0%"], tech: ["tech", "50% 40%"], sales: ["sales", "50% 40%"], marketing: ["marketing", "62% 40%"], finance: ["finance", "56% 20%"], hr: ["hr", "52% 30%"], ops: ["ops", "50% 30%", "bright"], health: ["health", "62% 45%", "bright"] };
-const heroPhoto = () => HERO_PHOTOS[S.profile.industry] || ["meeting", "72% 30%"];
+const heroPhoto = () => HERO_PHOTOS[S.profile.industry] || ["business", "58% 30%"];
 function home() {
   if (!S.profile.onboarded) return onboarding();
   document.documentElement.dataset.home = "photo"; // white page, photo Today card and posters

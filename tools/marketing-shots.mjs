@@ -13,9 +13,11 @@ const { chromium } = require("playwright");
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const SIZE = arg("--size", "landing"), ONLY = arg("--only", ""), LANGS = arg("--lang", "pt,en").split(","), WAV = arg("--read-wav", "");
+// --photo <path from the repo root> [--photo-pos "50% 35%"] [--suffix -x]: show another photo on Home (the "today" shot)
+const PHOTO = arg("--photo", ""), PHOTO_POS = arg("--photo-pos", "50% 35%"), SUFFIX = arg("--suffix", "");
 const VIEW = SIZE === "tall" ? { width: 390, height: 844, scale: 3 } : { width: 390, height: 760, scale: 2 };
 const BASE = "http://localhost:8765/";
-const out = (lang, name) => { const d = new URL(`../launch/shots/${SIZE}/${lang}/`, import.meta.url); fs.mkdirSync(d, { recursive: true }); return new URL(`${name}.png`, d).pathname; };
+const out = (lang, name) => { const d = new URL(`../launch/shots/${SIZE}/${lang}/`, import.meta.url); fs.mkdirSync(d, { recursive: true }); return new URL(`${name}${SUFFIX}.png`, d).pathname; };
 
 const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
 const res = (match, extra = {}) => ({ at: Date.now() - 2 * 864e5, metrics: { match, wpm: 132, fillersPerMin: 1.2, words: 120, speakSeconds: 55, pauses: 6, ...extra } });
@@ -67,6 +69,7 @@ for (const lang of LANGS) for (const [name, s] of Object.entries(SHOTS)) {
     for (let i = 0; i < 8; i++) { await p.goto(BASE + `?s${i}` + s.hash + i); await p.waitForTimeout(900); if (await p.locator(s.find).count()) { hash = s.hash + i; break; } }
   } else { await p.goto(BASE + "?b" + hash); }
   await p.waitForTimeout(1500);
+  if (PHOTO && name === "today") { await p.evaluate(([src, pos]) => { const h = document.querySelector(".hero"); h.style.setProperty("--hero-img", `url(${new URL(src, location.origin + "/").href})`); h.style.setProperty("--hero-pos", pos); }, [PHOTO, PHOTO_POS]); await p.waitForTimeout(800); }
   if (s.scrollTo) { await p.locator(s.scrollTo).first().evaluate((el, up) => { (up ? el.closest(up) || el : el).scrollIntoView({ block: "start" }); }, s.up || ""); await p.evaluate((d) => scrollBy(0, -d), s.offset ?? 90); await p.waitForTimeout(400); }
   if (s.play) { await p.locator("[data-vp] button").first().click(); await p.waitForTimeout(5200); }
   if (s.record) {
