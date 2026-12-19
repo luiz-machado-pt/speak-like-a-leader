@@ -787,3 +787,4 @@ main:has([data-rec] .sq) [data-readbox] { max-height: 52vh; }
 .trnote { grid-column: 2 / -1; margin: 2px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
 .trnote.warn { color: #B26A00; }
 .trnote mark { background: var(--warn-soft, #FFF3DC); color: inherit; border-radius: 3px; padding: 0 2px; }
+.pausemark { font-weight: 500; font-style: italic; color: var(--muted); font-size: .9em; }

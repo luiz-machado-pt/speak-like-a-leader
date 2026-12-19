@@ -133,7 +133,7 @@ export const TECHNIQUES = [
   {
     id: "pause", name: "The Pause", line: "Stop for two seconds before your key point.", name_pt: "A pausa", line_pt: "Pare por dois segundos antes do seu ponto principal.",
     how: "Say the set-up. Stop. Count “one, two” in your head. Then say the point. Silence makes people listen.", how_pt: "Diga a preparação. Pare. Conte “um, dois” na cabeça. Depois diga o ponto principal. O silêncio faz as pessoas ouvirem.",
-    flat: "We need one thing from this meeting, a decision.", styled: "We need one thing from this meeting. [P] [P] A decision.",
+    flat: "So basically what we need from this meeting is a decision.", styled: "We need one thing from this meeting. [w:1500] A decision.",
     frame: "We need one thing from ___. (pause) ___.", example: "We need one thing from this project. (pause) A clear owner.",
     check: "pause"
   },

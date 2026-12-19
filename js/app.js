@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "19.0";
+export const APP_VERSION = "19.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1084,13 +1084,13 @@ function studioTechnique(id, fromId) {
       ${from ? `<a class="small" href="#/studio/s/${from.id}">${L(`Hear it in ${esc(from.speaker)}'s ${esc(from.title)}`, `Ouça no discurso de ${esc(from.speaker)} (${esc(T(from, "title"))})`)} ›</a>` : ""}</div>
     <div class="card accent"><span class="label">${L("Hear the difference", "Ouça a diferença")}</span>
       <div class="ab"><button class="btn small ghost" style="background:#fff" data-flat>${I.speaker} ${L("Without", "Sem")}</button><span class="small" data-flatt>${esc(t.flat)}</span></div>
-      <div class="ab"><button class="btn small primary" data-styled>${I.speaker} ${L(`With ${esc(t.name)}`, "Com a técnica")}</button><span class="small"><b data-styledt>${esc(t.styled.replace(/\s*\[[pP]\]\s*/g, " ").trim())}</b></span></div></div>
+      <div class="ab"><button class="btn small primary" data-styled>${I.speaker} ${L(`With ${esc(t.name)}`, "Com a técnica")}</button><span class="small"><b data-styledt>${esc(t.styled.replace(/\s*\[p\]\s*/g, " ").trim()).replace(/\s*\[(?:P|w:\d+)\]\s*/g, ` <i class="pausemark">${L("(pause)", "(pausa)")}</i> `)}</b></span></div></div>
     <div class="card outline"><span class="label">${L("Your turn: a sentence from your work", "Sua vez: uma frase do seu trabalho")}</span>
       <p class="example" style="font-weight:600">${esc(t.frame)}</p><span class="small muted">${L("For example:", "Por exemplo:")} “${esc(t.example)}”</span></div>
     <div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div>`, { session: true });
   const q = (x) => app.querySelector(x);
   q("[data-flat]").onclick = () => speakHL(q("[data-flatt]"), t.flat, { voiceName: S.profile.voice });
-  q("[data-styled]").onclick = () => speakHL(q("[data-styledt]"), t.styled, { voiceName: S.profile.voice, slow: id === "pause" || id === "short" });
+  q("[data-styled]").onclick = () => speakHL(q("[data-styledt]"), t.styled, { voiceName: S.profile.voice });
   const judge = (text, sound) => {
     const tx = " " + (text || "").toLowerCase() + " ";
     if (t.check === "pause") return sound.pauses >= 1 ? { ok: true, msg: L(`We heard ${sound.pauses} clear pause${sound.pauses > 1 ? "s" : ""}. Silence is working for you.`, `Ouvimos ${sound.pauses} ${sound.pauses > 1 ? "pausas claras" : "pausa clara"}. O silêncio está trabalhando por você.`) } : { ok: false, msg: L("No clear pause heard yet. Stop completely and count “one, two” before your point.", "Ainda não ouvimos uma pausa clara. Pare totalmente e conte “um, dois” antes do seu ponto principal.") };
