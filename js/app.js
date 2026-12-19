@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "18.3";
+export const APP_VERSION = "18.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2096,6 +2096,18 @@ function repeatItems(items, key) {
     <span class="result-line" data-res="${key}${i}"></span></div>`).join("");
 }
 function wireRepeat(items, key, onScore, reps = 3, onTry = null) { return wireRepeatIn(app, items, key, onScore, reps, onTry); }
+// One player for the tries' own recordings: tap to play, tap again to pause; other audio stops.
+let tryAudio = null, tryBtn = null;
+async function playTry(btn) {
+  if (tryBtn === btn && tryAudio) { if (tryAudio.paused) { tryAudio.play(); btn.innerHTML = PAUSE_SVG; } else { tryAudio.pause(); btn.innerHTML = PLAY_SVG; } return; }
+  if (tryAudio) { tryAudio.pause(); if (tryBtn) tryBtn.innerHTML = PLAY_SVG; }
+  const blob = await getClip(btn.dataset.tryplay);
+  if (!blob) return toast(L("Recording not found on this device", "Gravação não encontrada neste aparelho"));
+  stopSpeech(); if (window.__sllPlaying) window.__sllPlaying.pause();
+  tryAudio = new Audio(URL.createObjectURL(blob)); tryBtn = btn; window.__sllPlaying = tryAudio;
+  tryAudio.onended = () => { btn.innerHTML = PLAY_SVG; };
+  btn.innerHTML = PAUSE_SVG; tryAudio.play().catch(() => { btn.innerHTML = PLAY_SVG; toast(L("Tap again to play", "Toque de novo para tocar")); });
+}
 function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
   const app = root;
   items.map(itemText).forEach((t, i) => {
@@ -2107,9 +2119,12 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     const resEl = app.querySelector(`[data-res="${id}"]`);
     let list = resEl && resEl.parentNode.querySelector(`[data-tries="${id}"]`);
     if (resEl && !list) { list = document.createElement("div"); list.className = "tries"; list.dataset.tries = id; resEl.after(list); }
-    const drawTries = () => { if (!list) return; list.innerHTML = tries.map((x) => `<div class="try"><span class="tn">${L(`#${x.n}`, `${x.n}ª`)}</span>${x.match != null ? `<span class="chip ${x.match >= 90 ? "on" : "miss"}">${x.match}%</span>` : `<span class="chip${x.miss ? " miss" : ""}">${esc(x.msg || "")}</span>`}${x.text ? `<span class="small muted">“${esc(x.text)}”</span>` : ""}</div>`).join(""); };
+    const drawTries = () => { if (!list) return; list.innerHTML = tries.map((x) => `<div class="try">${x.clip ? `<button class="trplay" type="button" data-tryplay="${esc(x.clip)}" aria-label="${L(`Play try ${x.n}`, `Ouvir a ${x.n}ª tentativa`)}">${PLAY_SVG}</button>` : ""}<span class="tn">${L(`#${x.n}`, `${x.n}ª`)}</span>${x.match != null ? `<span class="chip ${x.match >= 90 ? "on" : "miss"}">${x.match}%</span>` : `<span class="chip${x.miss ? " miss" : ""}">${esc(x.msg || "")}</span>`}${x.text ? `<span class="small muted">“${esc(x.text)}”</span>` : ""}</div>`).join(""); };
+    // play a try's own recording (one at a time; tapping again pauses)
+    list?.addEventListener("click", (e) => { const b = e.target.closest("[data-tryplay]"); if (b) playTry(b); });
+    let lastClip = null;
     const addTry = (x) => {
-      tries.push({ n, ...x }); tries = tries.slice(-reps); drawTries();
+      tries.push({ n, ...x, ...(lastClip ? { clip: lastClip } : {}) }); tries = tries.slice(-reps); drawTries();
       if (keepTries) { S.twTries ||= {}; S.twTries[triesKey] = tries; persist(); }
     };
     if (tries.length) {
@@ -2125,6 +2140,7 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     const res = app.querySelector(`[data-res="${id}"]`);
     inlineRecord(app.querySelector(`[data-say="${id}"]`), {
       onBlob: async (blob) => {
+        const clip = `try:${triesKey}:${(n + 1) % reps}`; try { await putClip(clip, blob); lastClip = clip; } catch { lastClip = null; }
         n++;
         try { onTry && onTry(i, n); } catch {}
         const sayBtn = app.querySelector(`[data-say="${id}"]`);

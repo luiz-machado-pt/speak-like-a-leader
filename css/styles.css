@@ -748,3 +748,7 @@ main:has([data-rec] .sq) .guidecard .gactions { display: none; }
 main:has([data-rec] .sq) .guidecard .textbox { max-height: 52vh; }
 @media (max-height: 720px) { main:has([data-rec] .sq) .guidecard .textbox { max-height: 40vh; } }
 main:has([data-rec] .sq) .recdock .dockhint, main:has([data-rec] .sq) .recdock .docksub { display: none; }
+/* each try can be heard again */
+.try { align-items: center; }
+.trplay { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; background: var(--hl); color: #fff; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--hl) 70%, transparent); }
+.trplay svg { width: 14px; height: 14px; }
