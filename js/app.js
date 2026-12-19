@@ -14,7 +14,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "18.1";
+export const APP_VERSION = "18.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1692,8 +1692,7 @@ function stepRecord(day, idx, step) {
           <p class="example" data-exin="${i}">${exampleHTML(t)}</p>
           <div class="pickactions" data-pausebelow><button class="btn small ghost" data-exinlisten="${i}">${I.speaker} ${L("Listen", "Ouvir")}</button><button class="btn primary" data-exinuse="${i}">${L("Use this example", "Usar este exemplo")}</button></div></div>`).join("")}</div>` : ""}` : ""}
     ${listenStep ? `<button class="btn small ghost" style="align-self:flex-start" data-replay>${I.speaker} ${L("Replay the meeting", "Ouvir a reunião de novo")}</button>` : ""}
-    ${step.role === "cold" && hasExamples && !needPick ? `<p class="small muted">${L("Read it aloud the way you would today, with no practice first. This is your <b>before</b>: in the Hot Take you'll say the same text again with today's skill, and hear the difference.", "Leia em voz alta do jeito que você falaria hoje, sem ensaiar. Este é o seu <b>antes</b>: no Improviso você vai dizer o mesmo texto de novo com a habilidade de hoje, e ouvir a diferença.")}</p>` : ""}
-    ${isHot ? `<p class="small muted">${lockGuide ? (ds.guide != null ? L("Same text as your First Take, so you can compare before and after. Today's skill:", "Mesmo texto da sua primeira tentativa, para comparar o antes e o depois. Habilidade de hoje:") : L("Same prompt as your First Take, in your own words again, so you can compare before and after. Today's skill:", "Mesmo tema da sua primeira tentativa, de novo com suas palavras, para comparar o antes e o depois. Habilidade de hoje:")) : L("Same prompt as your First Take. Today's skill:", "Mesmo tema da sua primeira tentativa. Habilidade de hoje:")} <b>${esc(T(D, "summary"))}</b></p>` : ""}
+    ${isHot && !(hasExamples && ds.guide != null) ? `<p class="small muted">${lockGuide ? (ds.guide != null ? L("Same text as your First Take, so you can compare before and after. Today's skill:", "Mesmo texto da sua primeira tentativa, para comparar o antes e o depois. Habilidade de hoje:") : L("Same prompt as your First Take, in your own words again, so you can compare before and after. Today's skill:", "Mesmo tema da sua primeira tentativa, de novo com suas palavras, para comparar o antes e o depois. Habilidade de hoje:")) : L("Same prompt as your First Take. Today's skill:", "Mesmo tema da sua primeira tentativa. Habilidade de hoje:")} <b>${esc(T(D, "summary"))}</b></p>` : ""}
     ${step.interrupt ? DOJO_HINT : ""}
     ${step.prep ? `<button class="btn small ghost" data-prep>${L(`Take ${step.prep} seconds to think`, `Pense por ${step.prep} segundos`)}</button>` : ""}
     <div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div>`, { session: true });
@@ -1796,7 +1795,7 @@ function stepRecord(day, idx, step) {
       await putClip(clipId, blob);
       const result = { role: step.role, transcript: r.text, metrics, peaks: r.sound.peaks, at: Date.now(), clipId, card, question, ...(step.role === "cold" && hasExamples ? { guide: ds.guide ?? -1 } : {}) };
       if (r.error) { result.pending = true; q("[data-status]").innerHTML = ""; ensureModel(); }
-      q("[data-recbox]")?.classList.remove("recdock"); q("[data-recbox] .dockhint")?.remove();
+      q("[data-recbox]")?.classList.remove("recdock"); q("[data-recbox]")?.querySelectorAll(".dockhint, .docksub").forEach((x) => x.remove());
       ds.steps[idx] = result;
       if (step.baseline && !S.baseline[step.baseline]) { await putClip("baseline-" + step.baseline, blob); S.baseline[step.baseline] = { ...result, clipId: "baseline-" + step.baseline, script: step.mode === "read" ? script : undefined, industry: S.profile.industry || "general" }; queueClip("baseline-" + step.baseline); }
       addTalk(r.sound.speakSeconds);
@@ -1807,10 +1806,11 @@ function stepRecord(day, idx, step) {
       q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
     }
   });
-  // With an example to read, the recorder docks above the menu so the microphone is always in view (until recorded)
+  // With an example to read, the recorder card carries the instruction, right under the example (until recorded)
   if (hasExamples && ds.guide != null && !prev?.metrics) {
     const rb = q("[data-recbox]"); rb.classList.add("recdock");
-    rb.insertAdjacentHTML("afterbegin", `<p class="dockhint">${isHot ? L("Tap the microphone and read it again, with today's skill", "Toque no microfone e leia de novo, com a habilidade de hoje") : L("Tap the microphone and read it aloud", "Toque no microfone e leia em voz alta")}</p>`);
+    rb.insertAdjacentHTML("afterbegin", `<p class="dockhint">${isHot ? L("Tap the microphone and read it again", "Toque no microfone e leia de novo") : L("Tap the microphone and read it aloud", "Toque no microfone e leia em voz alta")}</p>
+      <p class="docksub">${isHot ? `${L("Same text as your First Take. Today's skill:", "Mesmo texto da sua primeira tentativa. Habilidade de hoje:")} <b>${esc(T(D, "summary"))}</b>` : L("No practice first: this is your <b>before</b>. In the Hot Take you'll say it again.", "Sem ensaiar: este é o seu <b>antes</b>. No Improviso você vai dizer de novo.")}</p>`);
   }
 
   function showResult(res, old) {
