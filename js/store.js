@@ -1,4 +1,5 @@
 // Storage on the phone. Progress JSON in localStorage, audio blobs in IndexedDB. (Online backup: sync.js.)
+import { COURSE } from "./course.js";
 const KEY = "sll.progress.v1";
 
 const DEFAULT = {
@@ -12,11 +13,33 @@ const DEFAULT = {
   feedback: []       // tester notes: {at, day, step, text}
 };
 
+// Several courses, one saved state: the course on screen keeps its progress at the top level (so the
+// app reads S.days, S.xp… as always); every other course's progress waits in `parked[course]`.
+// The profile, account and ranking choice are shared. Older saves (and the online copy, see sync.js
+// forUpload) always have Speak Like a Leader at the top level.
+export const SCOPED = ["days", "xp", "streak", "lastDay", "talkSeconds", "baseline", "rating", "sounds", "cards", "fills", "studio", "twTries", "speakLater", "linesLater", "restartedAt", "license"];
+const freshScoped = () => ({ xp: 0, streak: 0, lastDay: null, talkSeconds: 0, days: {}, baseline: {}, rating: {}, sounds: [], cards: [] });
+export function activate(state, course) {
+  if (!state || typeof state !== "object") return state;
+  const cur = state.course || "leader";
+  if (cur === course) return state;
+  const parked = { ...(state.parked || {}) }, out = { ...state }, mine = {};
+  for (const k of SCOPED) { if (k in out) mine[k] = out[k]; delete out[k]; }
+  parked[cur] = mine;
+  Object.assign(out, freshScoped(), parked[course] || {});
+  delete parked[course];
+  out.parked = parked; out.course = course;
+  if (course === "leader") delete out.course;
+  if (!Object.keys(parked).length) delete out.parked;
+  return out;
+}
+
 export function load() {
   try {
     const raw = localStorage.getItem(KEY);
-    if (!raw) return structuredClone(DEFAULT);
-    return { ...structuredClone(DEFAULT), ...JSON.parse(raw) };
+    const st = activate({ ...structuredClone(DEFAULT), ...(raw ? JSON.parse(raw) : {}) }, COURSE);
+    if (raw && (st.course || "leader") !== (JSON.parse(raw).course || "leader")) save(st); // switched course: keep it at once
+    return st;
   } catch { return structuredClone(DEFAULT); }
 }
 export function save(state) {

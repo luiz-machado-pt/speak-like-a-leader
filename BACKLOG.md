@@ -36,6 +36,14 @@ Review the Portuguese interface on the phone and approve or change these word ch
 - Brand terms kept in English: Leader Line, Leader Studio, Boss, Mouth Gym, rank names
 - Any other wording that sounds unnatural (send a screenshot)
 
+## Speak Like a Traveler: still to do
+- Weeks 2–4 (Settling In, Eat Shop Enjoy, Handle Anything) and the Final Checkpoint, from the course plan doc.
+- Listen mode narration for Traveler (`tools/episode-sentences.mjs` with `?course=traveler`), then record it.
+- Worker (owner deploys): a Hotmart product per course, SLT codes for Traveler buyers, Traveler baseline clips in the backup (`CLIPS`).
+- Hotmart offers for Traveler (R$ 197 / 247, €59 / €79, a Leader + Traveler bundle), then fill the checkout links in `js/access.js`.
+- /traveler page: from "em breve" to the sales page with a button to `/?course=traveler&start#/start`; an English twin /traveler/en/.
+- Owner's choice of role-play voice (Sarah, Jessica or Laura) and of the four trip photos (free Unsplash).
+
 ## Future courses (one address, one account)
 All courses live in this one app at speak.sharp-answers.com, so one email/backup covers them all and a learner can
 buy the next course in one tap. Naming: a "Speak Like a…" series (Leader = business; Traveler = travel; later Pro =

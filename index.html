@@ -30,7 +30,8 @@
     var st = JSON.parse(localStorage.getItem("sll.progress.v1") || "{}"), pr = st.profile || {};
     if (pr.onboarded || pr.name || (st.account && st.account.email)) return;
     sessionStorage.setItem("sll.toLanding", String(Date.now()));
-    location.replace(/^pt\b/i.test(navigator.language || "") ? "leader/" : "leader/en/");
+    var tr = /[?&]course=traveler\b/.test(location.search) || localStorage.getItem("sll.course") === "traveler";
+    location.replace(tr ? "traveler/" : /^pt\b/i.test(navigator.language || "") ? "leader/" : "leader/en/");
   } catch (e) {}
 })();
 </script>

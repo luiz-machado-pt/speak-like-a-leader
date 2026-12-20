@@ -108,3 +108,21 @@ Screenshots in `leader/img/` are real app screens (no speaker video frames); the
 Schools one-pager: source `launch/schools/one-pager.html`, printed to `launch/schools/speak-like-a-leader-for-schools.pdf` (A4, Playwright `page.pdf`);
 a copy at `leader/speak-like-a-leader-for-schools.pdf` is linked from the "For language schools" block on both course pages (copy it again after changes).
 Sample audio: `leader/audio/` (record with `NODE_USE_ENV_PROXY=1 node tools/landing-audio.mjs`).
+
+## Second course: Speak Like a Traveler (preview, Week 1)
+
+Same app, chosen per phone (`js/course.js`: `localStorage["sll.course"]`, `?course=traveler`, Settings → Course; switching reloads).
+- Progress per course (`store.js` `activate`): the course on screen keeps its progress at the top level of S (so the app
+  reads S.days, S.xp… as before); the other course waits in `S.parked[course]` (keys in `SCOPED`, including `license`).
+  The online backup is always stored Leader-at-top (`sync.js` `forUpload`), so older phones and the weekly ranking
+  (worker `rankTouch`, Leader points) are unchanged; `mergeProgress` lines the backup up with the phone's course first.
+- Content: `js/traveler.js` (Week 1 = Days 1–5 + Day 6 Checkpoint). Trip packs (vacation, business, family, study) are
+  Leader's industry packs: kept in `profile.trip` (Leader's `profile.industry` stays), examples in `prompt.byPack`.
+- New step types: `roleplay` (the other person speaks in the second voice `el_sarah`, ElevenLabs default voice "Sarah";
+  the learner answers once per question, scored against the example answer) and `checkpoint` (Leader's Boss result).
+- Interface words: Traveler reuses Leader's screens; `tv()` in app.js swaps Boss → Checkpoint, Leader Line → Traveler Line,
+  industry → trip in visible text only. Leader Studio is hidden in Traveler.
+- Recordings of Traveler are saved as `traveler-d1s0` etc. (Leader's are `d1s0`); a restart deletes only that course's.
+- Access codes: `SLT-XXXX-XXXX` (own checksum salt), `node tools/codes.mjs 20 --traveler`. Prices R$ 197 / 247,
+  €59 / €79; checkout links empty until the Hotmart product exists (the Buy button is then hidden).
+- Audio: `node tools/prerender-eleven.mjs el_sarah` records only role-play questions (`roleSentences`); Adam records the rest.

@@ -5,15 +5,18 @@
 // the app downloads that list when online and blocks those codes.
 // Make codes by hand with: node tools/codes.mjs 20
 
+import { COURSE } from "./course.js";
+const TR = COURSE === "traveler"; // Speak Like a Traveler: its own codes (SLT-…), prices and Hotmart product
+
 export const FREE_DAYS = 3;
 
 // Sales page / checkout. Empty until the Kiwify (or Hotmart) product exists: the Buy button is then hidden.
-export const CHECKOUT_URL = "https://pay.hotmart.com/V109005425X?off=ebghzgm7"; // Regular (parcelado), R$ 497
+export const CHECKOUT_URL = TR ? "" : "https://pay.hotmart.com/V109005425X?off=ebghzgm7"; // Regular (parcelado), R$ 497
 // Hotmart offer link with the founding price (R$ 397). Used while launch places are left; then CHECKOUT_URL.
-export const CHECKOUT_URL_PROMO = "https://pay.hotmart.com/V109005425X?off=x9pjl1mo"; // Lançamento (50 vagas), R$ 397
+export const CHECKOUT_URL_PROMO = TR ? "" : "https://pay.hotmart.com/V109005425X?off=x9pjl1mo"; // Lançamento (50 vagas), R$ 397
 // The same two offers priced in euros (Hotmart, same product): used when the app is in English.
-export const CHECKOUT_URL_EUR = "https://pay.hotmart.com/V109005425X?off=c1zs7e9w"; // Regular EUR, €149
-export const CHECKOUT_URL_PROMO_EUR = "https://pay.hotmart.com/V109005425X?off=kpz2wv5b"; // Launch EUR (50 places), €119
+export const CHECKOUT_URL_EUR = TR ? "" : "https://pay.hotmart.com/V109005425X?off=c1zs7e9w"; // Regular EUR, €149
+export const CHECKOUT_URL_PROMO_EUR = TR ? "" : "https://pay.hotmart.com/V109005425X?off=kpz2wv5b"; // Traveler: Hotmart offers still to be made // Launch EUR (50 places), €119
 // Who sells the course, shown on the Terms and Privacy pages. Fill in before the launch.
 export const SELLER = { name: "Sharp Answers LDA", email: "support@sharp-answers.com", country: "Portugal" };
 export const GUARANTEE_DAYS = 15;
@@ -22,11 +25,12 @@ export const CODES_URL = "https://sll-codes.luiz-machado.workers.dev";
 // true for the customer launch: removes the tester tools (note button, "How was today?", unlock all days,
 // five taps on the version line) for everyone, including people who tested earlier versions.
 export const CUSTOMER_RELEASE = false;
-export const PRICE_EUR = { regular: "€149", promo: "€119" }; // VAT included
-export const PRICE = { regular: "R$ 497", promo: "R$ 397", promoLimit: 50, promoLabel: "Founding price for the first 50 buyers", promoLabel_pt: "Preço de fundador para os 50 primeiros" };
+export const PRICE_EUR = TR ? { regular: "€79", promo: "€59" } : { regular: "€149", promo: "€119" }; // VAT included
+export const PRICE = TR ? { regular: "R$ 247", promo: "R$ 197", promoLimit: 50, promoLabel: "Founding price for the first 50 buyers", promoLabel_pt: "Preço de fundador para os 50 primeiros" } : { regular: "R$ 497", promo: "R$ 397", promoLimit: 50, promoLabel: "Founding price for the first 50 buyers", promoLabel_pt: "Preço de fundador para os 50 primeiros" };
 
 const ALPHA = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"; // no 0/O, 1/I
-const SALT = "sll-access-2026:";
+const PREFIX = TR ? "SLT" : "SLL"; // SLT-XXXX-XXXX for Traveler: a Leader code doesn't open Traveler, and the other way round
+const SALT = TR ? "slt-access-2026:" : "sll-access-2026:";
 
 function fnv(s) {
   let h = 0x811c9dc5;
@@ -38,7 +42,7 @@ function check(body) { const h = fnv(SALT + body); return ALPHA[h % 32] + ALPHA[
 // Accepts "sll-ab2c-d3ef", "AB2C D3EF", with or without the prefix, any case, spaces or dashes.
 export function normalize(input) {
   let s = String(input || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (s.length === 11 && s.startsWith("SLL")) s = s.slice(3);
+  if (s.length === 11 && (s.startsWith("SLL") || s.startsWith("SLT"))) s = s.slice(3);
   return s;
 }
 export function isValidCode(input) {
@@ -46,7 +50,7 @@ export function isValidCode(input) {
   if (s.length !== 8 || [...s].some((c) => !ALPHA.includes(c))) return false;
   return check(s.slice(0, 6)) === s.slice(6);
 }
-export function formatCode(input) { const s = normalize(input); return `SLL-${s.slice(0, 4)}-${s.slice(4, 8)}`; }
+export function formatCode(input) { const s = normalize(input); return `${PREFIX}-${s.slice(0, 4)}-${s.slice(4, 8)}`; }
 
 export function makeCode(rand = Math.random) {
   let body = "";

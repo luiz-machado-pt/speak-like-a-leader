@@ -37,7 +37,8 @@ export function hashKey(voice, sentence) {
 
 // Voices that get pre-recorded lesson audio (US/UK, female/male).
 // el_adam: the course's studio voice (ElevenLabs, tools/prerender-eleven.mjs), with word timings.
-export const PRERECORDED_VOICES = ["el_adam", "af_heart", "am_michael", "bf_emma", "bm_george"];
+// el_sarah: Speak Like a Traveler's role-play voice (the other person: officer, agent, receptionist), only those lines.
+export const PRERECORDED_VOICES = ["el_adam", "af_heart", "am_michael", "bf_emma", "bm_george", "el_sarah"];
 export const DEFAULT_VOICE = "el_adam";
 // Bump when recordings are replaced under the same names: the new number makes new addresses, so
 // no server or phone cache can hand back an old copy (v9.5: 0.2 s of silence added to Adam's clips).

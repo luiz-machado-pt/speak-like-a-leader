@@ -265,9 +265,10 @@ function playBlob(blob, my, rate = 1, track = null, from = 0, whole = false) {
 const ALT = ["am_michael", "bf_emma", "bm_george", "af_bella", "am_fenrir"];
 function naturalVoiceFor(voiceName) {
   const main = PRERECORDED_VOICES.includes(cfg.kvoice) || (cfg.live && !LIVE_TWIN[cfg.kvoice]) ? cfg.kvoice : DEFAULT_VOICE;
+  if (/^el_/.test(voiceName || "") && PRERECORDED_VOICES.includes(voiceName)) return voiceName; // a named studio voice (Traveler role-play)
   const m = /^@alt(\d+)$/.exec(voiceName || "");
   if (!m) return main;
-  const alts = (cfg.live ? ALT : PRERECORDED_VOICES).filter((v) => v !== main);
+  const alts = (cfg.live ? ALT : PRERECORDED_VOICES).filter((v) => v !== main && !/^el_/.test(v));
   return alts[(+m[1] - 1) % alts.length];
 }
 

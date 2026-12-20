@@ -6,7 +6,7 @@
 // The phone stays the main copy: everything is saved locally first, then sent a few seconds later.
 // Two phones can both change things: the server keeps a revision number, and when a phone is out of
 // date it gets the newer copy back, merges it with its own (mergeProgress) and sends again.
-import { save, getClip, putClip } from "./store.js";
+import { save, getClip, putClip, activate, SCOPED } from "./store.js";
 import { CODES_URL, isValidCode, formatCode } from "./access.js";
 import { lang } from "./i18n.js";
 
@@ -77,6 +77,19 @@ const codeValid = (lic) => !!lic?.code && isValidCode(lic.code);
 export function mergeProgress(local, remote) {
   local = isObj(local) ? local : {};
   if (!isObj(remote)) return { ...local };
+  // several courses (store.js activate): line the backup up with the course on this phone, merge the
+  // course on screen as below and every parked course the same way
+  remote = activate(remote, local.course || "leader");
+  if (isObj(local.parked) || isObj(remote.parked)) {
+    const lp = isObj(local.parked) ? local.parked : {}, rp = isObj(remote.parked) ? remote.parked : {}, parked = {};
+    for (const c of new Set([...Object.keys(lp), ...Object.keys(rp)])) {
+      const m = mergeProgress({ ...(lp[c] || {}), course: c }, { ...(rp[c] || {}), course: c });
+      parked[c] = Object.fromEntries(SCOPED.filter((k) => k in m).map((k) => [k, m[k]]));
+    }
+    const out = mergeProgress({ ...local, parked: undefined }, { ...remote, parked: undefined });
+    out.parked = parked; delete out.course; if (local.course) out.course = local.course;
+    return out;
+  }
   const out = { ...remote, ...local }; // anything unknown: the phone's own copy, else the backup's
   delete out.account; delete out.feedback;
   // profile: this phone's non-empty fields win; empty ones are filled from the backup
@@ -113,7 +126,8 @@ export function mergeProgress(local, remote) {
 }
 // What goes online: everything except tester notes, the account (device key) and phone-only settings.
 export function forUpload(state) {
-  const { account, feedback, ...rest } = state || {};
+  // the backup always keeps Speak Like a Leader at the top level (older phones and the weekly ranking read it there)
+  const { account, feedback, ...rest } = activate(state || {}, "leader") || {};
   const profile = { ...(rest.profile || {}) };
   for (const k of DEVICE_ONLY) delete profile[k];
   // Waveform shapes (peaks) are only for drawing on this phone: leave them out of the backup (they were most of its size).
@@ -122,7 +136,8 @@ export function forUpload(state) {
   for (const [k, d] of Object.entries(rest.days || {})) days[k] = d && d.steps ? { ...d, steps: Object.fromEntries(Object.entries(d.steps).map(([i, r]) => [i, slim(r)])) } : d;
   const baseline = Object.fromEntries(Object.entries(rest.baseline || {}).map(([k, r]) => [k, slim(r)]));
   const studio = rest.studio && Object.fromEntries(Object.entries(rest.studio).map(([k, r]) => [k, slim(r)]));
-  return { ...rest, profile, ...(rest.days ? { days } : {}), ...(rest.baseline ? { baseline } : {}), ...(studio ? { studio } : {}) };
+  const parked = isObj(rest.parked) ? Object.fromEntries(Object.entries(rest.parked).map(([c, p]) => { const { profile: _, ...x } = forUpload(p); return [c, x]; })) : null;
+  return { ...rest, profile, ...(rest.days ? { days } : {}), ...(rest.baseline ? { baseline } : {}), ...(studio ? { studio } : {}), ...(parked ? { parked } : {}) };
 }
 
 // ---------------- the sync engine ----------------

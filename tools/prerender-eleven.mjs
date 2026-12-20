@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
-import { allSentences } from "./sentences.mjs";
+import { allSentences, roleSentences } from "./sentences.mjs";
 import { hashKey } from "../js/speechkey.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -20,18 +20,19 @@ const [voice, ...flags] = process.argv.slice(2);
 const conf = CONF[voice];
 if (!conf?.id) { console.error(`Unknown voice "${voice}". Voices: ${Object.keys(CONF).join(", ")}`); process.exit(1); }
 
+const sentencesFor = () => (voice === "el_sarah" ? roleSentences() : allSentences()); // the role-play voice records only its own lines
 const dir = path.join(ROOT, "audio", voice);
 fs.mkdirSync(dir, { recursive: true });
 const wordsFile = path.join(dir, "words.json");
 const words = fs.existsSync(wordsFile) ? JSON.parse(fs.readFileSync(wordsFile, "utf8")) : {};
 if (flags.includes("--check")) {
-  const bad = allSentences().filter((s) => { const f = path.join(dir, `${hashKey(voice, s)}.mp3`); return fs.existsSync(f) && noisyStart(f); });
+  const bad = sentencesFor().filter((s) => { const f = path.join(dir, `${hashKey(voice, s)}.mp3`); return fs.existsSync(f) && noisyStart(f); });
   bad.forEach((s) => console.log(`noisy start: ${hashKey(voice, s)} "${s.slice(0, 70)}"`));
   console.log(`${bad.length} recordings with a noisy start${flags.includes("--fix") ? ": removed, run again without --check to record them" : ""}`);
   if (flags.includes("--fix")) bad.forEach((s) => fs.unlinkSync(path.join(dir, `${hashKey(voice, s)}.mp3`)));
   process.exit(0);
 }
-const todo = allSentences().filter((s) => !fs.existsSync(path.join(dir, `${hashKey(voice, s)}.mp3`)));
+const todo = sentencesFor().filter((s) => !fs.existsSync(path.join(dir, `${hashKey(voice, s)}.mp3`)));
 const chars = todo.reduce((a, s) => a + s.length, 0);
 console.log(`${voice}: ${todo.length} sentences to record, ${chars} characters (model ${conf.model})`);
 if (flags.includes("--dry") || !todo.length) process.exit(0);
