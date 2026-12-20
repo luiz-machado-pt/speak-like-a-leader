@@ -1,7 +1,7 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, TWISTER_SETS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, delClip, listClips, exportReport, deleteEverything } from "./store.js";
 import { speak, sayWord, seek as seekSpeech, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
-import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis, loadDenoiser } from "./audio.js";
+import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis, loadDenoiser, polishedURL } from "./audio.js";
 // the recording cleaner (RNNoise, ~3 MB, cached): fetched in the background a few seconds after start
 setTimeout(() => { if (navigator.onLine !== false) loadDenoiser(); }, 4000);
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "21.1";
+export const APP_VERSION = "21.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -309,7 +309,7 @@ async function playClip(id) {
   if (!blob) return toast(L("Recording not found on this device", "Gravação não encontrada neste aparelho"));
   stopSpeech();
   if (player) player.pause();
-  player = new Audio(audioURL(blob));
+  player = new Audio(await polishedURL(blob, id)); // the polished copy: clean, steady level, every detail kept
   player.play().catch(() => toast(L("Tap again to play", "Toque de novo para tocar")));
 }
 
@@ -426,7 +426,13 @@ function playerHTML(clipId, label) {
       <div class="gchips"><button class="gchip" type="button" data-jump="-10">−10s</button><button class="gchip" type="button" data-jump="10">+10s</button><button class="gchip" type="button" data-speed aria-label="${L("Playback speed", "Velocidade")}">1×</button></div>
     </div></div>`;
 }
+// Prepare the polished copy of the recordings on screen, so a tap plays at once (phones block sound that starts late).
+function warmClips(root) {
+  const ids = [...root.querySelectorAll("[data-player], [data-tryplay]")].map((e) => e.dataset.player || e.dataset.tryplay).slice(0, 6);
+  (async () => { for (const id of ids) { try { const b = await getClip(id); if (b && b.size) await polishedURL(b, id); } catch {} } })();
+}
 function wirePlayers(root) {
+  warmClips(root);
   root.querySelectorAll("[data-player]").forEach((el) => {
     let audio = null, si = 0;
     const pp = el.querySelector("[data-pp]"), seek = el.querySelector("[data-seek]"), pt = el.querySelector("[data-pt]");
@@ -436,7 +442,8 @@ function wirePlayers(root) {
       if (audio) return audio;
       const blob = await getClip(el.dataset.player);
       if (!blob) { toast(L("Recording not found on this device", "Gravação não encontrada neste aparelho")); return null; }
-      audio = new Audio(URL.createObjectURL(blob));
+      pp.innerHTML = '<span class="spinner"></span>';
+      audio = new Audio(await polishedURL(blob, el.dataset.player)); icon(false);
       audio.playbackRate = SPEEDS[si];
       audio.ontimeupdate = () => { const d = audio.duration || 0; pt.textContent = `${fmtTime(audio.currentTime)} / ${isFinite(d) ? fmtTime(d) : "–"}`; if (isFinite(d) && d) { seek.value = (audio.currentTime / d) * 100; paintSeek(); } };
       audio.onended = () => icon(false);
@@ -483,7 +490,7 @@ function timeBar(max, target = 0) {
   };
 }
 
-function mountRecorder(el, { max = 60, target = 0, label = L("Tap to record", "Toque para gravar"), onBlob, onTick = null }) {
+function mountRecorder(el, { max = 60, target = 0, label = L("Tap to record", "Toque para gravar"), onBlob, onTick = null, echo = false }) {
   const tb = timeBar(max, target);
   el.innerHTML = `
     <div class="stack" style="gap:8px">
@@ -499,7 +506,7 @@ function mountRecorder(el, { max = 60, target = 0, label = L("Tap to record", "T
   async function begin() {
     stopSpeech();
     rec = new Recorder();
-    try { await rec.start(); } catch (e) { rec = null; st.innerHTML = L("<b>Microphone blocked.</b> Allow microphone access for this site in your browser settings, then try again.", "<b>Microfone bloqueado.</b> Permita o acesso ao microfone para este site nas configurações do navegador e tente de novo."); return; }
+    try { await rec.start({ echo }); } catch (e) { rec = null; st.innerHTML = L("<b>Microphone blocked.</b> Allow microphone access for this site in your browser settings, then try again.", "<b>Microfone bloqueado.</b> Permita o acesso ao microfone para este site nas configurações do navegador e tente de novo."); return; }
     btn.innerHTML = '<span class="sq"></span>'; btn.setAttribute("aria-label", L("Stop recording", "Parar a gravação"));
     wave.classList.remove("grey");
     st.className = "recdot"; st.textContent = L("Recording", "Gravando");
@@ -1865,6 +1872,7 @@ function stepRecord(day, idx, step) {
   if (needPick) return;
   mountRecorder(q("[data-recbox]"), {
     max: step.seconds, target: step.target || 0, label: step.mode === "read" ? L("Tap and read aloud", "Toque e leia em voz alta") : L("Tap and speak", "Toque e fale"),
+    echo: !!step.interrupt, // the app speaks during this take: keep the browser's echo cancellation on
     onTick: step.interrupt ? (t) => { if (!interrupted && t >= step.interrupt.at) { interrupted = true; const l = step.interrupt.lines; speak(l[Math.floor(Math.random() * l.length)], { voiceName: directorVoice() }); } } : null,
     onBlob: async (blob) => {
       interrupted = false;
@@ -2212,7 +2220,8 @@ async function playTry(btn) {
   const blob = await getClip(btn.dataset.tryplay);
   if (!blob) return toast(L("Recording not found on this device", "Gravação não encontrada neste aparelho"));
   stopSpeech(); if (window.__sllPlaying) window.__sllPlaying.pause();
-  tryAudio = new Audio(URL.createObjectURL(blob)); tryBtn = btn; window.__sllPlaying = tryAudio;
+  btn.innerHTML = '<span class="spinner"></span>';
+  tryAudio = new Audio(await polishedURL(blob, btn.dataset.tryplay)); tryBtn = btn; window.__sllPlaying = tryAudio;
   tryAudio.onended = () => { btn.innerHTML = PLAY_SVG; };
   btn.innerHTML = PAUSE_SVG; tryAudio.play().catch(() => { btn.innerHTML = PLAY_SVG; toast(L("Tap again to play", "Toque de novo para tocar")); });
 }
@@ -2237,7 +2246,7 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
       ${x.pts ? `<span class="trpts${x.fresh ? " pop" : ""}">+${x.pts} ★</span>` : ""}
       <button class="trdel" type="button" data-trydel="${x.n}" aria-label="${L(`Delete try ${x.n}`, `Apagar a ${x.n}ª tentativa`)}">${TRASH}</button>
       ${x.match == null && x.msg ? `<p class="trnote${x.miss ? " warn" : ""}">${esc(x.msg)}</p>` : x.text && x.match < 100 ? `<p class="trnote">${L("Heard:", "Ouvimos:")} “${heard(x)}”</p>` : ""}
-    </div>`).join(""); };
+    </div>`).join(""); warmClips(list); };
     // play a try's own recording (one at a time; tapping again pauses)
     list?.addEventListener("click", (e) => {
       const b = e.target.closest("[data-tryplay]"); if (b) return playTry(b);
