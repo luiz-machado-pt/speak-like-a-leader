@@ -8,6 +8,8 @@
 // Role-play: the other person (officer, agent, receptionist) speaks in the second voice (ROLE_VOICE);
 // the learner answers out loud. `answer` is the model answer (a string, or one per pack).
 
+import { TR_WEEKS234, TR_TEXTS2, TR_LINES2 } from "./traveler2.js";
+
 export const ROLE_VOICE = "el_sarah";
 
 export const TR_PACKS = {
@@ -344,3 +346,8 @@ export const TR_WEEK1 = [
     ]
   }
 ];
+
+// Weeks 2–4 live in traveler2.js; the app and the recording tools read the whole course from here.
+Object.assign(TR_TEXTS, TR_TEXTS2);
+Object.assign(TR_LINES, TR_LINES2);
+export const TR_ALL = [...TR_WEEK1, ...TR_WEEKS234];

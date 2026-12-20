@@ -7,7 +7,7 @@ import { INDUSTRIES } from "../js/industries.js";
 import { SPEECHES, TECHNIQUES } from "../js/studio.js";
 import { splitForSpeech, exampleDefault } from "../js/speechkey.js";
 import { EXAMPLE_FILLS, localExample } from "../js/examples.js";
-import { TR_WEEK1, TR_TEXTS, TR_LINES, TR_HELLO } from "../js/traveler.js";
+import { TR_ALL, TR_TEXTS, TR_LINES, TR_HELLO } from "../js/traveler.js";
 
 const raw = new Set();
 const add = (t) => { if (t && typeof t === "string") raw.add(t); };
@@ -59,7 +59,7 @@ for (const D of [...WEEK1, ...WEEKS234]) {
 Object.values(TR_TEXTS).forEach((v) => add(slashes(v)));
 Object.values(TR_LINES).forEach(add); add(TR_HELLO); add("A traveler would say:");
 const each = (x, f) => (typeof x === "string" ? f(x) : x && Object.values(x).forEach(f));
-for (const D of TR_WEEK1) {
+for (const D of TR_ALL) {
   const P = D.prompt || {};
   add(P.text); (P.suggestions || []).forEach(add);
   for (const list of Object.values(P.byPack || {})) list.forEach(add);
@@ -73,7 +73,7 @@ for (const D of TR_WEEK1) {
 // the other person in Traveler's role-plays: recorded in the role-play voice only (el_sarah)
 export function roleSentences() {
   const out = new Set();
-  for (const D of TR_WEEK1) for (const st of D.steps) for (const t of st.turns || []) for (const it of splitForSpeech(t.ask)) if (it.text) out.add(it.text);
+  for (const D of TR_ALL) for (const st of D.steps) for (const t of st.turns || []) for (const it of splitForSpeech(t.ask)) if (it.text) out.add(it.text);
   return [...out].sort();
 }
 // Leader Studio: the passages (with their pause marks) and the technique examples

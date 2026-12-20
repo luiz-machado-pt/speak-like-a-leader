@@ -37,7 +37,7 @@ Review the Portuguese interface on the phone and approve or change these word ch
 - Any other wording that sounds unnatural (send a screenshot)
 
 ## Speak Like a Traveler: still to do
-- Weeks 2–4 (Settling In, Eat Shop Enjoy, Handle Anything) and the Final Checkpoint, from the course plan doc.
+- Owner review of Weeks 2–4 (written in v20.6, `js/traveler2.js`): wording, the Portuguese glosses, and the four trip packs' examples.
 - Listen mode narration for Traveler (`tools/episode-sentences.mjs` with `?course=traveler`), then record it.
 - Worker (owner deploys): a Hotmart product per course, SLT codes for Traveler buyers, Traveler baseline clips in the backup (`CLIPS`).
 - Hotmart offers for Traveler (R$ 197 / 247, €59 / €79, a Leader + Traveler bundle), then fill the checkout links in `js/access.js`.
@@ -46,7 +46,8 @@ Review the Portuguese interface on the phone and approve or change these word ch
 - **Voice recording comes last** (owner, Dec 2026): write and review all Traveler content first (Weeks 2–4, Final Checkpoint,
   Listen mode), then record everything in one go. Sarah is reserved as Leader's female voice option; the Traveler role-play
   voice is chosen at that last step (Sarah again, or another female voice). Week 1's role-play lines are already recorded in
-  Sarah as a placeholder. Before Sarah records Leader, `sentencesFor()` (prerender-eleven.mjs) and the `--manifest` list
+  Sarah as a placeholder. Still to record (v20.6): about 1,300 Adam sentences and 164 role-play lines; until then the
+  phone's own voice reads them. Before Sarah records Leader, `sentencesFor()` (prerender-eleven.mjs) and the `--manifest` list
   (prerender.mjs) must cover Leader's sentences as well as the role-play lines, or `--manifest` deletes files.
 
 ## Future courses (one address, one account)

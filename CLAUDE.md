@@ -109,17 +109,19 @@ Schools one-pager: source `launch/schools/one-pager.html`, printed to `launch/sc
 a copy at `leader/speak-like-a-leader-for-schools.pdf` is linked from the "For language schools" block on both course pages (copy it again after changes).
 Sample audio: `leader/audio/` (record with `NODE_USE_ENV_PROXY=1 node tools/landing-audio.mjs`).
 
-## Second course: Speak Like a Traveler (preview, Week 1)
+## Second course: Speak Like a Traveler (preview, all 4 weeks)
 
 Same app, chosen per phone (`js/course.js`: `localStorage["sll.course"]`, `?course=traveler`, Settings → Course; switching reloads).
 - Progress per course (`store.js` `activate`): the course on screen keeps its progress at the top level of S (so the app
   reads S.days, S.xp… as before); the other course waits in `S.parked[course]` (keys in `SCOPED`, including `license`).
   The online backup is always stored Leader-at-top (`sync.js` `forUpload`), so older phones and the weekly ranking
   (worker `rankTouch`, Leader points) are unchanged; `mergeProgress` lines the backup up with the phone's course first.
-- Content: `js/traveler.js` (Week 1 = Days 1–5 + Day 6 Checkpoint). Trip packs (vacation, business, family, study) are
+- Content: `js/traveler.js` (Week 1 = Days 1–5 + Day 6 Checkpoint) and `js/traveler2.js` (Weeks 2–4, Checkpoints on Days 12 and 18,
+  Day 24 Final Checkpoint: Mirror, Clean Read, the Travel Day role-play, then Leader's `final` result without Power). `TR_ALL` is the whole course. Trip packs (vacation, business, family, study) are
   Leader's industry packs: kept in `profile.trip` (Leader's `profile.industry` stays), examples in `prompt.byPack`.
 - New step types: `roleplay` (the other person speaks in the second voice `el_sarah`, ElevenLabs default voice "Sarah";
-  the learner answers once per question, scored against the example answer) and `checkpoint` (Leader's Boss result).
+  the learner answers once per question, scored against the example answer; a turn may name its own `who` and be a `surprise`)
+  and `checkpoint` (Leader's Boss result; Round 2 is the read on Day 6 and a role-play on Days 12 and 18; `ear` sets the day's ear-review line).
 - Interface words: Traveler reuses Leader's screens; `tv()` in app.js swaps Boss → Checkpoint, Leader Line → Traveler Line,
   industry → trip in visible text only. Leader Studio is hidden in Traveler.
 - Recordings of Traveler are saved as `traveler-d1s0` etc. (Leader's are `d1s0`); a restart deletes only that course's.
