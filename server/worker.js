@@ -655,7 +655,8 @@ export async function cleanUp(env, months = 24) {
 //   - one save adds at most RANK_JUMP points; anything above is ignored (the start moves up instead)
 //   - a week counts at most RANK_PTS_DAY points and RANK_TALK_DAY seconds per day elapsed in the week
 //     (Monday = 1 day ... Sunday = 7 days → at most 10,500 points and 21 hours a week)
-//   - totals that go down are ignored; negative weekly values count as 0
+//   - totals that go down are ignored (unless the course was restarted after the row's last update:
+//     then the week starts again from the new totals); negative weekly values count as 0
 // Only learners who opted in (rank_prefs.opt_in = 1, with a display name) are listed. Emails and ids never leave.
 const RANK_JUMP = 2000, RANK_PTS_DAY = 1500, RANK_TALK_DAY = 3 * 3600, RANK_TOP = 10;
 const RANK_TZ = "America/Sao_Paulo";
@@ -691,6 +692,11 @@ async function rankTouch(env, id, data) {
     if (xp - xs > RANK_JUMP) xs = xp - RANK_JUMP;
     await DB.prepare("INSERT INTO ranking (week, id, name, xp_start, talk_start, xp, talk, updated) VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (week, id) DO NOTHING")
       .bind(week, id, pref?.name || "", xs, ts, xp, talk, t).run();
+    return;
+  }
+  // the learner restarted the course (changed industry) after this row's last update: their week starts again from the new totals
+  if ((xp < row.xp || talk < row.talk) && total(data.restartedAt) > Date.parse(row.updated)) {
+    await DB.prepare("UPDATE ranking SET xp_start = 0, talk_start = 0, xp = ?, talk = ?, updated = ? WHERE week = ? AND id = ?").bind(xp, talk, t, week, id).run();
     return;
   }
   const nx = Math.max(xp, row.xp), nt = Math.max(talk, row.talk);
