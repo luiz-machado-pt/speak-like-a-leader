@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "22.0";
+export const APP_VERSION = "22.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -111,7 +111,11 @@ document.addEventListener("focusout", () => setTimeout(() => {
   document.documentElement.classList.remove("kb");
   window.scrollTo(window.scrollX, window.scrollY + 1); window.scrollTo(window.scrollX, window.scrollY - 1);
 }, 120));
-window.visualViewport?.addEventListener("resize", () => { if (!isTyping(document.activeElement)) document.documentElement.classList.remove("kb"); });
+const relayout = () => { if (isTyping(document.activeElement)) return; document.documentElement.classList.remove("kb"); window.scrollTo(window.scrollX, window.scrollY + 1); window.scrollTo(window.scrollX, window.scrollY - 1); };
+// after the keyboard or an iPhone picker closes, the visible area changes size: lay the fixed menu out again then
+window.visualViewport?.addEventListener("resize", () => { setTimeout(relayout, 60); setTimeout(relayout, 400); });
+// a dropdown's picker doesn't move focus like the keyboard does: lay the menu out again once the picker has closed
+document.addEventListener("change", (e) => { if (e.target?.tagName === "SELECT") { setTimeout(relayout, 300); setTimeout(relayout, 800); } }, true);
 function showPauseBar() {
   if (pauseBar || !spkOwner?.isConnected || spkOwner.closest("[data-nopause], [data-selfui]")) return;
   pauseBar = document.createElement("div");
@@ -3004,18 +3008,20 @@ function settings() {
   app.querySelectorAll("[data-menu]").forEach((b) => (b.onclick = () => { S.profile.menu = b.dataset.menu; persist(); applyMenuColor(); app.querySelectorAll("[data-menu]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); }); }));
   app.querySelectorAll("[data-engine]").forEach((b) => (b.onclick = () => { S.profile.engine = b.dataset.engine; persist(); applyEngine(); settings(); }));
   if (q("[data-kvoice]")) q("[data-kvoice]").onchange = (e) => { S.profile.kvoice = e.target.value; persist(); applyEngine(); speak("Thanks for waiting, everyone. [p] Here's where we are."); };
-  if (q("[data-coursevoice]")) q("[data-coursevoice]").onchange = (e) => { S.profile.kvoice = e.target.value; persist(); applyEngine(); stopSpeech(); settings(); };
+  // changing the course voice updates the line under it in place (no redraw of Settings while the iPhone picker closes)
+  if (q("[data-coursevoice]")) q("[data-coursevoice]").onchange = (e) => { S.profile.kvoice = e.target.value; persist(); applyEngine(); stopSpeech(); showPreinfo(); };
   if (q("[data-ksample]")) q("[data-ksample]").onclick = async () => {
     q("[data-kbox]").innerHTML = `<span class="spinner"></span> ${L("Preparing the sample…", "Preparando a amostra…")}`;
     await speak("Thanks for waiting, everyone. [p] Here's where we are.");
     q("[data-kbox]").textContent = "";
   };
   if (q("[data-kdl]")) q("[data-kdl]").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; if (await downloadNatural(q("[data-kbox]"))) settings(); else { b.disabled = false; b.textContent = L("Try again", "Tentar de novo"); } };
-  if (q("[data-preinfo]")) prerecordedInfo().then((m) => {
+  function showPreinfo() { const el = q("[data-preinfo]"); if (!el) return; el.textContent = L("American English, studio recording", "Inglês americano, gravação de estúdio"); prerecordedInfo().then((m) => {
     const v = COURSE_VOICES.includes(S.profile.kvoice) ? S.profile.kvoice : DEFAULT_VOICE, all = m[DEFAULT_VOICE] || 0, n = m[v] || 0;
     if (v !== DEFAULT_VOICE && n < all) q("[data-preinfo]").textContent = L(`Being recorded: ${Math.floor((100 * n) / all)}% ready. Until then, the rest plays in Adam's voice.`, `Em gravação: ${Math.floor((100 * n) / all)}% pronto. Até lá, o restante toca na voz do Adam.`);
     else if (!n) q("[data-preinfo]").textContent = L("Recordings are being prepared", "As gravações estão sendo preparadas");
-  });
+  }); }
+  showPreinfo();
   if (q("[data-saveaudio]")) q("[data-saveaudio]").onclick = async (e) => {
     const b = e.currentTarget; b.disabled = true;
     const v = PRERECORDED_VOICES.includes(S.profile.kvoice || DEFAULT_VOICE) ? S.profile.kvoice || DEFAULT_VOICE : DEFAULT_VOICE;
