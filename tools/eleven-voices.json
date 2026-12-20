@@ -5,5 +5,12 @@
     "model": "eleven_v4",
     "seed": 7,
     "note": "No voice_settings: the voice's own defaults, as on the ElevenLabs website where it was chosen."
+  },
+  "el_sarah": {
+    "name": "Sarah - Mature, Reassuring, Confident (ElevenLabs default voice)",
+    "id": "EXAVITQu4vr4xnzDxEXv",
+    "model": "eleven_v4",
+    "seed": 7,
+    "note": "Female course voice, offered next to Adam. No voice_settings, like Adam. The id above is ElevenLabs' standard Sarah, which this account answered 'voice not found': replace it with the id from the owner's My Voices before recording."
   }
 }
