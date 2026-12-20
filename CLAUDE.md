@@ -32,7 +32,10 @@ The learner's own recordings must sound clean but unchanged, so they can hear th
 `js/audio.js`: `Recorder` records the plain microphone (no browser noise suppression or auto gain; echo cancellation only
 when the app speaks during the take, `start({ echo: true })`) at 128 kbps, and the original is what's stored. `polishSamples`
 makes the copy the learner hears and the app analyses, in one pass after recording: 80 Hz high-pass, RNNoise only in a noisy
-room (90% cleaned + 10% original, lined up), plain gain to a steady level, 8 ms fades. Never process live: the v21.0 live
+room (90% cleaned + 10% original, lined up), plain gain to the course voices' loudness
+(-15.5 dBFS of speech, measured like Adam/Sarah/Matilda; `COURSE_LEVEL`) with a 5 ms look-ahead limiter for rare bursts, 8 ms fades.
+Same volume for course audio and learner takes is an owner rule. iPhone: `audioSession.type` goes back to "playback" when a
+recording stops (else the first replay plays in muffled call mode). Never process live: the v21.0 live
 denoiser (ScriptProcessor + 480-sample frames) cut tiny silent gaps into the voice. Players use `polishedURL(blob, id)`;
 `warmClips` prepares it as soon as a player is on screen, because phones block sound that starts after a delay.
 
