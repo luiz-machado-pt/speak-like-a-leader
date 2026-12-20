@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "21.9";
+export const APP_VERSION = "22.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -103,7 +103,8 @@ onSpeechProgress((f) => {
 // iPhone: while the keyboard is open (and just after it closes) Safari places fixed bars at the wrong height,
 // so the bottom menu floated in the middle of the screen. Hide it while typing; after the keyboard closes,
 // nudge the page so Safari lays the fixed menu out again at the bottom.
-const isTyping = (el) => el && (el.isContentEditable || /^(TEXTAREA|SELECT)$/.test(el.tagName) || (el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|color|file)$/i.test(el.type)));
+// (a <select> opens a picker, not the keyboard: it doesn't count, so the menu never stays hidden after choosing)
+const isTyping = (el) => el && (el.isContentEditable || el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|color|file)$/i.test(el.type)));
 document.addEventListener("focusin", (e) => { if (isTyping(e.target)) document.documentElement.classList.add("kb"); });
 document.addEventListener("focusout", () => setTimeout(() => {
   if (isTyping(document.activeElement)) return;
@@ -783,6 +784,7 @@ const TERMS = [
 // visible text only: tags and their attributes (data-industry, classes) stay as they are
 const tv = (html) => (TRV ? String(html).split(/(<[^>]*>)/).map((part) => (part.startsWith("<") ? part : TERMS.reduce((h, [re, to]) => h.replace(re, to), part))).join("") : html);
 function shell(inner, { tab = "", session = false } = {}) {
+  document.documentElement.classList.remove("kb"); // a new screen: the field that had the keyboard is gone
   inner = tv(inner);
   app.innerHTML = `<main class="${session ? "insession" : ""}">${inner}</main>
     ${S.profile.tester ? `<button class="notebtn" data-fb aria-label="${L("Note an improvement", "Anotar uma melhoria")}" title="${L("Note an improvement", "Anotar uma melhoria")}">${I.note}</button>` : ""}
