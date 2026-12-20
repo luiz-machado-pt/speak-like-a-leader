@@ -16,7 +16,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "20.2";
+export const APP_VERSION = "20.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -247,9 +247,11 @@ function toast(msg, ms = 2400) { const t = document.createElement("div"); t.clas
 function dayState(n) { const d = (S.days[n] ||= { done: false, steps: {} }); d.steps ||= {}; return d; }
 // Industry pack chosen by the learner (texts, meetings, Director questions).
 const pack = () => INDUSTRIES[S.profile.industry] || INDUSTRIES.general;
-// Once the learner has recorded in the lessons, changing the industry restarts the course at Day 1:
+// Once the learner has anything to lose (points, time, lessons, Leader Studio, practice), changing the industry asks
+// first and restarts the course from zero:
 // before and after recordings (First Take / Hot Take, Day 1 / Boss) must use the same texts to be compared.
-const hasLessonProgress = () => (Object.keys(S.baseline || {}).length > 0 || Object.values(S.days || {}).some((d) => Object.values(d?.steps || {}).some((r) => r?.metrics)));
+const hasLessonProgress = () => (S.xp || 0) > 0 || (S.talkSeconds || 0) > 0 || Object.keys(S.studio || {}).length > 0 || Object.keys(S.twTries || {}).length > 0
+  || Object.keys(S.baseline || {}).length > 0 || Object.values(S.days || {}).some((d) => d?.done || Object.values(d?.steps || {}).some((r) => r?.metrics));
 const deck = (name) => pack().decks?.[name] || DECKS[name] || [];
 const linesOf = (st) => (st.meeting && pack().meeting ? pack().meeting : st.lines);
 function scriptFor(key) {
