@@ -85,14 +85,21 @@ function flatness(a, i0, w) {
   }
   return Math.exp(lg / K) / (ar / K);
 }
+const reviewFile = path.join(ROOT, "tools/noisy-review.json"), review = [];
+process.on("exit", () => { if (!review.length) return; const all = fs.existsSync(reviewFile) ? JSON.parse(fs.readFileSync(reviewFile, "utf8")) : {}; all[voice] = [...new Set([...(all[voice] || []), ...review])].sort(); fs.writeFileSync(reviewFile, JSON.stringify(all, null, 1) + "\n"); });
 async function one(s) {
   const h = hashKey(voice, s);
   const order = seeds[h] != null ? [seeds[h], ...SEED_TRIES.filter((x) => x !== seeds[h])] : SEED_TRIES;
-  for (const seed of order) {
+  // conf.tries (tools/eleven-voices.json) caps the seeds tried per sentence. Matilda: the check was made for Adam's voice
+  // and also flags her clean vowel starts (the owner listened: all clean), so after the cap the take is kept and listed
+  // in tools/noisy-review.json for a listen instead of spending credits on more seeds.
+  const tries = order.slice(0, conf.tries || order.length);
+  for (const seed of tries) {
     await take(s, seed);
     if (!noisyStart(path.join(dir, `${h}.mp3`))) { if (seed !== (conf.seed ?? 7)) seeds[h] = seed; else delete seeds[h]; return; }
-    console.log(`noisy start, trying another seed: "${s.slice(0, 50)}"`);
+    if (seed !== tries[tries.length - 1]) console.log(`noisy start, trying another seed: "${s.slice(0, 50)}"`);
   }
+  if (conf.tries) { if (tries[tries.length - 1] !== (conf.seed ?? 7)) seeds[h] = tries[tries.length - 1]; review.push(s); console.log(`kept for a listen: "${s.slice(0, 50)}"`); return; }
   throw new Error("noisy start with every seed");
 }
 async function take(s, seed) {
