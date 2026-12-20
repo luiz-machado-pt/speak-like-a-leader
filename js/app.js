@@ -876,7 +876,7 @@ function openFeedback() {
 // Home photos (Unsplash licence): full addresses, because CSS resolves url() from the stylesheet's folder
 const homeImg = (n) => new URL(`img/home/${n}.jpg`, location.href).href;
 // The Today photo follows the learner's industry: [file in img/home, focus point]
-const HERO_PHOTOS = { food: ["kitchen", "52% 0%"], tech: ["tech-meeting", "74% 30%", "bright"], sales: ["sales", "50% 40%"], marketing: ["marketing-board", "40% 30%"], finance: ["finance-meeting", "46% 40%", "bright"], hr: ["hr", "52% 30%"], ops: ["ops", "50% 30%", "bright"], health: ["health-doctor", "46% 30%"] };
+const HERO_PHOTOS = { food: ["kitchen", "52% 0%"], tech: ["tech-meeting", "74% 30%", "bright"], sales: ["sales", "50% 40%"], marketing: ["marketing-board", "40% 30%"], finance: ["finance-charts", "52% 30%", "bright"], hr: ["hr", "52% 30%"], ops: ["ops", "50% 30%", "bright"], health: ["health-doctor", "46% 30%"] };
 const heroPhoto = () => HERO_PHOTOS[S.profile.industry] || ["business", "58% 30%"];
 function home() {
   if (!S.profile.onboarded) return onboarding();
