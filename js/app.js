@@ -2541,7 +2541,7 @@ function paceChart(rs) {
   const H = T + rows.length * rowH + 22;
   const x = (v) => L + ((Math.min(hi, Math.max(lo, v)) - lo) * (W - L - R)) / (hi - lo);
   const zone = `<rect x="${x(120)}" y="${T - 8}" width="${x(160) - x(120)}" height="${rows.length * rowH + 4}" rx="6" fill="#E7F6EF"/>
-    <text x="${(x(120) + x(160)) / 2}" y="${T - 12}" text-anchor="middle" font-size="10" font-weight="600" fill="${IN}">${TRV ? tr("Calm zone", "Zona calma") : tr("Leader zone", "Zona de líder")} 120–160</text>`;
+    <text x="${(x(120) + x(160)) / 2}" y="${T - 12}" text-anchor="middle" font-size="10" font-weight="600" fill="${IN}">${tr("Leader zone", "Zona de líder")} 120–160</text>`;
   const axis = [60, 100, 140, 180, 220].map((v) => `<text x="${x(v)}" y="${H - 4}" text-anchor="middle" font-size="10" fill="#5B6070">${v}</text>`).join("");
   const marks = rows.map((p, i) => {
     const cy = T + i * rowH + rowH / 2 - 6, inZone = p.metrics.wpm >= 120 && p.metrics.wpm <= 160;
