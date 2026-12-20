@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "21.6";
+export const APP_VERSION = "21.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2669,14 +2669,16 @@ function takesDays() {
     if (!recs.length) return null;
     const cold = recs.filter((x) => x.r.role === "cold").pop(), hot = recs.filter((x) => x.r.role === "hot").pop();
     const pair = cold && hot ? { cold: cold.r, hot: hot.r } : null;
-    const rest = recs.filter((x) => !pair || (x !== cold && x !== hot)).map(({ r, st }) => ({ r, label: st.role === "cold" ? L("First Take", "Primeira tentativa") : stepLabel(st) })); // short name: fits a 390 px player
-    return { day: d.day, title: T(d, "title"), pair, rest };
+    const rest = recs.filter((x) => !pair || (x !== cold && x !== hot)).map(({ r, st }) => ({ r, label: st.role === "cold" ? L("First Take", "Primeira tentativa") : stepLabel(st).replace(/\s*\([^)]*\)\s*$/, "") })); // short names (no bracketed note): fit a 390 px player
+    return { day: d.day, week: d.week, title: T(d, "title"), pair, rest };
   }).filter(Boolean);
 }
 let takesDay = null;
 function drawTakes(box) {
   const list = takesDays(); if (!list.length) return;
   const t = list.find((x) => x.day === takesDay) || list[list.length - 1];
+  // days in week tabs (a row of 24 days would be too long): the weeks with recordings, then that week's days
+  const weeks = [...new Set(list.map((x) => x.week))], inWeek = list.filter((x) => x.week === t.week);
   const rows = [];
   if (t.pair && !t.pair.cold.pending && !t.pair.hot.pending) {
     const a = t.pair.cold.metrics, b = t.pair.hot.metrics, dist = (x) => Math.abs(x - 140);
@@ -2686,14 +2688,15 @@ function drawTakes(box) {
     if (a.speakSeconds && b.speakSeconds) rows.push([L("Time speaking", "Tempo falando"), Math.round(a.speakSeconds) + " s", Math.round(b.speakSeconds) + " s", b.speakSeconds > a.speakSeconds]);
   }
   box.innerHTML = `<span class="label">${L("Your recordings", "Suas gravações")}</span>
-    ${list.length > 1 ? `<div class="takedays" role="group" aria-label="${L("Choose a day", "Escolha o dia")}">${list.map((x) => `<button type="button" class="chip${x.day === t.day ? " on" : ""}" aria-pressed="${x.day === t.day}" data-takeday="${x.day}">${L("Day", "Dia")} ${x.day}</button>`).join("")}</div>` : ""}
+    ${weeks.length > 1 ? `<div class="seg2 wkseg" role="group" aria-label="${L("Choose week", "Escolha a semana")}">${weeks.map((w) => `<button type="button" class="${w === t.week ? "on" : ""}" aria-pressed="${w === t.week}" data-takeweek="${w}">${L("Week", "Sem.")} ${w}</button>`).join("")}</div>` : ""}
+    ${inWeek.length > 1 || weeks.length > 1 ? `<div class="takedays" role="group" aria-label="${L("Choose a day", "Escolha o dia")}">${inWeek.map((x) => `<button type="button" class="chip${x.day === t.day ? " on" : ""}" aria-pressed="${x.day === t.day}" data-takeday="${x.day}">${L("Day", "Dia")} ${x.day}</button>`).join("")}</div>` : ""}
     <b style="font-family:var(--head)">${L("Day", "Dia")} ${t.day} · ${esc(t.title)}</b>
     ${t.pair ? `<p class="small muted" style="margin:0">${L("Your First Take and your Hot Take: listen to both and hear the change.", "Sua Primeira tentativa e seu Improviso: ouça os dois e perceba a mudança.")}</p>
       ${playerHTML(t.pair.cold.clipId, L("First Take", "Primeira tentativa"))}${playerHTML(t.pair.hot.clipId, L("Hot Take", "Improviso"))}
       ${rows.length ? `<div class="cmp">${rows.map(([n, was, now, up]) => `<div><span>${n}</span><span><s>${was}</s><b class="${up ? "up" : ""}">${now}</b></span></div>`).join("")}</div>` : ""}` : ""}
     ${t.rest.map((x) => playerHTML(x.r.clipId, x.label)).join("")}`;
   wirePlayers(box);
-  const on = box.querySelector(".takedays .on"); if (on) on.parentElement.scrollLeft = on.offsetLeft - 40;
+  box.querySelectorAll("[data-takeweek]").forEach((b) => (b.onclick = () => { if (window.__sllPlaying) window.__sllPlaying.pause(); takesDay = list.filter((x) => x.week === +b.dataset.takeweek).pop().day; drawTakes(box); })); // a week opens on its latest day
   box.querySelectorAll("[data-takeday]").forEach((b) => (b.onclick = () => { if (window.__sllPlaying) window.__sllPlaying.pause(); takesDay = +b.dataset.takeday; drawTakes(box); }));
 }
 
