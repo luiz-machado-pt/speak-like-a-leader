@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
-import { allSentences, roleSentences } from "./sentences.mjs";
+import { allSentences, roleSentences, leaderSentences } from "./sentences.mjs";
 import { hashKey, PRERECORDED_VOICES } from "../js/speechkey.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -19,7 +19,7 @@ function writeManifest() {
   for (const v of PRERECORDED_VOICES) {
     const dir = path.join(AUDIO, v);
     if (!fs.existsSync(dir)) continue;
-    const wanted = new Set((v === "el_sarah" ? roleSentences() : sentences).map((s) => hashKey(v, s))); // the role-play voice has only its own lines
+    const wanted = new Set((v === "el_sarah" ? roleSentences() : v === "el_matilda" ? leaderSentences() : sentences).map((s) => hashKey(v, s))); // the role-play voice has only its own lines
     const have = [];
     for (const f of fs.readdirSync(dir)) {
       if (!f.endsWith(".mp3")) continue; // words.json (word timings) stays

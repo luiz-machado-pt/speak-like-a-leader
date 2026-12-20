@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
-import { allSentences, roleSentences } from "./sentences.mjs";
+import { allSentences, roleSentences, leaderSentences } from "./sentences.mjs";
 import { hashKey } from "../js/speechkey.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -20,7 +20,7 @@ const [voice, ...flags] = process.argv.slice(2);
 const conf = CONF[voice];
 if (!conf?.id) { console.error(`Unknown voice "${voice}". Voices: ${Object.keys(CONF).join(", ")}`); process.exit(1); }
 
-const sentencesFor = () => (voice === "el_sarah" ? roleSentences() : allSentences()); // the role-play voice records only its own lines
+const sentencesFor = () => (voice === "el_sarah" ? roleSentences() : voice === "el_matilda" ? leaderSentences() : allSentences()); // Matilda: Leader only (Traveler is recorded last) // the role-play voice records only its own lines
 const dir = path.join(ROOT, "audio", voice);
 fs.mkdirSync(dir, { recursive: true });
 const wordsFile = path.join(dir, "words.json");

@@ -55,6 +55,7 @@ for (const D of [...WEEK1, ...WEEKS234]) {
     (st.lines || []).forEach((l) => { add(l.text); add(`${l.who}: ${l.text}`); });
   }
 }
+const beforeTraveler = new Set(raw); // to tell Traveler-only texts apart (leaderSentences)
 // Speak Like a Traveler (studio voice): texts, lines, prompts, every pack's examples, cards, ladders, role-play answers
 Object.values(TR_TEXTS).forEach((v) => add(slashes(v)));
 Object.values(TR_LINES).forEach(add); add(TR_HELLO); add("A traveler would say:");
@@ -70,6 +71,7 @@ for (const D of TR_ALL) {
     for (const t of st.turns || []) each(t.answer, add);
   }
 }
+const travelerOnly = new Set([...raw].filter((t) => !beforeTraveler.has(t)));
 // the other person in Traveler's role-plays: recorded in the role-play voice only (el_sarah)
 export function roleSentences() {
   const out = new Set();
@@ -96,6 +98,14 @@ try { JSON.parse(fs.readFileSync(new URL("./episode-sentences.json", import.meta
 export function allSentences() {
   const out = new Set();
   for (const t of raw) if (!t.includes("{{")) for (const it of splitForSpeech(t)) if (it.text) out.add(it.text);
+  return [...out].sort();
+}
+
+// Speak Like a Leader only (no Traveler texts): what Leader's own extra voices record (el_matilda), since
+// Traveler is recorded last, once its content is final.
+export function leaderSentences() {
+  const out = new Set();
+  for (const t of raw) if (!t.includes("{{") && !travelerOnly.has(t)) for (const it of splitForSpeech(t)) if (it.text) out.add(it.text);
   return [...out].sort();
 }
 
