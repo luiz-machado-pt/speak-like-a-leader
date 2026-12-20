@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "21.8";
+export const APP_VERSION = "21.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2672,10 +2672,15 @@ async function fillRankMini(el) {
 }
 
 // Every day's recordings in Progress (owner's rule for the whole course): when a day has a First Take and a Hot Take they are
-// shown side by side with what changed; otherwise the day's recordings are simply there to play. Day 1's recordings are the
-// starting line (its own card), so they are not repeated here.
+// shown side by side with what changed; otherwise the day's recordings are simply there to play. The Day 1 tab is the
+// starting line: its two recordings (speaking freely, reading aloud), the copies kept for the online backup.
 function takesDays() {
   return ALL.map((d) => {
+    if (d.day === 1) {
+      const rest = [[S.baseline.free, L("Speaking freely", "Fala livre")], [S.baseline.read, L("Reading aloud", "Leitura em voz alta")]]
+        .filter(([r]) => r?.clipId).map(([r, label]) => ({ r, label }));
+      return rest.length ? { day: 1, week: d.week, title: T(d, "title"), pair: null, rest } : null;
+    }
     const recs = Object.entries(S.days[d.day]?.steps || {}).map(([i, r]) => ({ r, st: d.steps[+i] || {} }))
       .filter(({ r, st }) => r?.clipId && r.metrics && !st.baseline).sort((x, y) => x.r.at - y.r.at);
     if (!recs.length) return null;
@@ -2692,7 +2697,7 @@ function drawTakes(box) {
   // days in week tabs (a row of 24 days would be too long): always the 4 weeks, then every day of the chosen week;
   // weeks and days without recordings are greyed out
   const has = new Set(list.map((x) => x.day)), hasWeek = new Set(list.map((x) => x.week));
-  const weeks = [...new Set(ALL.map((d) => d.week))], inWeek = ALL.filter((d) => d.week === t.week && d.day !== 1); // Day 1 is the starting line card below
+  const weeks = [...new Set(ALL.map((d) => d.week))], inWeek = ALL.filter((d) => d.week === t.week);
   const rows = [];
   if (t.pair && !t.pair.cold.pending && !t.pair.hot.pending) {
     const a = t.pair.cold.metrics, b = t.pair.hot.metrics, dist = (x) => Math.abs(x - 140);
@@ -2743,7 +2748,6 @@ function progress() {
     <div class="card"><span class="label">${L(`Leader Line cards · ${S.cards.length} of 20`, `Cartões Leader Line · ${S.cards.length} de 20`)}</span>
       ${S.cards.length ? `<p class="small">${S.cards.slice(-3).map((c) => `“${esc(c)}”`).join(" · ")}</p><button class="btn small ghost" style="align-self:flex-start;background:#fff" data-allcards>${L("See all cards", "Ver todos os cartões")}</button>` : `<p class="muted small">${L("Collect one at the end of each day.", "Ganhe um no fim de cada dia.")}</p>`}</div>
     ${takesDays().length ? `<div class="card outline" data-takes></div>` : ""}
-    ${S.baseline.free?.clipId || S.baseline.read?.clipId ? `<div class="card outline"><span class="label">${L("Your starting line · Day 1", "Seu ponto de partida · Dia 1")}</span>${S.baseline.free?.clipId ? playerHTML(S.baseline.free.clipId, L("Speaking freely", "Fala livre")) : ""}${S.baseline.read?.clipId ? playerHTML(S.baseline.read.clipId, L("Reading aloud", "Leitura em voz alta")) : ""}</div>` : ""}
     </div>
     <div data-ptabbody="Clarity">
     <div class="card outline"><div class="row between"><span class="label">${L("Machine Match", "Entendimento da máquina")}</span>${best != null ? `<span class="pill" style="background:var(--good-soft);color:var(--good)">${L("Best", "Melhor")} ${best}%</span>` : ""}</div>

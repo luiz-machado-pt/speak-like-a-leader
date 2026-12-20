@@ -794,8 +794,8 @@ main:has([data-rec] .sq) [data-readbox] { max-height: 52vh; }
 @media (prefers-reduced-motion: reduce) { .resultcard .ptsbadge { animation: none; } }
 /* Progress: Your recordings (week tabs, then that week's day buttons) */
 [data-takes] { gap: 10px; }
-.takedays { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0; } /* a week has at most 6 days: all visible, no sideways scrolling */
-.takedays .chip { flex: 0 0 auto; cursor: pointer; font: inherit; font-size: 13px; }
+.takedays { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 2px 0; } /* a week has 6 days: one line, all visible */
+.takedays .chip { justify-content: center; padding: 7px 0; min-width: 0; white-space: nowrap; cursor: pointer; font: inherit; font-size: 13px; }
 [data-takes] .gmeta b { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; } /* long round names wrap instead of being cut */
 /* Calendar: the tapped day is ringed; the legend uses the same little squares as the calendar */
 .cal button.sel { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); z-index: 1; }
