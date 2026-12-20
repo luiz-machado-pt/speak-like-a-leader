@@ -126,3 +126,4 @@ Same app, chosen per phone (`js/course.js`: `localStorage["sll.course"]`, `?cour
 - Access codes: `SLT-XXXX-XXXX` (own checksum salt), `node tools/codes.mjs 20 --traveler`. Prices R$ 197 / 247,
   €59 / €79; checkout links empty until the Hotmart product exists (the Buy button is then hidden).
 - Audio: `node tools/prerender-eleven.mjs el_sarah` records only role-play questions (`roleSentences`); Adam records the rest.
+- Recording Traveler is the last step (owner): finish and review all content first, then record once. Sarah is planned as Leader's female voice option too.

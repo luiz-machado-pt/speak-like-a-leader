@@ -42,7 +42,12 @@ Review the Portuguese interface on the phone and approve or change these word ch
 - Worker (owner deploys): a Hotmart product per course, SLT codes for Traveler buyers, Traveler baseline clips in the backup (`CLIPS`).
 - Hotmart offers for Traveler (R$ 197 / 247, €59 / €79, a Leader + Traveler bundle), then fill the checkout links in `js/access.js`.
 - /traveler page: from "em breve" to the sales page with a button to `/?course=traveler&start#/start`; an English twin /traveler/en/.
-- Owner's choice of role-play voice (Sarah, Jessica or Laura) and of the four trip photos (free Unsplash).
+- Owner's choice of the four trip photos (free Unsplash).
+- **Voice recording comes last** (owner, Dec 2026): write and review all Traveler content first (Weeks 2–4, Final Checkpoint,
+  Listen mode), then record everything in one go. Sarah is reserved as Leader's female voice option; the Traveler role-play
+  voice is chosen at that last step (Sarah again, or another female voice). Week 1's role-play lines are already recorded in
+  Sarah as a placeholder. Before Sarah records Leader, `sentencesFor()` (prerender-eleven.mjs) and the `--manifest` list
+  (prerender.mjs) must cover Leader's sentences as well as the role-play lines, or `--manifest` deletes files.
 
 ## Future courses (one address, one account)
 All courses live in this one app at speak.sharp-answers.com, so one email/backup covers them all and a learner can
