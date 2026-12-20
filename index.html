@@ -31,7 +31,8 @@
     if (pr.onboarded || pr.name || (st.account && st.account.email)) return;
     sessionStorage.setItem("sll.toLanding", String(Date.now()));
     var tr = /[?&]course=traveler\b/.test(location.search) || localStorage.getItem("sll.course") === "traveler";
-    location.replace(tr ? "traveler/" : /^pt\b/i.test(navigator.language || "") ? "leader/" : "leader/en/");
+    var pt = /^pt\b/i.test(navigator.language || "");
+    location.replace((tr ? "traveler/" : "leader/") + (pt ? "" : "en/"));
   } catch (e) {}
 })();
 </script>

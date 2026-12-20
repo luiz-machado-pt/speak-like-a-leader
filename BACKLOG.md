@@ -41,7 +41,8 @@ Review the Portuguese interface on the phone and approve or change these word ch
 - Listen mode narration for Traveler (`tools/episode-sentences.mjs` with `?course=traveler`), then record it.
 - Worker (owner deploys): a Hotmart product per course, SLT codes for Traveler buyers, Traveler baseline clips in the backup (`CLIPS`).
 - Hotmart offers for Traveler (R$ 197 / 247, €59 / €79, a Leader + Traveler bundle), then fill the checkout links in `js/access.js`.
-- /traveler page: from "em breve" to the sales page with a button to `/?course=traveler&start#/start`; an English twin /traveler/en/.
+- /traveler sales page (built in v20.8, PT + EN): once the Hotmart offers exist, add the "Buy now" link and the live places counter
+  (as on /leader/), and email the waiting list from the old "em breve" page on launch day.
 - Owner's choice of the four trip photos (free Unsplash).
 - **Voice recording comes last** (owner, Dec 2026): write and review all Traveler content first (Weeks 2–4, Final Checkpoint,
   Listen mode), then record everything in one go. Sarah is reserved as Leader's female voice option; the Traveler role-play

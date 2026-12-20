@@ -92,8 +92,11 @@ The site is the home of the "Speak Like a…" series: one app at the root, one l
 - `leader/index.html` (Portuguese) and `leader/en/index.html` (English): this course, at /leader/ and /leader/en/,
   with a PT | EN switch. First-time visitors go to the one matching their phone language. `curso/` forwards to /leader/.
   English screenshots: `leader/img/en-*.jpg`.
-- `traveler/index.html`: "em breve" page for the future English-for-travel course (American spelling, owner's choice),
-  with a waiting list: POST `CODES_URL/waitlist {email, course}`.
+- `traveler/index.html` (Portuguese) and `traveler/en/index.html` (English): the Speak Like a Traveler sales page (American spelling,
+  owner's choice). Built, not hand-edited: change the copy in `tools/traveler_landing_text.py` and run
+  `python3 tools/build-traveler-landing.py` (layout and animations come from `leader/index.html`, with a teal theme).
+  Its buttons open `/?course=traveler&start&lang=…#/start`. Screenshots: `traveler/img/` (real app screens, 780×1520).
+  The earlier "em breve" page collected a waiting list (POST `CODES_URL/waitlist {email, course}`).
 - `leads/index.html` (noindex, in English): the owner's leads page: learners (Alunos, `/admin/learners`), waiting list, weekly-tips opt-ins and
   hand-made access codes (Códigos, `/admin/codes`: gifts, partners, the owner's; stored as `gift` sales in KV, never counted as purchases). The password is the
   `ADMIN_KEY` secret, checked by the worker (never written in this public repo), remembered on the owner's device.
