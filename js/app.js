@@ -16,9 +16,9 @@ import { FREE_DAYS, CHECKOUT_URL, CHECKOUT_URL_PROMO, CHECKOUT_URL_EUR, CHECKOUT
 import { L, T, setLang, isPT } from "./i18n.js";
 import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
-import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
+import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "20.5";
+export const APP_VERSION = "20.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -51,7 +51,7 @@ track("first_open", true);
 window.__sllTrack = (e) => track(e);
 reportErrors(APP_VERSION); // anonymous error reports to the code service (none while it isn't set up) 
 function applyEngine() { setEngine({ engine: S.profile.engine === "device" ? "device" : "natural", kvoice: S.profile.kvoice || DEFAULT_VOICE, live: false }); } // everything is pre-recorded in Adam: no second voice on the phone
-S.profile.kvoice = DEFAULT_VOICE; S.profile.engine = "natural"; // one course voice for the launch: Adam (ElevenLabs studio recordings)
+if (!COURSE_VOICES.includes(S.profile.kvoice)) S.profile.kvoice = DEFAULT_VOICE; S.profile.engine = "natural"; // the course voice: Adam or Matilda (ElevenLabs studio recordings)
 applyEngine();
 // Listening speed (speed button next to Pause), remembered on this device.
 const TTS_SPEEDS = [1, 0.75, 1.25];
@@ -2839,7 +2839,10 @@ function settings() {
       ? row(`${I.check} ${L("Unlocked", "Liberado")}`, L(`Access code ${esc(formatCode(S.license.code))}. Keep it for a new phone.`, `Código de acesso ${esc(formatCode(S.license.code))}. Guarde-o para um celular novo.`))
       : `<div class="srow block"><div class="stxt"><span class="st">${L("Access code", "Código de acesso")}</span><span class="ss">${L(`Days 1–${FREE_DAYS} are free. Your code opens Days ${FREE_DAYS + 1}–${ALL.length}.`, `Os dias 1–${FREE_DAYS} são grátis. Seu código abre os dias ${FREE_DAYS + 1}–${ALL.length}.`)}</span></div>${codeForm()}</div>`)}
     ${group(L("Voice", "Voz"), `
-      ${row(L("Course voice", "Voz do curso"), `<span data-preinfo>${L("Adam · American English, studio recording", "Adam · inglês americano, gravação de estúdio")}</span>`, `<button class="btn small ghost" type="button" data-ksample>${I.play} ${L("Sample", "Ouvir")}</button>`)}
+      <label class="srow sfield"><span class="st">${L("Course voice", "Voz do curso")}</span><select data-coursevoice aria-label="${L("Course voice", "Voz do curso")}">
+        <option value="el_adam" ${S.profile.kvoice !== "el_matilda" ? "selected" : ""}>${L("Adam · male", "Adam · masculina")}</option>
+        <option value="el_matilda" ${S.profile.kvoice === "el_matilda" ? "selected" : ""}>${L("Matilda · female", "Matilda · feminina")}</option></select></label>
+      ${row(L("Hear the course voice", "Ouvir a voz do curso"), `<span data-preinfo>${L("American English, studio recording", "Inglês americano, gravação de estúdio")}</span>`, `<button class="btn small ghost" type="button" data-ksample>${I.play} ${L("Sample", "Ouvir")}</button>`)}
       ${row(L("Lesson audio offline", "Áudio das lições offline"), L("Keep every lesson recording on this phone", "Guarde todos os áudios das lições neste celular"), `<button class="btn small ghost" data-saveaudio>${L("Save", "Salvar")}</button>`)}
       <label class="srow sfield"><span class="st">${L("Backup voice", "Voz reserva")}</span><select data-voice aria-label="${L("Backup device voice", "Voz reserva do aparelho")}">${voices.length ? voiceOptions(voices) : `<option value="">${L("None found", "Nenhuma encontrada")}</option>`}</select></label>
       <button class="srow sbtn" type="button" data-sample>${L("Hear the backup voice", "Ouvir a voz reserva")}</button>`,
@@ -2913,13 +2916,18 @@ function settings() {
   app.querySelectorAll("[data-menu]").forEach((b) => (b.onclick = () => { S.profile.menu = b.dataset.menu; persist(); applyMenuColor(); app.querySelectorAll("[data-menu]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); }); }));
   app.querySelectorAll("[data-engine]").forEach((b) => (b.onclick = () => { S.profile.engine = b.dataset.engine; persist(); applyEngine(); settings(); }));
   if (q("[data-kvoice]")) q("[data-kvoice]").onchange = (e) => { S.profile.kvoice = e.target.value; persist(); applyEngine(); speak("Thanks for waiting, everyone. [p] Here's where we are."); };
+  if (q("[data-coursevoice]")) q("[data-coursevoice]").onchange = (e) => { S.profile.kvoice = e.target.value; persist(); applyEngine(); stopSpeech(); settings(); };
   if (q("[data-ksample]")) q("[data-ksample]").onclick = async () => {
     q("[data-kbox]").innerHTML = `<span class="spinner"></span> ${L("Preparing the sample…", "Preparando a amostra…")}`;
     await speak("Thanks for waiting, everyone. [p] Here's where we are.");
     q("[data-kbox]").textContent = "";
   };
   if (q("[data-kdl]")) q("[data-kdl]").onclick = async (e) => { const b = e.currentTarget; b.disabled = true; if (await downloadNatural(q("[data-kbox]"))) settings(); else { b.disabled = false; b.textContent = L("Try again", "Tentar de novo"); } };
-  if (q("[data-preinfo]")) prerecordedInfo().then((m) => { const v = PRERECORDED_VOICES.includes(S.profile.kvoice || DEFAULT_VOICE) ? S.profile.kvoice || DEFAULT_VOICE : DEFAULT_VOICE; if (!m[v]) q("[data-preinfo]").textContent = L("Recordings are being prepared", "As gravações estão sendo preparadas"); });
+  if (q("[data-preinfo]")) prerecordedInfo().then((m) => {
+    const v = COURSE_VOICES.includes(S.profile.kvoice) ? S.profile.kvoice : DEFAULT_VOICE, all = m[DEFAULT_VOICE] || 0, n = m[v] || 0;
+    if (v !== DEFAULT_VOICE && n < all) q("[data-preinfo]").textContent = L(`Being recorded: ${Math.floor((100 * n) / all)}% ready. Until then, the rest plays in Adam's voice.`, `Em gravação: ${Math.floor((100 * n) / all)}% pronto. Até lá, o restante toca na voz do Adam.`);
+    else if (!n) q("[data-preinfo]").textContent = L("Recordings are being prepared", "As gravações estão sendo preparadas");
+  });
   if (q("[data-saveaudio]")) q("[data-saveaudio]").onclick = async (e) => {
     const b = e.currentTarget; b.disabled = true;
     const v = PRERECORDED_VOICES.includes(S.profile.kvoice || DEFAULT_VOICE) ? S.profile.kvoice || DEFAULT_VOICE : DEFAULT_VOICE;

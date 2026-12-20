@@ -23,6 +23,7 @@ import { splitForSpeech, hashKey, normalize, PRERECORDED_VOICES, DEFAULT_VOICE, 
 // ---------- natural voice (Kokoro) ----------
 export const NATURAL_VOICES = [
   { id: "el_adam", label: "Adam · American, male (studio voice)" },
+  { id: "el_matilda", label: "Matilda · American, female (studio voice)" },
   { id: "af_heart", label: "Heart · American, female" },
   { id: "af_bella", label: "Bella · American, female" },
   { id: "am_michael", label: "Michael · American, male" },
@@ -35,7 +36,7 @@ export const NATURAL_VOICES = [
 // device voice for sentences that are neither. `live` = Kokoro engine downloaded on this device.
 const cfg = { engine: "device", kvoice: DEFAULT_VOICE, live: false };
 // Studio voices can't be made on the phone: the learner's own words use the closest on-device voice.
-const LIVE_TWIN = { el_adam: "am_michael" };
+const LIVE_TWIN = { el_adam: "am_michael", el_matilda: "af_heart" };
 export { PRERECORDED_VOICES };
 
 // Pre-recorded lesson audio (made by tools/prerender.mjs), listed in audio/manifest.json.
@@ -96,7 +97,10 @@ async function cachePut(k, v) { try { const d = await tdb(); d.transaction("audi
 // Returns { blob, rate } or null when no natural audio is available for this sentence.
 // `patient`: in the middle of a text, wait for the engine instead of switching to the device voice.
 async function naturalAudio(text, voice, speed, patient = false) {
-  const pre = await prerecorded(), h = hashKey(voice, text);
+  const pre = await prerecorded();
+  // a course voice still being recorded (Matilda): any sentence she hasn't recorded yet plays in Adam's voice
+  if (voice !== DEFAULT_VOICE && voice.startsWith("el_") && !pre[voice]?.has(hashKey(voice, text)) && pre[DEFAULT_VOICE]?.has(hashKey(DEFAULT_VOICE, text))) voice = DEFAULT_VOICE;
+  const h = hashKey(voice, text);
   if (pre[voice]?.has(h)) {
     try { const [r, times] = await Promise.all([fetch(audioUrl(voice, h)), wordTimes(voice).then((w) => w[h] || null)]); if (r.ok) return { blob: await r.blob(), rate: speed, times }; } catch {}
   }
@@ -179,8 +183,11 @@ export async function sayWord(text, n, voiceName = "") {
   let it = null, k = n;
   for (const x of items) { const c = wordsOf(x.text).length; if (k < c) { it = x; break; } k -= c; }
   if (!it) return false;
-  const voice = await recordedVoice(naturalVoiceFor(voiceName), [it]), h = hashKey(voice, it.text);
-  if (!(await prerecorded())[voice]?.has(h)) return false;
+  let voice = await recordedVoice(naturalVoiceFor(voiceName), [it]);
+  const pre = await prerecorded();
+  if (!pre[voice]?.has(hashKey(voice, it.text)) && pre[DEFAULT_VOICE]?.has(hashKey(DEFAULT_VOICE, it.text))) voice = DEFAULT_VOICE; // not recorded in this voice yet
+  const h = hashKey(voice, it.text);
+  if (!pre[voice]?.has(h)) return false;
   try {
     const [r, w] = await Promise.all([fetch(audioUrl(voice, h)), wordTimes(voice)]);
     const t = w[h]?.[k]; if (!r.ok || !t) return false;
