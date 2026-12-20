@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "21.3";
+export const APP_VERSION = "21.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1947,9 +1947,12 @@ function stepRecord(day, idx, step) {
     wirePlayers(q("[data-out]"));
     q("[data-next]").onclick = () => next(day, idx);
     q("[data-details]").onclick = () => {
-      const missed = new Set(m.missed || []);
-      let wi = -1; // each missed word can be tapped to hear the course voice say it
-      const marked = script ? script.split(/(\s+)/).map((t) => { if (/\S/.test(t)) wi++; return missed.has(words(t)[0]) ? `<span class="miss" role="button" tabindex="0" data-wsay="${wi}" aria-label="${L(`Hear "${esc(t)}"`, `Ouvir "${esc(t)}"`)}">${esc(t)}</span>` : esc(t); }).join("") : "";
+      const re = script && res.transcript ? align(script, res.transcript) : null; // always with today's rules (older results had digits marked as missed)
+      const missed = new Set(re ? re.missed : m.missed || []), at = re ? new Set(re.missedAt) : m.missedAt ? new Set(m.missedAt) : null;
+      let wi = -1, k = 0; // each missed word can be tapped to hear the course voice say it
+      // only the places that were missed (older results only know which words, so every copy of them is marked)
+      const isMiss = (t) => { const w = words(t), hit = at ? w.some((_, j) => at.has(k + j)) : missed.has(w[0]); k += w.length; return hit; };
+      const marked = script ? script.split(/(\s+)/).map((t) => { if (/\S/.test(t)) wi++; return /\S/.test(t) && isMiss(t) ? `<span class="miss" role="button" tabindex="0" data-wsay="${wi}" aria-label="${L(`Hear "${esc(t)}"`, `Ouvir "${esc(t)}"`)}">${esc(t)}</span>` : esc(t); }).join("") : "";
       openSheet(L("Details", "Detalhes"), `
         ${m.checks?.length ? `<div class="card outline"><span class="label">${L("Structure check", "Checagem de estrutura")}</span>${m.checks.map((k) => `<div class="row"><span class="chip ${k.ok ? "on" : "miss"}">${k.ok ? "✓" : "–"}</span><span>${esc(checkLabel(k.label))}</span></div>`).join("")}</div>` : ""}
         <div class="metrics"><div class="metric"><span>${L("Pace", "Ritmo")}</span><b>${m.wpm || "–"}</b><span>${L("words per minute", "palavras por minuto")}</span></div><div class="metric"><span>${L("Fillers", "Vícios de linguagem")}</span><b>${num(m.fillersPerMin)}</b><span>${L("per minute", "por minuto")}</span></div><div class="metric"><span>${L("Speaking", "Fala")}</span><b>${Math.round(m.speakSeconds)}s</b><span>${L("out loud", "em voz alta")}</span></div></div>
@@ -2742,6 +2745,38 @@ async function fillRankMini(el) {
   if (el.isConnected && j) draw(j);
 }
 
+// First Take and Hot Take of each day, side by side, so the learner hears and sees the change (owner).
+function takesDays() {
+  return ALL.map((d) => {
+    const rs = Object.values(S.days[d.day]?.steps || {}).filter((r) => r?.clipId && r.metrics);
+    const cold = rs.filter((r) => r.role === "cold").pop(), hot = rs.filter((r) => r.role === "hot").pop();
+    return cold || hot ? { day: d.day, title: T(d, "title"), cold, hot } : null;
+  }).filter(Boolean);
+}
+let takesDay = null;
+function drawTakes(box) {
+  const list = takesDays(); if (!list.length) return;
+  const t = list.find((x) => x.day === takesDay) || list[list.length - 1];
+  const rows = [];
+  if (t.cold && t.hot && !t.cold.pending && !t.hot.pending) {
+    const a = t.cold.metrics, b = t.hot.metrics, dist = (x) => Math.abs(x - 140);
+    if (a.match != null && b.match != null) rows.push([L("Clarity", "Clareza"), a.match + "%", b.match + "%", b.match > a.match]);
+    if (a.wpm && b.wpm) rows.push([L("Pace", "Ritmo"), a.wpm + " wpm", b.wpm + " wpm", dist(b.wpm) < dist(a.wpm)]);
+    if (a.fillersPerMin != null && b.fillersPerMin != null) rows.push([L("Fillers per minute", "Vícios de linguagem por minuto"), num(a.fillersPerMin), num(b.fillersPerMin), b.fillersPerMin < a.fillersPerMin]);
+    if (a.speakSeconds && b.speakSeconds) rows.push([L("Time speaking", "Tempo falando"), Math.round(a.speakSeconds) + " s", Math.round(b.speakSeconds) + " s", b.speakSeconds > a.speakSeconds]);
+  }
+  box.innerHTML = `<span class="label">${L("Compare your takes", "Compare suas gravações")}</span>
+    <p class="small muted" style="margin:0">${L("Your First Take and your Hot Take of the same day. Listen to both and hear the change.", "Sua Primeira tentativa e seu Improviso do mesmo dia. Ouça as duas e perceba a mudança.")}</p>
+    ${list.length > 1 ? `<div class="takedays" role="group" aria-label="${L("Choose a day", "Escolha o dia")}">${list.map((x) => `<button type="button" class="chip${x.day === t.day ? " on" : ""}" aria-pressed="${x.day === t.day}" data-takeday="${x.day}">${L("Day", "Dia")} ${x.day}</button>`).join("")}</div>` : ""}
+    <b style="font-family:var(--head)">${L("Day", "Dia")} ${t.day} · ${esc(t.title)}</b>
+    ${t.cold ? playerHTML(t.cold.clipId, L("First Take", "Primeira tentativa")) : ""}
+    ${t.hot ? playerHTML(t.hot.clipId, L("Hot Take", "Improviso")) : `<p class="small muted" style="margin:0">${L("No Hot Take yet for this day.", "Ainda sem Improviso neste dia.")}</p>`}
+    ${rows.length ? `<div class="cmp">${rows.map(([n, was, now, up]) => `<div><span>${n}</span><span><s>${was}</s><b class="${up ? "up" : ""}">${now}</b></span></div>`).join("")}</div>` : ""}`;
+  wirePlayers(box);
+  const on = box.querySelector(".takedays .on"); if (on) on.parentElement.scrollLeft = on.offsetLeft - 40;
+  box.querySelectorAll("[data-takeday]").forEach((b) => (b.onclick = () => { if (window.__sllPlaying) window.__sllPlaying.pause(); takesDay = +b.dataset.takeday; drawTakes(box); }));
+}
+
 function progress() {
   const rs = allResults();
   const b = S.baseline.read?.metrics;
@@ -2770,6 +2805,7 @@ function progress() {
 
     <div class="card"><span class="label">${L(`Leader Line cards · ${S.cards.length} of 20`, `Cartões Leader Line · ${S.cards.length} de 20`)}</span>
       ${S.cards.length ? `<p class="small">${S.cards.slice(-3).map((c) => `“${esc(c)}”`).join(" · ")}</p><button class="btn small ghost" style="align-self:flex-start;background:#fff" data-allcards>${L("See all cards", "Ver todos os cartões")}</button>` : `<p class="muted small">${L("Collect one at the end of each day.", "Ganhe um no fim de cada dia.")}</p>`}</div>
+    ${takesDays().length ? `<div class="card outline" data-takes></div>` : ""}
     ${S.baseline.free ? `<div class="card outline"><span class="label">${L("Your starting line · Day 1", "Seu ponto de partida · Dia 1")}</span>${playerHTML(S.baseline.free.clipId, L("Day 1", "Dia 1"))}</div>` : ""}
     </div>
     <div data-ptabbody="Clarity">
@@ -2786,6 +2822,7 @@ function progress() {
       <div class="seg2 wkseg" role="group" aria-label="${L("Choose week", "Escolha a semana")}">${[1, 2, 3, 4].map((w) => `<button class="${w === wk ? "on" : ""}" aria-pressed="${w === wk}" data-wk="${w}">${L("Week", "Sem.")} ${w}</button>`).join("")}</div>
       <div data-talk>${talkChart(rs, wk)}</div></div></div>
     <div class="tip" data-tipbox hidden></div>`, { tab: "progress" });
+  const tk = app.querySelector("[data-takes]"); if (tk) drawTakes(tk);
   wirePlayers(app);
   wireRankSection(app.querySelector("[data-rank]"));
   const showTab = () => app.querySelectorAll("[data-ptabbody]").forEach((x) => (x.hidden = x.dataset.ptabbody !== progTab));
