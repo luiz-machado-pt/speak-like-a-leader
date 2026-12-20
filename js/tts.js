@@ -193,7 +193,9 @@ export async function sayWord(text, n, voiceName = "") {
     const t = w[h]?.[k]; if (!r.ok || !t) return false;
     const buf = await wctx.decodeAudioData(await r.arrayBuffer());
     stop();
-    const a = Math.max(0, t[0] - 0.06), d = Math.min(buf.duration - a, t[1] - a + 0.14);
+    // start about 1.2 s before the word (the words around it, from the start of the sentence at most): phones swallow the
+    // first moments of a clip, and the word is easier to hear in context; end just after it
+    const a = Math.max(0, t[0] - 1.2), d = Math.min(buf.duration - a, t[1] - a + 0.2);
     const s = wctx.createBufferSource(); s.buffer = buf; s.connect(wctx.destination); wsrc = s;
     return await new Promise((res) => { s.onended = () => res(true); s.start(0, a, d); });
   } catch { return false; }
