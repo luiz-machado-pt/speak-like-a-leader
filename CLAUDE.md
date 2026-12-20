@@ -44,7 +44,8 @@ denoiser (ScriptProcessor + 480-sample frames) cut tiny silent gaps into the voi
 `js/score.js` `words()` spells digits out (the speech model writes "91%", "40,000", "$15", "3:30", "2nd", years) so numbers
 said right are never "missed"; `align()` also returns `missedAt` (positions), and the details sheet marks only those places
 (re-checked from the transcript when it opens, so older results benefit too). Progress → Overview has "Compare your takes":
-each day's First Take and Hot Take players with what changed (`takesDays`, `drawTakes`).
+only days with both a First Take and a Hot Take (nothing to compare: no mention), their players and what changed
+(`takesDays`, `drawTakes`); "Your starting line · Day 1" stays its own card.
 
 ## Tongue twisters
 

@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "21.4";
+export const APP_VERSION = "21.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2750,7 +2750,7 @@ function takesDays() {
   return ALL.map((d) => {
     const rs = Object.values(S.days[d.day]?.steps || {}).filter((r) => r?.clipId && r.metrics);
     const cold = rs.filter((r) => r.role === "cold").pop(), hot = rs.filter((r) => r.role === "hot").pop();
-    return cold || hot ? { day: d.day, title: T(d, "title"), cold, hot } : null;
+    return cold && hot ? { day: d.day, title: T(d, "title"), cold, hot } : null; // only days with both: something to compare
   }).filter(Boolean);
 }
 let takesDay = null;
@@ -2769,8 +2769,8 @@ function drawTakes(box) {
     <p class="small muted" style="margin:0">${L("Your First Take and your Hot Take of the same day. Listen to both and hear the change.", "Sua Primeira tentativa e seu Improviso do mesmo dia. Ouça as duas e perceba a mudança.")}</p>
     ${list.length > 1 ? `<div class="takedays" role="group" aria-label="${L("Choose a day", "Escolha o dia")}">${list.map((x) => `<button type="button" class="chip${x.day === t.day ? " on" : ""}" aria-pressed="${x.day === t.day}" data-takeday="${x.day}">${L("Day", "Dia")} ${x.day}</button>`).join("")}</div>` : ""}
     <b style="font-family:var(--head)">${L("Day", "Dia")} ${t.day} · ${esc(t.title)}</b>
-    ${t.cold ? playerHTML(t.cold.clipId, L("First Take", "Primeira tentativa")) : ""}
-    ${t.hot ? playerHTML(t.hot.clipId, L("Hot Take", "Improviso")) : `<p class="small muted" style="margin:0">${L("No Hot Take yet for this day.", "Ainda sem Improviso neste dia.")}</p>`}
+    ${playerHTML(t.cold.clipId, L("First Take", "Primeira tentativa"))}
+    ${playerHTML(t.hot.clipId, L("Hot Take", "Improviso"))}
     ${rows.length ? `<div class="cmp">${rows.map(([n, was, now, up]) => `<div><span>${n}</span><span><s>${was}</s><b class="${up ? "up" : ""}">${now}</b></span></div>`).join("")}</div>` : ""}`;
   wirePlayers(box);
   const on = box.querySelector(".takedays .on"); if (on) on.parentElement.scrollLeft = on.offsetLeft - 40;
