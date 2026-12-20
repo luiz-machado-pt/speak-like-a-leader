@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "21.5";
+export const APP_VERSION = "21.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2745,12 +2745,18 @@ async function fillRankMini(el) {
   if (el.isConnected && j) draw(j);
 }
 
-// First Take and Hot Take of each day, side by side, so the learner hears and sees the change (owner).
+// Every day's recordings in Progress (owner's rule for the whole course): when a day has a First Take and a Hot Take they are
+// shown side by side with what changed; otherwise the day's recordings are simply there to play. Day 1's recordings are the
+// starting line (its own card), so they are not repeated here.
 function takesDays() {
   return ALL.map((d) => {
-    const rs = Object.values(S.days[d.day]?.steps || {}).filter((r) => r?.clipId && r.metrics);
-    const cold = rs.filter((r) => r.role === "cold").pop(), hot = rs.filter((r) => r.role === "hot").pop();
-    return cold && hot ? { day: d.day, title: T(d, "title"), cold, hot } : null; // only days with both: something to compare
+    const recs = Object.entries(S.days[d.day]?.steps || {}).map(([i, r]) => ({ r, st: d.steps[+i] || {} }))
+      .filter(({ r, st }) => r?.clipId && r.metrics && !st.baseline).sort((x, y) => x.r.at - y.r.at);
+    if (!recs.length) return null;
+    const cold = recs.filter((x) => x.r.role === "cold").pop(), hot = recs.filter((x) => x.r.role === "hot").pop();
+    const pair = cold && hot ? { cold: cold.r, hot: hot.r } : null;
+    const rest = recs.filter((x) => !pair || (x !== cold && x !== hot)).map(({ r, st }) => ({ r, label: st.role === "cold" ? L("First Take", "Primeira tentativa") : stepLabel(st) })); // short name: fits a 390 px player
+    return { day: d.day, title: T(d, "title"), pair, rest };
   }).filter(Boolean);
 }
 let takesDay = null;
@@ -2758,20 +2764,20 @@ function drawTakes(box) {
   const list = takesDays(); if (!list.length) return;
   const t = list.find((x) => x.day === takesDay) || list[list.length - 1];
   const rows = [];
-  if (t.cold && t.hot && !t.cold.pending && !t.hot.pending) {
-    const a = t.cold.metrics, b = t.hot.metrics, dist = (x) => Math.abs(x - 140);
+  if (t.pair && !t.pair.cold.pending && !t.pair.hot.pending) {
+    const a = t.pair.cold.metrics, b = t.pair.hot.metrics, dist = (x) => Math.abs(x - 140);
     if (a.match != null && b.match != null) rows.push([L("Clarity", "Clareza"), a.match + "%", b.match + "%", b.match > a.match]);
     if (a.wpm && b.wpm) rows.push([L("Pace", "Ritmo"), a.wpm + " wpm", b.wpm + " wpm", dist(b.wpm) < dist(a.wpm)]);
     if (a.fillersPerMin != null && b.fillersPerMin != null) rows.push([L("Fillers per minute", "Vícios de linguagem por minuto"), num(a.fillersPerMin), num(b.fillersPerMin), b.fillersPerMin < a.fillersPerMin]);
     if (a.speakSeconds && b.speakSeconds) rows.push([L("Time speaking", "Tempo falando"), Math.round(a.speakSeconds) + " s", Math.round(b.speakSeconds) + " s", b.speakSeconds > a.speakSeconds]);
   }
-  box.innerHTML = `<span class="label">${L("Compare your takes", "Compare suas gravações")}</span>
-    <p class="small muted" style="margin:0">${L("Your First Take and your Hot Take of the same day. Listen to both and hear the change.", "Sua Primeira tentativa e seu Improviso do mesmo dia. Ouça as duas e perceba a mudança.")}</p>
+  box.innerHTML = `<span class="label">${L("Your recordings", "Suas gravações")}</span>
     ${list.length > 1 ? `<div class="takedays" role="group" aria-label="${L("Choose a day", "Escolha o dia")}">${list.map((x) => `<button type="button" class="chip${x.day === t.day ? " on" : ""}" aria-pressed="${x.day === t.day}" data-takeday="${x.day}">${L("Day", "Dia")} ${x.day}</button>`).join("")}</div>` : ""}
     <b style="font-family:var(--head)">${L("Day", "Dia")} ${t.day} · ${esc(t.title)}</b>
-    ${playerHTML(t.cold.clipId, L("First Take", "Primeira tentativa"))}
-    ${playerHTML(t.hot.clipId, L("Hot Take", "Improviso"))}
-    ${rows.length ? `<div class="cmp">${rows.map(([n, was, now, up]) => `<div><span>${n}</span><span><s>${was}</s><b class="${up ? "up" : ""}">${now}</b></span></div>`).join("")}</div>` : ""}`;
+    ${t.pair ? `<p class="small muted" style="margin:0">${L("Your First Take and your Hot Take: listen to both and hear the change.", "Sua Primeira tentativa e seu Improviso: ouça os dois e perceba a mudança.")}</p>
+      ${playerHTML(t.pair.cold.clipId, L("First Take", "Primeira tentativa"))}${playerHTML(t.pair.hot.clipId, L("Hot Take", "Improviso"))}
+      ${rows.length ? `<div class="cmp">${rows.map(([n, was, now, up]) => `<div><span>${n}</span><span><s>${was}</s><b class="${up ? "up" : ""}">${now}</b></span></div>`).join("")}</div>` : ""}` : ""}
+    ${t.rest.map((x) => playerHTML(x.r.clipId, x.label)).join("")}`;
   wirePlayers(box);
   const on = box.querySelector(".takedays .on"); if (on) on.parentElement.scrollLeft = on.offsetLeft - 40;
   box.querySelectorAll("[data-takeday]").forEach((b) => (b.onclick = () => { if (window.__sllPlaying) window.__sllPlaying.pause(); takesDay = +b.dataset.takeday; drawTakes(box); }));
@@ -2806,7 +2812,7 @@ function progress() {
     <div class="card"><span class="label">${L(`Leader Line cards · ${S.cards.length} of 20`, `Cartões Leader Line · ${S.cards.length} de 20`)}</span>
       ${S.cards.length ? `<p class="small">${S.cards.slice(-3).map((c) => `“${esc(c)}”`).join(" · ")}</p><button class="btn small ghost" style="align-self:flex-start;background:#fff" data-allcards>${L("See all cards", "Ver todos os cartões")}</button>` : `<p class="muted small">${L("Collect one at the end of each day.", "Ganhe um no fim de cada dia.")}</p>`}</div>
     ${takesDays().length ? `<div class="card outline" data-takes></div>` : ""}
-    ${S.baseline.free ? `<div class="card outline"><span class="label">${L("Your starting line · Day 1", "Seu ponto de partida · Dia 1")}</span>${playerHTML(S.baseline.free.clipId, L("Day 1", "Dia 1"))}</div>` : ""}
+    ${S.baseline.free?.clipId || S.baseline.read?.clipId ? `<div class="card outline"><span class="label">${L("Your starting line · Day 1", "Seu ponto de partida · Dia 1")}</span>${S.baseline.free?.clipId ? playerHTML(S.baseline.free.clipId, L("Speaking freely", "Fala livre")) : ""}${S.baseline.read?.clipId ? playerHTML(S.baseline.read.clipId, L("Reading aloud", "Leitura em voz alta")) : ""}</div>` : ""}
     </div>
     <div data-ptabbody="Clarity">
     <div class="card outline"><div class="row between"><span class="label">${L("Machine Match", "Entendimento da máquina")}</span>${best != null ? `<span class="pill" style="background:var(--good-soft);color:var(--good)">${L("Best", "Melhor")} ${best}%</span>` : ""}</div>
