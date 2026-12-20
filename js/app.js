@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "21.7";
+export const APP_VERSION = "21.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1218,7 +1218,7 @@ function studioTechnique(id, fromId) {
 }
 
 // ---------------- Calendar (month + course map) ----------------
-let calMonth = null, calView = "course";
+let calMonth = null, calView = "course", calSel = null;
 function practiceDays() {
   // date string -> { spoke: [labels], listened: [labels] }
   const map = {};
@@ -1267,6 +1267,7 @@ function courseMap() {
 function calendar(view) {
   if (view) calView = view;
   const now = new Date();
+  calSel ||= now.toDateString(); // the day whose practice is shown below the calendar (today until another is tapped)
   calMonth ||= new Date(now.getFullYear(), now.getMonth(), 1);
   const map = practiceDays();
   const y = calMonth.getFullYear(), mo = calMonth.getMonth();
@@ -1275,7 +1276,7 @@ function calendar(view) {
   for (let i = 0; i < first; i++) cells.push(`<button class="out" tabindex="-1" aria-hidden="true"></button>`);
   for (let d = 1; d <= days; d++) {
     const k = new Date(y, mo, d).toDateString(), e = map[k];
-    const cls = [e?.spoke.length ? "did" : e?.listened.length ? "listened" : "", k === now.toDateString() ? "today" : ""].join(" ");
+    const cls = [e?.spoke.length ? "did" : e?.listened.length ? "listened" : "", k === now.toDateString() ? "today" : "", k === calSel ? "sel" : ""].join(" ");
     cells.push(`<button class="${cls}" data-date="${k}" aria-label="${L(k, new Date(y, mo, d).toLocaleDateString("pt-BR", { day: "numeric", month: "long" }))}${e ? L(": practised", ": praticou") : ""}">${d}</button>`);
   }
   const monthCount = Object.keys(map).filter((k) => { const t = new Date(k); return t.getFullYear() === y && t.getMonth() === mo; }).length;
@@ -1284,8 +1285,9 @@ function calendar(view) {
     ${calView === "month" ? `
       <div class="row between"><button class="icon-btn" data-mprev aria-label="${L("Previous month", "Mês anterior")}">${I.back}</button><b>${calMonth.toLocaleDateString(L("en-GB", "pt-BR"), { month: "long", year: "numeric" })}</b><button class="icon-btn" data-mnext aria-label="${L("Next month", "Próximo mês")}" style="transform:rotate(180deg)">${I.back}</button></div>
       <div class="cal">${(isPT() ? ["S", "T", "Q", "Q", "S", "S", "D"] : ["M", "T", "W", "T", "F", "S", "S"]).map((x) => `<span class="dow">${x}</span>`).join("")}${cells.join("")}</div>
-      <div class="row small muted" style="gap:14px;flex-wrap:wrap"><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent)"></i>${L("Spoke", "Falou")}</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent-soft);outline:1px solid var(--accent)"></i>${L("Listened", "Ouviu")}</span><span>${L(`${monthCount} practice day${monthCount === 1 ? "" : "s"} this month`, `${monthCount} ${monthCount === 1 ? "dia" : "dias"} de prática este mês`)}</span></div>
-      <div class="small muted" data-dayinfo>${L("Tap a day to see what you practised.", "Toque num dia para ver o que você praticou.")}</div>`
+      <div class="callegend small muted"><span><i class="sw did"></i>${L("Spoke out loud", "Falou em voz alta")}</span><span><i class="sw listened"></i>${L("Only listened", "Só ouviu")}</span><span><i class="sw today"></i>${L("Today", "Hoje")}</span></div>
+      <p class="small muted" style="margin:0">${L(`${monthCount} practice day${monthCount === 1 ? "" : "s"} this month. Tap a day to see what you did.`, `${monthCount} ${monthCount === 1 ? "dia" : "dias"} de prática este mês. Toque num dia para ver o que você fez.`)}</p>
+      <div class="card outline small" data-dayinfo></div>`
     : courseMap()}`, { tab: "calendar" });
   app.querySelectorAll("details.week").forEach((d) => d.addEventListener("toggle", () => {
     const open = [...app.querySelectorAll("details.week[open]")].map((x) => +x.dataset.week);
@@ -1295,9 +1297,15 @@ function calendar(view) {
   if (calView === "month") {
     app.querySelector("[data-mprev]").onclick = () => { calMonth = new Date(y, mo - 1, 1); calendar(); };
     app.querySelector("[data-mnext]").onclick = () => { calMonth = new Date(y, mo + 1, 1); calendar(); };
+    const showDay = (k) => {
+      const e = map[k], when = new Date(k).toLocaleDateString(L("en-GB", "pt-BR"), { weekday: "long", day: "numeric", month: "long" });
+      app.querySelector("[data-dayinfo]").innerHTML = `<b>${esc(when)}</b>${e ? [...e.spoke.map((x) => L("Spoke: ", "Falou: ") + esc(x)), ...e.listened.map((x) => L("Listened: ", "Ouviu: ") + esc(x))].map((x) => `<span>${x}</span>`).join("") : `<span class="muted">${L("No practice on this day.", "Nenhuma prática neste dia.")}</span>`}`;
+    };
+    showDay(calSel);
     app.querySelectorAll("[data-date]").forEach((b) => (b.onclick = () => {
-      const e = map[b.dataset.date];
-      app.querySelector("[data-dayinfo]").innerHTML = e ? `<b>${new Date(b.dataset.date).toLocaleDateString(L("en-GB", "pt-BR"), { weekday: "long", day: "numeric", month: "long" })}</b><br>${[...e.spoke.map((x) => L("Spoke: ", "Falou: ") + esc(x)), ...e.listened.map((x) => L("Listened: ", "Ouviu: ") + esc(x))].join("<br>")}` : L("No practice on this day.", "Nenhuma prática neste dia.");
+      calSel = b.dataset.date;
+      app.querySelectorAll(".cal .sel").forEach((x) => x.classList.remove("sel")); b.classList.add("sel"); // the tapped day is marked
+      showDay(calSel);
     }));
   }
 }
@@ -2580,6 +2588,8 @@ function isBest(res) {
 const dayName = (r) => (r.boss ? L(`W${r.week} Boss`, `Boss S${r.week}`) : L(r.label || "Day " + r.day, String(r.label || "Day " + r.day).replace(/^Day /, "Dia ")));
 const shortName = (r) => (r.boss ? (r.day === 24 ? "Final" : "Boss") : (r.label || "Day " + r.day).replace("Day ", "D"));
 const ROLE_PT = { Read: "Leitura", Story: "História", Mirror: "Espelho", Talk: "Fala", Take: "Gravação" };
+// the owner's names for the two takes (charts and tips); other recordings keep their short names
+const takeName = (r) => (r.role === "cold" ? L("First Take", "Primeira tentativa") : r.role === "hot" ? L("Hot Take", "Improviso") : roleName(r));
 const roleName = (r) => { const n = ({ cold: "Cold", hot: "Hot", read: "Read", "boss-read": "Read", "boss-free": "Story", "boss-cold": "Cold", "boss-hot": "Hot", "final-read": "Read", "final-free": "Mirror", "final-talk": "Talk" })[r.role] || "Take"; return L(n, ROLE_PT[n] || n); };
 
 // The charts use L/R/T/B as margins, so their words go through `tr` (same as L()).
@@ -2610,22 +2620,24 @@ function matchChart(rs) {
 function paceChart(rs) {
   const pts = rs.filter((r) => r.metrics.wpm > 0 && r.metrics.words > 5);
   if (!pts.length) return `<p class="small muted">${tr("Record a First Take to see your pace.", "Grave uma primeira tentativa para ver seu ritmo.")}</p>`;
-  const W = 340, rowH = 30, L = 74, R = 14, T = 26, lo = 60, hi = 220;
+  // fixed colours (not the menu colour, which can be green too): green inside the zone, amber outside
+  const IN = "#0B7A4B", OUT = "#D97706";
+  const W = 340, rowH = 34, L = 104, R = 14, T = 26, lo = 60, hi = 220;
   const rows = pts.slice(-8);
   const H = T + rows.length * rowH + 22;
   const x = (v) => L + ((Math.min(hi, Math.max(lo, v)) - lo) * (W - L - R)) / (hi - lo);
   const zone = `<rect x="${x(120)}" y="${T - 8}" width="${x(160) - x(120)}" height="${rows.length * rowH + 4}" rx="6" fill="#E7F6EF"/>
-    <text x="${(x(120) + x(160)) / 2}" y="${T - 12}" text-anchor="middle" font-size="10" font-weight="600" fill="#0B7A4B">${tr("Leader zone", "Zona de líder")} 120–160</text>`;
+    <text x="${(x(120) + x(160)) / 2}" y="${T - 12}" text-anchor="middle" font-size="10" font-weight="600" fill="${IN}">${TRV ? tr("Calm zone", "Zona calma") : tr("Leader zone", "Zona de líder")} 120–160</text>`;
   const axis = [60, 100, 140, 180, 220].map((v) => `<text x="${x(v)}" y="${H - 4}" text-anchor="middle" font-size="10" fill="#5B6070">${v}</text>`).join("");
   const marks = rows.map((p, i) => {
     const cy = T + i * rowH + rowH / 2 - 6, inZone = p.metrics.wpm >= 120 && p.metrics.wpm <= 160;
-    return `<text x="0" y="${cy + 4}" font-size="11" fill="#3B4150">${dayName(p)} · ${roleName(p)}</text>
+    return `<text x="0" y="${cy - 2}" font-size="11" font-weight="600" fill="#3B4150">${dayName(p)}</text><text x="0" y="${cy + 11}" font-size="10" fill="#5B6070">${esc(takeName(p))}</text>
       <line x1="${L}" x2="${W - R}" y1="${cy}" y2="${cy}" stroke="#EEF0F3"/>
-      <circle cx="${x(p.metrics.wpm)}" cy="${cy}" r="6" fill="${inZone ? "#0B7A4B" : "var(--accent)"}" stroke="#fff" stroke-width="2"/>
-      <circle cx="${x(p.metrics.wpm)}" cy="${cy}" r="15" fill="transparent" data-tip="${dayName(p)} · ${roleName(p)}: ${p.metrics.wpm} ${tr("words per minute", "palavras por minuto")}${inZone ? tr(" (in the zone)", " (na zona)") : p.metrics.wpm > 160 ? tr(" (a bit fast)", " (um pouco rápido)") : tr(" (a bit slow)", " (um pouco devagar)")}"/>`;
+      <circle cx="${x(p.metrics.wpm)}" cy="${cy}" r="6" fill="${inZone ? IN : OUT}" stroke="#fff" stroke-width="2"/>
+      <circle cx="${x(p.metrics.wpm)}" cy="${cy}" r="15" fill="transparent" data-tip="${dayName(p)} · ${esc(takeName(p))}: ${p.metrics.wpm} ${tr("words per minute", "palavras por minuto")}${inZone ? tr(" (in the zone)", " (na zona)") : p.metrics.wpm > 160 ? tr(" (a bit fast)", " (um pouco rápido)") : tr(" (a bit slow)", " (um pouco devagar)")}"/>`;
   }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${tr("Pace of each recording in words per minute", "Ritmo de cada gravação em palavras por minuto")}: ${rows.map((p) => `${dayName(p)} ${roleName(p)} ${p.metrics.wpm}`).join(", ")}">${zone}${marks}${axis}</svg>
-    <div class="row small muted" style="gap:14px"><span class="row" style="gap:6px"><i class="dot" style="background:#0B7A4B"></i>${tr("In the zone", "Na zona")}</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent)"></i>${tr("Outside the zone", "Fora da zona")}</span></div>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${tr("Pace of each recording in words per minute", "Ritmo de cada gravação em palavras por minuto")}: ${rows.map((p) => `${dayName(p)} ${takeName(p)} ${p.metrics.wpm}`).join(", ")}">${zone}${marks}${axis}</svg>
+    <div class="row small muted" style="gap:14px;flex-wrap:wrap"><span class="row" style="gap:6px"><i class="dot" style="background:${IN}"></i>${tr("120–160: in the zone", "120–160: na zona")}</span><span class="row" style="gap:6px"><i class="dot" style="background:${OUT}"></i>${tr("Too slow or too fast", "Devagar ou rápido demais")}</span></div>`;
 }
 
 // Bars: speaking minutes per day.
@@ -2763,8 +2775,10 @@ let takesDay = null;
 function drawTakes(box) {
   const list = takesDays(); if (!list.length) return;
   const t = list.find((x) => x.day === takesDay) || list[list.length - 1];
-  // days in week tabs (a row of 24 days would be too long): the weeks with recordings, then that week's days
-  const weeks = [...new Set(list.map((x) => x.week))], inWeek = list.filter((x) => x.week === t.week);
+  // days in week tabs (a row of 24 days would be too long): always the 4 weeks, then every day of the chosen week;
+  // weeks and days without recordings are greyed out
+  const has = new Set(list.map((x) => x.day)), hasWeek = new Set(list.map((x) => x.week));
+  const weeks = [...new Set(ALL.map((d) => d.week))], inWeek = ALL.filter((d) => d.week === t.week && d.day !== 1); // Day 1 is the starting line card below
   const rows = [];
   if (t.pair && !t.pair.cold.pending && !t.pair.hot.pending) {
     const a = t.pair.cold.metrics, b = t.pair.hot.metrics, dist = (x) => Math.abs(x - 140);
@@ -2774,8 +2788,8 @@ function drawTakes(box) {
     if (a.speakSeconds && b.speakSeconds) rows.push([L("Time speaking", "Tempo falando"), Math.round(a.speakSeconds) + " s", Math.round(b.speakSeconds) + " s", b.speakSeconds > a.speakSeconds]);
   }
   box.innerHTML = `<span class="label">${L("Your recordings", "Suas gravações")}</span>
-    ${weeks.length > 1 ? `<div class="seg2 wkseg" role="group" aria-label="${L("Choose week", "Escolha a semana")}">${weeks.map((w) => `<button type="button" class="${w === t.week ? "on" : ""}" aria-pressed="${w === t.week}" data-takeweek="${w}">${L("Week", "Sem.")} ${w}</button>`).join("")}</div>` : ""}
-    ${inWeek.length > 1 || weeks.length > 1 ? `<div class="takedays" role="group" aria-label="${L("Choose a day", "Escolha o dia")}">${inWeek.map((x) => `<button type="button" class="chip${x.day === t.day ? " on" : ""}" aria-pressed="${x.day === t.day}" data-takeday="${x.day}">${L("Day", "Dia")} ${x.day}</button>`).join("")}</div>` : ""}
+    <div class="seg2 wkseg" role="group" aria-label="${L("Choose week", "Escolha a semana")}">${weeks.map((w) => `<button type="button" class="${w === t.week ? "on" : ""}" aria-pressed="${w === t.week}" data-takeweek="${w}"${hasWeek.has(w) ? "" : " disabled"}>${L("Week", "Sem.")} ${w}</button>`).join("")}</div>
+    <div class="takedays" role="group" aria-label="${L("Choose a day", "Escolha o dia")}">${inWeek.map((x) => `<button type="button" class="chip${x.day === t.day ? " on" : ""}" aria-pressed="${x.day === t.day}" data-takeday="${x.day}"${has.has(x.day) ? "" : " disabled"}>${L("Day", "Dia")} ${x.day}</button>`).join("")}</div>
     <b style="font-family:var(--head)">${L("Day", "Dia")} ${t.day} · ${esc(t.title)}</b>
     ${t.pair ? `<p class="small muted" style="margin:0">${L("Your First Take and your Hot Take: listen to both and hear the change.", "Sua Primeira tentativa e seu Improviso: ouça os dois e perceba a mudança.")}</p>
       ${playerHTML(t.pair.cold.clipId, L("First Take", "Primeira tentativa"))}${playerHTML(t.pair.hot.clipId, L("Hot Take", "Improviso"))}
