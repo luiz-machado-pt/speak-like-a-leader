@@ -26,6 +26,16 @@ Syntax-check JS as modules (`node --check` on a `.js` file is too lenient here):
 - **No long dashes (—)** anywhere in the app, its texts, emails or launch material (owner's rule). Use a colon,
   a comma or a full stop instead. (En dashes in ranges like "15–20 min" are fine.)
 
+## Learner recordings (keep every detail)
+
+The learner's own recordings must sound clean but unchanged, so they can hear the small details of their pronunciation (owner).
+`js/audio.js`: `Recorder` records the plain microphone (no browser noise suppression or auto gain; echo cancellation only
+when the app speaks during the take, `start({ echo: true })`) at 128 kbps, and the original is what's stored. `polishSamples`
+makes the copy the learner hears and the app analyses, in one pass after recording: 80 Hz high-pass, RNNoise only in a noisy
+room (90% cleaned + 10% original, lined up), plain gain to a steady level, 8 ms fades. Never process live: the v21.0 live
+denoiser (ScriptProcessor + 480-sample frames) cut tiny silent gaps into the voice. Players use `polishedURL(blob, id)`;
+`warmClips` prepares it as soon as a player is on screen, because phones block sound that starts after a delay.
+
 ## Tongue twisters
 
 `TWISTER_SETS` (js/content.js): 10 general ones (the default tab) + 5 per native language (pt, es, fr, zh, ar), shown
