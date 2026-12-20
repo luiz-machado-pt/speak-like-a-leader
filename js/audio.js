@@ -2,10 +2,13 @@
 export class Recorder {
   constructor() { this.chunks = []; this.stream = null; this.rec = null; this.analyser = null; this.ctx = null; }
   async start() {
-    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
+    this.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 } });
     const types = ["audio/webm;codecs=opus", "audio/mp4", "audio/webm", "audio/ogg"];
     const mimeType = types.find(t => window.MediaRecorder && MediaRecorder.isTypeSupported(t)) || "";
-    this.rec = new MediaRecorder(this.stream, mimeType ? { mimeType } : undefined);
+    // what is stored: the voice with background noise and rumble removed (if the denoiser is ready), else the plain microphone
+    let recStream = this.stream;
+    try { const c = cleanStream(this.stream); if (c) { recStream = c.stream; this.cctx = c.ctx; } } catch {}
+    this.rec = new MediaRecorder(recStream, mimeType ? { mimeType } : undefined);
     this.chunks = [];
     this.rec.ondataavailable = e => e.data.size && this.chunks.push(e.data);
     this.rec.start(250);
@@ -35,11 +38,53 @@ export class Recorder {
     await Promise.race([done, new Promise(res => setTimeout(res, 2500))]);
     this.stream.getTracks().forEach(t => t.stop());
     try { await this.ctx.close(); } catch {}
+    try { await this.cctx?.close(); } catch {} this.cctx = null;
     const blob = new Blob(this.chunks, { type: this.rec.mimeType || "audio/webm" });
     this.rec = null;
     return blob;
   }
-  cancel() { try { this.rec && this.rec.stop(); } catch {} this.stream?.getTracks().forEach(t => t.stop()); try { this.ctx?.close(); } catch {} this.rec = null; }
+  cancel() { try { this.rec && this.rec.stop(); } catch {} this.stream?.getTracks().forEach(t => t.stop()); try { this.ctx?.close(); } catch {} try { this.cctx?.close(); } catch {} this.cctx = null; this.rec = null; }
+}
+
+// ---------- cleaner recordings ----------
+// RNNoise (js/vendor/rnnoise.js, open source, runs on the phone) removes background noise (fans, traffic, keyboard,
+// hum) and leaves the voice as it is: no pitch, EQ or compression changes. A gentle high-pass first takes out rumble
+// below the voice. The denoiser (3 MB, cached after the first time) loads in the background; until it's ready,
+// recordings use the plain microphone (with the browser's own noise suppression and echo cancellation).
+let rnn = null, rnnP = null;
+export function loadDenoiser() {
+  return (rnnP ||= import("./vendor/rnnoise.js").then((m) => m.Rnnoise.load()).then((r) => (rnn = r)).catch(() => { rnnP = null; return null; }));
+}
+function cleanStream(stream) {
+  if (!rnn) { loadDenoiser(); return null; }
+  const AC = window.AudioContext || window.webkitAudioContext;
+  let ctx; try { ctx = new AC({ sampleRate: 48000 }); } catch { ctx = new AC(); } // RNNoise works on 48 kHz frames
+  if (ctx.sampleRate !== 48000) { try { ctx.close(); } catch {} return null; }
+  const src = ctx.createMediaStreamSource(stream);
+  const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 70; hp.Q.value = 0.7;
+  const sp = ctx.createScriptProcessor(1024, 1, 1), dest = ctx.createMediaStreamDestination();
+  const N = rnn.frameSize, st = rnn.createDenoiseState(), frame = new Float32Array(N);
+  let inQ = new Float32Array(0), outQ = new Float32Array(0);
+  const cat = (a, b) => { const c = new Float32Array(a.length + b.length); c.set(a); c.set(b, a.length); return c; };
+  sp.onaudioprocess = (e) => {
+    const x = e.inputBuffer.getChannelData(0), y = e.outputBuffer.getChannelData(0);
+    inQ = cat(inQ, x);
+    let done = new Float32Array(0);
+    while (inQ.length >= N) {
+      for (let i = 0; i < N; i++) frame[i] = inQ[i] * 32768; // RNNoise expects 16-bit sample values
+      st.processFrame(frame);
+      const o = new Float32Array(N); for (let i = 0; i < N; i++) o[i] = frame[i] / 32768;
+      done = cat(done, o); inQ = inQ.subarray(N);
+    }
+    outQ = cat(outQ, done);
+    const k = Math.min(y.length, outQ.length), lead = y.length - k; // a few ms of delay at the very start
+    y.fill(0, 0, lead); y.set(outQ.subarray(0, k), lead); outQ = outQ.subarray(k);
+  };
+  src.connect(hp); hp.connect(sp); sp.connect(dest);
+  ctx.resume?.();
+  const close0 = ctx.close.bind(ctx);
+  ctx.close = () => { try { st.destroy(); } catch {} sp.onaudioprocess = null; return close0(); };
+  return { stream: dest.stream, ctx };
 }
 
 // Decode any recorded blob to 16 kHz mono Float32Array (what Whisper expects).

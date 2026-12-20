@@ -35,6 +35,11 @@ self.addEventListener("fetch", (e) => {
   const isLib = /cdn\.jsdelivr\.net|fonts\.(googleapis|gstatic)\.com/.test(url.host);
   if (!sameOrigin && !isLib) return;
   if (url.searchParams.has("check")) return; // "Check for updates": straight to the server
+  // Bundled libraries (js/vendor/: the recording cleaner, 3 MB): kept in their own cache across app updates
+  if (sameOrigin && url.pathname.includes("/js/vendor/")) {
+    e.respondWith(caches.open("vendor-1").then((c) => c.match(e.request).then((hit) => hit || fetch(e.request).then((res) => { if (res.ok) c.put(e.request, res.clone()); return res; }))));
+    return;
+  }
   if (isLib) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; })));
     return;
