@@ -45,7 +45,10 @@ denoiser (ScriptProcessor + 480-sample frames) cut tiny silent gaps into the voi
 said right are never "missed"; `align()` also returns `missedAt` (positions), and the details sheet marks only those places
 (re-checked from the transcript when it opens, so older results benefit too).
 Progress → Overview → "Your recordings" (owner's rule, whole course): every day with saved recordings (`takesDays`, `drawTakes`),
-in week tabs, then that week's day buttons (they wrap, never scroll sideways).
+in week tabs (always Weeks 1–4), then every day of that week (Day 1 left out: it is the starting line card); weeks and days without
+recordings are greyed out; day buttons wrap, never scroll sideways.
+Charts never colour meaning with the menu colour (`--accent`), which the learner can set to green: the Pace chart uses fixed
+green (in the zone) and amber (outside). Calendar: the tapped day is ringed (`calSel`, today by default) and its practice shown below.
 A day with a First Take and a Hot Take shows them side by side with what changed; otherwise its recordings are just listed to
 play, never a comparison or "no Hot Take yet". Day 1's two recordings (steps with `baseline`) live only in "Your starting line · Day 1".
 Speak Drill tries are temporary practice clips and are not listed.

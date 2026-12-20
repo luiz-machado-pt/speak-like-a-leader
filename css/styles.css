@@ -797,3 +797,15 @@ main:has([data-rec] .sq) [data-readbox] { max-height: 52vh; }
 .takedays { display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0; } /* a week has at most 6 days: all visible, no sideways scrolling */
 .takedays .chip { flex: 0 0 auto; cursor: pointer; font: inherit; font-size: 13px; }
 [data-takes] .gmeta b { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; } /* long round names wrap instead of being cut */
+/* Calendar: the tapped day is ringed; the legend uses the same little squares as the calendar */
+.cal button.sel { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ink); z-index: 1; }
+.callegend { display: flex; flex-wrap: wrap; gap: 8px 16px; }
+.callegend span { display: inline-flex; align-items: center; gap: 6px; }
+.callegend .sw { width: 16px; height: 16px; border-radius: 5px; display: inline-block; }
+.callegend .sw.did { background: var(--accent); }
+.callegend .sw.listened { background: var(--accent-soft); }
+.callegend .sw.today { outline: 2px solid var(--accent); outline-offset: -2px; }
+[data-dayinfo] { gap: 4px; }
+[data-dayinfo] b::first-letter { text-transform: uppercase; }
+.takedays .chip:disabled { opacity: .45; cursor: default; }
+.wkseg button:disabled { opacity: .45; }
