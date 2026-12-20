@@ -1,10 +1,14 @@
 // Recording + on-device sound analysis (no server).
+// iPhone (Safari 17+): while the microphone is open the phone is in "call" mode (sound muffled and quieter) and it can stay
+// there after the recording ends, so the first replay sounded bad. Say when we record, and switch back to playback at once.
+function audioMode(type) { try { if (navigator.audioSession && navigator.audioSession.type !== type) navigator.audioSession.type = type; } catch {} }
 export class Recorder {
   constructor() { this.chunks = []; this.stream = null; this.rec = null; this.analyser = null; this.ctx = null; }
   // echo: true only when the app plays sound while the learner speaks (Leader's interruption on Day 24)
   async start({ echo = false } = {}) {
     // The plain microphone: the browser's noise suppression and auto gain smear consonants and make the voice "pump",
     // so they are off; the whole recording is polished after it stops (polish() below), and the original is kept.
+    audioMode("play-and-record");
     const raw = { echoCancellation: echo, noiseSuppression: false, autoGainControl: false, channelCount: 1 };
     try { this.stream = await navigator.mediaDevices.getUserMedia({ audio: raw }); }
     catch (e) { if (e?.name === "NotAllowedError" || e?.name === "SecurityError") throw e; this.stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
@@ -41,11 +45,12 @@ export class Recorder {
     await Promise.race([done, new Promise(res => setTimeout(res, 2500))]);
     this.stream.getTracks().forEach(t => t.stop());
     try { await this.ctx.close(); } catch {}
+    audioMode("playback");
     const blob = new Blob(this.chunks, { type: this.rec.mimeType || "audio/webm" });
     this.rec = null;
     return blob;
   }
-  cancel() { try { this.rec && this.rec.stop(); } catch {} this.stream?.getTracks().forEach(t => t.stop()); try { this.ctx?.close(); } catch {} this.rec = null; }
+  cancel() { try { this.rec && this.rec.stop(); } catch {} this.stream?.getTracks().forEach(t => t.stop()); try { this.ctx?.close(); } catch {} this.rec = null; audioMode("playback"); }
 }
 
 // ---------- polished recordings ----------
@@ -54,10 +59,30 @@ export class Recorder {
 //   1. rumble below the voice removed (high-pass at 80 Hz) and the level centred;
 //   2. background noise reduced with RNNoise (js/vendor/rnnoise.js, open source, on the phone), only when the room is
 //      noisy, and with 10% of the original kept, so consonant details (t, s, th, endings) stay crisp;
-//   3. the voice brought to a steady listening level with plain gain (no compression), peaks kept below clipping;
+//   3. the voice brought to the course voices' loudness with plain gain (no compression); only rare bursts (a hard "p")
+//      are turned down for a few milliseconds, so they never distort;
 //   4. 8 ms fades at the edges (no click).
 // Pitch, timing and tone are never changed.
 let rnn = null, rnnP = null;
+const COURSE_LEVEL = 0.168; // -15.5 dBFS, see polishSamples
+// Only the rare loud bursts (a "p", a laugh) are turned down, for a few milliseconds, so they never distort; everything
+// else keeps its natural shape. 5 ms look-ahead, 80 ms release, ceiling -1 dBFS.
+function limitPeaks(y, ceil = 0.89) {
+  const look = 240, rel = Math.exp(-1 / (0.08 * SR)), n = y.length, need = new Float32Array(n);
+  let any = false;
+  for (let i = 0; i < n; i++) { const a = Math.abs(y[i]); need[i] = a > ceil ? ceil / a : 1; if (a > ceil) any = true; }
+  if (!any) return;
+  // the gain at i is the lowest needed within the next 5 ms (so it is already down when the peak arrives), then recovers slowly
+  const ahead = new Float32Array(n), dq = new Int32Array(n); let h = 0, t = 0; // sliding minimum over the next 5 ms
+  for (let i = n - 1; i >= 0; i--) {
+    while (t > h && need[dq[t - 1]] >= need[i]) t--; dq[t++] = i;
+    while (dq[h] > i + look) h++;
+    ahead[i] = need[dq[h]];
+  }
+  const att = Math.exp(-4 / look); let g = 1;
+  for (let i = 0; i < n; i++) { const t = ahead[i]; g = t + (g - t) * (t < g ? att : rel); y[i] *= g; }
+  for (let i = 0; i < n; i++) if (Math.abs(y[i]) > ceil) y[i] = Math.sign(y[i]) * ceil; // safety
+}
 export function loadDenoiser() {
   return (rnnP ||= import("./vendor/rnnoise.js").then((m) => m.Rnnoise.load()).then((r) => (rnn = r)).catch(() => { rnnP = null; return null; }));
 }
@@ -100,13 +125,15 @@ export async function polishSamples(blob) {
   if (!rnn) await Promise.race([loadDenoiser(), new Promise((res) => setTimeout(res, 1500))]);
   let y = x;
   if (rnn && 20 * Math.log10(voice / floor) < 38) { try { y = denoise(x); } catch { y = x; } } // a quiet room needs no denoising
-  // steady level: the speaking parts at about -20 dBFS, peaks under -1 dBFS, gain between 0.5x and 10x
+  // the course level: speaking parts at the same loudness as the course voices (Adam, Sarah, Matilda: about -15.5 dBFS
+  // measured the same way), so a learner's take never sounds quieter or louder than the voice they copy
   const ry = frameRms(y), vy = pct(ry, 0.9) || 1e-6;
   const active = ry.filter((v) => v > vy * 0.25), level = active.length ? Math.sqrt(active.reduce((s, v) => s + v * v, 0) / active.length) : vy;
-  let peak = 0; for (let i = 0; i < y.length; i++) peak = Math.max(peak, Math.abs(y[i]));
-  let g = Math.min(10, Math.max(0.5, 0.1 / (level || 1e-6))); if (peak * g > 0.89) g = 0.89 / (peak || 1);
+  let g = Math.min(16, Math.max(0.3, COURSE_LEVEL / (level || 1e-6)));
+  if (20 * Math.log10(voice / floor) < 10) g = Math.min(g, 1); // no clear voice (only the room): don't turn the noise up
   const f = Math.min(384, y.length >> 1);
   for (let i = 0; i < y.length; i++) { let v = y[i] * g; if (i < f) v *= i / f; else if (i >= y.length - f) v *= (y.length - 1 - i) / f; y[i] = v; }
+  limitPeaks(y);
   return y;
 }
 // One polished copy per recording while the app is open (playback and analysis share it).
