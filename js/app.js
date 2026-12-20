@@ -16,7 +16,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE } from "./speechkey.js";
 
-export const APP_VERSION = "20.1";
+export const APP_VERSION = "20.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2802,7 +2802,7 @@ function settings() {
       const sel = e.target, keep = S.profile.industry || "general"; sel.value = keep; // nothing changes until they confirm
       openSheet(L("Change your industry?", "Mudar sua área?"), `
         <p>${L(`Changing to <b>${esc(INDUSTRIES[to].name)}</b> restarts the course at Day 1 with the new texts, so your before and after can be compared.`, `Mudar para <b>${esc(indName(to))}</b> reinicia o curso no Dia 1 com os novos textos, para comparar o antes e o depois.`)}</p>
-        <p class="small muted">${L("Your lesson progress and recordings are cleared. Your points, Leader Studio and access code stay.", "Seu progresso nas aulas e suas gravações são apagados. Seus pontos, o Leader Studio e seu código de acesso continuam.")}</p>
+        <p class="small muted">${L("Your progress, points, speaking time and recordings start from zero, as on your first day. Your access code stays.", "Seu progresso, pontos, tempo de fala e gravações voltam a zero, como no primeiro dia. Seu código de acesso continua.")}</p>
         <div class="card accent" style="gap:8px"><b>${L("Keep your recordings first", "Guarde suas gravações antes")}</b><span class="small">${L("Save them to your phone to hear your progress later.", "Salve no celular para ouvir sua evolução depois.")}</span>
           <button class="btn ghost block" style="background:#fff" data-chdl><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg> ${L("Download my recordings", "Baixar minhas gravações")}</button></div>
         <button class="btn primary block danger" data-chgo>${L("Change and restart at Day 1", "Mudar e recomeçar no Dia 1")}</button>
@@ -2811,8 +2811,10 @@ function settings() {
         sh.querySelector("[data-chno]").onclick = close;
         sh.querySelector("[data-chgo]").onclick = () => {
           close();
-          S.days = {}; S.baseline = {}; S.rating = {}; S.cards = []; S.restartedAt = Date.now(); // the backup follows this restart (mergeProgress)
-          listClips().then((ids) => ids.filter((id) => /^(d\d+s\d+|baseline-|hello$)/.test(id)).forEach(delClip)); // the lesson recordings go too
+          // a fresh start: progress, points, time, streak, Leader Studio, practice and every recording (the backup follows: mergeProgress)
+          Object.assign(S, { days: {}, baseline: {}, rating: {}, cards: [], sounds: [], xp: 0, talkSeconds: 0, streak: 0, lastDay: null, restartedAt: Date.now() });
+          for (const k of ["studio", "twTries", "linesLater"]) delete S[k];
+          listClips().then((ids) => ids.forEach(delClip));
           S.profile.industry = to; persist(); toast(L("New industry: the course starts again at Day 1", "Nova área: o curso recomeça no Dia 1")); location.hash = "#/";
         };
       });

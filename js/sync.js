@@ -94,9 +94,15 @@ export function mergeProgress(local, remote) {
   if (local.studio || remote.studio) out.studio = mergeMap(local.studio, remote.studio, (a, b) => (isObj(a) && isObj(b) ? { ...b, ...a, done: !!(a.done || b.done), last: newer(a.last, b.last) } : a ?? b));
   out.baseline = { ...(isObj(remote.baseline) ? remote.baseline : {}), ...(isObj(local.baseline) ? local.baseline : {}) };
   out.rating = { ...(isObj(remote.rating) ? remote.rating : {}), ...(isObj(local.rating) ? local.rating : {}) };
-  // a restart (new industry) clears the lessons: the copy that restarted later wins for them, so the old days don't come back
+  // a restart (new industry) starts the course over: the copy that restarted later wins, so old progress doesn't come back
   const lr = num(local.restartedAt), rr = num(remote.restartedAt);
-  if (lr !== rr) { const w = lr > rr ? local : remote; out.days = isObj(w.days) ? w.days : {}; out.baseline = isObj(w.baseline) ? w.baseline : {}; out.cards = Array.isArray(w.cards) ? w.cards : []; out.rating = isObj(w.rating) ? w.rating : {}; }
+  if (lr !== rr) { // a restart resets the whole course: points, time, streak, Leader Studio and practice too
+    const w = lr > rr ? local : remote;
+    out.days = isObj(w.days) ? w.days : {}; out.baseline = isObj(w.baseline) ? w.baseline : {}; out.cards = Array.isArray(w.cards) ? w.cards : []; out.rating = isObj(w.rating) ? w.rating : {};
+    for (const k of ["xp", "talkSeconds", "streak"]) out[k] = num(w[k]);
+    out.lastDay = w.lastDay ?? null; out.sounds = Array.isArray(w.sounds) ? w.sounds : [];
+    for (const k of ["studio", "twTries", "linesLater"]) { if (k in w) out[k] = w[k]; else delete out[k]; }
+  }
   if (lr || rr) out.restartedAt = Math.max(lr, rr);
   if (isObj(local.rank) || isObj(remote.rank)) out.rank = newer(isObj(local.rank) ? local.rank : null, isObj(remote.rank) ? remote.rank : null); // the latest choice wins
   out.license = codeValid(local.license) ? local.license : codeValid(remote.license) ? remote.license : local.license ?? remote.license;
