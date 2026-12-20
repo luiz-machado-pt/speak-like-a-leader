@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "21.0";
+export const APP_VERSION = "21.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2416,8 +2416,11 @@ function done(day) {
   // Today against Day 1: the same kind of recording, side by side.
   const todays = Object.values(ds.steps).filter((r) => r?.metrics).sort((a, b) => a.at - b.at);
   const scored = todays.filter((r) => !r.pending), waiting = todays.length - scored.length;
-  const main = scored.filter((r) => r.role === "hot").pop() || scored[scored.length - 1];
-  const base = main ? (main.metrics.match != null ? S.baseline.read : S.baseline.free) : null;
+  // Best: today's First Take against today's Hot Take (the same text). Otherwise today against Day 1 (a different text).
+  const hotT = scored.filter((r) => r.role === "hot").pop(), coldT = scored.filter((r) => r.role === "cold").pop();
+  const sameText = !!(hotT && coldT && hotT.clipId && coldT.clipId);
+  const main = sameText ? hotT : hotT || scored[scored.length - 1];
+  const base = sameText ? coldT : main ? (main.metrics.match != null ? S.baseline.read : S.baseline.free) : null;
   const rows = [];
   if (main && base?.metrics && base.at !== main.at && !base.pending) {
     const m = main.metrics, bm = base.metrics, dist = (x) => Math.abs(x - 140);
@@ -2428,11 +2431,11 @@ function done(day) {
   }
   const ups = rows.filter((r) => r.up).length, bests = scored.filter(isBest).length;
   const compare = rows.length
-    ? `<div class="card outline"><span class="label">${L("You today vs. your Day 1", "Você hoje vs. seu Dia 1")}</span>
+    ? `<div class="card outline"><span class="label">${sameText ? L("Your First Take vs. your Hot Take", "Sua primeira tentativa vs. seu improviso") : L("You today vs. your Day 1", "Você hoje vs. seu Dia 1")}</span>
         <b style="font-family:var(--head);font-size:18px">${ups ? L(`Better on ${ups} of ${rows.length}`, `Melhor em ${ups} de ${rows.length}`) : L("Holding steady", "Estável")}${bests ? ` <span class="chip on">★ ${L(`${bests} personal best${bests > 1 ? "s" : ""}`, `${bests} ${bests > 1 ? "recordes pessoais" : "recorde pessoal"}`)}</span>` : ""}</b>
         <div class="cmp">${rows.map((r) => `<div><span>${r.n}</span><span><s>${esc(r.was)}</s><b class="${r.up ? "up" : ""}">${esc(r.now)}${r.up ? " ↑" : ""}</b></span></div>`).join("")}</div>
-        <p class="small muted">${L("Listen to both. Your ears are the best judge.", "Ouça as duas. Seus ouvidos são o melhor juiz.")}</p>
-        ${base.clipId ? playerHTML(base.clipId, L("Day 1", "Dia 1")) : ""}${playerHTML(main.clipId, L("Today", "Hoje"))}</div>`
+        <p class="small muted">${sameText ? L("Same text, before and after today's skill. Listen to both: your ears are the best judge.", "Mesmo texto, antes e depois da habilidade de hoje. Ouça as duas: seus ouvidos são o melhor juiz.") : L("Different texts: compare how you sound (pace, pauses, confidence), not the words.", "Textos diferentes: compare como você soa (ritmo, pausas, confiança), não as palavras.")}</p>
+        ${base.clipId ? playerHTML(base.clipId, sameText ? L("First Take", "Primeira tentativa") : L("Day 1", "Dia 1")) : ""}${playerHTML(main.clipId, sameText ? L("Hot Take", "Improviso") : L("Today", "Hoje"))}</div>`
     : S.baseline.free?.clipId
       ? `<div class="card outline"><span class="label">${L("Your starting line", "Seu ponto de partida")}</span><p class="small">${L("This is how you sound today. Every week you'll compare a new recording with this one, and hear the change yourself.", "É assim que você soa hoje. Toda semana você vai comparar uma nova gravação com esta e ouvir a mudança por conta própria.")}</p>${playerHTML(S.baseline.free.clipId, L("Day 1", "Dia 1"))}</div>`
       : "";
