@@ -66,10 +66,23 @@ function noisyStart(file) {
   for (let i = 0; i + w < a.length; i += w) {
     let e = 0, z = 0;
     for (let j = 0; j < w; j++) { e += a[i + j] * a[i + j]; if (j && (a[i + j - 1] < 0) !== (a[i + j] < 0)) z++; }
-    win.push([20 * Math.log10(Math.max(1, Math.sqrt(e / w))), z]);
+    win.push([20 * Math.log10(Math.max(1, Math.sqrt(e / w))), z, i]);
   }
   const on = win.findIndex(([db]) => db > 30);
-  return on >= 0 && win.slice(on, on + 4).filter(([db, z]) => db >= 68 && z >= 35).length >= 2;
+  // The burst is loud, buzzing (35–100 zero crossings per 20 ms) and tonal (spectral flatness under 0.15).
+  // Breaths and consonants like "t", "s", "f" (common at the start of the female voice) are loud too, but flat (0.2–0.8): they pass.
+  return on >= 0 && win.slice(on, on + 4).filter(([db, z, i]) => db >= 68 && z >= 35 && z <= 100 && flatness(a, i, w) < 0.15).length >= 2;
+}
+// Spectral flatness of one window (geometric / arithmetic mean of the magnitude spectrum): ~0 tonal, ~1 noise-like.
+function flatness(a, i0, w) {
+  const x = Array.from({ length: w }, (_, n) => a[i0 + n] * (0.5 - 0.5 * Math.cos((2 * Math.PI * n) / (w - 1))));
+  let lg = 0, ar = 0; const K = w / 2;
+  for (let k = 1; k <= K; k++) {
+    let re = 0, im = 0;
+    for (let n = 0; n < w; n++) { const t = (2 * Math.PI * k * n) / w; re += x[n] * Math.cos(t); im -= x[n] * Math.sin(t); }
+    const m = Math.sqrt(re * re + im * im) + 1e-9; lg += Math.log(m); ar += m;
+  }
+  return Math.exp(lg / K) / (ar / K);
 }
 async function one(s) {
   const h = hashKey(voice, s);

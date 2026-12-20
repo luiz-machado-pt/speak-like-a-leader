@@ -11,6 +11,13 @@
     "id": "EXAVITQu4vr4xnzDxEXv",
     "model": "eleven_v4",
     "seed": 7,
-    "note": "Female course voice, offered next to Adam. No voice_settings, like Adam. The id above is ElevenLabs' standard Sarah, which this account answered 'voice not found': replace it with the id from the owner's My Voices before recording."
+    "note": "Speak Like a Traveler role-play voice; this id works with this account (Traveler role-play lines recorded with it). Recording records only role-play questions (roleSentences in tools/sentences.mjs, used by prerender-eleven.mjs and prerender.mjs --manifest). If Sarah also becomes a Leader course voice next to Adam, widen sentencesFor() and the manifest list first, or --manifest deletes the extra files."
+  },
+  "el_matilda": {
+    "name": "Matilda - American, warm, friendly (ElevenLabs default voice)",
+    "id": "XrExE9yKIg1WjnnlVkGX",
+    "model": "eleven_v4",
+    "seed": 7,
+    "note": "Female course voice, offered next to Adam (Settings). No voice_settings, like Adam. Chosen by the owner from samples (December 2026)."
   }
 }
