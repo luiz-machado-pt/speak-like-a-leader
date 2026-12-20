@@ -1,16 +1,46 @@
 // Scoring from transcript + sound analysis. All on the device.
 import { L } from "./i18n.js";
-const NUM = { "0": "zero", "1": "one", "2": "two", "3": "three", "4": "four", "5": "five", "6": "six", "7": "seven", "8": "eight", "9": "nine", "10": "ten" };
+// The speech model writes what it hears in digits ("91%", "40,000", "$15", "3:30", "2nd"), while the course texts use
+// words: both sides are spelled out the same way, so a number said right is never marked as missed.
+const ONES = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+function say(n) { // whole number → words
+  if (n < 20) return ONES[n];
+  if (n < 100) return TENS[Math.floor(n / 10)] + (n % 10 ? " " + ONES[n % 10] : "");
+  if (n < 1000) return ONES[Math.floor(n / 100)] + " hundred" + (n % 100 ? " " + say(n % 100) : "");
+  for (const [v, w] of [[1e9, "billion"], [1e6, "million"], [1e3, "thousand"]]) if (n >= v) return say(Math.floor(n / v)) + " " + w + (n % v ? " " + say(n % v) : "");
+  return String(n);
+}
+const ORD = { one: "first", two: "second", three: "third", five: "fifth", eight: "eighth", nine: "ninth", twelve: "twelfth" };
+const ordinal = (w) => { const p = w.split(" "), l = p.pop(); return [...p, ORD[l] || (l.endsWith("y") ? l.slice(0, -1) + "ieth" : l + "th")].join(" "); };
+const year = (n) => (n % 100 === 0 ? say(n / 100) + " hundred" : say(Math.floor(n / 100)) + " " + (n % 100 < 10 ? "oh " + ONES[n % 100] : say(n % 100)));
+const MONEY = { $: "dollars", "€": "euros", "£": "pounds" };
+function spellNumbers(text) {
+  return String(text || "")
+    .replace(/(\d+):(\d\d)\b/g, (_, h, m) => " " + say(+h) + (+m === 0 ? "" : " " + (+m < 10 ? "oh " + ONES[+m] : say(+m))) + " ")
+    .replace(/(R\$|[$€£])?\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(st|nd|rd|th)?(\s*(?:thousand|million|billion)\b)?/gi, (all, cur, int, dec, ord, big) => {
+      const plain = int.replace(/,/g, ""), n = +plain;
+      if (!Number.isFinite(n) || plain.length > 12) return all;
+      let w = !int.includes(",") && !dec && !ord && !cur && plain.length === 4 && ((n >= 1100 && n < 2000) || (n >= 2010 && n < 2100)) ? year(n) : say(n);
+      if (dec) w += " point " + [...dec].map((d) => ONES[+d]).join(" ");
+      if (ord) w = ordinal(w);
+      if (big) w += " " + big.trim().toLowerCase();
+      if (cur) w += " " + (MONEY[cur.slice(-1)] || "reais");
+      return " " + w + " ";
+    });
+}
+const SAME = { ok: "okay", percentage: "percent" };
 
 export function words(text) {
-  return (text || "")
+  return spellNumbers(text)
     .toLowerCase()
     .replace(/[’‘]/g, "'")
     .replace(/%/g, " percent")
+    .replace(/&/g, " and ")
     .replace(/[^a-z0-9' ]+/g, " ")
     .split(/\s+/)
     .filter(Boolean)
-    .map(w => NUM[w] || w);
+    .map(w => SAME[w] || w);
 }
 
 // Longest common subsequence alignment → which script words were heard.
@@ -27,7 +57,8 @@ export function align(scriptText, heardText) {
     else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
   }
   const missed = [...new Set(a.filter((w, k) => !heard[k] && w.length > 2))];
-  return { match: n ? Math.round((dp[0][0] / n) * 100) : 0, missed, scriptWords: a, heard };
+  const missedAt = a.map((w, k) => (!heard[k] && w.length > 2 ? k : -1)).filter((k) => k >= 0); // where, not only which
+  return { match: n ? Math.round((dp[0][0] / n) * 100) : 0, missed, missedAt, scriptWords: a, heard };
 }
 
 const FILLERS = ["um", "uh", "erm", "er", "ah", "hmm", "ne", "né", "tipo", "entao", "então", "assim"];
@@ -57,7 +88,7 @@ export function freeMetrics(text, sound) {
 export function readMetrics(script, text, sound) {
   const al = align(script, text);
   const f = freeMetrics(text, sound);
-  return { ...f, match: al.match, missed: al.missed.slice(0, 8) };
+  return { ...f, match: al.match, missed: al.missed.slice(0, 8), missedAt: al.missedAt.slice(0, 40) };
 }
 
 // Did the machine hear the target word (Machine Duel)?

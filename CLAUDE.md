@@ -39,6 +39,13 @@ recording stops (else the first replay plays in muffled call mode). Never proces
 denoiser (ScriptProcessor + 480-sample frames) cut tiny silent gaps into the voice. Players use `polishedURL(blob, id)`;
 `warmClips` prepares it as soon as a player is on screen, because phones block sound that starts after a delay.
 
+## Read-aloud check and takes
+
+`js/score.js` `words()` spells digits out (the speech model writes "91%", "40,000", "$15", "3:30", "2nd", years) so numbers
+said right are never "missed"; `align()` also returns `missedAt` (positions), and the details sheet marks only those places
+(re-checked from the transcript when it opens, so older results benefit too). Progress → Overview has "Compare your takes":
+each day's First Take and Hot Take players with what changed (`takesDays`, `drawTakes`).
+
 ## Tongue twisters
 
 `TWISTER_SETS` (js/content.js): 10 general ones (the default tab) + 5 per native language (pt, es, fr, zh, ar), shown
