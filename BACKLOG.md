@@ -45,3 +45,10 @@ Addresses: one landing page per course folder: speak.sharp-answers.com/leader (l
 American spelling). Each new folder goes into `LANDINGS` in sw.js. Also needed then: access codes tied to a course,
 one Hotmart product per course in the code service (today one `PRODUCT_ID`), and a landing button that opens the app
 on that course (e.g. `/?course=traveler#/start`). The main address can then show a small page listing the courses.
+
+## Matilda (Leader's female voice): finish recording next month
+- 1,520 of Leader's 2,634 sentences are recorded (December 2026 credits used up). When the ElevenLabs credits renew:
+  `NODE_USE_ENV_PROXY=1 node tools/prerender-eleven.mjs el_matilda`, then `node tools/prerender.mjs --manifest`, commit.
+  About 1,114 sentences / 63,000 characters left. At most 2 seeds per sentence; anything still flagged is listed in
+  `tools/noisy-review.json` for the owner to listen to.
+- Until then the app plays Adam for any sentence Matilda hasn't recorded (Settings → Voice shows how much is ready).

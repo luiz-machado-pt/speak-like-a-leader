@@ -18,6 +18,7 @@
     "id": "XrExE9yKIg1WjnnlVkGX",
     "model": "eleven_v4",
     "seed": 7,
-    "note": "Female course voice, offered next to Adam (Settings). No voice_settings, like Adam. Chosen by the owner from samples (December 2026)."
+    "note": "Female course voice, offered next to Adam (Settings). No voice_settings, like Adam. Chosen by the owner from samples (December 2026). tries: 2 seeds at most; takes still flagged are kept and listed in tools/noisy-review.json (the noise check over-flags her vowel starts: the owner listened to 10 flagged takes, all clean).",
+    "tries": 2
   }
 }
