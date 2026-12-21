@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "22.6";
+export const APP_VERSION = "22.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1927,7 +1927,15 @@ function stepRecord(day, idx, step) {
     max: step.seconds, target: step.target || 0, label: step.mode === "read" ? L("Tap and read aloud", "Toque e leia em voz alta") : L("Tap and speak", "Toque e fale"),
     echo: !!step.interrupt, // the app speaks during this take: keep the browser's echo cancellation on
     onTick: step.interrupt ? (t) => { if (!interrupted && t >= step.interrupt.at) { interrupted = true; const l = step.interrupt.lines; speak(l[Math.floor(Math.random() * l.length)], { voiceName: directorVoice() }); } } : null,
-    onBlob: async (blob) => {
+    onBlob: async (blob, secs) => {
+      // saved before anything else: if the phone reloads the page while checking a long take, it isn't lost
+      const key = `${day}:${idx}`;
+      try { await putClip("pending-take", blob); S.pendingTake = { key, at: Date.now(), secs: Math.round(secs || 0) }; persist(); } catch {}
+      await checkTake(blob);
+      if (S.pendingTake?.key === key) { delete S.pendingTake; persist(); delClip("pending-take"); }
+    }
+  });
+  async function checkTake(blob) {
       interrupted = false;
       q("[data-out]").innerHTML = "";
       const r = await processBlob(blob, q("[data-status]"));
@@ -1949,8 +1957,23 @@ function stepRecord(day, idx, step) {
       showResult(result, false);
       if (!result.pending) sfx(isBest(result) ? "best" : "ding");
       q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
-    }
-  });
+  }
+  // a take that was stopped but never checked (the page reloaded): offer to check it now
+  if (S.pendingTake?.key === `${day}:${idx}`) {
+    const pt = S.pendingTake, box = document.createElement("div");
+    box.className = "card accent pendingtake";
+    box.innerHTML = `<b>${L("Your last recording wasn't checked yet", "Sua última gravação ainda não foi verificada")}</b>
+      <span class="small">${L(`Recorded at ${new Date(pt.at).toLocaleTimeString(L("en-GB", "pt-BR"), { hour: "2-digit", minute: "2-digit" })}${pt.secs ? ` · ${fmtTime(pt.secs)}` : ""}. The phone closed the screen before the check finished.`, `Gravada às ${new Date(pt.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}${pt.secs ? ` · ${fmtTime(pt.secs)}` : ""}. O celular fechou a tela antes de terminar a verificação.`)}</span>
+      <div class="btnrow"><button class="btn primary" data-ptgo>${L("Check it now", "Verificar agora")}</button><button class="btn ghost" data-ptno style="background:#fff">${L("Discard", "Descartar")}</button></div>`;
+    q("[data-recbox]").before(box);
+    box.querySelector("[data-ptno]").onclick = () => { delete S.pendingTake; persist(); delClip("pending-take"); box.remove(); };
+    box.querySelector("[data-ptgo]").onclick = async () => {
+      const blob = await getClip("pending-take");
+      box.remove(); if (!blob) { delete S.pendingTake; persist(); return toast(L("That recording is no longer on this phone", "Essa gravação não está mais neste celular")); }
+      await checkTake(blob);
+      delete S.pendingTake; persist(); delClip("pending-take");
+    };
+  }
   // With an example to read, the recorder card carries the instruction, right under the example (until recorded)
   if (step.mode === "read" && !prev?.metrics) {
     const rb = q("[data-recbox]"); rb.classList.add("recdock");
