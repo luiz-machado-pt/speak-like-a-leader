@@ -57,8 +57,9 @@ export class Recorder {
 // The stored recording is the original. What the learner hears, and what the app analyses, is a polished copy made in
 // one pass over the whole recording (no live processing, so nothing is cut or delayed):
 //   1. rumble below the voice removed (high-pass at 80 Hz) and the level centred;
-//   2. background noise reduced with RNNoise (js/vendor/rnnoise.js, open source, on the phone), only when the room is
-//      noisy, and with 10% of the original kept, so consonant details (t, s, th, endings) stay crisp;
+//   2. background noise reduced with RNNoise (js/vendor/rnnoise.js, open source, on the phone) in every recording, with
+//      10% of the original kept while the learner speaks, so consonant details (t, s, th, endings) stay crisp; in the
+//      pauses what is left of the room (hiss, echo tails) is lowered by 12 dB, never within a word (speechMask);
 //   3. the voice brought to the course voices' loudness with plain gain (no compression); only rare bursts (a hard "p")
 //      are turned down for a few milliseconds, so they never distort;
 //   4. 8 ms fades at the edges (no click).
@@ -114,7 +115,26 @@ function denoise(x) {
   const a = Math.max(0, loud - 12000), b = Math.min(x.length - 1000, loud + 12000);
   for (let lag = 0; lag <= 960; lag += 8) { let c = 0; for (let i = a; i < b; i += 2) c += x[i] * (wet[i + lag] || 0); if (c > bestC) { bestC = c; best = lag; } }
   const out = new Float32Array(x.length);
-  for (let i = 0; i < x.length; i++) out[i] = 0.9 * (wet[i + best] || 0) + 0.1 * x[i];
+  for (let i = 0; i < x.length; i++) out[i] = wet[i + best] || 0;
+  return out;
+}
+// Where the voice is: 10 ms steps, 1 while speaking (with 150 ms before each word and 300 ms after, so no onset or
+// ending is ever touched), easing to 0 in the pauses. Used to keep 10% of the original only while speaking, and to
+// lower what is left of the room (hiss, echo tails) in the pauses by 12 dB.
+function speechMask(y) {
+  const n = 480, r = frameRms(y, n), v = pct(r, 0.9) || 1e-6, f = pct(r, 0.1) || 1e-7;
+  const thr = Math.max(v * 0.06, f * 3); // about -24 dB under the voice, and clearly over the room
+  const on = r.map((e) => e > thr), pre = 15, post = 30, m = new Float32Array(r.length);
+  for (let i = 0; i < r.length; i++) if (on[i]) for (let k = Math.max(0, i - pre); k <= Math.min(r.length - 1, i + post); k++) m[k] = 1;
+  // ease in and out over about 60 ms (6 steps): no audible switching
+  const out = new Float32Array(y.length);
+  let g = m[0];
+  for (let i = 0; i < r.length; i++) {
+    const t = m[i], next = g + (t - g) * (t > g ? 0.5 : 0.17);
+    for (let k = 0; k < n; k++) out[i * n + k] = g + (next - g) * (k / n);
+    g = next;
+  }
+  for (let i = r.length * n; i < y.length; i++) out[i] = g;
   return out;
 }
 export async function polishSamples(blob) {
@@ -124,7 +144,14 @@ export async function polishSamples(blob) {
   const r = frameRms(x), floor = pct(r, 0.1) || 1e-6, voice = pct(r, 0.9) || 1e-6;
   if (!rnn) await Promise.race([loadDenoiser(), new Promise((res) => setTimeout(res, 1500))]);
   let y = x;
-  if (rnn && 20 * Math.log10(voice / floor) < 38) { try { y = denoise(x); } catch { y = x; } } // a quiet room needs no denoising
+  // every recording is cleaned, quiet room or not (a quiet room turned up to the course level was hissier than a noisy one)
+  if (rnn) {
+    try {
+      const wet = denoise(x), m = speechMask(wet), floorK = 0.25; // pauses: -12 dB of what is left
+      y = new Float32Array(x.length);
+      for (let i = 0; i < x.length; i++) { const a = m[i]; y[i] = (0.9 * wet[i] + 0.1 * x[i] * a) * (floorK + (1 - floorK) * a); }
+    } catch { y = x; }
+  }
   // the course level: speaking parts at the same loudness as the course voices (Adam, Sarah, Matilda: about -15.5 dBFS
   // measured the same way), so a learner's take never sounds quieter or louder than the voice they copy
   const ry = frameRms(y), vy = pct(ry, 0.9) || 1e-6;
