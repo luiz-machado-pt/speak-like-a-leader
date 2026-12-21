@@ -31,8 +31,8 @@ Syntax-check JS as modules (`node --check` on a `.js` file is too lenient here):
 The learner's own recordings must sound clean but unchanged, so they can hear the small details of their pronunciation (owner).
 `js/audio.js`: `Recorder` records the plain microphone (no browser noise suppression or auto gain; echo cancellation only
 when the app speaks during the take, `start({ echo: true })`) at 128 kbps, and the original is what's stored. `polishSamples`
-makes the copy the learner hears and the app analyses, in one pass after recording: 80 Hz high-pass, RNNoise only in a noisy
-room (90% cleaned + 10% original, lined up), plain gain to the course voices' loudness
+makes the copy the learner hears and the app analyses, in one pass after recording: 80 Hz high-pass, RNNoise on every recording
+(90% cleaned + 10% original while speaking, lined up; pauses 12 dB lower, `speechMask`; a quiet room turned up to course level used to be the hissiest), plain gain to the course voices' loudness
 (-15.5 dBFS of speech, measured like Adam/Sarah/Matilda; `COURSE_LEVEL`) with a 5 ms look-ahead limiter for rare bursts, 8 ms fades.
 Same volume for course audio and learner takes is an owner rule. iPhone: `audioSession.type` goes back to "playback" when a
 recording stops (else the first replay plays in muffled call mode). Never process live: the v21.0 live
