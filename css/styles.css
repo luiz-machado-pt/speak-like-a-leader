@@ -817,3 +817,9 @@ main:has([data-rec] .sq) [data-readbox] { max-height: 52vh; }
 .medal { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 15px; }
 .medal b { font-size: 14px; }
 .medal.none { opacity: .4; }
+/* Monday recap on Today */
+.recap { gap: 10px; }
+.recapnums { display: flex; gap: 10px; }
+.recapnums > div { flex: 1; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; }
+.recapnums b { font-family: var(--head); font-size: 24px; line-height: 1.1; }
+.recapnums span { font-size: 12px; color: var(--muted); }
