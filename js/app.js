@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "22.3";
+export const APP_VERSION = "22.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2741,9 +2741,20 @@ function pastHTML(me) {
   if (last?.rank) out += `<p class="small ranklast">${last.rank <= 3 ? `${MEDAL[last.rank]} ` : ""}${(last.points != null ? L(`Last week you finished ${ordinal(last.rank)} with ${last.points} points.`, `Na semana passada você terminou em ${ordinal(last.rank)} com ${last.points} pontos.`) : L(`Last week you finished ${ordinal(last.rank)}.`, `Na semana passada você terminou em ${ordinal(last.rank)}.`))}</p>`;
   if (medals.length) {
     const n = (r) => medals.filter((m) => m.rank === r).length;
-    out += `<div class="medals"><span class="label">${L("Your medals", "Suas medalhas")}</span><div class="medalrow">${[1, 2, 3].map((r) => `<span class="medal${n(r) ? "" : " none"}" aria-label="${L(`${n(r)} × ${ordinal(r)} place`, `${n(r)} × ${ordinal(r)} lugar`)}">${MEDAL[r]}<b>${n(r)}</b></span>`).join("")}</div></div>`;
+    out += `<div class="medals"><span class="label">${L("Your medals", "Suas medalhas")}</span><div class="medalrow">${[1, 2, 3].map((r) => `<button type="button" class="medal${n(r) ? "" : " none"}" data-medal="${r}" aria-label="${L(`${n(r)} × ${ordinal(r)} place: see the weeks`, `${n(r)} × ${ordinal(r)} lugar: ver as semanas`)}">${MEDAL[r]}<b>${n(r)}</b></button>`).join("")}</div></div>`;
   }
   return out;
+}
+// Tap a medal: the weeks it was won (Monday to Sunday), with the points; the other medals are listed below.
+function openMedals(medals, first) {
+  const range = (w) => { const a = new Date(w + "T12:00:00"), b = new Date(a); b.setDate(a.getDate() + 6); const f = (d, o) => d.toLocaleDateString(L("en-GB", "pt-BR"), o);
+    return a.getMonth() === b.getMonth() ? `${f(a, { day: "numeric" })}–${f(b, { day: "numeric", month: "short", year: "numeric" })}` : `${f(a, { day: "numeric", month: "short" })} – ${f(b, { day: "numeric", month: "short", year: "numeric" })}`; };
+  const ord = [first, ...[1, 2, 3].filter((r) => r !== first)];
+  const rows = ord.flatMap((r) => medals.filter((m) => m.rank === r).sort((x, y) => y.week.localeCompare(x.week)));
+  openSheet(L("Your medals", "Suas medalhas"), rows.length
+    ? `<ul class="medallist">${rows.map((m) => `<li><span class="mm">${MEDAL[m.rank]}</span><span class="mt"><b>${L(`${ordinal(m.rank)} place`, `${ordinal(m.rank)} lugar`)}</b><span class="small muted">${L("Week of", "Semana de")} ${esc(range(m.week))}</span></span><span class="mp">${m.points != null ? L(`${m.points} pts`, `${m.points} pts`) : ""}</span></li>`).join("")}</ul>
+       <p class="small muted">${L("Medals from your last 12 weeks in the ranking, by points.", "Medalhas das suas últimas 12 semanas no ranking, por pontos.")}</p>`
+    : `<p class="small">${L("No medals yet. Finish a week in the top 3 to win one.", "Ainda sem medalhas. Termine uma semana entre os 3 primeiros para ganhar uma.")}</p>`);
 }
 function wireRankSection(box) {
   if (!box) return;
@@ -2751,6 +2762,7 @@ function wireRankSection(box) {
   const draw = (j) => {
     body.innerHTML = rankBodyHTML(j);
     box.querySelector("[data-rankchip]").hidden = !(j.me?.rank === 1 && (j.by === "minutes" ? j.me.minutes : j.me.points) > 0); // only when really 1st this week
+    body.querySelectorAll("[data-medal]").forEach((b) => (b.onclick = () => openMedals(j.me?.medals || [], +b.dataset.medal)));
     const jb = body.querySelector("[data-rankjoin]");
     if (jb) jb.onclick = () => openRankSheet(() => load());
   };
