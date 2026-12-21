@@ -877,3 +877,8 @@ button.medal { font: inherit; color: inherit; cursor: pointer; }
 .goalopt span { font-weight: 600; }
 .goalopt small { color: var(--muted); font-size: 12px; }
 .goalopt.on { border-color: var(--hl); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hl) 14%, transparent); }
+/* Cancel a take while recording (throws it away, back to the start) */
+.recmini .row:has(.reccancel) { flex-wrap: wrap; }
+.reccancel { margin-left: auto; border: 1px solid var(--line); background: #fff; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
+.reccancel:active { background: var(--soft, #f3f4f8); }
+.reccancel[hidden] { display: none; }

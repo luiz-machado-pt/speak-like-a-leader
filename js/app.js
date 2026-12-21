@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "22.9";
+export const APP_VERSION = "23.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -508,19 +508,30 @@ function timeBar(max, target = 0) {
   };
 }
 
-function mountRecorder(el, { max = 60, target = 0, label = L("Tap to record", "Toque para gravar"), onBlob, onTick = null, echo = false }) {
+function mountRecorder(el, { max = 60, target = 0, label = L("Tap to record", "Toque para gravar"), onBlob, onTick = null, onCancel = null, echo = false }) {
   const tb = timeBar(max, target);
   el.innerHTML = `
     <div class="stack" style="gap:8px">
       <div class="recmini"><button class="recbtn" data-rec aria-label="${L("Start recording", "Começar a gravar")}">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"')}</button>
-        <div class="stack" style="flex:1;gap:2px;min-width:0"><div class="row" style="gap:12px;align-items:baseline"><span class="timer" style="font-size:30px;text-align:left" data-timer>0:00</span><span class="small muted" data-state>${esc(label)}</span></div>
+        <div class="stack" style="flex:1;gap:2px;min-width:0"><div class="row" style="gap:12px;align-items:baseline"><span class="timer" style="font-size:30px;text-align:left" data-timer>0:00</span><span class="small muted" data-state>${esc(label)}</span><button type="button" class="reccancel" data-reccancel hidden>${L("Cancel", "Cancelar")}</button></div>
         <div class="wave grey" data-wave style="justify-content:flex-start">${"<i></i>".repeat(36)}</div></div></div>
       ${tb.html}
     </div>`;
   tb.mount(el);
   const btn = el.querySelector("[data-rec]"), timer = el.querySelector("[data-timer]"), wave = el.querySelector("[data-wave]"), st = el.querySelector("[data-state]");
-  const bars = [...wave.children];
+  const bars = [...wave.children], cx = el.querySelector("[data-reccancel]");
   let rec = null, raf = 0, limit = 0, hist = new Array(36).fill(0);
+  // Cancel: throw this take away (nothing is saved or checked) and go back to the start
+  cx.onclick = () => {
+    if (!rec) return;
+    cancelAnimationFrame(raf); clearTimeout(limit);
+    rec.cancel(); rec = null; stopSpeech();
+    cx.hidden = true; timer.textContent = "0:00"; tb.reset();
+    btn.innerHTML = I.mic.replace('stroke="currentColor"', 'stroke="#fff"'); btn.setAttribute("aria-label", L("Start recording", "Começar a gravar"));
+    st.className = "small muted"; st.textContent = L("Cancelled. Tap to start again", "Cancelada. Toque para começar de novo");
+    hist.fill(0); bars.forEach((b) => (b.style.height = "")); wave.classList.add("grey");
+    onCancel?.();
+  };
   async function begin() {
     stopSpeech();
     rec = new Recorder();
@@ -528,6 +539,7 @@ function mountRecorder(el, { max = 60, target = 0, label = L("Tap to record", "T
     btn.innerHTML = '<span class="sq"></span>'; btn.setAttribute("aria-label", L("Stop recording", "Parar a gravação"));
     wave.classList.remove("grey");
     st.className = "recdot"; st.textContent = L("Recording", "Gravando");
+    cx.hidden = false;
     tb.reset();
     // stop at the limit even if the screen stops drawing frames
     clearTimeout(limit); limit = setTimeout(() => end(), max * 1000 + 150);
@@ -548,6 +560,7 @@ function mountRecorder(el, { max = 60, target = 0, label = L("Tap to record", "T
     cancelAnimationFrame(raf); clearTimeout(limit);
     if (!rec) return;
     const r = rec; rec = null; // stop at once: the button and label change straight away
+    cx.hidden = true;
     const secs = Math.min(max, r.elapsed());
     timer.textContent = fmtTime(secs);
     btn.innerHTML = I.mic.replace('stroke="currentColor"', 'stroke="#fff"'); btn.setAttribute("aria-label", L("Record again", "Gravar de novo"));
@@ -1966,6 +1979,7 @@ function stepRecord(day, idx, step) {
   mountRecorder(q("[data-recbox]"), {
     max: step.seconds, target: step.target || 0, label: step.mode === "read" ? L("Tap and read aloud", "Toque e leia em voz alta") : L("Tap and speak", "Toque e fale"),
     echo: !!step.interrupt, // the app speaks during this take: keep the browser's echo cancellation on
+    onCancel: () => { interrupted = false; },
     onTick: step.interrupt ? (t) => { if (!interrupted && t >= step.interrupt.at) { interrupted = true; const l = step.interrupt.lines; speak(l[Math.floor(Math.random() * l.length)], { voiceName: directorVoice() }); } } : null,
     onBlob: async (blob, secs) => {
       // saved before anything else: if the phone reloads the page while checking a long take, it isn't lost
