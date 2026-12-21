@@ -742,8 +742,17 @@ async function rankGet(req, env, by) {
     // the gap to pass them: points, or whole minutes
     if (n) next = { name: n.name, gap: by === "minutes" ? Math.max(1, Math.ceil((n.val - pl.val + 1) / 60)) : n.val - pl.val + 1 };
   }
-  const last = pref?.opt_in ? (await rankPlace(env, prevWeek(week), 7, me.id, "points")).rank : null;
-  out.me = { rank: pl.rank, points: pl.pts, minutes: mins(pl.sec), on: !!pref?.opt_in, name: pref?.name || "", next, last: last ? { rank: last } : null };
+  // past weeks: last week's place and the medals (top 3 by points) of the last 12 weeks the learner took part in
+  let last = null; const medals = [];
+  if (pref?.opt_in) {
+    const weeks = (await DB.prepare("SELECT week FROM ranking WHERE id = ? AND week < ? ORDER BY week DESC LIMIT 12").bind(me.id, week).all()).results || [];
+    for (const { week: w } of weeks) {
+      const p = await rankPlace(env, w, 7, me.id, "points");
+      if (w === prevWeek(week) && p.rank) last = { rank: p.rank, points: p.pts };
+      if (p.rank && p.rank <= 3) medals.push({ week: w, rank: p.rank, points: p.pts });
+    }
+  }
+  out.me = { rank: pl.rank, points: pl.pts, minutes: mins(pl.sec), on: !!pref?.opt_in, name: pref?.name || "", next, last, medals };
   return json(out, 200, { ...cors(), "cache-control": "private, no-store" });
 }
 
