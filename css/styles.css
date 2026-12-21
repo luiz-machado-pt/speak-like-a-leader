@@ -830,3 +830,7 @@ button.medal { font: inherit; color: inherit; cursor: pointer; }
 .medallist .mm { font-size: 26px; }
 .medallist .mt { flex: 1; display: flex; flex-direction: column; }
 .medallist .mp { font-weight: 700; }
+/* example picker: the length under each number */
+.pickcol { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pickwords { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.pickmeta { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
