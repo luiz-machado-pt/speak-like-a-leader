@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "22.2";
+export const APP_VERSION = "22.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -893,8 +893,41 @@ const homeImg = (n) => new URL(`img/home/${n}.jpg`, location.href).href;
 // The Today photo follows the learner's industry: [file in img/home, focus point]
 const HERO_PHOTOS = { food: ["kitchen", "52% 0%"], tech: ["tech-meeting", "74% 30%", "bright"], sales: ["sales", "50% 40%"], marketing: ["marketing-board", "40% 30%"], finance: ["finance-charts", "52% 30%", "bright"], hr: ["hr", "52% 30%"], ops: ["ops", "50% 30%", "bright"], health: ["health-doctor", "46% 30%"] };
 const heroPhoto = () => HERO_PHOTOS[S.profile.industry] || ["business", "58% 30%"];
+// ---------- Monday recap: last week's points, minutes and ranking place, once at the start of a new week ----------
+// The week starts on Monday (like the ranking). At the first open of a week, last week's totals are kept in S.recap.
+function mondayOf(d = new Date()) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); }
+function weekTick() {
+  const wk = mondayOf();
+  if (S.week?.id === wk) return;
+  if (S.week?.id) {
+    const points = Math.max(0, (S.xp || 0) - (S.week.xp0 || 0)), minutes = Math.round(Math.max(0, (S.talkSeconds || 0) - (S.week.talk0 || 0)) / 60);
+    S.recap = points || minutes ? { week: S.week.id, points, minutes } : null;
+  }
+  S.week = { id: wk, xp0: S.xp || 0, talk0: S.talkSeconds || 0 }; persist();
+}
+function recapCard() {
+  const r = S.recap; if (!r || r.seen) return "";
+  return `<section class="card textcard recap" data-recap>
+    <div class="row between"><span class="label">${L("Your week in review", "Sua semana em resumo")}</span><button class="icon-btn" data-recapclose aria-label="${L("Close", "Fechar")}">${I.close}</button></div>
+    <div class="recapnums"><div><b>${r.points}</b><span>${L("points", "pontos")}</span></div><div><b>${r.minutes}</b><span>${L(r.minutes === 1 ? "minute spoken" : "minutes spoken", r.minutes === 1 ? "minuto falado" : "minutos falados")}</span></div><div data-recapplace hidden><b></b><span>${L("in the ranking", "no ranking")}</span></div></div>
+    <p class="small">${L(`A new week starts now. Can you beat ${r.points} points?`, `Uma nova semana começa agora. Consegue passar de ${r.points} pontos?`)}</p>
+    <button class="btn primary block" data-recapgo>${L("Let's go", "Vamos lá")}</button></section>`;
+}
+function wireRecap() {
+  const box = app.querySelector("[data-recap]"); if (!box) return;
+  const done = () => { S.recap.seen = true; persist(); box.remove(); };
+  box.querySelector("[data-recapclose]").onclick = done; box.querySelector("[data-recapgo]").onclick = done;
+  // last week's place, when the learner is in the ranking (the server knows it)
+  if (syncOn()) rankGet("points").then((j) => {
+    const last = j?.me?.last; if (!last?.rank || !box.isConnected) return;
+    const el = box.querySelector("[data-recapplace]"); el.hidden = false;
+    el.querySelector("b").textContent = ordinal(last.rank);
+    el.querySelector("span").textContent = `${{ 1: "🥇 ", 2: "🥈 ", 3: "🥉 " }[last.rank] || ""}${L("in the ranking", "no ranking")}`;
+  }).catch(() => {});
+}
 function home() {
   if (!S.profile.onboarded) return onboarding();
+  weekTick();
   document.documentElement.dataset.home = "photo"; // white page, photo Today card and posters
   const n = currentDay(), D = dayDef(n);
   const stepNames = D.steps.map(stepLabel);
@@ -907,6 +940,7 @@ function home() {
         <button class="hstat" data-ptsinfo><span class="hico pts">★</span><b>${S.xp}</b><span>${L("points", "pontos")}</span></button>
       </div>
     </header>
+    ${recapCard()}
     <section class="hero${heroPhoto()[2] ? " bright" : ""}" style="--hero-img:url(${homeImg(heroPhoto()[0])});--hero-pos:${heroPhoto()[1]}">
       <div class="herochips"><span class="hchip">${esc(dayLabel(D))}</span><span class="hchip">${L("Week", "Semana")} ${D.week} · ${weekName(D.week)}</span><span class="hchip">${D.minutes} min</span></div>
       <div class="herodays" aria-label="${L("This week", "Esta semana")}">${ALL.filter((d) => d.week === D.week).map((d) => { const done = S.days[d.day]?.done, now = d.day === n, boss = d.boss || /boss/i.test(d.label || "");
@@ -936,6 +970,7 @@ function home() {
   fillRankMini(app.querySelector("[data-rankmini]"));
   wireInstallCard();
   wireCodeClaim(app.querySelector(".codecard [data-codeclaim]"), () => home());
+  wireRecap();
   app.querySelector("[data-steps]").onclick = () => openSheet(L("Today's plan", "Plano de hoje"), `<ol class="steps">${stepNames.map((x, i) => `<li><span class="n">${i + 1}</span><span style="flex:1">${esc(x)}</span></li>`).join("")}</ol>
     <p class="small muted">${S.profile.mode === "listen" ? L("Listen mode turns these into a quiet audio episode.", "O modo Ouvir transforma estas etapas num episódio de áudio para ouvir em silêncio.") : L("About " + D.minutes + " minutes, most of it speaking out loud.", "Cerca de " + D.minutes + " minutos, quase todos falando em voz alta.")}</p>`);
   app.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { S.profile.mode = b.dataset.mode; persist(); home(); }));
