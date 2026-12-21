@@ -20,10 +20,12 @@ const BASE = "http://localhost:8765/";
 const out = (lang, name) => { const d = new URL(`../launch/shots/${SIZE}/${lang}/`, import.meta.url); fs.mkdirSync(d, { recursive: true }); return new URL(`${name}${SUFFIX}.png`, d).pathname; };
 
 const day = (n) => new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+const monday = () => { const x = new Date(); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); };
 const res = (match, extra = {}) => ({ at: Date.now() - 2 * 864e5, metrics: { match, wpm: 132, fillersPerMin: 1.2, words: 120, speakSeconds: 55, pauses: 6, ...extra } });
 const STATE = (lang) => ({
   profile: { name: "Ana", industry: "marketing", onboarded: true, lang, tester: false, unlockAll: true, voice: "" }, // unlockAll: a buyer's view, with everything open (no "Locked" badges)
   xp: 186, talkSeconds: 14 * 60, streak: 2, lastDay: day(0),
+  week: { id: monday(), xp0: 60, talk0: 0 }, // 126 of the 300-point weekly goal on Home
   days: {
     1: { done: true, completedAt: Date.now() - 2 * 864e5, steps: { 0: res(null, { words: 95, wpm: 152, fillersPerMin: 4.1 }), 2: res(86) } },
     2: { done: true, completedAt: Date.now() - 864e5, steps: { 1: res(null, { words: 110, wpm: 138, fillersPerMin: 2.2 }), 3: res(93), 5: res(95) } },
