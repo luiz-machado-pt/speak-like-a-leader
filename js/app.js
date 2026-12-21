@@ -2232,13 +2232,8 @@ function stepDrill(day, idx, step) {
         const r = await processBlob(blob, res, { words: isEmph });
         if (!r.sound) return (res.textContent = r.error);
         if (noVoice(r)) return (res.innerHTML = `<span class="chip miss">${L("We couldn't hear you. Check the microphone and try again.", "Não conseguimos ouvir você. Confira o microfone e tente de novo.")}</span>`);
-<<<<<<< HEAD
-        addTalk(r.sound.speakSeconds); addXP(3);
-        const id = `${CP}d${day}s${idx}i${i}`; await putClip(id, blob);
-=======
         addTalk(r.sound.speakSeconds); addXP(3, "drills");
-        const id = `d${day}s${idx}i${i}`; await putClip(id, blob);
->>>>>>> d91785c0 (Points sheet: total, this week vs before, and where the points come from (v23.2))
+        const id = `${CP}d${day}s${idx}i${i}`; await putClip(id, blob);
         if (isEmph) {
           const e2 = emphasisResult(it.text, r);
           res.innerHTML = e2.html;
@@ -3203,15 +3198,9 @@ function settings() {
           close();
           // a fresh start: progress, points, time, streak, Leader Studio, practice and every recording (the backup follows: mergeProgress)
           Object.assign(S, { days: {}, baseline: {}, rating: {}, cards: [], sounds: [], xp: 0, talkSeconds: 0, streak: 0, lastDay: null, restartedAt: Date.now() });
-<<<<<<< HEAD
-          for (const k of ["studio", "twTries", "linesLater"]) delete S[k];
+          for (const k of ["studio", "twTries", "linesLater", "xpBy"]) delete S[k];
           listClips().then((ids) => ids.filter((id) => (CP ? String(id).startsWith(CP) : !/^traveler-/.test(id))).forEach(delClip));
           S.profile[IND] = to; persist(); toast(L("New industry: the course starts again at Day 1", "Nova área: o curso recomeça no Dia 1")); location.hash = "#/";
-=======
-          for (const k of ["studio", "twTries", "linesLater", "xpBy"]) delete S[k];
-          listClips().then((ids) => ids.forEach(delClip));
-          S.profile.industry = to; persist(); toast(L("New industry: the course starts again at Day 1", "Nova área: o curso recomeça no Dia 1")); location.hash = "#/";
->>>>>>> d91785c0 (Points sheet: total, this week vs before, and where the points come from (v23.2))
         };
       });
       return;
