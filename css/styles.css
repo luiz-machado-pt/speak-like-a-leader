@@ -809,3 +809,11 @@ main:has([data-rec] .sq) [data-readbox] { max-height: 52vh; }
 [data-dayinfo] b::first-letter { text-transform: uppercase; }
 .takedays .chip:disabled { opacity: .45; cursor: default; }
 .wkseg button:disabled { opacity: .45; }
+/* ranking: last week and medals */
+.ranklast { margin: 2px 0 0; color: var(--ink); }
+.medals { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.medals .label { margin: 0; }
+.medalrow { display: flex; gap: 8px; }
+.medal { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; background: #fff; border: 1px solid var(--line); font-size: 15px; }
+.medal b { font-size: 14px; }
+.medal.none { opacity: .4; }

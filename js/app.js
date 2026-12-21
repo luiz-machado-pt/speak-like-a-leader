@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "22.1";
+export const APP_VERSION = "22.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2671,7 +2671,7 @@ const ordinal = (n) => (isPT() ? `${n}º` : n + ((n % 100 > 10 && n % 100 < 14) 
 function rankSectionHTML() {
   if (!syncOn()) return "";
   return `<section class="card textcard rankcard" data-rank aria-labelledby="rankh">
-    <div class="row between" style="gap:8px"><h2 class="rankh" id="rankh">${L("This week's ranking", "Ranking da semana")}</h2><span class="chip on rankchip" data-rankchip hidden>${L("Leader of the week", "Líder da semana")}</span></div>
+    <div class="row between" style="gap:8px"><h2 class="rankh" id="rankh">${L("This week's ranking", "Ranking da semana")}</h2><span class="chip on rankchip" data-rankchip hidden>🥇 ${L("You're leading", "Você está na frente")}</span></div>
     <div class="seg2" role="tablist" aria-label="${L("Rank by", "Ordenar por")}"><button role="tab" data-rby="points" class="${rankBy === "points" ? "on" : ""}" aria-selected="${rankBy === "points"}">${L("Points", "Pontos")}</button><button role="tab" data-rby="minutes" class="${rankBy === "minutes" ? "on" : ""}" aria-selected="${rankBy === "minutes"}">${L("Minutes", "Minutos")}</button></div>
     <div class="stack" style="gap:10px" data-rankbody aria-live="polite"></div>
     <p class="small muted">${L("Starts again every Monday.", "Começa de novo toda segunda-feira.")}</p></section>`;
@@ -2695,14 +2695,27 @@ function rankBodyHTML(j) {
     line = `<div class="stack" style="gap:8px"><p class="small rankme">${me ? L(`You: ${mine} this week. Join the ranking to appear.`, `Você: ${mine} esta semana. Entre no ranking para aparecer.`) : L("Join the ranking to appear.", "Entre no ranking para aparecer.")}</p>
       <button class="btn small ghost" style="align-self:flex-start;background:#fff" data-rankjoin>${L("Join the ranking", "Entrar no ranking")}</button></div>`;
   }
-  return list + line;
+  return list + line + pastHTML(me);
+}
+// Last week's place and the medals won (top 3 by points), so a good week is remembered after Monday's reset.
+const MEDAL = { 1: "🥇", 2: "🥈", 3: "🥉" };
+function pastHTML(me) {
+  if (!me) return "";
+  const last = me.last, medals = me.medals || [];
+  let out = "";
+  if (last?.rank) out += `<p class="small ranklast">${last.rank <= 3 ? `${MEDAL[last.rank]} ` : ""}${(last.points != null ? L(`Last week you finished ${ordinal(last.rank)} with ${last.points} points.`, `Na semana passada você terminou em ${ordinal(last.rank)} com ${last.points} pontos.`) : L(`Last week you finished ${ordinal(last.rank)}.`, `Na semana passada você terminou em ${ordinal(last.rank)}.`))}</p>`;
+  if (medals.length) {
+    const n = (r) => medals.filter((m) => m.rank === r).length;
+    out += `<div class="medals"><span class="label">${L("Your medals", "Suas medalhas")}</span><div class="medalrow">${[1, 2, 3].map((r) => `<span class="medal${n(r) ? "" : " none"}" aria-label="${L(`${n(r)} × ${ordinal(r)} place`, `${n(r)} × ${ordinal(r)} lugar`)}">${MEDAL[r]}<b>${n(r)}</b></span>`).join("")}</div></div>`;
+  }
+  return out;
 }
 function wireRankSection(box) {
   if (!box) return;
   const body = box.querySelector("[data-rankbody]");
   const draw = (j) => {
     body.innerHTML = rankBodyHTML(j);
-    box.querySelector("[data-rankchip]").hidden = !(j.me?.last?.rank && j.me.last.rank <= 3);
+    box.querySelector("[data-rankchip]").hidden = !(j.me?.rank === 1 && (j.by === "minutes" ? j.me.minutes : j.me.points) > 0); // only when really 1st this week
     const jb = body.querySelector("[data-rankjoin]");
     if (jb) jb.onclick = () => openRankSheet(() => load());
   };
