@@ -882,3 +882,44 @@ button.medal { font: inherit; color: inherit; cursor: pointer; }
 .reccancel { margin-left: auto; border: 1px solid var(--line); background: #fff; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 5px 12px; border-radius: 999px; cursor: pointer; white-space: nowrap; }
 .reccancel:active { background: var(--soft, #f3f4f8); }
 .reccancel[hidden] { display: none; }
+/* Today header: greeting with streak and points as compact pills */
+.hrow { display: flex; align-items: center; gap: 12px; }
+.hrow .hhello { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hpills { display: flex; gap: 6px; flex: none; }
+.hpill { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px 0 5px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--ink); font: inherit; cursor: pointer; box-shadow: 0 1px 2px rgba(15,18,34,.04), 0 8px 18px -14px rgba(15,18,34,.35); }
+.hpill .hico { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #FFF1E6; color: #F07A2B; font-size: 14px; }
+.hpill .hico svg { width: 16px; height: 16px; }
+.hpill .hico.pts { background: color-mix(in srgb, var(--hl) 12%, #fff); color: var(--hl); }
+.hpill b { font-family: var(--head); font-size: 16px; letter-spacing: -.01em; }
+/* You vs. your Day 1 */
+.vscard { --up: #0E9F6E; display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 16px; border-radius: 24px; text-decoration: none; color: var(--ink); background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(15,18,34,.04), 0 18px 40px -28px rgba(15,18,34,.4); position: relative; overflow: hidden; }
+.vscard.better { background: radial-gradient(120% 120% at 100% 0%, #E9F8F1 0%, #fff 55%), #fff; border-color: #D5EFE3; }
+.vshead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.vslabel { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.vschip { font-size: 12px; font-weight: 700; color: var(--up); background: #E3F6EE; padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
+.vsmain { display: flex; flex-direction: column; gap: 2px; }
+.vsbig { display: flex; align-items: baseline; gap: 4px; flex-wrap: wrap; }
+.vsbig .vsname { width: 100%; font-size: 14px; font-weight: 600; color: var(--muted); }
+.vsbig b { font-family: var(--head); font-size: 46px; line-height: 1; letter-spacing: -.04em; }
+.vsbig .vsunit { font-family: var(--head); font-size: 22px; font-weight: 700; color: var(--muted); }
+.vsdelta { margin-left: 8px; align-self: center; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--surface); color: var(--muted); }
+.vsdelta.up { background: #E3F6EE; color: var(--up); }
+.vsnote { font-size: 13px; color: var(--muted); }
+.vsbars { display: flex; flex-direction: column; gap: 8px; }
+.vsbar { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; gap: 10px; font-size: 13px; }
+.vsbar span { color: var(--muted); font-weight: 600; }
+.vsbar i { height: 10px; border-radius: 999px; background: var(--surface); overflow: hidden; }
+.vsbar em { display: block; height: 100%; border-radius: inherit; background: #C9CDD8; }
+.vsbar.now em { background: linear-gradient(90deg, #5FD3A5, var(--up)); }
+.vscard:not(.better) .vsbar.now em { background: linear-gradient(90deg, #F5C26B, #E0962B); }
+.vsbar b { text-align: right; font-weight: 700; }
+.vsrest { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.vsmini { display: flex; align-items: center; gap: 10px; padding: 10px 0 0; font-size: 14px; }
+.vsmini + .vsmini { padding-top: 8px; }
+.vsmname { font-weight: 600; flex: 1; min-width: 0; }
+.vsmval s { color: var(--muted); }
+.vsmval b { font-weight: 700; }
+.vsmval small { color: var(--muted); margin-left: 2px; }
+.vstag { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--surface); color: var(--muted); white-space: nowrap; }
+.vstag.up { background: #E3F6EE; color: var(--up); }
+.vstag.down { background: #FDF1DE; color: #B66A10; }
