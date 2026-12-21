@@ -302,7 +302,20 @@ async function refreshRevoked() {
 const hasAccess = () => !!S.profile.unlockAll || codeOk(S.license?.code);
 const needsCode = (n) => n > FREE_DAYS && !hasAccess();
 function fmtTime(s) { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
-function addXP(n) { S.xp += n; persist(); }
+function addXP(n) { S.xp += n; persist(); goalCheck(); }
+// ---------- weekly personal goal: points this week (since Monday) against a goal the learner picks ----------
+const GOAL_LEVELS = [[150, "Light", "Leve"], [300, "Steady", "Constante"], [500, "Ambitious", "Ambiciosa"], [800, "Intense", "Intensa"]];
+const GOAL_BONUS = 50;
+const goalTarget = () => S.goal?.target || 300;
+const weekPoints = () => Math.max(0, (S.xp || 0) - (S.week?.xp0 ?? S.xp ?? 0) - (S.week?.goalHit ? GOAL_BONUS : 0));
+const goalRun = () => (S.goalRun && (S.goalWeek === mondayOf() || S.goalWeek === mondayOf(new Date(Date.now() - 7 * 864e5))) ? S.goalRun : 0);
+function goalCheck() {
+  if (!S.week || S.week.goalHit || weekPoints() < goalTarget()) return;
+  const prev = mondayOf(new Date(Date.now() - 7 * 864e5));
+  S.week.goalHit = true; S.goalRun = (S.goalWeek === prev ? S.goalRun || 0 : 0) + 1; S.goalWeek = mondayOf();
+  S.xp += GOAL_BONUS; persist();
+  setTimeout(() => { try { sfx("win"); confetti(); } catch {} toast(L(`Weekly goal reached! +${GOAL_BONUS} bonus points`, `Meta da semana batida! +${GOAL_BONUS} pontos de bônus`)); }, 600);
+}
 // Speaking time, in total and per day (every recording counts: takes, reads, drills, duels).
 let curDay = null;
 function addTalk(secs) { S.talkSeconds += secs; if (curDay) { const d = dayState(curDay); d.talk = (d.talk || 0) + secs; } persist(); }
@@ -930,6 +943,29 @@ function weekTick() {
   }
   S.week = { id: wk, xp0: S.xp || 0, talk0: S.talkSeconds || 0 }; persist();
 }
+function goalCard() {
+  const target = goalTarget(), pts = weekPoints(), pct = Math.min(1, pts / target), hit = !!S.week?.goalHit;
+  const now = new Date(), daysLeft = 7 - ((now.getDay() + 6) % 7); // today included
+  const R = 46, C = 2 * Math.PI * R, run = goalRun();
+  return `<section class="goalcard${hit ? " hit" : ""}" data-goal>
+    <div class="goalring" role="img" aria-label="${L(`${pts} of ${target} points this week`, `${pts} de ${target} pontos nesta semana`)}">
+      <svg viewBox="0 0 108 108" aria-hidden="true"><defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--g1)"/><stop offset="1" stop-color="var(--g2)"/></linearGradient></defs>
+        <circle cx="54" cy="54" r="${R}" class="gtrack"/><circle cx="54" cy="54" r="${R}" class="gbar" stroke="url(#gg)" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - pct)}" transform="rotate(-90 54 54)"/></svg>
+      <span class="gpct">${hit ? "★" : Math.round(pct * 100) + "%"}</span></div>
+    <div class="goaltxt">
+      <span class="goallabel">${L("Weekly goal", "Meta da semana")}</span>
+      <b class="goalnum">${pts}<span> / ${target} ${L("pts", "pts")}</span></b>
+      <span class="goalsub">${hit ? L(`Goal reached · +${GOAL_BONUS} bonus earned`, `Meta batida · +${GOAL_BONUS} de bônus`) : L(`${target - pts} to go · ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left`, `faltam ${target - pts} · ${daysLeft} ${daysLeft === 1 ? "dia" : "dias"}`)}</span>
+      <div class="goalchips">${run ? `<span class="gchip2">🔥 ${L(`${run} ${run === 1 ? "week" : "weeks"} in a row`, `${run} ${run === 1 ? "semana" : "semanas"} seguidas`)}</span>` : `<span class="gchip2 soft">+${GOAL_BONUS} ${L("bonus when you reach it", "de bônus ao bater")}</span>`}<button type="button" class="gchip2 btnish" data-goalset>${L("Change", "Mudar")}</button></div>
+    </div></section>`;
+}
+function wireGoal() {
+  const b = app.querySelector("[data-goalset]"); if (!b) return;
+  b.onclick = () => openSheet(L("Your weekly goal", "Sua meta da semana"), `<p class="small muted">${L(`Points you want to earn each week, Monday to Sunday. Reach it for +${GOAL_BONUS} bonus points and keep your streak going.`, `Pontos que você quer ganhar por semana, de segunda a domingo. Bata a meta para ganhar +${GOAL_BONUS} pontos de bônus e manter sua sequência.`)}</p>
+    <div class="goalopts">${GOAL_LEVELS.map(([v, en, pt]) => `<button type="button" class="goalopt${v === goalTarget() ? " on" : ""}" data-gv="${v}"><b>${v}</b><span>${L(en, pt)}</span><small>${L(`about ${Math.max(1, Math.round(v / 150))} ${Math.max(1, Math.round(v / 150)) === 1 ? "day" : "days"} of practice`, `cerca de ${Math.max(1, Math.round(v / 150))} ${Math.max(1, Math.round(v / 150)) === 1 ? "dia" : "dias"} de treino`)}</small></button>`).join("")}</div>`, (sh, close) => {
+    sh.querySelectorAll("[data-gv]").forEach((x) => (x.onclick = () => { S.goal = { target: +x.dataset.gv }; persist(); goalCheck(); close(); home(); }));
+  });
+}
 function recapCard() {
   const r = S.recap; if (!r || r.seen) return "";
   return `<section class="card textcard recap" data-recap>
@@ -979,6 +1015,7 @@ function home() {
       ? `<a class="btn primary block" href="#/listen/${n}">${I.headphones} ${D.boss ? L("Play the Boss Preview", "Ouvir o Boss Preview") : L("Play today's episode", "Ouvir o episódio de hoje")} · ${episodeMinutes(D)} min</a>`
       : `<a class="btn primary block" href="#/day/${n}/${resumeAt(n)}">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} ${resumeAt(n) ? L(`Continue · step ${resumeAt(n) + 1} of ${D.steps.length}`, `Continuar · etapa ${resumeAt(n) + 1} de ${D.steps.length}`) : L("Start", "Começar")}</a>`}
     </section>
+    ${goalCard()}
     ${syncOn() ? `<a class="card rankmini" href="#/progress" data-rankmini hidden></a>` : ""}
     ${S.account?.waiting && !S.account?.sk ? `<div class="card accent codecard"><b>${L("Continue where you stopped", "Continue de onde parou")}</b><span class="small">${L(`This email already has saved progress. Type the code we sent to ${esc(S.account.email)}.`, `Este e-mail já tem progresso salvo. Digite o código que enviamos para ${esc(S.account.email)}.`)}</span>${codeClaimHTML("stack", false)}</div>` : ""}
     ${installCard()}
@@ -997,6 +1034,7 @@ function home() {
   wireInstallCard();
   wireCodeClaim(app.querySelector(".codecard [data-codeclaim]"), () => home());
   wireRecap();
+  wireGoal();
   app.querySelector("[data-steps]").onclick = () => openSheet(L("Today's plan", "Plano de hoje"), `<ol class="steps">${stepNames.map((x, i) => `<li><span class="n">${i + 1}</span><span style="flex:1">${esc(x)}</span></li>`).join("")}</ol>
     <p class="small muted">${S.profile.mode === "listen" ? L("Listen mode turns these into a quiet audio episode.", "O modo Ouvir transforma estas etapas num episódio de áudio para ouvir em silêncio.") : L("About " + D.minutes + " minutes, most of it speaking out loud.", "Cerca de " + D.minutes + " minutos, quase todos falando em voz alta.")}</p>`);
   app.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { S.profile.mode = b.dataset.mode; persist(); home(); }));
