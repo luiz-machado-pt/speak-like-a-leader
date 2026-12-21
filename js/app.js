@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "23.1";
+export const APP_VERSION = "23.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -291,7 +291,22 @@ async function refreshRevoked() {
 const hasAccess = () => !!S.profile.unlockAll || codeOk(S.license?.code);
 const needsCode = (n) => n > FREE_DAYS && !hasAccess();
 function fmtTime(s) { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
-function addXP(n) { S.xp += n; persist(); goalCheck(); }
+// kind: where the points came from (Progress → points sheet): lessons, days, drills, repeat, studio, listen, game, bonus
+function addXP(n, kind = "lessons") { xpBy(); S.xpBy[kind] = (S.xpBy[kind] || 0) + n; S.xp += n; persist(); goalCheck(); }
+// Points by source. Learners from before this was kept get it rebuilt once from what is saved; what can't be traced
+// (extra tries, drills) is "earlier practice", so the parts always add up to the total.
+function xpBy() {
+  if (S.xpBy) return S.xpBy;
+  const b = {};
+  for (const r of allResults()) b.lessons = (b.lessons || 0) + (xpFor(r) || 0);
+  for (const d of Object.values(S.days || {})) { if (d?.done) b.days = (b.days || 0) + 50; if (d?.listened) b.listen = (b.listen || 0) + 25; }
+  for (const t of Object.values(S.twTries || {})) for (const x of t || []) b.repeat = (b.repeat || 0) + (x.pts || 0);
+  for (const x of Object.values(S.studio || {})) if (x?.done) b.studio = (b.studio || 0) + 15;
+  let sum = Object.values(b).reduce((a, v) => a + v, 0);
+  if (sum > (S.xp || 0)) { const k = (S.xp || 0) / sum; for (const key in b) b[key] = Math.floor(b[key] * k); sum = Object.values(b).reduce((a, v) => a + v, 0); }
+  if ((S.xp || 0) > sum) b.other = (S.xp || 0) - sum;
+  return (S.xpBy = b);
+}
 // ---------- weekly personal goal: points this week (since Monday) against a goal the learner picks ----------
 const GOAL_LEVELS = [[150, "Light", "Leve"], [300, "Steady", "Constante"], [500, "Ambitious", "Ambiciosa"], [800, "Intense", "Intensa"]];
 const GOAL_BONUS = 50;
@@ -302,7 +317,7 @@ function goalCheck() {
   if (!S.week || S.week.goalHit || weekPoints() < goalTarget()) return;
   const prev = mondayOf(new Date(Date.now() - 7 * 864e5));
   S.week.goalHit = true; S.goalRun = (S.goalWeek === prev ? S.goalRun || 0 : 0) + 1; S.goalWeek = mondayOf();
-  S.xp += GOAL_BONUS; persist();
+  xpBy(); S.xpBy.bonus = (S.xpBy.bonus || 0) + GOAL_BONUS; S.xp += GOAL_BONUS; persist();
   setTimeout(() => { try { sfx("win"); confetti(); } catch {} toast(L(`Weekly goal reached! +${GOAL_BONUS} bonus points`, `Meta da semana batida! +${GOAL_BONUS} pontos de bônus`)); }, 600);
 }
 // Speaking time, in total and per day (every recording counts: takes, reads, drills, duels).
@@ -883,9 +898,24 @@ function paginate(root) {
   });
 }
 function pointsInfo() {
-  openSheet(L("What are points?", "O que são pontos?"), `<p>${L("Points show how much you practise. They grow every time you speak.", "Os pontos mostram quanto você pratica. Eles aumentam toda vez que você fala.")}</p>
-    <div class="cmp"><div><span>${L("Each recording", "Cada gravação")}</span><b>${L("+10 to +35", "+10 a +35")}</b></div><div><span>${L("Each drill line", "Cada frase de treino")}</span><b>+3</b></div><div><span>${L("Finishing a day", "Concluir um dia")}</span><b>+50</b></div><div><span>${L("A Listen episode", "Um episódio do modo Ouvir")}</span><b>+25</b></div></div>
-    <p class="small muted">${L("Your rank (Contributor → Voice → Presence → Leader) comes from passing each week's Boss Challenge, not from points.", "Seu nível (Contributor → Voice → Presence → Leader) vem de passar no Boss Challenge de cada semana, não dos pontos.")}</p>`);
+  const total = S.xp || 0, by = { ...xpBy() };
+  // after a restore or merge the saved parts can differ from the total: the difference is earlier practice
+  const known = Object.entries(by).filter(([k]) => k !== "other").reduce((a, [, v]) => a + v, 0);
+  by.other = Math.max(0, total - known);
+  const week = S.week ? Math.max(0, total - (S.week.xp0 ?? total)) : 0;
+  const NAMES = { lessons: L("Daily recordings", "Gravações do dia"), days: L("Days finished", "Dias concluídos"), drills: L("Drill lines", "Frases de treino"),
+    repeat: L("Tongue twisters and repeat lines", "Trava-línguas e repetições"), studio: "Leader Studio", listen: L("Listen episodes", "Episódios do modo Ouvir"),
+    game: L("Sound game", "Jogo dos sons"), bonus: L("Weekly goal bonus", "Bônus da meta semanal"), other: L("Earlier practice, not itemised", "Prática anterior, sem detalhe") };
+  const rows = Object.entries(by).filter(([, v]) => v > 0).sort((x, y) => (x[0] === "other") - (y[0] === "other") || y[1] - x[1]);
+  const max = Math.max(1, ...rows.map(([, v]) => v));
+  openSheet(L("Your points", "Seus pontos"), `
+    <div class="ptstotal"><b>${total}</b><span>${L("points since you started", "pontos desde o início")}</span></div>
+    <div class="ptsweeks"><div><b>${week}</b><span>${L("This week", "Esta semana")}</span></div><div><b>${Math.max(0, total - week)}</b><span>${L("Before this week", "Antes desta semana")}</span></div></div>
+    ${rows.length ? `<span class="label">${L("Where they come from", "De onde vêm")}</span>
+    <div class="ptsby">${rows.map(([k, v]) => `<div class="ptsrow"><span>${esc(NAMES[k] || k)}</span><b>${v}</b><i><em style="width:${Math.max(3, (v / max) * 100).toFixed(1)}%"></em></i></div>`).join("")}</div>` : ""}
+    <span class="label">${L("How to earn points", "Como ganhar pontos")}</span>
+    <div class="cmp"><div><span>${L("Each recording", "Cada gravação")}</span><b>${L("+10 to +35", "+10 a +35")}</b></div><div><span>${L("Each drill line", "Cada frase de treino")}</span><b>+3</b></div><div><span>${L("Finishing a day", "Concluir um dia")}</span><b>+50</b></div><div><span>${L("A Listen episode", "Um episódio do modo Ouvir")}</span><b>+25</b></div><div><span>${L("Reaching your weekly goal", "Bater a meta da semana")}</span><b>+${GOAL_BONUS}</b></div></div>
+    <p class="small muted">${L("Points are the total of all your practice since you started. Your rank (Contributor → Voice → Presence → Leader) comes from passing each week's Boss Challenge, not from points.", "Os pontos são a soma de toda a sua prática desde o início. Seu nível (Contributor → Voice → Presence → Leader) vem de passar no Boss Challenge de cada semana, não dos pontos.")}</p>`);
 }
 function rowInfo() {
   openSheet(L("Days in a row", "Dias seguidos"), `<p>${L("The number of days in a row you practised, in Speak or Listen mode. Miss a day and it starts again from 1.", "Quantos dias seguidos você praticou, no modo Falar ou Ouvir. Se pular um dia, a contagem volta para 1.")}</p><p class="small muted">${L("Practise a little every day: it's how speaking habits change.", "Pratique um pouco todo dia: é assim que os hábitos de fala mudam.")}</p>`);
@@ -1236,7 +1266,7 @@ function studioSpeech(id) {
     const first = !st[id]?.done;
     // points every time: 15 the first time, then 3 per extra try (5 when it's clear)
     const pts = first ? 15 : (last.match == null || last.match >= 85 ? 5 : 3);
-    st[id] = { done: true, last }; addTalk(r.sound.speakSeconds); addXP(pts); persist();
+    st[id] = { done: true, last }; addTalk(r.sound.speakSeconds); addXP(pts, "studio"); persist();
     show(last, pts); sfx(first ? "win" : "ding");
     q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
   } });
@@ -1291,7 +1321,7 @@ function studioTechnique(id, fromId) {
     const first = !st[key]?.done && j.ok;
     // points every time: 15 the first time it works, then 5 per good try (3 for one that isn't there yet)
     const pts = first ? 15 : j.ok ? 5 : 3;
-    st[key] = { done: st[key]?.done || j.ok, last }; addTalk(r.sound.speakSeconds); addXP(pts); persist();
+    st[key] = { done: st[key]?.done || j.ok, last }; addTalk(r.sound.speakSeconds); addXP(pts, "studio"); persist();
     show(last, pts); sfx(j.ok ? (first ? "win" : "ding") : "tap");
     q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
   } });
@@ -2176,7 +2206,7 @@ function stepDrill(day, idx, step) {
         const r = await processBlob(blob, res, { words: isEmph });
         if (!r.sound) return (res.textContent = r.error);
         if (noVoice(r)) return (res.innerHTML = `<span class="chip miss">${L("We couldn't hear you. Check the microphone and try again.", "Não conseguimos ouvir você. Confira o microfone e tente de novo.")}</span>`);
-        addTalk(r.sound.speakSeconds); addXP(3);
+        addTalk(r.sound.speakSeconds); addXP(3, "drills");
         const id = `d${day}s${idx}i${i}`; await putClip(id, blob);
         if (isEmph) {
           const e2 = emphasisResult(it.text, r);
@@ -2426,8 +2456,8 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
         if (noVoice(r)) { res.textContent = ""; return addTry({ msg: L("We couldn't hear you. Check the microphone.", "Não conseguimos ouvir você. Confira o microfone."), miss: true }); }
         addTalk(r.sound.speakSeconds);
         // every try earns points (extra practice too): 3, plus 2 for a clear one
-        if (r.error) { addXP(3); res.textContent = ""; return addTry({ msg: L("Saved, no score offline", "Salvo, sem nota offline"), pts: 3 }); }
-        const a = align(t, r.text), pts = 3 + (a.match >= 90 ? 2 : 0); addXP(pts);
+        if (r.error) { addXP(3, "repeat"); res.textContent = ""; return addTry({ msg: L("Saved, no score offline", "Salvo, sem nota offline"), pts: 3 }); }
+        const a = align(t, r.text), pts = 3 + (a.match >= 90 ? 2 : 0); addXP(pts, "repeat");
         res.textContent = ""; addTry({ match: a.match, text: r.text, pts, fresh: 1 });
         onScore && onScore(i, a.match);
       }
@@ -2522,7 +2552,7 @@ function stepDuel(day, idx) {
   let r = 0, points = 0;
   const render = () => {
     if (r >= rounds.length) {
-      addXP(points * 2);
+      addXP(points * 2, "game");
       shell(`${sessionHeader(day, idx)}<h2>${L("Machine Duel", "Duelo com a máquina")}</h2><div class="card good"><span class="bigscore">${points}/${rounds.length}</span><p>${L(`The machine heard ${points} of your ${rounds.length} words correctly.`, `A máquina entendeu ${points} das suas ${rounds.length} palavras.`)}</p></div>${continueBtn()}`, { session: true });
       app.querySelector("[data-next]").onclick = () => next(day, idx);
       return;
@@ -2582,7 +2612,7 @@ function done(day) {
   const justDone = !ds.done;
   track(`day${day}_done`, true);
   if (!ds.done) {
-    ds.done = true; ds.completedAt = Date.now(); addXP(50);
+    ds.done = true; ds.completedAt = Date.now(); addXP(50, "days");
     const today = new Date().toDateString(), y = new Date(Date.now() - 864e5).toDateString();
     S.streak = S.lastDay === today ? S.streak : S.lastDay === y ? S.streak + 1 : 1;
     S.lastDay = today; persist();
@@ -3079,7 +3109,7 @@ function settings() {
           close();
           // a fresh start: progress, points, time, streak, Leader Studio, practice and every recording (the backup follows: mergeProgress)
           Object.assign(S, { days: {}, baseline: {}, rating: {}, cards: [], sounds: [], xp: 0, talkSeconds: 0, streak: 0, lastDay: null, restartedAt: Date.now() });
-          for (const k of ["studio", "twTries", "linesLater"]) delete S[k];
+          for (const k of ["studio", "twTries", "linesLater", "xpBy"]) delete S[k];
           listClips().then((ids) => ids.forEach(delClip));
           S.profile.industry = to; persist(); toast(L("New industry: the course starts again at Day 1", "Nova área: o curso recomeça no Dia 1")); location.hash = "#/";
         };
@@ -3484,7 +3514,7 @@ function listenEpisode(day) {
     const first = !ds.listened;
     ds.listened = true; ds.listenedAt = Date.now();
     if (first) {
-      addXP(25 + score * 2);
+      addXP(25 + score * 2, "listen");
       const today = new Date().toDateString(), y = new Date(Date.now() - 864e5).toDateString();
       S.streak = S.lastDay === today ? S.streak : S.lastDay === y ? S.streak + 1 : 1; S.lastDay = today;
       if (!ds.done) { S.speakLater = [...new Set([...(S.speakLater || []), day])]; }
