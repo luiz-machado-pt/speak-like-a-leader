@@ -13,13 +13,15 @@ export const DAY2_READ =
 export const DAY3_READ =
   "Thanks for waiting for this update. Here's where we are. Last week, our team finished the first phase of the migration. We tested forty interfaces, fixed eleven defects, and delivered the final report on Friday. On Monday, we asked the business users for feedback. They liked the new screens, but they reported two problems with the invoices. We analysed both problems, changed the configuration, and solved them in less than a day. One correction: I sent the wrong test file last week. That's on me, and the correct one is in your inbox. On Wednesday, the steering committee approved the budget for phase two. We also signed the contract with the new vendor, and we started the training plan. Overall, the project moved faster than expected. Costs dropped by four percent, and the risks decreased. These are the next steps: we will prepare the test plan, we will book the go-live weekend, and we will update the stakeholders every Thursday. Thanks for your time.";
 
+// Mouth Gym: the voice says `say` (shown on screen word for word), then the learner does it during a visible countdown:
+// `reps` rounds of `secs` seconds (a chime between rounds). Repeat-after-me lines have their gaps inside `say` ([w:ms]).
 export const MOUTH_GYM = [
-  { say: "Let's wake up your mouth. [p] Sit or stand tall.", action: "Get ready", action_pt: "Prepare-se", secs: 0 },
-  { say: "Lip trills. Relax your lips and blow: brrrr. [p] Five seconds. Go.", action: "Lip trills ×3", action_pt: "Vibrar os lábios ×3", secs: 15 },
-  { say: "Open your jaw slowly, and close it. Ten times.", action: "Jaw open / close ×10", action_pt: "Abrir / fechar a mandíbula ×10", secs: 12 },
-  { say: "Tongue circles inside your cheeks. Five each way.", action: "Tongue circles", action_pt: "Círculos com a língua", secs: 12 },
-  { say: "Big and slow. Repeat after me. [p] Ma. [p] Me. [p] Mi. [p] Mo. [p] Mu.", action: "Say: ma · me · mi · mo · mu (big)", action_pt: "Diga: ma · me · mi · mo · mu (grande)", secs: 6 },
-  { say: "Now normal size. Ma, me, mi, mo, mu.", action: "Say it again, normal size", action_pt: "Diga de novo, tamanho normal", secs: 4 }
+  { say: "Let's wake up your mouth. Sit or stand tall.", action: "Get ready", action_pt: "Prepare-se", reps: 0, secs: 0 },
+  { say: "Lip trills. Relax your lips and blow: brrrr. Three times, five seconds each.", action: "Lip trills", action_pt: "Vibrar os lábios", reps: 3, secs: 5 },
+  { say: "Open your jaw slowly, then close it. Ten times.", action: "Jaw open and close", action_pt: "Abrir e fechar a mandíbula", reps: 1, secs: 15 },
+  { say: "Tongue circles inside your cheeks. Five each way.", action: "Tongue circles", action_pt: "Círculos com a língua", reps: 1, secs: 15 },
+  { say: "Big and slow. Repeat after me. [w:600] Ma. [w:1400] Me. [w:1400] Mi. [w:1400] Mo. [w:1400] Mu. [w:1400]", action: "Ma, me, mi, mo, mu: big", action_pt: "Ma, me, mi, mo, mu: grande", reps: 0, secs: 0 },
+  { say: "Now normal size, all together. Ma, me, mi, mo, mu.", action: "Same again: normal size", action_pt: "De novo: tamanho normal", reps: 1, secs: 5 }
 ];
 
 export const TONGUE_TWISTERS = [

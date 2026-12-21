@@ -834,3 +834,18 @@ button.medal { font: inherit; color: inherit; cursor: pointer; }
 .pickcol { display: flex; flex-direction: column; align-items: center; gap: 6px; }
 .pickwords { font-size: 12px; color: var(--muted); white-space: nowrap; }
 .pickmeta { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+/* Mouth Gym: each line shows what the voice says, then a "your turn" countdown */
+.gymlist { gap: 10px; }
+.gymrow { display: flex; flex-direction: column; align-items: stretch; gap: 6px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface, #F5F6FA); font: inherit; color: var(--ink); cursor: pointer; }
+.gymrow.on { border-color: var(--hl); box-shadow: 0 0 0 4px color-mix(in srgb, var(--hl) 14%, transparent); }
+.gymrow.done .n { background: var(--good, #0B7A4B); color: #fff; }
+.gymhead { display: flex; align-items: center; gap: 10px; }
+.gymhead .n { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: #fff; font-size: 13px; font-weight: 700; }
+.gymhead b { flex: 1; font-size: 16px; }
+.gymbadge { flex: none; font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: color-mix(in srgb, var(--hl) 12%, #fff); color: var(--hl); }
+.gymsay { font-size: 14px; line-height: 1.5; color: var(--muted); padding-left: 36px; }
+.gymrow.on .gymsay { color: var(--ink); }
+.gymturn { display: flex; flex-direction: column; gap: 4px; padding-left: 36px; }
+.gymbar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--hl) 14%, #fff); overflow: hidden; }
+.gymbar i { display: block; height: 100%; width: 0; background: var(--hl); border-radius: 999px; }
+.gymlabel { font-size: 13px; font-weight: 600; color: var(--hl); }
