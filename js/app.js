@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "22.5";
+export const APP_VERSION = "22.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1521,6 +1521,9 @@ function fixFill(v, before) {
 }
 // Examples are fixed (no editing): every blank shows and says its example, so the whole text is
 // pre-recorded in the course voice. {name}/{role}/{company} are the example person (PROFILE_EX).
+// Length of an example as the learner sees it: words, and the time to say it at a calm 130 words a minute
+const exWords = (t) => (exampleHTML(t).replace(/<[^>]+>/g, " ").match(/[\p{L}\p{N}][\p{L}\p{N}'’.,%-]*/gu) || []).length;
+const exTime = (t) => { const sec = Math.round((exWords(t) / 130) * 60 / 5) * 5; return sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)} min${sec % 60 ? ` ${sec % 60} s` : ""}`; };
 function exampleHTML(t) {
   return t.split(/(\{name\}|\{role\}|\{company\}|\[[^\]]+\])/).map((part) => {
     const k = part.match(/^\{(\w+)\}$/);
@@ -1800,9 +1803,10 @@ function stepRecord(day, idx, step) {
         </div></div>` : ""}
       ${needPick ? `<div class="pick3" data-pick3>
         <p class="pickhint" data-howto>${L("Choose a situation, then record it. In the Hot Take you'll say the same text again.", "Escolha uma situação e depois grave. No Improviso você vai dizer o mesmo texto de novo.")}</p>
-        <div class="pickdots" role="tablist" aria-label="${L("Answers", "Respostas")}">${P.examples.map((t, i) => `<button type="button" role="tab" class="pickdot${i === (ds.peek ?? 0) ? " on" : ""}" aria-selected="${i === (ds.peek ?? 0)}" data-peek="${i}"><span>${i + 1}</span></button>`).join("")}</div>
+        <div class="pickdots" role="tablist" aria-label="${L("Answers", "Respostas")}">${P.examples.map((t, i) => `<span class="pickcol"><button type="button" role="tab" class="pickdot${i === (ds.peek ?? 0) ? " on" : ""}" aria-selected="${i === (ds.peek ?? 0)}" data-peek="${i}" aria-label="${L(`Example ${i + 1}, ${exWords(t)} words`, `Exemplo ${i + 1}, ${exWords(t)} palavras`)}"><span>${i + 1}</span></button><span class="pickwords">${L(`${exWords(t)} words`, `${exWords(t)} palavras`)}</span></span>`).join("")}</div>
         ${P.examples.map((t, i) => `<div class="pickcard" data-pickcard="${i}"${i === (ds.peek ?? 0) ? "" : " hidden"}>
           <span class="picktitle">${esc(tok(T(P, "suggestions")?.[i] || L("Answer ", "Resposta ") + (i + 1)))}</span>
+          <span class="pickmeta">${L(`${exWords(t)} words · about ${exTime(t)} to say`, `${exWords(t)} palavras · cerca de ${exTime(t)} para falar`)}</span>
           <p class="example" data-exin="${i}">${exampleHTML(t)}</p>
           <div class="pickactions" data-pausebelow><button class="btn small ghost" data-exinlisten="${i}">${I.speaker} ${L("Listen", "Ouvir")}</button><button class="btn primary" data-exinuse="${i}">${L("Use this example", "Usar este exemplo")}</button></div></div>`).join("")}</div>` : ""}` : ""}
     ${listenStep ? `<button class="btn small ghost" style="align-self:flex-start" data-replay>${I.speaker} ${L("Replay the meeting", "Ouvir a reunião de novo")}</button>` : ""}
