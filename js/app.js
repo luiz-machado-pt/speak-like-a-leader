@@ -1550,6 +1550,8 @@ function fixFill(v, before) {
 // Length of an example as the learner sees it: words, and the time to say it at a calm 130 words a minute
 const exWords = (t) => (exampleHTML(t).replace(/<[^>]+>/g, " ").match(/[\p{L}\p{N}][\p{L}\p{N}'’.,%-]*/gu) || []).length;
 const exTime = (t) => { const sec = Math.round((exWords(t) / 130) * 60 / 5) * 5; return sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)} min${sec % 60 ? ` ${sec % 60} s` : ""}`; };
+// What the Mouth Gym voice says, as shown on screen (pause marks removed)
+const gymText = (t) => t.replace(/\s*\[(?:p|P|w:\d+)\]\s*/g, " ").replace(/\s+([.,])/g, "$1").trim();
 function exampleHTML(t) {
   return t.split(/(\{name\}|\{role\}|\{company\}|\[[^\]]+\])/).map((part) => {
     const k = part.match(/^\{(\w+)\}$/);
@@ -2271,13 +2273,35 @@ function certificate() {
 function stepGym(day, idx, step) {
   shell(`${sessionHeader(day, idx)}
     <h2>${esc(T(step, "title") || "Mouth Gym")}</h2><p class="muted">${L("Out loud, with big movements. Tap each line to hear it.", "Em voz alta, com movimentos grandes. Toque em cada linha para ouvir.")}</p>
-    <div class="stack" style="gap:6px">${MOUTH_GYM.map((g, i) => `<button class="seg" data-g="${i}"><span class="n">${i + 1}</span><span style="flex:1;text-align:left">${esc(T(g, "action"))}</span>${I.speaker.replace("<svg", '<svg width="16" height="16"')}</button>`).join("")}</div>
+    <div class="stack gymlist">${MOUTH_GYM.map((g, i) => `<button type="button" class="gymrow textcard" data-g="${i}">
+      <span class="gymhead"><span class="n">${i + 1}</span><b>${esc(T(g, "action"))}</b>${g.reps ? `<span class="gymbadge">${g.reps > 1 ? `${g.reps} × ${g.secs} s` : `${g.secs} s`}</span>` : ""}${I.speaker.replace("<svg", '<svg width="16" height="16"')}</span>
+      <span class="gymsay" data-gsay>${esc(gymText(g.say))}</span>
+      <span class="gymturn" data-gturn hidden><span class="gymbar"><i></i></span><span class="gymlabel"></span></span></button>`).join("")}</div>
     <button class="btn ghost" data-all>${L("Play the whole routine", "Tocar a rotina toda")}</button>
     ${step.twisters ? `<button class="btn ghost" data-tw>${L("Tongue twisters · 3 speeds", "Trava-línguas · 3 velocidades")}</button>` : ""}
     ${continueBtn()}`, { session: true });
-  app.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => speak(MOUTH_GYM[+b.dataset.g].say, { voiceName: S.profile.voice })));
-  // one continuous audio (with timed gaps) so Pause works across the whole routine
-  app.querySelector("[data-all]").onclick = () => speak(MOUTH_GYM.map((g) => `${g.say} [w:${g.secs * 1000}]`).join(" "), { voiceName: S.profile.voice });
+  // each line: the voice reads it (words light up), then "Your turn" counts down the exercise time on screen
+  let run = 0;
+  const wait = (ms, id) => new Promise((res) => setTimeout(() => res(id === run), ms));
+  async function doLine(i, id) {
+    const g = MOUTH_GYM[i], row = app.querySelector(`[data-g="${i}"]`); if (!row?.isConnected) return false;
+    row.classList.add("on");
+    await speakHL(row.querySelector("[data-gsay]"), g.say, { voiceName: S.profile.voice });
+    if (id !== run) { row.classList.remove("on"); return false; }
+    const turn = row.querySelector("[data-gturn]"), bar = turn.querySelector("i"), label = turn.querySelector(".gymlabel");
+    for (let r = 1; r <= (g.reps || 0); r++) {
+      turn.hidden = false; bar.style.transition = "none"; bar.style.width = "0%"; void bar.offsetWidth;
+      bar.style.transition = `width ${g.secs}s linear`; bar.style.width = "100%";
+      for (let t = g.secs; t > 0; t--) { label.textContent = g.reps > 1 ? L(`Your turn · round ${r} of ${g.reps} · ${t} s`, `Sua vez · rodada ${r} de ${g.reps} · ${t} s`) : L(`Your turn · ${t} s`, `Sua vez · ${t} s`); if (!(await wait(1000, id))) { turn.hidden = true; row.classList.remove("on"); return false; } }
+      try { sfx("ding"); } catch {}
+      if (r < g.reps) { label.textContent = L("Rest…", "Descanse…"); if (!(await wait(1200, id))) { turn.hidden = true; row.classList.remove("on"); return false; } }
+    }
+    turn.hidden = true; row.classList.remove("on");
+    if (g.reps) { row.classList.add("done"); }
+    return true;
+  }
+  app.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => { const id = ++run; stopSpeech(); doLine(+b.dataset.g, id); }));
+  app.querySelector("[data-all]").onclick = async () => { const id = ++run; stopSpeech(); for (let i = 0; i < MOUTH_GYM.length; i++) { if (!(await doLine(i, id))) return; await wait(500, id); } };
   if (step.twisters) app.querySelector("[data-tw]").onclick = () => openSheet(L("Tongue twisters", "Trava-línguas"), `<p class="small muted">${L("Slow and huge, then medium, then natural.", "Devagar e bem grande, depois médio, depois natural.")}</p><div data-pages>${repeatItems(TONGUE_TWISTERS, "t")}</div>`, (sh) => { paginate(sh); wireRepeatIn(sh, TONGUE_TWISTERS, "t"); });
 }
 
