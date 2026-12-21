@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "23.0";
+export const APP_VERSION = "23.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1009,11 +1009,11 @@ function home() {
   shell(`
     <header class="hhead">
       <span class="hdate">${new Date().toLocaleDateString(L("en-GB", "pt-BR"), { weekday: "long", day: "numeric", month: "long" })}</span>
-      <h1 class="hhello">${L("Hello", "Olá")}${S.profile.name ? ", " + esc(S.profile.name) : ""}</h1>
-      <div class="hstats">
-        <button class="hstat" data-rowinfo><span class="hico">${I.flame}</span><b>${S.streak}</b><span>${L(S.streak === 1 ? "day in a row" : "days in a row", S.streak === 1 ? "dia seguido" : "dias seguidos")}</span></button>
-        <button class="hstat" data-ptsinfo><span class="hico pts">★</span><b>${S.xp}</b><span>${L("points", "pontos")}</span></button>
-      </div>
+      <div class="hrow"><h1 class="hhello">${L("Hello", "Olá")}${S.profile.name ? ", " + esc(S.profile.name) : ""}</h1>
+      <div class="hpills">
+        <button class="hpill" data-rowinfo aria-label="${L(`${S.streak} ${S.streak === 1 ? "day" : "days"} in a row`, `${S.streak} ${S.streak === 1 ? "dia seguido" : "dias seguidos"}`)}"><span class="hico">${I.flame}</span><b>${S.streak}</b></button>
+        <button class="hpill" data-ptsinfo aria-label="${L(`${S.xp} points`, `${S.xp} pontos`)}"><span class="hico pts">★</span><b>${S.xp}</b></button>
+      </div></div>
     </header>
     ${recapCard()}
     <section class="hero${heroPhoto()[2] ? " bright" : ""}" style="--hero-img:url(${homeImg(heroPhoto()[0])});--hero-pos:${heroPhoto()[1]}">
@@ -1119,23 +1119,37 @@ function studioHomeCard() {
     </div><span class="chev" aria-hidden="true">›</span></a>`;
 }
 const resumeAt = (n) => { const d = S.days[n]; return d && !d.done && d.at > 0 && d.at < dayDef(n).steps.length ? d.at : 0; };
-// "You vs. your start": one number that shows the learner their own change since Day 1.
+// "You vs. your start": the learner's own change since Day 1 (first take of the course vs. latest).
 function vsStart() {
   const rs = allResults().filter((r) => !r.pending);
   const b = S.baseline;
   const reads = rs.filter((r) => r.metrics.match != null), frees = rs.filter((r) => r.metrics.match == null && r.metrics.words > 40);
   const out = [];
-  if (b.read?.metrics?.match != null && reads.length > 1) { const now = reads[reads.length - 1].metrics.match, was = b.read.metrics.match; out.push({ name: L("Clarity", "Clareza"), was: was + "%", now: now + "%", better: now > was, same: now === was, note: L("of your words understood", "das suas palavras entendidas") }); }
-  if (b.free?.metrics?.fillersPerMin != null && frees.length > 1) { const now = frees[frees.length - 1].metrics.fillersPerMin, was = b.free.metrics.fillersPerMin; out.push({ name: L("Fillers", "Vícios de linguagem"), was: num(was), now: num(now), better: now < was, same: now === was, note: L("per minute", "por minuto") }); }
-  if (b.free?.metrics?.wpm && frees.length > 1) { const now = frees[frees.length - 1].metrics.wpm, was = b.free.metrics.wpm; const dist = (x) => Math.abs(x - 140); out.push({ name: L("Pace", "Ritmo"), was: was + "", now: now + "", better: dist(now) < dist(was), same: now === was, note: L("words per minute (goal 130–150)", "palavras por minuto (meta 130–150)") }); }
+  if (b.read?.metrics?.match != null && reads.length > 1) { const now = reads[reads.length - 1].metrics.match, was = b.read.metrics.match; out.push({ name: L("Clarity", "Clareza"), wasN: was, nowN: now, unit: "%", scale: 100, better: now > was, same: now === was, note: L("of your words understood", "das suas palavras entendidas") }); }
+  if (b.free?.metrics?.fillersPerMin != null && frees.length > 1) { const now = frees[frees.length - 1].metrics.fillersPerMin, was = b.free.metrics.fillersPerMin; out.push({ name: L("Fillers", "Vícios de linguagem"), wasN: was, nowN: now, unit: L("/min", "/min"), better: now < was, same: now === was, note: L("per minute: fewer is better", "por minuto: quanto menos, melhor") }); }
+  if (b.free?.metrics?.wpm && frees.length > 1) { const now = frees[frees.length - 1].metrics.wpm, was = b.free.metrics.wpm; const dist = (x) => Math.abs(x - 140); out.push({ name: L("Pace", "Ritmo"), wasN: was, nowN: now, unit: L(" wpm", " ppm"), scale: 200, better: dist(now) < dist(was), same: now === was, note: L("words per minute, goal 130–150", "palavras por minuto, meta 130–150") }); }
+  out.forEach((x) => { x.was = num(x.wasN) + (x.unit === "%" ? "%" : ""); x.now = num(x.nowN) + (x.unit === "%" ? "%" : ""); });
   return out;
 }
 function vsStartCard() {
   const v = vsStart(), top = v.find((x) => x.better) || v[0];
-  if (!top) return S.talkSeconds > 30 ? `<a class="card vs" href="#/progress"><span class="label">${L("You so far", "Você até agora")}</span><div class="vsrow"><b>${Math.round(S.talkSeconds / 60)} min</b><span class="small muted">${L("spoken out loud. Each minute counts.", "falando em voz alta. Cada minuto conta.")}</span></div></a>` : "";
-  return `<a class="card vs" href="#/progress"><span class="label">${L("You vs. your Day 1", "Você vs. seu Dia 1")}</span>
-    <div class="vsrow"><span class="vsname">${top.name}</span><s>${esc(top.was)}</s><span class="vsarrow">→</span><b class="${top.better ? "up" : ""}">${esc(top.now)}</b></div>
-    <span class="small muted">${esc(top.note)}${top.better ? L(" · you're improving", " · você está melhorando") : ""}</span></a>`;
+  if (!top) return S.talkSeconds > 30 ? `<a class="vscard" href="#/progress"><div class="vshead"><span class="vslabel">${L("You so far", "Você até agora")}</span></div>
+    <div class="vsbig"><b>${Math.round(S.talkSeconds / 60)}</b><span class="vsunit">min</span></div><span class="vsnote">${L("spoken out loud. Each minute counts.", "falando em voz alta. Cada minuto conta.")}</span></a>` : "";
+  const rest = v.filter((x) => x !== top);
+  const d = Math.round((top.nowN - top.wasN) * 10) / 10, sign = d > 0 ? "+" : "";
+  const scale = top.scale || Math.max(top.wasN, top.nowN, 1) * 1.15;
+  const w = (x) => Math.max(4, Math.min(100, (x / scale) * 100)).toFixed(1);
+  const tag = (x) => x.better ? `<span class="vstag up">${L("Better", "Melhor")}</span>` : x.same ? `<span class="vstag">${L("Same", "Igual")}</span>` : `<span class="vstag down">${L("Keep going", "Continue")}</span>`;
+  return `<a class="vscard${top.better ? " better" : ""}" href="#/progress">
+    <div class="vshead"><span class="vslabel">${L("You vs. your Day 1", "Você vs. seu Dia 1")}</span>${top.better ? `<span class="vschip">↗ ${L("Improving", "Melhorando")}</span>` : ""}</div>
+    <div class="vsmain"><div class="vsbig"><span class="vsname">${top.name}</span><b>${esc(num(top.nowN))}</b><span class="vsunit">${esc(top.unit.trim())}</span>${d ? `<span class="vsdelta${top.better ? " up" : ""}">${sign}${esc(num(d))}</span>` : ""}</div>
+      <span class="vsnote">${esc(top.note)}</span></div>
+    <div class="vsbars">
+      <div class="vsbar"><span>${L("Day 1", "Dia 1")}</span><i><em style="width:${w(top.wasN)}%"></em></i><b>${esc(top.was)}</b></div>
+      <div class="vsbar now"><span>${L("Now", "Agora")}</span><i><em style="width:${w(top.nowN)}%"></em></i><b>${esc(top.now)}</b></div>
+    </div>
+    ${rest.length ? `<div class="vsrest">${rest.map((x) => `<div class="vsmini"><span class="vsmname">${esc(x.name)}</span><span class="vsmval"><s>${esc(x.was)}</s> → <b>${esc(x.now)}</b><small>${esc(x.unit === "%" ? "" : x.unit.trim())}</small></span>${tag(x)}</div>`).join("")}</div>` : ""}
+  </a>`;
 }
 
 // ---------------- Leader Studio ----------------
