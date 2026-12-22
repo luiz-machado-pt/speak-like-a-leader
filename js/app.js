@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "23.6";
+export const APP_VERSION = "23.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -3701,7 +3701,7 @@ function listenEpisode(day) {
     <div class="card" data-stage style="min-height:120px"></div>
     <div class="row" style="justify-content:center;gap:18px">
       <button class="icon-btn" data-prev aria-label="${L("Previous part", "Parte anterior")}">${I.back}</button>
-      <button class="recbtn" style="width:72px;height:72px" data-pp data-nopause aria-label="${L("Play", "Tocar")}">${I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"')}</button>
+      <button class="recbtn" style="width:72px;height:72px" data-pp data-nopause data-selfui aria-label="${L("Play", "Tocar")}">${I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"')}</button>
       <button class="icon-btn" data-nextseg aria-label="${L("Next part", "Próxima parte")}" style="transform:rotate(180deg)">${I.back}</button></div>
     <div class="row" style="justify-content:center;gap:8px"><button class="gchip" type="button" data-pzjump="-10" aria-label="${L("Back 10 seconds", "Voltar 10 segundos")}">−10s</button><button class="gchip" type="button" data-pzjump="10" aria-label="${L("Forward 10 seconds", "Avançar 10 segundos")}">+10s</button><button class="gchip" type="button" data-pzspeed aria-label="${L("Listening speed", "Velocidade da voz")}">${S.profile.ttsSpeed || 1}×</button></div>`, { session: true });
   app.querySelector("[data-pzspeed]").onclick = (e) => nextSpeed(e.currentTarget);
