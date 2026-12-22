@@ -110,6 +110,8 @@ and rank names stay English.
 
 The "Meta da semana" card on Today, its +50 bonus and its line in the points sheet are off (`GOAL_ON = false` in app.js,
 owner: Today was getting busy). Set it to true to bring them back; the code and learners' chosen goals are kept.
+Bonuses earned before it was hidden are taken back (`dropGoalBonus`, marker `goalBonusRemoved`): `mergeProgress` counts a
+backup without them, and the worker's `rankTouch` lets this week's ranking points drop by that much.
 
 ## Daily reminder
 

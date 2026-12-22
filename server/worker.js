@@ -743,6 +743,11 @@ async function rankTouch(env, id, data) {
       .bind(week, id, pref?.name || "", xs, ts, xp, talk, t).run();
     return;
   }
+  // weekly goal bonuses taken back when the goal was hidden (app: dropGoalBonus): the week's points go down by that much only
+  if (xp < row.xp && row.xp - xp <= total(data.goalBonusRemoved)) {
+    await DB.prepare("UPDATE ranking SET xp = ?, xp_start = MIN(xp_start, ?), updated = ? WHERE week = ? AND id = ?").bind(xp, xp, t, week, id).run();
+    return;
+  }
   // the learner restarted the course (changed industry) after this row's last update: their week starts again from the new totals
   if ((xp < row.xp || talk < row.talk) && total(data.restartedAt) > Date.parse(row.updated)) {
     await DB.prepare("UPDATE ranking SET xp_start = 0, talk_start = 0, xp = ?, talk = ?, updated = ? WHERE week = ? AND id = ?").bind(xp, talk, t, week, id).run();
