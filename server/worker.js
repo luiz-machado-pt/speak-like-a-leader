@@ -568,7 +568,15 @@ async function acct(req, env, path, ctx) {
       await DB.prepare("INSERT INTO reminders (id, on_, time, tz, channel, sub, lang, last_sent, updated) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?) ON CONFLICT (id) DO UPDATE SET on_ = excluded.on_, time = excluded.time, tz = excluded.tz, channel = excluded.channel, sub = COALESCE(excluded.sub, reminders.sub), lang = excluded.lang, updated = excluded.updated")
         .bind(me.id, b.on ? 1 : 0, time, tz, channel, sub, lng(b.lang || me.lang), now()).run();
       if (b.test && b.on) { // "send a test now" from Settings
-        try { const r = await DB.prepare("SELECT * FROM reminders WHERE id = ?").bind(me.id).first(); await remindOne(env, r, me, { test: true }); }
+        const r = await DB.prepare("SELECT * FROM reminders WHERE id = ?").bind(me.id).first();
+        // a phone notification is sent after a few seconds, so the learner can leave the app and see it arrive like a real one
+        const wait = Math.min(20, Math.max(0, +b.delay || 0));
+        if (wait && channel === "push") {
+          const job = (async () => { await new Promise((res) => setTimeout(res, wait * 1000)); try { await remindOne(env, r, me, { test: true }); } catch (e) { console.error("test push", e?.message); } })();
+          if (ctx?.waitUntil) ctx.waitUntil(job);
+          return ok({ ok: true, test: "queued" });
+        }
+        try { const st = await remindOne(env, r, me, { test: true }); return ok({ ok: true, test: "sent", status: st }); }
         catch (e) { return ok({ ok: true, test: "failed", detail: String(e?.message || e).slice(0, 120) }); }
       }
       return ok({ ok: true });
@@ -916,7 +924,8 @@ async function remindOne(env, r, acc, { test = false, t: at = Date.now() } = {})
     if (!r.sub) throw new Error("no subscription");
     const res = await webPush(env, JSON.parse(r.sub), { title: t.title, body: t.body, url: app + "#/", tag: "daily" });
     if (res.status === 404 || res.status === 410) { await env.DB.prepare("UPDATE reminders SET sub = NULL WHERE id = ?").bind(r.id).run(); throw new Error("subscription gone"); }
-    if (!res.ok) throw new Error(`push ${res.status}`);
+    if (!res.ok) throw new Error(`push ${res.status} ${(await res.text().catch(() => "")).slice(0, 80)}`);
+    return res.status;
   } else {
     if (!env.RESEND_KEY || !acc?.email) throw new Error("no email");
     const origin = (await env.DB.prepare("SELECT v FROM settings WHERE k = 'origin'").first())?.v || "";
