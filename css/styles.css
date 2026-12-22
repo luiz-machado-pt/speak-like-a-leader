@@ -947,3 +947,6 @@ button.medal { font: inherit; color: inherit; cursor: pointer; }
 /* the playing / loading mark on a round blue button: white, never blue on blue */
 .recbtn .spk.bars i { background: #fff; }
 .recbtn .spk.spinner { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+/* round icon buttons keep the ink colour (iPhone tinted a tapped one blue) */
+button.icon-btn { color: var(--ink); }
+.gchip[hidden] { display: none; }

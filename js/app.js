@@ -3614,7 +3614,7 @@ function listenEpisode(day) {
       <button class="icon-btn" data-prev aria-label="${L("Previous part", "Parte anterior")}">${I.back}</button>
       <button class="recbtn" style="width:72px;height:72px" data-pp data-nopause data-selfui aria-label="${L("Play", "Tocar")}">${I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"')}</button>
       <button class="icon-btn" data-nextseg aria-label="${L("Next part", "Próxima parte")}" style="transform:rotate(180deg)">${I.back}</button></div>
-    <div class="row" style="justify-content:center;gap:8px"><button class="gchip" type="button" data-pzjump="-10" aria-label="${L("Back 10 seconds", "Voltar 10 segundos")}">−10s</button><button class="gchip" type="button" data-pzjump="10" aria-label="${L("Forward 10 seconds", "Avançar 10 segundos")}">+10s</button><button class="gchip" type="button" data-pzspeed aria-label="${L("Listening speed", "Velocidade da voz")}">${S.profile.ttsSpeed || 1}×</button></div>`, { session: true });
+    <div class="row" style="justify-content:center;gap:8px"><button class="gchip" type="button" data-pzjump="-10" data-epjump aria-label="${L("Back 10 seconds", "Voltar 10 segundos")}">−10s</button><button class="gchip" type="button" data-pzjump="10" data-epjump aria-label="${L("Forward 10 seconds", "Avançar 10 segundos")}">+10s</button><button class="gchip" type="button" data-pzspeed aria-label="${L("Listening speed", "Velocidade da voz")}">${S.profile.ttsSpeed || 1}×</button></div>`, { session: true });
   app.querySelector("[data-pzspeed]").onclick = (e) => nextSpeed(e.currentTarget);
   const stage = app.querySelector("[data-stage]"), pp = app.querySelector("[data-pp]");
   const setPP = (on) => { playing = on; pp.innerHTML = on ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="#fff" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>' : I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"'); pp.setAttribute("aria-label", on ? L("Pause", "Pausar") : L("Play", "Tocar")); };
@@ -3644,9 +3644,12 @@ function listenEpisode(day) {
   function runQuiz(s, my) {
     return new Promise((resolve) => {
       let qi = 0;
+      // the ear games wait for a tap: nothing to skip back or forward in
+      app.querySelectorAll("[data-epjump]").forEach((x) => (x.hidden = true));
+      const done = (v) => { app.querySelectorAll("[data-epjump]").forEach((x) => (x.hidden = false)); resolve(v); };
       const show = () => {
-        if (my !== epToken) return resolve(false);
-        if (qi >= s.questions.length) { stage.innerHTML = `<span class="label">${L("Ear games", "Jogos de ouvido")}</span><p class="leaderline" style="font-size:24px">${score}/${answered} ${L("correct", "certas")}</p>`; return setTimeout(() => resolve(true), 1500); }
+        if (my !== epToken) return done(false);
+        if (qi >= s.questions.length) { stage.innerHTML = `<span class="label">${L("Ear games", "Jogos de ouvido")}</span><p class="leaderline" style="font-size:24px">${score}/${answered} ${L("correct", "certas")}</p>`; return setTimeout(() => done(true), 1500); }
         const q = s.questions[qi];
         stage.innerHTML = `<span class="label">${L(`Ear game ${qi + 1} of ${s.questions.length}`, `Jogo de ouvido ${qi + 1} de ${s.questions.length}`)}</span><b style="font-size:18px">${esc(q.prompt)}</b>
           ${q.show ? `<p class="leaderline" style="font-size:20px">${esc(q.show)}</p>` : ""}
@@ -3667,7 +3670,7 @@ function listenEpisode(day) {
     });
   }
   async function playFrom(i) {
-    const my = ++epToken; stopSpeech(); setPP(true);
+    const my = ++epToken; stopSpeech(); setPP(true); app.querySelectorAll("[data-epjump]").forEach((x) => (x.hidden = false));
     for (cur = i; cur < segs.length; cur++) {
       mark();
       const ok = segs[cur].kind === "quiz" ? await runQuiz(segs[cur], my) : await runAudio(segs[cur], my);
