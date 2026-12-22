@@ -125,8 +125,8 @@ export default {
     if (path === "/reminder/off" && req.method === "GET") {
       const id = url.searchParams.get("id") || "", sig = url.searchParams.get("s") || "";
       const okSig = env.DB && id && sig === await offSig(env, id);
-      if (okSig) { await ready(env); await env.DB.prepare("UPDATE reminders SET on_ = 0, updated = ? WHERE id = ?").bind(now(), id).run(); }
-      const msg = okSig ? "Lembrete desligado. Você pode ligar de novo no app, em Ajustes. · Reminder turned off. You can turn it on again in the app, in Settings." : "Link inválido · Invalid link";
+      if (okSig) { await ready(env); await env.DB.prepare("UPDATE reminders SET on_ = CASE WHEN channel = 'both' THEN 1 ELSE 0 END, channel = CASE WHEN channel = 'both' THEN 'push' ELSE channel END, updated = ? WHERE id = ?").bind(now(), id).run(); } // emails stop; a phone notification stays
+      const msg = okSig ? "Lembretes por e-mail desligados. Você pode ligar de novo no app, em Ajustes. · Email reminders turned off. You can turn them on again in the app, in Settings." : "Link inválido · Invalid link";
       return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font:17px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:48px auto;padding:0 20px;color:#1a1c24"><p>${msg}</p><p><a href="${esc(env.APP_URL || "https://speak.sharp-answers.com/")}#/settings">Speak Like a Leader</a></p>`, { headers: { "content-type": "text/html; charset=utf-8" } });
     }
     if (path === "/rank" && req.method === "GET") {
@@ -560,23 +560,26 @@ async function acct(req, env, path, ctx) {
       const b = await body();
       const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(b.time || "") ? b.time : "19:00";
       let tz = String(b.tz || "UTC").slice(0, 64); try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { tz = "UTC"; }
-      const channel = b.channel === "email" ? "email" : "push";
+      const channel = ["email", "push", "both"].includes(b.channel) ? b.channel : "email";
+      const wantsPush = channel !== "email";
       let sub = null;
-      if (channel === "push" && b.sub?.endpoint && /^https:\/\//.test(b.sub.endpoint) && b.sub.keys?.p256dh && b.sub.keys?.auth) sub = JSON.stringify({ endpoint: String(b.sub.endpoint).slice(0, 800), keys: { p256dh: String(b.sub.keys.p256dh).slice(0, 200), auth: String(b.sub.keys.auth).slice(0, 100) } });
-      if (b.on && channel === "push" && !sub) return ok({ error: "sub" }, 400);
+      if (wantsPush && b.sub?.endpoint && /^https:\/\//.test(b.sub.endpoint) && b.sub.keys?.p256dh && b.sub.keys?.auth) sub = JSON.stringify({ endpoint: String(b.sub.endpoint).slice(0, 800), keys: { p256dh: String(b.sub.keys.p256dh).slice(0, 200), auth: String(b.sub.keys.auth).slice(0, 100) } });
+      if (b.on && channel === "push" && !sub && !(await DB.prepare("SELECT sub FROM reminders WHERE id = ?").bind(me.id).first())?.sub) return ok({ error: "sub" }, 400);
       await DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('origin', ?)").bind(new URL(req.url).origin).run(); // for the "turn off" link in emails sent by the cron
-      await DB.prepare("INSERT INTO reminders (id, on_, time, tz, channel, sub, lang, last_sent, updated) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?) ON CONFLICT (id) DO UPDATE SET on_ = excluded.on_, time = excluded.time, tz = excluded.tz, channel = excluded.channel, sub = COALESCE(excluded.sub, reminders.sub), lang = excluded.lang, updated = excluded.updated")
+      await DB.prepare("INSERT INTO reminders (id, on_, time, tz, channel, sub, lang, last_sent, updated) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?) ON CONFLICT (id) DO UPDATE SET on_ = excluded.on_, time = excluded.time, tz = excluded.tz, channel = excluded.channel, sub = CASE WHEN excluded.channel = 'email' THEN NULL ELSE COALESCE(excluded.sub, reminders.sub) END, lang = excluded.lang, updated = excluded.updated")
         .bind(me.id, b.on ? 1 : 0, time, tz, channel, sub, lng(b.lang || me.lang), now()).run();
       if (b.test && b.on) { // "send a test now" from Settings
         const r = await DB.prepare("SELECT * FROM reminders WHERE id = ?").bind(me.id).first();
         // a phone notification is sent after a few seconds, so the learner can leave the app and see it arrive like a real one
         const wait = Math.min(20, Math.max(0, +b.delay || 0));
-        if (wait && channel === "push") {
-          const job = (async () => { await new Promise((res) => setTimeout(res, wait * 1000)); try { await remindOne(env, r, me, { test: true }); } catch (e) { console.error("test push", e?.message); } })();
+        let queued = false;
+        if (wait && wantsPush) {
+          const job = (async () => { await new Promise((res) => setTimeout(res, wait * 1000)); try { await remindOne(env, r, me, { test: true, only: "push" }); } catch (e) { console.error("test push", e?.message); } })();
           if (ctx?.waitUntil) ctx.waitUntil(job);
-          return ok({ ok: true, test: "queued" });
+          queued = true;
         }
-        try { const st = await remindOne(env, r, me, { test: true }); return ok({ ok: true, test: "sent", status: st }); }
+        if (queued && channel === "push") return ok({ ok: true, test: "queued" });
+        try { await remindOne(env, r, me, { test: true, only: queued ? "email" : null }); return ok({ ok: true, test: "sent" }); }
         catch (e) { return ok({ ok: true, test: "failed", detail: String(e?.message || e).slice(0, 120) }); }
       }
       return ok({ ok: true });
@@ -913,20 +916,24 @@ function reminderText(lang, first, streak) {
   const body = (pt ? `${first ? first + ", s" : "S"}eu treino de hoje leva uns 15 minutos falando em voz alta.` : `${first ? first + ", y" : "Y"}our practice today takes about 15 minutes of speaking out loud.`) + keep;
   return { title, body };
 }
-async function remindOne(env, r, acc, { test = false, t: at = Date.now() } = {}) {
+async function remindOne(env, r, acc, { test = false, t: at = Date.now(), only = null } = {}) {
   let data = {};
   try { const p = await env.DB.prepare("SELECT data FROM progress WHERE id = ?").bind(r.id).first(); if (p?.data) data = (await unpack(p.data)) || {}; } catch {}
   const first = String(data?.profile?.name || acc?.name || "").trim().split(/\s+/)[0].slice(0, 30);
   const alive = data?.lastDay === localNow(r.tz || "UTC", at - 864e5).date; // a streak counts only if they practised yesterday
   const t = reminderText(r.lang, first, alive ? data?.streak || 0 : 0);
   const app = env.APP_URL || "https://speak.sharp-answers.com/";
-  if (r.channel === "push") {
+  // channel: "push", "email" or "both" (both are sent; one failing doesn't stop the other)
+  const doPush = (only || "push") === "push" && (r.channel === "push" || r.channel === "both"), doEmail = (only || "email") === "email" && (r.channel === "email" || r.channel === "both");
+  const errs = []; let sentAny = false;
+  if (doPush) try {
     if (!r.sub) throw new Error("no subscription");
     const res = await webPush(env, JSON.parse(r.sub), { title: t.title, body: t.body, url: app + "#/", tag: "daily" });
     if (res.status === 404 || res.status === 410) { await env.DB.prepare("UPDATE reminders SET sub = NULL WHERE id = ?").bind(r.id).run(); throw new Error("subscription gone"); }
     if (!res.ok) throw new Error(`push ${res.status} ${(await res.text().catch(() => "")).slice(0, 80)}`);
-    return res.status;
-  } else {
+    sentAny = true;
+  } catch (e) { errs.push(e); }
+  if (doEmail) try {
     if (!env.RESEND_KEY || !acc?.email) throw new Error("no email");
     const origin = (await env.DB.prepare("SELECT v FROM settings WHERE k = 'origin'").first())?.v || "";
     const off = `${origin}/reminder/off?id=${encodeURIComponent(r.id)}&s=${await offSig(env, r.id)}`;
@@ -935,7 +942,10 @@ async function remindOne(env, r, acc, { test = false, t: at = Date.now() } = {})
     const offLine = origin ? `<a href="${esc(off)}" style="color:#777">${pt ? "Desligar estes lembretes" : "Turn off these reminders"}</a>` : (pt ? "Para desligar: Ajustes → Lembrete diário, no app." : "To turn off: Settings → Daily reminder, in the app.");
     const html = `<div style="font:16px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;color:#1a1c24;max-width:560px"><p>${esc(t.body)}</p><p>${btn}</p><p style="font-size:13px;color:#777">${offLine}</p></div>`;
     await sendMail(env, { to: acc.email, subject: t.title, html, text: `${t.body}\n\n${app}#/`, idem: test ? undefined : `sll-rem-${r.id}-${localNow(r.tz || "UTC", at).date}` });
-  }
+    sentAny = true;
+  } catch (e) { errs.push(e); }
+  if (!sentAny && errs.length) throw errs[0];
+  return sentAny;
 }
 export async function sendReminders(env, t = Date.now()) {
   await ready(env);

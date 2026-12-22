@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "23.4";
+export const APP_VERSION = "23.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -770,7 +770,8 @@ function infoPage(kind) {
       sec("Your data", P("The app saves everything on this phone first. To keep it safe and bring it back on another phone, it also keeps a copy online, linked to your email.")),
       sec("What is backed up online", P("Your email, first name, industry, progress, scores, the text of what you said (transcripts), your access code, and your two Day 1 recordings (so you can compare Day 1 with today on any phone). All your other recordings stay only on this phone. Tester notes are not uploaded.") + P("Where: Cloudflare (servers in the EU and the US). Why: backup and restore, nothing else. We don't sell or share it.")),
       sec("How long", P("Until you delete it. Accounts with no activity for 24 months are deleted.")),
-      sec("Emails", P("We email you only what you ask for (a code to continue, your access code). Weekly English tips only if you ticked the box; turn it off any time in Settings → Account and backup.")),
+      sec("Emails", P("We email you what you ask for (a code to continue, your access code) and a short daily practice reminder, only on days you haven't practised yet, at the time you choose. Turn the reminder off any time in Settings → Daily reminder or with the link in the email. Weekly English tips only if you ticked the box; turn it off any time in Settings → Account and backup.")),
+      sec("Phone notifications", P("Only if you turn them on in Settings → Daily reminder. Your phone gives us an anonymous address for the reminder (from Apple, Google or Mozilla); it is deleted when you turn the notification off or delete your data.")),
       sec("Weekly ranking", P("Only if you join (it's off unless you tick it): other learners see your nickname with your points and minutes spoken this week. Never your email. You can change the name or leave any time in Settings → Account and backup; leaving removes you from the list at once. The weekly numbers are deleted with your account.")),
       sec("Usage numbers", P("To improve the course, the app counts a few anonymous steps (for example: Day 1 started, Day 3 finished, Buy tapped). Only daily totals are kept, with no name, email, ID or IP address, and nothing that identifies you. If the app hits an error, it sends a short technical report (the error, the screen, the phone type and app version), also without personal data, so we can fix it.")),
     ] : [sec("Your data stays on your phone", P("There is no account and no server. Your profile, progress, scores, notes and voice recordings are stored only on this device, in the app's own storage. We can't see them."))]),
@@ -792,7 +793,8 @@ function infoPage(kind) {
       sec("Seus dados", P("O app salva tudo primeiro neste celular. Para manter seus dados seguros e trazê-los de volta em outro celular, ele também guarda uma cópia online, ligada ao seu e-mail.")),
       sec("O que fica salvo online", P("Seu e-mail, primeiro nome, área, progresso, notas, o texto do que você falou (transcrições), seu código de acesso e suas duas gravações do Dia 1 (para comparar o Dia 1 com hoje em qualquer celular). Todas as outras gravações ficam só neste celular. As anotações de teste não são enviadas.") + P("Onde: Cloudflare (servidores na União Europeia e nos EUA). Para quê: backup e recuperação, nada mais. Não vendemos nem compartilhamos seus dados.")),
       sec("Por quanto tempo", P("Até você apagar. Contas sem atividade por 24 meses são apagadas.")),
-      sec("E-mails", P("Só enviamos o que você pede (um código para continuar, seu código de acesso). Dicas semanais de inglês, só se você marcou a opção; desligue quando quiser em Ajustes → Conta e backup.")),
+      sec("E-mails", P("Enviamos o que você pede (um código para continuar, seu código de acesso) e um lembrete curto de treino, só nos dias em que você ainda não treinou, no horário que você escolher. Desligue o lembrete quando quiser em Ajustes → Lembrete diário ou pelo link no e-mail. Dicas semanais de inglês, só se você marcou a opção; desligue quando quiser em Ajustes → Conta e backup.")),
+      sec("Notificações no celular", P("Só se você ligar em Ajustes → Lembrete diário. Seu celular nos dá um endereço anônimo para o lembrete (da Apple, Google ou Mozilla); ele é apagado quando você desliga a notificação ou apaga seus dados.")),
       sec("Ranking da semana", P("Só se você entrar (vem desligado, a menos que você marque a opção): outros alunos veem seu apelido com seus pontos e minutos falados na semana. Nunca o seu e-mail. Você pode mudar o nome ou sair quando quiser em Ajustes → Conta e backup; ao sair, seu nome some da lista na hora. Os números da semana são apagados junto com a sua conta.")),
       sec("Números de uso", P("Para melhorar o curso, o app conta alguns passos de forma anônima (por exemplo: Dia 1 iniciado, Dia 3 concluído, Comprar tocado). Só guardamos totais por dia, sem nome, e-mail, identificador ou endereço IP, e nada que identifique você. Se o app tiver um erro, ele envia um relatório técnico curto (o erro, a tela, o tipo de celular e a versão do app), também sem dados pessoais, para podermos corrigir.")),
     ] : [sec("Seus dados ficam no seu celular", P("Não há conta nem servidor. Seu perfil, progresso, notas, anotações e gravações de voz ficam guardados só neste aparelho, no armazenamento do próprio app. Nós não temos acesso a eles."))]),
@@ -1060,7 +1062,7 @@ function home() {
       : `<a class="btn primary block" href="#/day/${n}/${resumeAt(n)}">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} ${resumeAt(n) ? L(`Continue · step ${resumeAt(n) + 1} of ${D.steps.length}`, `Continuar · etapa ${resumeAt(n) + 1} de ${D.steps.length}`) : L("Start", "Começar")}</a>`}
     </section>
     ${goalCard()}
-    ${remInvite()}
+    ${remNote()}
     ${syncOn() ? `<a class="card rankmini" href="#/progress" data-rankmini hidden></a>` : ""}
     ${S.account?.waiting && !S.account?.sk ? `<div class="card accent codecard"><b>${L("Continue where you stopped", "Continue de onde parou")}</b><span class="small">${L(`This email already has saved progress. Type the code we sent to ${esc(S.account.email)}.`, `Este e-mail já tem progresso salvo. Digite o código que enviamos para ${esc(S.account.email)}.`)}</span>${codeClaimHTML("stack", false)}</div>` : ""}
     ${installCard()}
@@ -1074,10 +1076,7 @@ function home() {
         <b>Leader Studio</b><span class="small muted">${studioDone() ? L(`${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done`, `${studioDone()} de ${SPEECHES.length + TECHNIQUES.length} feitos`) : L(`${SPEECHES.length} speeches · 3 min`, `${SPEECHES.length} discursos · 3 min`)}</span></a>`}
     </div>`, { tab: "home" });
   app.querySelector("[data-ptsinfo]").onclick = pointsInfo;
-  if (app.querySelector("[data-remgo]")) {
-    app.querySelector("[data-remgo]").onclick = () => { window.__remScroll = true; };
-    app.querySelector("[data-remno]").onclick = () => { S.remAsk = Date.now(); persist(); app.querySelector(".reminvite")?.remove(); };
-  }
+  wireRemNote(app);
   app.querySelector("[data-rowinfo]").onclick = rowInfo;
   fillRankMini(app.querySelector("[data-rankmini]"));
   wireInstallCard();
@@ -3312,39 +3311,90 @@ function rankGroup(group, row, sw) {
     <label class="srow sfield" data-rankrow ${S.rank?.on ? "" : "hidden"}><span class="st">${L("Nickname", "Apelido")}</span><input type="text" data-rankname maxlength="24" value="${esc(S.rank?.name || defaultRankName(S.profile.name))}" placeholder="Ana S." autocomplete="off"></label>`,
     `<p class="sfoot bad" data-rankmsg hidden></p><p class="sfoot">${L("We never show your email or full name.", "Nunca mostramos seu e-mail nem seu nome completo.")}</p>`);
 }
-// ---------------- daily practice reminder (Settings) ----------------
-// Asked once on Today, after Day 1 is done (only with an online account: the server sends the reminders).
-function remInvite() {
-  if (S.reminder || S.remAsk || !S.days?.[1]?.done || !S.account?.sk || S.account?.lost) return "";
-  return `<div class="card reminvite"><div class="remhead"><span class="remico">${I.bell || "🔔"}</span><div class="stack" style="gap:2px"><b>${L("Want a daily reminder?", "Quer um lembrete diário?")}</b>
-    <span class="small muted">${L("Pick a time. We remind you only on days you haven't practised.", "Escolha um horário. Lembramos só nos dias em que você ainda não treinou.")}</span></div></div>
-    <div class="row" style="gap:8px"><a class="btn primary small" href="#/settings" data-remgo>${L("Set a reminder", "Criar lembrete")}</a><button class="btn ghost small" type="button" data-remno>${L("Not now", "Agora não")}</button></div></div>`;
-}
-// A phone notification (needs Web Push: Android, computers, and iPhone 16.4+ once the app is on the Home Screen) or an
-// email, at the time the learner picks, only on days they haven't practised. Sent by the code service (sendReminders).
+// ---------------- daily practice reminder ----------------
+// S.reminder = {on, time, push, email, endpoint?, auto?}. Email is switched on for every learner with an online account
+// (owner: new and current learners), with a one-time note on Today; a phone notification needs the learner's own tap
+// (the phone asks for permission; on iPhone only in the Home Screen app). With both on, both are sent.
+// The code service sends them at that time, only on days without practice (sendReminders in server/worker.js).
 const pushCan = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
-const REM_TIMES = Array.from({ length: 34 }, (_, i) => { const m = 6 * 60 + i * 30; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`; }); // 06:00 … 22:30
 const pushOK = () => pushCan() && !(isIOS() && !isInstalled()); // iPhone: only from the Home Screen app
-const remDefault = () => ({ on: false, time: "19:00", channel: pushOK() ? "push" : "email" });
+const REM_TIMES = Array.from({ length: 34 }, (_, i) => { const m = 6 * 60 + i * 30; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`; }); // 06:00 … 22:30
+const accountOK = () => !!S.account?.sk && !S.account?.lost && syncOn();
+// earlier versions kept one channel ("push" or "email")
+function remNow() {
+  const r = { on: false, time: "19:00", push: false, email: true, ...(S.reminder || {}) };
+  if (r.channel) { r.push = r.channel === "push"; r.email = r.channel === "email"; }
+  delete r.channel;
+  return r;
+}
+const remChannel = (r) => (r.push && r.email ? "both" : r.push ? "push" : "email");
+// Email on by default, once per learner (sent to the server now, or at the next start if offline).
+async function remEnsureDefault() {
+  if (!accountOK()) return;
+  if (!S.reminder) { S.reminder = { on: true, time: "19:00", push: false, email: true, auto: true, unsent: true }; persist(); }
+  const r = S.reminder;
+  if (!r.unsent || !navigator.onLine) return;
+  const res = await reminderSave({ on: r.on, time: r.time, channel: remChannel(remNow()), lang: isPT() ? "pt" : "en" });
+  if (res.ok) { delete r.unsent; persist(); }
+}
+// The one-time note on Today: email is on; one tap adds this phone.
+function remNote() {
+  const r = S.reminder;
+  if (!r?.auto || S.remNoted || !accountOK() || !r.on) return "";
+  return `<div class="card reminvite"><div class="remhead"><span class="remico">${I.bell}</span><div class="stack" style="gap:2px"><b>${L("Daily reminder is on", "Lembrete diário ligado")}</b>
+    <span class="small muted"><span data-remnotetxt>${L(`We'll email you at ${r.time} on days you haven't practised yet.`, `Enviamos um e-mail às ${r.time} nos dias em que você ainda não treinou.`)}</span> <a href="#/settings" data-remgo>${L("Change", "Mudar")}</a></span></div></div>
+    <div class="row" style="gap:8px">${pushOK() && !r.push ? `<button class="btn primary small" type="button" data-remphone>${I.bell} ${L("Also on this phone", "Também neste celular")}</button>` : ""}
+    <button class="btn ghost small" type="button" data-remok>OK</button></div></div>`;
+}
+function wireRemNote(root) {
+  const card = root.querySelector(".reminvite"); if (!card) return;
+  const done = () => { S.remNoted = Date.now(); persist(); };
+  card.querySelector("[data-remgo]").onclick = () => { done(); window.__remScroll = true; };
+  card.querySelector("[data-remok]").onclick = () => { done(); card.remove(); };
+  const ph = card.querySelector("[data-remphone]");
+  if (ph) ph.onclick = async () => {
+    ph.disabled = true; ph.innerHTML = `<span class="spinner"></span> ${L("Turning on…", "Ligando…")}`;
+    const r = await remSave({ ...remNow(), on: true, push: true });
+    const t = card.querySelector("[data-remnotetxt]");
+    if (r.ok) { done(); ph.remove(); t.textContent = L(`Done: a notification on this phone and an email at ${remNow().time}.`, `Pronto: uma notificação neste celular e um e-mail às ${remNow().time}.`); }
+    else { ph.disabled = false; ph.innerHTML = `${I.bell} ${L("Also on this phone", "Também neste celular")}`; t.textContent = REM_ERR()[r.error] || REM_ERR().server; }
+  };
+}
+const REM_ERR = () => ({ denied: L("Notifications are blocked for this app. Allow them in the phone's settings.", "As notificações estão bloqueadas para este app. Permita nos ajustes do celular."),
+  unsupported: L("This phone can't show notifications here.", "Este celular não mostra notificações aqui."),
+  offline: L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online."),
+  subscribe: L("Couldn't turn on notifications. Try again.", "Não foi possível ligar as notificações. Tente de novo."),
+  account: L("Your online backup isn't ready yet.", "Seu backup online ainda não está pronto."), server: L("Something went wrong. Try again.", "Algo deu errado. Tente de novo.") });
+// Save a choice (subscribing this phone first when the notification is on). → {ok, test?, detail?} or {error}
+async function remSave(next, { test = false } = {}) {
+  let sub = null;
+  if (next.on && next.push) {
+    const p = await pushSubscribe(); // keeps this phone's subscription when it is still good
+    if (p.error) return { error: p.error };
+    sub = p.sub;
+  }
+  const r = await reminderSave({ on: next.on, time: next.time, channel: remChannel(next), sub, test, delay: test && next.push ? 10 : 0, lang: isPT() ? "pt" : "en" });
+  if (r.error) return r;
+  S.reminder = { ...(S.reminder || {}), on: next.on, time: next.time, push: !!next.push, email: !!next.email, endpoint: sub?.endpoint || (next.push ? S.reminder?.endpoint : null) || null, at: Date.now() };
+  delete S.reminder.channel; delete S.reminder.unsent; persist();
+  return { ok: true, ...r };
+}
 function reminderGroup(group, row, sw) {
   const st = syncStatus();
   if (st.state === "off" || st.state === "none" || S.account?.lost) return "";
-  const r = { ...remDefault(), ...(S.reminder || {}) };
+  const r = remNow();
   const iosNoHome = isIOS() && !isInstalled();
-  const pushNote = !pushCan() || iosNoHome
-    ? `<p class="sfoot" data-rempushnote>${iosNoHome ? L("On iPhone, notifications work once the app is on your Home Screen (Share → Add to Home Screen). Until then, choose email.", "No iPhone, as notificações funcionam quando o app está na Tela de Início (Compartilhar → Adicionar à Tela de Início). Até lá, escolha e-mail.") : L("This browser can't show notifications. Choose email.", "Este navegador não mostra notificações. Escolha e-mail.")}</p>` : "";
+  const pushSub = iosNoHome ? L("iPhone: add the app to your Home Screen first (Share → Add to Home Screen)", "iPhone: adicione o app à Tela de Início primeiro (Compartilhar → Adicionar à Tela de Início)")
+    : !pushCan() ? L("This browser can't show notifications", "Este navegador não mostra notificações") : L("A notification at your time", "Uma notificação no seu horário");
   return `<span id="reminder"></span>` + group(L("Daily reminder", "Lembrete diário"), `
     ${row(L("Remind me to practise", "Me lembrar de treinar"), L("Only on days you haven't practised yet", "Só nos dias em que você ainda não treinou"), sw("data-remon", r.on, L("Remind me to practise", "Me lembrar de treinar")))}
     <div data-remrows ${r.on ? "" : "hidden"}>
       <label class="srow sfield"><span class="st">${L("Time", "Horário")}</span><select data-remtime>${REM_TIMES.map((t) => `<option ${t === r.time ? "selected" : ""}>${t}</option>`).join("")}</select></label>
-      <div class="srow block"><span class="st">${L("How", "Como")}</span>
-        <div class="seg2 remseg" role="radiogroup" aria-label="${L("How", "Como")}">
-          <button type="button" role="radio" data-remch="push" aria-checked="${r.channel === "push"}" class="${r.channel === "push" ? "on" : ""}" ${pushOK() ? "" : "disabled"}>${L("Notification", "Notificação")}</button>
-          <button type="button" role="radio" data-remch="email" aria-checked="${r.channel === "email"}" class="${r.channel === "email" ? "on" : ""}">${L("Email", "E-mail")}</button></div></div>
+      ${row(L("On this phone", "Neste celular"), pushSub, pushOK() ? sw("data-rempush", r.push, L("On this phone", "Neste celular")) : "")}
+      ${row(L("By email", "Por e-mail"), esc(S.account?.email || ""), sw("data-rememail", r.email, L("By email", "Por e-mail")))}
       <button class="srow sbtn" type="button" data-remtest>${L("Send a test now", "Enviar um teste agora")}</button>
-      <button class="srow sbtn" type="button" data-remcheck ${r.channel === "push" ? "" : "hidden"}>${L("Check notifications on this phone", "Verificar notificações neste celular")}</button>
     </div>`,
-    `<p class="sfoot status" data-remmsg role="status"></p>${pushNote}<p class="sfoot">${L(`At most one a day. Email goes to ${esc(S.account?.email || "")}.`, `No máximo um por dia. O e-mail vai para ${esc(S.account?.email || "")}.`)}</p>`);
+    `<p class="sfoot status" data-remmsg role="status"></p><p class="sfoot">${L("At most one a day on each. Every email has a link to turn it off.", "No máximo um por dia em cada. Todo e-mail tem um link para desligar.")}</p>`);
 }
 const b64uToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 // Ask for permission (must run straight from the tap), then subscribe this phone. → {sub} or {error}
@@ -3366,62 +3416,43 @@ async function pushSubscribe() {
 }
 function wireReminder(q) {
   const on = q("[data-remon]"); if (!on) return;
-  const msg = q("[data-remmsg]"), rows = q("[data-remrows]"), time = q("[data-remtime]");
+  const msg = q("[data-remmsg]"), rows = q("[data-remrows]"), time = q("[data-remtime]"), ps = q("[data-rempush]"), em = q("[data-rememail]");
   const say = (t, bad = false) => { msg.className = "sfoot status" + (bad ? " bad" : ""); msg.innerHTML = t || ""; };
-  const ERR = { denied: L("Notifications are blocked for this app. Allow them in the phone's settings, or choose email.", "As notificações estão bloqueadas para este app. Permita nos ajustes do celular ou escolha e-mail."),
-    unsupported: L("This phone can't show notifications here. Choose email.", "Este celular não mostra notificações aqui. Escolha e-mail."),
-    offline: L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online."),
-    subscribe: L("Couldn't turn on notifications. Try again, or choose email.", "Não foi possível ligar as notificações. Tente de novo ou escolha e-mail."),
-    account: L("Your online backup isn't ready yet.", "Seu backup online ainda não está pronto."), server: L("Something went wrong. Try again.", "Algo deu errado. Tente de novo.") };
-  const cur = () => ({ ...remDefault(), ...(S.reminder || {}) });
-  async function save(next, { test = false } = {}) {
+  const sync = () => { const r = remNow(); on.checked = r.on; rows.hidden = !r.on; if (ps) ps.checked = !!r.push; em.checked = !!r.email; };
+  async function go(next, okText) {
+    if (!next.push && !next.email) next.on = false; // nothing left: the reminder is off
     say(`<span class="spinner"></span> ${L("Saving…", "Salvando…")}`);
-    let sub = null;
-    if (next.on && next.channel === "push") {
-      const p = await pushSubscribe(); // keeps this phone's subscription when it is still good
-      if (p.error) { say(ERR[p.error] || ERR.server, true); return false; }
-      sub = p.sub;
-    }
-    const r = await reminderSave({ ...next, sub, test, delay: test && next.channel === "push" ? 10 : 0, lang: isPT() ? "pt" : "en" });
-    if (r.error) { say(ERR[r.error] || ERR.server, true); return false; }
-    S.reminder = { on: next.on, time: next.time, channel: next.channel, endpoint: sub?.endpoint || null, at: Date.now() }; persist();
-    if (test) say(r.test === "failed" ? `${ERR.server} <span class="small">(${esc(r.detail || "")})</span>` : next.channel === "push" ? L("<b>Leave the app now</b> (go to the Home Screen or lock the phone): the test arrives in about 10 seconds.", "<b>Saia do app agora</b> (vá para a Tela de Início ou bloqueie o celular): o teste chega em uns 10 segundos.") : L("Test sent. Check your inbox (and spam).", "Teste enviado. Confira sua caixa de entrada (e o spam)."), r.test === "failed");
-    else say(next.on ? L(`Reminder set for ${next.time}.`, `Lembrete marcado para ${next.time}.`) : L("Reminder off.", "Lembrete desligado."));
-    return true;
+    const r = await remSave(next);
+    if (r.error) { say(REM_ERR()[r.error] || REM_ERR().server, true); sync(); return; }
+    S.remNoted ||= Date.now();
+    sync();
+    say(next.on ? okText || L(`Reminder set for ${next.time}.`, `Lembrete marcado para ${next.time}.`) : L("Reminder off.", "Lembrete desligado."));
   }
-  // turning on shows the choices at once, so a learner whose notifications fail can pick email right there
-  on.onchange = async () => { if (on.checked) rows.hidden = false; const ok = await save({ ...cur(), on: on.checked }); if (!ok) on.checked = !on.checked; else rows.hidden = !on.checked; };
-  time.onchange = () => save({ ...cur(), on: true, time: time.value });
-  app.querySelectorAll("[data-remch]").forEach((b) => (b.onclick = async () => {
-    if (await save({ ...cur(), on: true, channel: b.dataset.remch })) { app.querySelectorAll("[data-remch]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); }); q("[data-remcheck]").hidden = b.dataset.remch !== "push"; }
-  }));
-  q("[data-remtest]").onclick = () => save({ ...cur(), on: true }, { test: true });
-  // Diagnosis without the server: can this phone show a notification, is it subscribed, which app version handles them?
-  q("[data-remcheck]").onclick = async () => {
-    const out = [];
-    try {
-      out.push(`${L("Permission", "Permissão")}: ${Notification.permission}`);
-      const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((res) => setTimeout(() => res(null), 3000))]);
-      if (!reg) throw new Error(L("the app's offline helper isn't running (close and reopen the app)", "o assistente offline do app não está rodando (feche e abra o app de novo)"));
-      const sub = await reg.pushManager.getSubscription();
-      out.push(`${L("Subscribed", "Inscrito")}: ${sub ? L("yes", "sim") + " (" + new URL(sub.endpoint).host + ")" : L("no", "não")}`);
-      out.push(`${L("Same as saved", "Igual ao salvo")}: ${sub && sub.endpoint === S.reminder?.endpoint ? L("yes", "sim") : L("no", "não")}`);
-      const v = await new Promise((res) => { const ch = new MessageChannel(); ch.port1.onmessage = (e) => res(e.data); (reg.active || navigator.serviceWorker.controller)?.postMessage({ sll: "version" }, [ch.port2]); setTimeout(() => res(null), 2000); });
-      out.push(`${L("Notification handler", "Receptor de notificações")}: ${v?.push ? v.cache : L("old version (close and reopen the app)", "versão antiga (feche e abra o app de novo)")}`);
-      if (Notification.permission === "granted") { await reg.showNotification(L("Test from this phone", "Teste deste celular"), { body: L("If you see this, the phone can show the app's notifications.", "Se você está vendo isto, o celular consegue mostrar as notificações do app."), icon: "icon-192.png", tag: "local-test" }); out.push(L("A local test notification was shown now.", "Uma notificação de teste local foi mostrada agora.")); }
-    } catch (e) { out.push(L("Error", "Erro") + ": " + esc(String(e?.message || e).slice(0, 100))); }
-    say(out.join("<br>"));
+  on.onchange = () => { const r = remNow(); go({ ...r, on: on.checked, email: on.checked && !r.push ? true : r.email }); };
+  time.onchange = () => go({ ...remNow(), on: true, time: time.value });
+  if (ps) ps.onchange = () => go({ ...remNow(), on: true, push: ps.checked });
+  em.onchange = () => go({ ...remNow(), on: true, email: em.checked });
+  q("[data-remtest]").onclick = async () => {
+    const next = { ...remNow(), on: true };
+    say(`<span class="spinner"></span> ${L("Sending…", "Enviando…")}`);
+    const r = await remSave(next, { test: true });
+    if (r.error || r.test === "failed") return say(`${REM_ERR()[r.error] || REM_ERR().server}${r.detail ? ` <span class="small">(${esc(r.detail)})</span>` : ""}`, true);
+    const parts = [];
+    if (next.email) parts.push(L("Email sent: check your inbox (and spam).", "E-mail enviado: confira sua caixa de entrada (e o spam)."));
+    if (next.push) parts.push(L("<b>Leave the app now</b> (go to the Home Screen or lock the phone): the notification arrives in about 10 seconds.", "<b>Saia do app agora</b> (vá para a Tela de Início ou bloqueie o celular): a notificação chega em uns 10 segundos."));
+    say(parts.join("<br>"));
   };
 }
 // The phone's subscription can change (browser update, reinstall): send the new one when the app opens.
 async function refreshPush() {
-  const r = S.reminder;
-  if (!r?.on || r.channel !== "push" || !pushCan() || Notification.permission !== "granted") return;
+  remEnsureDefault().catch(() => {});
+  const r = remNow();
+  if (!r.on || !r.push || !pushCan() || Notification.permission !== "granted") return;
   try {
     const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
-    if (sub && sub.endpoint === r.endpoint) return;
+    if (sub && sub.endpoint === S.reminder?.endpoint) return;
     const p = sub ? { sub: sub.toJSON() } : await pushSubscribe();
-    if (p.sub && (await reminderSave({ ...r, sub: p.sub, lang: isPT() ? "pt" : "en" })).ok) { r.endpoint = p.sub.endpoint; persist(); }
+    if (p.sub && (await reminderSave({ on: r.on, time: r.time, channel: remChannel(r), sub: p.sub, lang: isPT() ? "pt" : "en" })).ok) { S.reminder.endpoint = p.sub.endpoint; persist(); }
   } catch {}
 }
 // The 6-digit code from the "continue" email: one form, used on Today and in Settings.
@@ -3782,6 +3813,7 @@ initSync(S, {
 // first screen only after the backup module knows the account (otherwise Settings shows "turn on backup" after a reload)
 route();
 setTimeout(refreshPush, 4000);
+window.addEventListener("sll-sync", () => { if (!S.reminder && accountOK()) remEnsureDefault().catch(() => {}); }); // a new account: email reminder on
 
 // (Updates and the "Update ready" banner are handled in index.html, so they work even if this file fails to start.)
 window.__appStarted = true;
