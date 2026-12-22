@@ -47,7 +47,11 @@ Review the Portuguese interface on the phone and approve or change these word ch
 - **Voice recording comes last** (owner, Dec 2026): write and review all Traveler content first (Weeks 2–4, Final Checkpoint,
   Listen mode), then record everything in one go. Sarah is reserved as Leader's female voice option; the Traveler role-play
   voice is chosen at that last step (Sarah again, or another female voice). Week 1's role-play lines are already recorded in
-  Sarah as a placeholder. Still to record (v20.6): about 1,300 Adam sentences and 164 role-play lines; until then the
+  Sarah as a placeholder. Still to record (counted Dec 21, 2026, `--dry`): 1,301 Adam sentences (44,422 characters) and
+  164 Sarah role-play lines (3,789 characters), 48,211 characters in all, about 51,000 with ~5% for noisy-start re-takes
+  (2.4% of Leader's sentences needed one). **Parked by the owner until the ElevenLabs Creator plan renews on Jan 9, 2027**
+  (fresh monthly credits); check the balance on the ElevenLabs Subscription page first (this environment's API key cannot
+  read it: no "User: Read" permission). Recount with `--dry` after any content change. Until then the
   phone's own voice reads them. Before Sarah records Leader, `sentencesFor()` (prerender-eleven.mjs) and the `--manifest` list
   (prerender.mjs) must cover Leader's sentences as well as the role-play lines, or `--manifest` deletes files.
 
