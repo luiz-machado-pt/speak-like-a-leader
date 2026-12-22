@@ -108,12 +108,14 @@ and rank names stay English.
 
 ## Daily reminder
 
-Settings → Daily reminder (and a one-time invite on Today after Day 1): a time (06:00–22:30) and a channel, phone
-notification (Web Push; on iPhone only from the Home Screen app, iOS 16.4+) or email. Saved in `S.reminder` and sent to the
-worker (`PUT /acct/reminder`); the worker's 15-minute cron (`*/15 * * * *`, `sendReminders`) sends it in the learner's time
+Settings → Daily reminder: a time (06:00–22:30), "On this phone" (Web Push; on iPhone only from the Home Screen app,
+iOS 16.4+) and "By email", both can be on (owner: both are sent). Email is on by default for every learner with an
+online account (`remEnsureDefault`, owner's choice, new and current learners), with a one-time note on Today
+(`remNote`: "Also on this phone" asks for permission in one tap). `S.reminder = {on, time, push, email, endpoint}`, sent
+to the worker as channel "push" | "email" | "both" (`PUT /acct/reminder`); the worker's 15-minute cron (`*/15 * * * *`, `sendReminders`) sends it in the learner's time
 zone only if `progress.lastDay` isn't today, at most once a day. Web Push is done with Web Crypto in the worker (`webPush`,
 VAPID keys made once and kept in D1); `sw.js` shows the notification and opens the app on tap. Emails have a one-click
-"turn off" link (`/reminder/off`).
+"turn off" link (`/reminder/off`: stops the emails, keeps a phone notification). The Privacy page describes both.
 
 ## Online backup (accounts)
 
