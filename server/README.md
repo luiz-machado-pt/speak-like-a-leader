@@ -72,6 +72,12 @@ Monday at 00:00, São Paulo time. Nothing to set up: the tables (`ranking`, `ran
 Worker → Settings → Triggers → Cron Triggers → add `17 3 * * *`. Every night it deletes accounts with no
 activity for 24 months (progress, recordings, device keys) and expired links, as the Privacy page promises.
 
+## Daily practice reminders (once)
+Worker → Settings → Triggers → Cron Triggers → add a second one: `*/15 * * * *`. Every 15 minutes it sends the reminders
+whose time has come in each learner's time zone (a phone notification or an email, the learner's choice in Settings),
+only on days they haven't practised, at most one a day. Nothing else to set up: the push keys are made by the worker
+the first time (kept in D1, table `settings`), and emails use the same Resend key.
+
 ## Launch numbers
 The app counts a few anonymous steps (first_open, welcome_done, welcome_skip_steps, dayN_start, dayN_done,
 unlock_view, buy_click, code_ok): daily totals only, no IDs. Testers' phones are not counted.

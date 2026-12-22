@@ -36,6 +36,10 @@
 //   PUT  /acct/prefs {marketing}                 · DELETE /acct → deletes the account and everything in it
 //   POST /waitlist {email, course, lang}      → joins a course's waiting list (GET /admin/waitlist?course= exports it)
 //   PUT  /acct/rank {on, name}                   → join or leave the weekly ranking, with a display name
+//   PUT  /acct/reminder {on, time:"HH:MM", tz, channel:"push"|"email", sub, lang} → the daily practice reminder
+// GET  /push/key                                → the public key phones subscribe with (made once, kept in D1)
+// GET  /reminder/off?id=&s=                     → the "turn off" link in a reminder email
+// Reminders need a second cron trigger, every 15 minutes: "*/15 * * * *" (Settings → Triggers).
 // GET  /rank?by=points|minutes                  → the weekly ranking (top 10, opt-in only; never emails or ids).
 //                                                  With the device key: also "me" (own numbers, position, gap)
 
@@ -65,6 +69,8 @@ export default {
   // Daily clean-up (Cloudflare → Worker → Settings → Triggers → Cron, e.g. "17 3 * * *"):
   // accounts with no activity for 24 months are deleted (as the Privacy page says), and old links.
   async scheduled(event, env) {
+    // every 15 minutes: the daily practice reminders; the once-a-day jobs run on the daily trigger only
+    if (String(event.cron || "").startsWith("*/")) { if (env.DB) { try { await sendReminders(env); } catch (e) { console.error(e); } } return; }
     if (env.DB) await cleanUp(env);
     try { await dailySummary(env); } catch (e) { console.error(e); }
   },
@@ -110,6 +116,18 @@ export default {
       await env.DB.prepare("INSERT INTO errors (day, k, msg, place, screen, ua, v, n) VALUES (?, ?, ?, ?, ?, ?, ?, 1) ON CONFLICT (day, k) DO UPDATE SET n = n + 1, screen = excluded.screen, ua = excluded.ua")
         .bind(now().slice(0, 10), k, row.msg, row.where, row.screen, row.ua, row.v).run();
       return new Response(null, { status: 204, headers: cors() });
+    }
+    if (path === "/push/key" && req.method === "GET") {
+      if (!env.DB) return json({ error: "not set up" }, 503, cors());
+      try { await ready(env); return json({ key: (await vapid(env)).pub }, 200, cors()); }
+      catch (e) { console.error(e); return json({ error: "server" }, 500, cors()); }
+    }
+    if (path === "/reminder/off" && req.method === "GET") {
+      const id = url.searchParams.get("id") || "", sig = url.searchParams.get("s") || "";
+      const okSig = env.DB && id && sig === await offSig(env, id);
+      if (okSig) { await ready(env); await env.DB.prepare("UPDATE reminders SET on_ = 0, updated = ? WHERE id = ?").bind(now(), id).run(); }
+      const msg = okSig ? "Lembrete desligado. Você pode ligar de novo no app, em Ajustes. · Reminder turned off. You can turn it on again in the app, in Settings." : "Link inválido · Invalid link";
+      return new Response(`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body style="font:17px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:48px auto;padding:0 20px;color:#1a1c24"><p>${msg}</p><p><a href="${esc(env.APP_URL || "https://speak.sharp-answers.com/")}#/settings">Speak Like a Leader</a></p>`, { headers: { "content-type": "text/html; charset=utf-8" } });
     }
     if (path === "/rank" && req.method === "GET") {
       if (!env.DB) return json({ error: "no ranking" }, 503, cors());
@@ -343,6 +361,9 @@ const SCHEMA = [
   "CREATE TABLE IF NOT EXISTS ranking (week TEXT, id TEXT, name TEXT, xp_start INTEGER, talk_start INTEGER, xp INTEGER, talk INTEGER, updated TEXT, PRIMARY KEY (week, id))",
   "CREATE TABLE IF NOT EXISTS rank_prefs (id TEXT PRIMARY KEY, name TEXT, opt_in INTEGER, updated TEXT)",
   "CREATE INDEX IF NOT EXISTS ranking_id ON ranking (id)",
+  // daily practice reminder: time "HH:MM" in the learner's time zone; last_sent = the local date it was last sent
+  "CREATE TABLE IF NOT EXISTS reminders (id TEXT PRIMARY KEY, on_ INTEGER, time TEXT, tz TEXT, channel TEXT, sub TEXT, lang TEXT, last_sent TEXT, updated TEXT)",
+  "CREATE TABLE IF NOT EXISTS settings (k TEXT PRIMARY KEY, v TEXT)",
   "CREATE INDEX IF NOT EXISTS keys_id ON keys (id)",
   "CREATE INDEX IF NOT EXISTS accounts_code ON accounts (code)",
 ];
@@ -535,9 +556,26 @@ async function acct(req, env, path, ctx) {
       await DB.prepare("UPDATE ranking SET name = ? WHERE id = ?").bind(keep, me.id).run();
       return ok({ ok: true, on, name: keep });
     }
+    if (path === "/acct/reminder" && m === "PUT") {
+      const b = await body();
+      const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(b.time || "") ? b.time : "19:00";
+      let tz = String(b.tz || "UTC").slice(0, 64); try { new Intl.DateTimeFormat("en", { timeZone: tz }); } catch { tz = "UTC"; }
+      const channel = b.channel === "email" ? "email" : "push";
+      let sub = null;
+      if (channel === "push" && b.sub?.endpoint && /^https:\/\//.test(b.sub.endpoint) && b.sub.keys?.p256dh && b.sub.keys?.auth) sub = JSON.stringify({ endpoint: String(b.sub.endpoint).slice(0, 800), keys: { p256dh: String(b.sub.keys.p256dh).slice(0, 200), auth: String(b.sub.keys.auth).slice(0, 100) } });
+      if (b.on && channel === "push" && !sub) return ok({ error: "sub" }, 400);
+      await DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES ('origin', ?)").bind(new URL(req.url).origin).run(); // for the "turn off" link in emails sent by the cron
+      await DB.prepare("INSERT INTO reminders (id, on_, time, tz, channel, sub, lang, last_sent, updated) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, ?) ON CONFLICT (id) DO UPDATE SET on_ = excluded.on_, time = excluded.time, tz = excluded.tz, channel = excluded.channel, sub = COALESCE(excluded.sub, reminders.sub), lang = excluded.lang, updated = excluded.updated")
+        .bind(me.id, b.on ? 1 : 0, time, tz, channel, sub, lng(b.lang || me.lang), now()).run();
+      if (b.test && b.on) { // "send a test now" from Settings
+        try { const r = await DB.prepare("SELECT * FROM reminders WHERE id = ?").bind(me.id).first(); await remindOne(env, r, me, { test: true }); }
+        catch (e) { return ok({ ok: true, test: "failed", detail: String(e?.message || e).slice(0, 120) }); }
+      }
+      return ok({ ok: true });
+    }
     if (path === "/acct" && m === "DELETE") {
       await DB.prepare("UPDATE accounts SET marketing = 0 WHERE id = ?").bind(me.id).run();
-      for (const t of ["keys", "progress", "clips", "tokens", "ranking", "rank_prefs", "accounts"]) await DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(me.id).run();
+      for (const t of ["keys", "progress", "clips", "tokens", "ranking", "rank_prefs", "reminders", "accounts"]) await DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(me.id).run();
       return ok({ ok: true });
     }
     return ok({ error: "not found" }, 404);
@@ -639,7 +677,7 @@ export async function cleanUp(env, months = 24) {
   await ready(env);
   const cut = new Date(); cut.setMonth(cut.getMonth() - months);
   const old = (await env.DB.prepare("SELECT a.id FROM accounts a LEFT JOIN progress p ON p.id = a.id WHERE COALESCE(p.updated, a.created) < ?").bind(cut.toISOString()).all()).results || [];
-  for (const { id } of old) for (const t of ["keys", "progress", "clips", "tokens", "ranking", "rank_prefs", "accounts"]) await env.DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id).run();
+  for (const { id } of old) for (const t of ["keys", "progress", "clips", "tokens", "ranking", "rank_prefs", "reminders", "accounts"]) await env.DB.prepare(`DELETE FROM ${t} WHERE id = ?`).bind(id).run();
   await env.DB.prepare("DELETE FROM tokens WHERE expires < ?").bind(now()).run();
   // weekly rows older than 8 weeks are not shown anywhere: keep only the latest one per account (the start of its next week)
   const keepFrom = weekOf(Date.now() - 56 * 864e5).week;
@@ -806,4 +844,106 @@ export async function dailySummary(env, day = new Date(Date.now() - 864e5).toISO
   const text = `Resumo de ${d}/${m}/${y}\n\nNovos alunos: ${people.length}\nAlunos no total: ${total}\n` + ev.map((e) => `${EVENT_PT[e.name] || e.name}: ${e.n}`).join("\n") + (people.length ? "\n\nQuem chegou:\n" + people.map((p) => `- ${p.name || "(sem nome)"} · ${p.email}`).join("\n") : "");
   await sendMail(env, { to: env.NOTIFY_EMAIL, subject: `Resumo de ontem: ${people.length} ${people.length === 1 ? "novo aluno" : "novos alunos"}`, html, text, idem: `summary-${day}` });
   return { people: people.length, events: evs.length };
+}
+
+// =================== daily practice reminders ===================
+// Each learner who turns it on picks a time; every 15 minutes the cron looks for reminders whose time has come in
+// the learner's own time zone, and sends one (a phone notification or an email) only if they haven't practised
+// that day and haven't had one that day. Practised = finished a day or a Listen episode (progress.lastDay).
+const b64u = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const unb64u = (s) => Uint8Array.from(atob(String(s).replace(/-/g, "+").replace(/_/g, "/") + "===".slice((String(s).length + 3) % 4)), (c) => c.charCodeAt(0));
+const cat = (...a) => { const out = new Uint8Array(a.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of a) { out.set(x, o); o += x.length; } return out; };
+const enc = (t) => new TextEncoder().encode(t);
+async function hmacRaw(key, data) { const k = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]); return new Uint8Array(await crypto.subtle.sign("HMAC", k, data)); }
+async function offSig(env, id) { return b64u((await hmacRaw(enc(env.CODE_SECRET || env.ADMIN_KEY || "sll"), enc("reminder-off:" + id))).slice(0, 16)); }
+// The VAPID key pair (identifies this server to Apple, Google and Mozilla push services). Made once, kept in D1.
+async function vapid(env) {
+  let row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'vapid'").first();
+  if (!row) {
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+    const jwk = await crypto.subtle.exportKey("jwk", kp.privateKey), pub = b64u(await crypto.subtle.exportKey("raw", kp.publicKey));
+    await env.DB.prepare("INSERT OR IGNORE INTO settings (k, v) VALUES ('vapid', ?)").bind(JSON.stringify({ jwk, pub })).run();
+    row = await env.DB.prepare("SELECT v FROM settings WHERE k = 'vapid'").first();
+  }
+  return JSON.parse(row.v);
+}
+// Web Push (RFC 8291 encryption, RFC 8292 VAPID), with the Web Crypto API only.
+export async function webPush(env, sub, payload, ttl = 4 * 3600) {
+  const v = await vapid(env), endpoint = new URL(sub.endpoint);
+  const key = await crypto.subtle.importKey("jwk", v.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const head = b64u(enc(JSON.stringify({ typ: "JWT", alg: "ES256" })));
+  const claims = b64u(enc(JSON.stringify({ aud: endpoint.origin, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "mailto:support@sharp-answers.com" })));
+  const sig = b64u(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc(head + "." + claims)));
+  // encrypt the message for this phone
+  const uaPub = unb64u(sub.keys.p256dh), authSecret = unb64u(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]);
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", uaPub, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const prkKey = await hmacRaw(authSecret, shared);
+  const ikm = await hmacRaw(prkKey, cat(enc("WebPush: info\0"), uaPub, asPub, new Uint8Array([1])));
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const prk = await hmacRaw(salt, ikm);
+  const cek = (await hmacRaw(prk, cat(enc("Content-Encoding: aes128gcm\0"), new Uint8Array([1])))).slice(0, 16);
+  const nonce = (await hmacRaw(prk, cat(enc("Content-Encoding: nonce\0"), new Uint8Array([1])))).slice(0, 12);
+  const aes = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aes, cat(enc(JSON.stringify(payload)), new Uint8Array([2]))));
+  const rs = new Uint8Array([0, 0, 16, 0]); // record size 4096
+  const bodyBytes = cat(salt, rs, new Uint8Array([asPub.length]), asPub, ct);
+  return fetch(sub.endpoint, { method: "POST", headers: { authorization: `vapid t=${head}.${claims}.${sig}, k=${v.pub}`, "content-encoding": "aes128gcm", "content-type": "application/octet-stream", ttl: String(ttl), urgency: "normal" }, body: bodyBytes });
+}
+// The learner's local date and time in their time zone → {date: "Tue Dec 22 2026" (like the app's lastDay), mins}
+function localNow(tz, t = Date.now()) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat("en-US", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(new Date(t)).map((x) => [x.type, x.value]));
+  const d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day));
+  return { date: new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()).toDateString(), mins: +p.hour * 60 + +p.minute };
+}
+function reminderText(lang, first, streak) {
+  const pt = lang !== "en";
+  const title = pt ? "Hora do seu treino de inglês" : "Time for your English practice";
+  const keep = streak >= 2 ? (pt ? ` Mantenha sua sequência de ${streak} dias 🔥` : ` Keep your ${streak}-day streak going 🔥`) : "";
+  const body = (pt ? `${first ? first + ", s" : "S"}eu treino de hoje leva uns 15 minutos falando em voz alta.` : `${first ? first + ", y" : "Y"}our practice today takes about 15 minutes of speaking out loud.`) + keep;
+  return { title, body };
+}
+async function remindOne(env, r, acc, { test = false, t: at = Date.now() } = {}) {
+  let data = {};
+  try { const p = await env.DB.prepare("SELECT data FROM progress WHERE id = ?").bind(r.id).first(); if (p?.data) data = (await unpack(p.data)) || {}; } catch {}
+  const first = String(data?.profile?.name || acc?.name || "").trim().split(/\s+/)[0].slice(0, 30);
+  const alive = data?.lastDay === localNow(r.tz || "UTC", at - 864e5).date; // a streak counts only if they practised yesterday
+  const t = reminderText(r.lang, first, alive ? data?.streak || 0 : 0);
+  const app = env.APP_URL || "https://speak.sharp-answers.com/";
+  if (r.channel === "push") {
+    if (!r.sub) throw new Error("no subscription");
+    const res = await webPush(env, JSON.parse(r.sub), { title: t.title, body: t.body, url: app + "#/", tag: "daily" });
+    if (res.status === 404 || res.status === 410) { await env.DB.prepare("UPDATE reminders SET sub = NULL WHERE id = ?").bind(r.id).run(); throw new Error("subscription gone"); }
+    if (!res.ok) throw new Error(`push ${res.status}`);
+  } else {
+    if (!env.RESEND_KEY || !acc?.email) throw new Error("no email");
+    const origin = (await env.DB.prepare("SELECT v FROM settings WHERE k = 'origin'").first())?.v || "";
+    const off = `${origin}/reminder/off?id=${encodeURIComponent(r.id)}&s=${await offSig(env, r.id)}`;
+    const pt = r.lang !== "en";
+    const btn = `<a href="${esc(app)}#/" style="display:inline-block;background:#3b5bfd;color:#fff;text-decoration:none;font-weight:600;padding:14px 22px;border-radius:12px">${pt ? "Treinar agora" : "Practise now"}</a>`;
+    const offLine = origin ? `<a href="${esc(off)}" style="color:#777">${pt ? "Desligar estes lembretes" : "Turn off these reminders"}</a>` : (pt ? "Para desligar: Ajustes → Lembrete diário, no app." : "To turn off: Settings → Daily reminder, in the app.");
+    const html = `<div style="font:16px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;color:#1a1c24;max-width:560px"><p>${esc(t.body)}</p><p>${btn}</p><p style="font-size:13px;color:#777">${offLine}</p></div>`;
+    await sendMail(env, { to: acc.email, subject: t.title, html, text: `${t.body}\n\n${app}#/`, idem: test ? undefined : `sll-rem-${r.id}-${localNow(r.tz || "UTC", at).date}` });
+  }
+}
+export async function sendReminders(env, t = Date.now()) {
+  await ready(env);
+  const rows = (await env.DB.prepare("SELECT r.*, a.email, a.name FROM reminders r JOIN accounts a ON a.id = r.id WHERE r.on_ = 1").all()).results || [];
+  let sent = 0;
+  for (const r of rows) {
+    const ln = localNow(r.tz || "UTC", t), [h, m] = String(r.time || "19:00").split(":").map(Number), at = h * 60 + m;
+    if (r.last_sent === ln.date || ln.mins < at || ln.mins > at + 180) continue; // its time, or up to 3 hours late (a missed cron)
+    let practised = false;
+    try {
+      const p = await env.DB.prepare("SELECT data FROM progress WHERE id = ?").bind(r.id).first();
+      const d = (p?.data ? await unpack(p.data) : null) || {};
+      practised = [d.lastDay, ...Object.values(d.parked || {}).map((x) => x?.lastDay)].includes(ln.date);
+    } catch {}
+    await env.DB.prepare("UPDATE reminders SET last_sent = ? WHERE id = ?").bind(ln.date, r.id).run(); // once a day, sent or not
+    if (practised) continue;
+    try { await remindOne(env, r, r, { t }); sent++; } catch (e) { console.error("reminder", r.id, e?.message); }
+  }
+  return sent;
 }

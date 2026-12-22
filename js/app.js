@@ -17,10 +17,10 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, CHECKOUT_URL_PROMO, CHECKOUT_URL_EUR, CHECKOUT_URL_PROMO_EUR, PRICE_EUR, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { L, T, setLang, isPT } from "./i18n.js";
 import { track, reportErrors, claimCode } from "./sync.js";
-import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName } from "./sync.js";
+import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "23.2";
+export const APP_VERSION = "23.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -251,6 +251,7 @@ const I = {
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   gear: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
   flame: '<svg width="14" height="16" viewBox="0 0 14 16" aria-hidden="true"><path d="M7 1c1 3 5 4.5 5 9a5 5 0 0 1-10 0c0-2.5 1.5-3.5 2-5 .8 1.2 1.6 1.6 2.3 1.6C6 4.5 6.3 2.7 7 1Z" fill="#F2994A"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
   star: (on) => `<svg class="star" viewBox="0 0 24 24" fill="${on ? "#FFC83D" : "none"}" stroke="${on ? "#E0A400" : "#9AA1B2"}" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l2.9 6.6 7.1.6-5.4 4.7 1.6 7L12 17.3 5.8 21l1.6-7L2 9.2l7.1-.6z"/></svg>`,
   cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"/></svg>',
@@ -1059,6 +1060,7 @@ function home() {
       : `<a class="btn primary block" href="#/day/${n}/${resumeAt(n)}">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"').replace("<svg", '<svg width="18" height="18"')} ${resumeAt(n) ? L(`Continue · step ${resumeAt(n) + 1} of ${D.steps.length}`, `Continuar · etapa ${resumeAt(n) + 1} de ${D.steps.length}`) : L("Start", "Começar")}</a>`}
     </section>
     ${goalCard()}
+    ${remInvite()}
     ${syncOn() ? `<a class="card rankmini" href="#/progress" data-rankmini hidden></a>` : ""}
     ${S.account?.waiting && !S.account?.sk ? `<div class="card accent codecard"><b>${L("Continue where you stopped", "Continue de onde parou")}</b><span class="small">${L(`This email already has saved progress. Type the code we sent to ${esc(S.account.email)}.`, `Este e-mail já tem progresso salvo. Digite o código que enviamos para ${esc(S.account.email)}.`)}</span>${codeClaimHTML("stack", false)}</div>` : ""}
     ${installCard()}
@@ -1072,6 +1074,10 @@ function home() {
         <b>Leader Studio</b><span class="small muted">${studioDone() ? L(`${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done`, `${studioDone()} de ${SPEECHES.length + TECHNIQUES.length} feitos`) : L(`${SPEECHES.length} speeches · 3 min`, `${SPEECHES.length} discursos · 3 min`)}</span></a>`}
     </div>`, { tab: "home" });
   app.querySelector("[data-ptsinfo]").onclick = pointsInfo;
+  if (app.querySelector("[data-remgo]")) {
+    app.querySelector("[data-remgo]").onclick = () => { window.__remScroll = true; };
+    app.querySelector("[data-remno]").onclick = () => { S.remAsk = Date.now(); persist(); app.querySelector(".reminvite")?.remove(); };
+  }
   app.querySelector("[data-rowinfo]").onclick = rowInfo;
   fillRankMini(app.querySelector("[data-rankmini]"));
   wireInstallCard();
@@ -3134,6 +3140,7 @@ function settings() {
     ${group(L("Course", "Curso"), COURSES.map((c) => `<label class="srow"><div class="stxt"><span class="st">${COURSE_NAMES[c]}</span><span class="ss">${c === "traveler" ? L("English for travel", "Inglês para viagem") : L("English at work", "Inglês para o trabalho")}</span></div><div class="sctl"><input type="radio" name="course" value="${c}" data-course ${c === COURSE ? "checked" : ""}></div></label>`).join(""),
       `<p class="sfoot">${L("One account for both courses. Each course keeps its own progress.", "Uma conta para os dois cursos. Cada curso guarda o seu próprio progresso.")}</p>`)}
     ${rankGroup(group, row, sw)}
+    ${reminderGroup(group, row, sw)}
     ${group(L("Full course", "Curso completo"), unlocked
       ? row(`${I.check} ${L("Unlocked", "Liberado")}`, L(`Access code ${esc(formatCode(S.license.code))}. Keep it for a new phone.`, `Código de acesso ${esc(formatCode(S.license.code))}. Guarde-o para um celular novo.`))
       : `<div class="srow block"><div class="stxt"><span class="st">${L("Access code", "Código de acesso")}</span><span class="ss">${L(`Days 1–${FREE_DAYS} are free. Your code opens Days ${FREE_DAYS + 1}–${ALL.length}.`, `Os dias 1–${FREE_DAYS} são grátis. Seu código abre os dias ${FREE_DAYS + 1}–${ALL.length}.`)}</span></div>${codeForm()}</div>`)}
@@ -3305,6 +3312,99 @@ function rankGroup(group, row, sw) {
     <label class="srow sfield" data-rankrow ${S.rank?.on ? "" : "hidden"}><span class="st">${L("Nickname", "Apelido")}</span><input type="text" data-rankname maxlength="24" value="${esc(S.rank?.name || defaultRankName(S.profile.name))}" placeholder="Ana S." autocomplete="off"></label>`,
     `<p class="sfoot bad" data-rankmsg hidden></p><p class="sfoot">${L("We never show your email or full name.", "Nunca mostramos seu e-mail nem seu nome completo.")}</p>`);
 }
+// ---------------- daily practice reminder (Settings) ----------------
+// Asked once on Today, after Day 1 is done (only with an online account: the server sends the reminders).
+function remInvite() {
+  if (S.reminder || S.remAsk || !S.days?.[1]?.done || !S.account?.sk || S.account?.lost) return "";
+  return `<div class="card reminvite"><div class="remhead"><span class="remico">${I.bell || "🔔"}</span><div class="stack" style="gap:2px"><b>${L("Want a daily reminder?", "Quer um lembrete diário?")}</b>
+    <span class="small muted">${L("Pick a time. We remind you only on days you haven't practised.", "Escolha um horário. Lembramos só nos dias em que você ainda não treinou.")}</span></div></div>
+    <div class="row" style="gap:8px"><a class="btn primary small" href="#/settings" data-remgo>${L("Set a reminder", "Criar lembrete")}</a><button class="btn ghost small" type="button" data-remno>${L("Not now", "Agora não")}</button></div></div>`;
+}
+// A phone notification (needs Web Push: Android, computers, and iPhone 16.4+ once the app is on the Home Screen) or an
+// email, at the time the learner picks, only on days they haven't practised. Sent by the code service (sendReminders).
+const pushCan = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+const REM_TIMES = Array.from({ length: 34 }, (_, i) => { const m = 6 * 60 + i * 30; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`; }); // 06:00 … 22:30
+const pushOK = () => pushCan() && !(isIOS() && !isInstalled()); // iPhone: only from the Home Screen app
+const remDefault = () => ({ on: false, time: "19:00", channel: pushOK() ? "push" : "email" });
+function reminderGroup(group, row, sw) {
+  const st = syncStatus();
+  if (st.state === "off" || st.state === "none" || S.account?.lost) return "";
+  const r = { ...remDefault(), ...(S.reminder || {}) };
+  const iosNoHome = isIOS() && !isInstalled();
+  const pushNote = !pushCan() || iosNoHome
+    ? `<p class="sfoot" data-rempushnote>${iosNoHome ? L("On iPhone, notifications work once the app is on your Home Screen (Share → Add to Home Screen). Until then, choose email.", "No iPhone, as notificações funcionam quando o app está na Tela de Início (Compartilhar → Adicionar à Tela de Início). Até lá, escolha e-mail.") : L("This browser can't show notifications. Choose email.", "Este navegador não mostra notificações. Escolha e-mail.")}</p>` : "";
+  return `<span id="reminder"></span>` + group(L("Daily reminder", "Lembrete diário"), `
+    ${row(L("Remind me to practise", "Me lembrar de treinar"), L("Only on days you haven't practised yet", "Só nos dias em que você ainda não treinou"), sw("data-remon", r.on, L("Remind me to practise", "Me lembrar de treinar")))}
+    <div data-remrows ${r.on ? "" : "hidden"}>
+      <label class="srow sfield"><span class="st">${L("Time", "Horário")}</span><select data-remtime>${REM_TIMES.map((t) => `<option ${t === r.time ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <div class="srow block"><span class="st">${L("How", "Como")}</span>
+        <div class="seg2 remseg" role="radiogroup" aria-label="${L("How", "Como")}">
+          <button type="button" role="radio" data-remch="push" aria-checked="${r.channel === "push"}" class="${r.channel === "push" ? "on" : ""}" ${pushOK() ? "" : "disabled"}>${L("Notification", "Notificação")}</button>
+          <button type="button" role="radio" data-remch="email" aria-checked="${r.channel === "email"}" class="${r.channel === "email" ? "on" : ""}">${L("Email", "E-mail")}</button></div></div>
+      <button class="srow sbtn" type="button" data-remtest>${L("Send a test now", "Enviar um teste agora")}</button>
+    </div>`,
+    `<p class="sfoot status" data-remmsg role="status"></p>${pushNote}<p class="sfoot">${L(`At most one a day. Email goes to ${esc(S.account?.email || "")}.`, `No máximo um por dia. O e-mail vai para ${esc(S.account?.email || "")}.`)}</p>`);
+}
+const b64uToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+// Ask for permission (must run straight from the tap), then subscribe this phone. → {sub} or {error}
+async function pushSubscribe() {
+  if (!pushCan()) return { error: "unsupported" };
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") return { error: "denied" };
+  const key = await pushKey();
+  if (!key) return { error: "offline" };
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  const same = (x) => { try { return x?.options?.applicationServerKey && btoa(String.fromCharCode(...new Uint8Array(x.options.applicationServerKey))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") === key; } catch { return false; } };
+  if (sub && !same(sub)) { try { await sub.unsubscribe(); } catch {} sub = null; }
+  try { sub ||= await Promise.race([reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(key) }), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 15000))]); }
+  catch { return { error: "subscribe" }; }
+  return { sub: sub.toJSON() };
+}
+function wireReminder(q) {
+  const on = q("[data-remon]"); if (!on) return;
+  const msg = q("[data-remmsg]"), rows = q("[data-remrows]"), time = q("[data-remtime]");
+  const say = (t, bad = false) => { msg.className = "sfoot status" + (bad ? " bad" : ""); msg.innerHTML = t || ""; };
+  const ERR = { denied: L("Notifications are blocked for this app. Allow them in the phone's settings, or choose email.", "As notificações estão bloqueadas para este app. Permita nos ajustes do celular ou escolha e-mail."),
+    unsupported: L("This phone can't show notifications here. Choose email.", "Este celular não mostra notificações aqui. Escolha e-mail."),
+    offline: L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online."),
+    subscribe: L("Couldn't turn on notifications. Try again, or choose email.", "Não foi possível ligar as notificações. Tente de novo ou escolha e-mail."),
+    account: L("Your online backup isn't ready yet.", "Seu backup online ainda não está pronto."), server: L("Something went wrong. Try again.", "Algo deu errado. Tente de novo.") };
+  const cur = () => ({ ...remDefault(), ...(S.reminder || {}) });
+  async function save(next, { test = false } = {}) {
+    say(`<span class="spinner"></span> ${L("Saving…", "Salvando…")}`);
+    let sub = null;
+    if (next.on && next.channel === "push") {
+      const p = await pushSubscribe();
+      if (p.error) { say(ERR[p.error] || ERR.server, true); return false; }
+      sub = p.sub;
+    }
+    const r = await reminderSave({ ...next, sub, test, lang: isPT() ? "pt" : "en" });
+    if (r.error) { say(ERR[r.error] || ERR.server, true); return false; }
+    S.reminder = { on: next.on, time: next.time, channel: next.channel, endpoint: sub?.endpoint || null, at: Date.now() }; persist();
+    if (test) say(r.test === "failed" ? `${ERR.server} <span class="small">(${esc(r.detail || "")})</span>` : next.channel === "push" ? L("Test sent. It should arrive in a few seconds.", "Teste enviado. Deve chegar em alguns segundos.") : L("Test sent. Check your inbox (and spam).", "Teste enviado. Confira sua caixa de entrada (e o spam)."), r.test === "failed");
+    else say(next.on ? L(`Reminder set for ${next.time}.`, `Lembrete marcado para ${next.time}.`) : L("Reminder off.", "Lembrete desligado."));
+    return true;
+  }
+  // turning on shows the choices at once, so a learner whose notifications fail can pick email right there
+  on.onchange = async () => { if (on.checked) rows.hidden = false; const ok = await save({ ...cur(), on: on.checked }); if (!ok) on.checked = !on.checked; else rows.hidden = !on.checked; };
+  time.onchange = () => save({ ...cur(), on: true, time: time.value });
+  app.querySelectorAll("[data-remch]").forEach((b) => (b.onclick = async () => {
+    if (await save({ ...cur(), on: true, channel: b.dataset.remch })) app.querySelectorAll("[data-remch]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
+  }));
+  q("[data-remtest]").onclick = () => save({ ...cur(), on: true }, { test: true });
+}
+// The phone's subscription can change (browser update, reinstall): send the new one when the app opens.
+async function refreshPush() {
+  const r = S.reminder;
+  if (!r?.on || r.channel !== "push" || !pushCan() || Notification.permission !== "granted") return;
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub && sub.endpoint === r.endpoint) return;
+    const p = sub ? { sub: sub.toJSON() } : await pushSubscribe();
+    if (p.sub && (await reminderSave({ ...r, sub: p.sub, lang: isPT() ? "pt" : "en" })).ok) { r.endpoint = p.sub.endpoint; persist(); }
+  } catch {}
+}
 // The 6-digit code from the "continue" email: one form, used on Today and in Settings.
 const codeClaimHTML = (cls = "srow block", head = true) => `<form class="${cls}" data-codeclaim novalidate>${head ? `<div class="stxt"><span class="st">${L("Code from the email", "Código do e-mail")}</span><span class="ss">${L("Type the 6 digits we sent to your email.", "Digite os 6 números que enviamos para seu e-mail.")}</span></div>` : ""}
       <div class="row" style="gap:8px"><input type="text" data-codein6 inputmode="numeric" autocomplete="one-time-code" maxlength="7" placeholder="000 000" style="flex:1;min-width:0;letter-spacing:.12em"><button class="btn primary" type="submit">${L("Confirm", "Confirmar")}</button></div>
@@ -3364,6 +3464,7 @@ function wireAccountGroup() {
   };
   if (q("[data-amkt]")) q("[data-amkt]").onchange = (e) => setMarketing(e.target.checked);
   // weekly ranking: the switch and the display name (saved when valid; the server gets it now or after the next save)
+  wireReminder(q);
   const rOn = q("[data-rankon]"), rName = q("[data-rankname]");
   if (rOn) {
     const rMsg = q("[data-rankmsg]");
@@ -3386,6 +3487,7 @@ function wireAccountGroup() {
   // the status line follows the backup while Settings is open
   const onSync = () => { const el = q("[data-syncline]"); if (!el || location.hash !== "#/settings") return window.removeEventListener("sll-sync", onSync); el.innerHTML = syncLine(); };
   window.addEventListener("sll-sync", onSync);
+  if (window.__remScroll) { window.__remScroll = false; requestAnimationFrame(() => document.getElementById("reminder")?.scrollIntoView({ block: "start", behavior: "smooth" })); }
 }
 
 // =================== LISTEN MODE (quiet practice, works offline) ===================
@@ -3660,6 +3762,7 @@ initSync(S, {
 });
 // first screen only after the backup module knows the account (otherwise Settings shows "turn on backup" after a reload)
 route();
+setTimeout(refreshPush, 4000);
 
 // (Updates and the "Update ready" banner are handled in index.html, so they work even if this file fails to start.)
 window.__appStarted = true;

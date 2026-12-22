@@ -106,6 +106,15 @@ The whole interface is translated; brand terms (Leader Line, Leader Studio, Boss
 and rank names stay English.
 (Owner's naming: the first recording of a day is "First Take" / "Primeira tentativa (sem ensaio)"; the second is "Hot Take" / "Improviso".)
 
+## Daily reminder
+
+Settings → Daily reminder (and a one-time invite on Today after Day 1): a time (06:00–22:30) and a channel, phone
+notification (Web Push; on iPhone only from the Home Screen app, iOS 16.4+) or email. Saved in `S.reminder` and sent to the
+worker (`PUT /acct/reminder`); the worker's 15-minute cron (`*/15 * * * *`, `sendReminders`) sends it in the learner's time
+zone only if `progress.lastDay` isn't today, at most once a day. Web Push is done with Web Crypto in the worker (`webPush`,
+VAPID keys made once and kept in D1); `sw.js` shows the notification and opens the app on tap. Emails have a one-click
+"turn off" link (`/reminder/off`).
+
 ## Online backup (accounts)
 
 Every learner gives an email on the welcome page; progress (and the two Day 1 recordings) is backed up to the same
