@@ -3,7 +3,7 @@
 // (Before, files were fetched one by one, so a phone could get a new app.js with an older tts.js
 // right after an update, and show a blank screen.)
 // The speech model is cached by Transformers.js itself.
-const CACHE = "sll-v236";
+const CACHE = "sll-v238";
 const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/content.js", "js/store.js", "js/tts.js", "js/audio.js", "js/asr.js", "js/asr-worker.js", "js/score.js", "js/coach.js", "js/content2.js", "js/industries.js", "js/examples.js", "js/zip.js", "js/kokoro-worker.js", "js/speechkey.js", "js/studio.js", "js/access.js", "js/i18n.js", "js/sync.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 const LANDINGS = new Set(["leader", "traveler", "curso", "leads"]); // one folder per course landing page
@@ -64,3 +64,19 @@ self.addEventListener("fetch", (e) => {
   // Everything else on this site (the audio list…): network first, stored copy when offline.
   e.respondWith(fetch(e.request.url, { cache: "no-cache", credentials: "same-origin" }).then((res) => { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return res; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
 });
+
+// Daily practice reminder (sent by the code service, see server/worker.js sendReminders)
+self.addEventListener("push", (e) => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { body: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.title || "Speak Like a Leader", { body: d.body || "", icon: "icon-192.png", badge: "icon-192.png", tag: d.tag || "daily", data: { url: d.url || "./#/" } }));
+});
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL(e.notification.data?.url || "./#/", self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    const w = list.find((c) => c.url.startsWith(self.registration.scope));
+    if (w) { w.focus(); return w.navigate ? w.navigate(url).catch(() => {}) : null; }
+    return self.clients.openWindow(url);
+  }));
+});
+

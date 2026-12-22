@@ -431,3 +431,21 @@ export function syncStatus() {
   if (a.dirty || a.pending?.length) return { ...base, state: lastError ? "error" : "saving", why: lastError };
   return { ...base, state: a.syncedAt ? "saved" : "saving" };
 }
+
+// ---------------- daily practice reminder ----------------
+// S.reminder = {on, time: "HH:MM", channel: "push"|"email", endpoint?}: the learner's choice (saved with the progress).
+// The server sends it at that time in the phone's time zone, only on days without practice.
+export async function pushKey() {
+  if (!syncOn() || !online()) return null;
+  try { const { r, j } = await api("GET", "/push/key", { auth: false }); return r.ok ? j.key : null; } catch { return null; }
+}
+export async function reminderSave({ on, time, channel, sub = null, test = false, lang = "pt" }) {
+  if (!ready()) return { error: "account" };
+  if (!online()) return { error: "offline" };
+  let tz = "UTC"; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch {}
+  try {
+    const { r, j } = await api("PUT", "/acct/reminder", { json: { on: !!on, time, channel, sub, tz, lang, test } });
+    if (r.status === 401) lost();
+    return r.ok ? { ok: true, test: j.test, detail: j.detail } : { error: j.error || "server" };
+  } catch { return { error: "offline" }; }
+}
