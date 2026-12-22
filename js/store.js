@@ -17,7 +17,7 @@ const DEFAULT = {
 // app reads S.days, S.xp… as always); every other course's progress waits in `parked[course]`.
 // The profile, account and ranking choice are shared. Older saves (and the online copy, see sync.js
 // forUpload) always have Speak Like a Leader at the top level.
-export const SCOPED = ["days", "xp", "streak", "lastDay", "talkSeconds", "baseline", "rating", "sounds", "cards", "fills", "studio", "twTries", "speakLater", "linesLater", "restartedAt", "license", "xpBy"];
+export const SCOPED = ["days", "xp", "streak", "lastDay", "talkSeconds", "baseline", "rating", "sounds", "cards", "fills", "studio", "twTries", "speakLater", "linesLater", "restartedAt", "license", "xpBy", "goalBonusRemoved"];
 const freshScoped = () => ({ xp: 0, streak: 0, lastDay: null, talkSeconds: 0, days: {}, baseline: {}, rating: {}, sounds: [], cards: [] });
 export function activate(state, course) {
   if (!state || typeof state !== "object") return state;

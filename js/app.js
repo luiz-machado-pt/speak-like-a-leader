@@ -1048,11 +1048,8 @@ function wireRecap() {
 function home() {
   if (!S.profile.onboarded) return onboarding();
   weekTick();
-<<<<<<< HEAD
-  if (TRV && !S.profile.trip) return tripPicker();
-=======
   dropGoalBonus();
->>>>>>> 70985633 (Weekly goal hidden: bonuses already earned are taken back (points, backup merge, this week's ranking) (v23.6))
+  if (TRV && !S.profile.trip) return tripPicker();
   document.documentElement.dataset.home = "photo"; // white page, photo Today card and posters
   const n = currentDay(), D = dayDef(n);
   const stepNames = D.steps.map(stepLabel);
