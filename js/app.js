@@ -325,8 +325,11 @@ const GOAL_BONUS = 50;
 const goalTarget = () => S.goal?.target || 300;
 const weekPoints = () => Math.max(0, (S.xp || 0) - (S.week?.xp0 ?? S.xp ?? 0) - (S.week?.goalHit ? GOAL_BONUS : 0));
 const goalRun = () => (S.goalRun && (S.goalWeek === mondayOf() || S.goalWeek === mondayOf(new Date(Date.now() - 7 * 864e5))) ? S.goalRun : 0);
+// The weekly goal card is hidden for now (owner: Today was getting busy). true brings back the card, the +50 bonus
+// and its line in the points sheet; the code and the learner's chosen goal are kept.
+const GOAL_ON = false;
 function goalCheck() {
-  if (!S.week || S.week.goalHit || weekPoints() < goalTarget()) return;
+  if (!GOAL_ON || !S.week || S.week.goalHit || weekPoints() < goalTarget()) return;
   const prev = mondayOf(new Date(Date.now() - 7 * 864e5));
   S.week.goalHit = true; S.goalRun = (S.goalWeek === prev ? S.goalRun || 0 : 0) + 1; S.goalWeek = mondayOf();
   xpBy(); S.xpBy.bonus = (S.xpBy.bonus || 0) + GOAL_BONUS; S.xp += GOAL_BONUS; persist();
@@ -942,7 +945,7 @@ function pointsInfo() {
     ${rows.length ? `<span class="label">${L("Where they come from", "De onde vêm")}</span>
     <div class="ptsby">${rows.map(([k, v]) => `<div class="ptsrow"><span>${esc(NAMES[k] || k)}</span><b>${v}</b><i><em style="width:${Math.max(3, (v / max) * 100).toFixed(1)}%"></em></i></div>`).join("")}</div>` : ""}
     <span class="label">${L("How to earn points", "Como ganhar pontos")}</span>
-    <div class="cmp"><div><span>${L("Each recording", "Cada gravação")}</span><b>${L("+10 to +35", "+10 a +35")}</b></div><div><span>${L("Each drill line", "Cada frase de treino")}</span><b>+3</b></div><div><span>${L("Finishing a day", "Concluir um dia")}</span><b>+50</b></div><div><span>${L("A Listen episode", "Um episódio do modo Ouvir")}</span><b>+25</b></div><div><span>${L("Reaching your weekly goal", "Bater a meta da semana")}</span><b>+${GOAL_BONUS}</b></div></div>
+    <div class="cmp"><div><span>${L("Each recording", "Cada gravação")}</span><b>${L("+10 to +35", "+10 a +35")}</b></div><div><span>${L("Each drill line", "Cada frase de treino")}</span><b>+3</b></div><div><span>${L("Finishing a day", "Concluir um dia")}</span><b>+50</b></div><div><span>${L("A Listen episode", "Um episódio do modo Ouvir")}</span><b>+25</b></div>${GOAL_ON ? `<div><span>${L("Reaching your weekly goal", "Bater a meta da semana")}</span><b>+${GOAL_BONUS}</b></div>` : ""}</div>
     <p class="small muted">${L("Points are the total of all your practice since you started. Your rank (Contributor → Voice → Presence → Leader) comes from passing each week's Boss Challenge, not from points.", "Os pontos são a soma de toda a sua prática desde o início. Seu nível (Contributor → Voice → Presence → Leader) vem de passar no Boss Challenge de cada semana, não dos pontos.")}</p>`);
 }
 function rowInfo() {
@@ -990,6 +993,7 @@ function weekTick() {
   S.week = { id: wk, xp0: S.xp || 0, talk0: S.talkSeconds || 0 }; persist();
 }
 function goalCard() {
+  if (!GOAL_ON) return "";
   const target = goalTarget(), pts = weekPoints(), pct = Math.min(1, pts / target), hit = !!S.week?.goalHit;
   const now = new Date(), daysLeft = 7 - ((now.getDay() + 6) % 7); // today included
   const R = 46, C = 2 * Math.PI * R, run = goalRun();

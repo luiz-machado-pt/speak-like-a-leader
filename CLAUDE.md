@@ -106,6 +106,11 @@ The whole interface is translated; brand terms (Leader Line, Leader Studio, Boss
 and rank names stay English.
 (Owner's naming: the first recording of a day is "First Take" / "Primeira tentativa (sem ensaio)"; the second is "Hot Take" / "Improviso".)
 
+## Weekly goal (hidden)
+
+The "Meta da semana" card on Today, its +50 bonus and its line in the points sheet are off (`GOAL_ON = false` in app.js,
+owner: Today was getting busy). Set it to true to bring them back; the code and learners' chosen goals are kept.
+
 ## Daily reminder
 
 Settings → Daily reminder: a time (06:00–22:30), "On this phone" (Web Push; on iPhone only from the Home Screen app,
