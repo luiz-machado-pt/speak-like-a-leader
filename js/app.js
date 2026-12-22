@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "23.5";
+export const APP_VERSION = "23.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -317,6 +317,15 @@ const goalRun = () => (S.goalRun && (S.goalWeek === mondayOf() || S.goalWeek ===
 // The weekly goal card is hidden for now (owner: Today was getting busy). true brings back the card, the +50 bonus
 // and its line in the points sheet; the code and the learner's chosen goal are kept.
 const GOAL_ON = false;
+// While the goal is hidden, bonuses already earned are taken back (owner: "weekly goal points should be gone").
+function dropGoalBonus() {
+  const b = S.xpBy?.bonus || 0;
+  if (GOAL_ON || !b) return;
+  S.xp = Math.max(0, (S.xp || 0) - b); S.xpBy.bonus = 0;
+  S.goalBonusRemoved = (S.goalBonusRemoved || 0) + b;
+  if (S.week?.goalHit) S.week.goalHit = false;
+  persist();
+}
 function goalCheck() {
   if (!GOAL_ON || !S.week || S.week.goalHit || weekPoints() < goalTarget()) return;
   const prev = mondayOf(new Date(Date.now() - 7 * 864e5));
@@ -1014,6 +1023,7 @@ function wireRecap() {
 function home() {
   if (!S.profile.onboarded) return onboarding();
   weekTick();
+  dropGoalBonus();
   document.documentElement.dataset.home = "photo"; // white page, photo Today card and posters
   const n = currentDay(), D = dayDef(n);
   const stepNames = D.steps.map(stepLabel);

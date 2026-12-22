@@ -87,6 +87,13 @@ export function mergeProgress(local, remote) {
   out.profile = profile;
   out.days = mergeMap(local.days, remote.days, mergeDay) || {};
   for (const k of ["xp", "talkSeconds", "streak"]) out[k] = Math.max(num(local[k]), num(remote[k]));
+  // weekly goal bonuses were taken back (goal hidden): a copy that still has them counts without them
+  if (local.goalBonusRemoved || remote.goalBonusRemoved) {
+    const net = (o) => num(o.xp) - (isObj(o.xpBy) ? num(o.xpBy.bonus) : 0);
+    out.xp = Math.max(net(local), net(remote));
+    out.goalBonusRemoved = Math.max(num(local.goalBonusRemoved), num(remote.goalBonusRemoved));
+    if (isObj(out.xpBy) && out.xpBy.bonus) out.xpBy = { ...out.xpBy, bonus: 0 };
+  }
   out.lastDay = when(remote.lastDay) > when(local.lastDay) ? remote.lastDay : local.lastDay ?? remote.lastDay ?? null;
   out.cards = union(local.cards, remote.cards);
   out.sounds = Array.isArray(local.sounds) && local.sounds.length ? local.sounds : Array.isArray(remote.sounds) ? remote.sounds : [];
