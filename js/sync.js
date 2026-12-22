@@ -454,12 +454,12 @@ export async function pushKey() {
   if (!syncOn() || !online()) return null;
   try { const { r, j } = await api("GET", "/push/key", { auth: false }); return r.ok ? j.key : null; } catch { return null; }
 }
-export async function reminderSave({ on, time, channel, sub = null, test = false, lang = "pt" }) {
+export async function reminderSave({ on, time, channel, sub = null, test = false, delay = 0, lang = "pt" }) {
   if (!ready()) return { error: "account" };
   if (!online()) return { error: "offline" };
   let tz = "UTC"; try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch {}
   try {
-    const { r, j } = await api("PUT", "/acct/reminder", { json: { on: !!on, time, channel, sub, tz, lang, test } });
+    const { r, j } = await api("PUT", "/acct/reminder", { json: { on: !!on, time, channel, sub, tz, lang, test, delay } });
     if (r.status === 401) lost();
     return r.ok ? { ok: true, test: j.test, detail: j.detail } : { error: j.error || "server" };
   } catch { return { error: "offline" }; }

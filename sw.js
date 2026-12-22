@@ -3,7 +3,7 @@
 // (Before, files were fetched one by one, so a phone could get a new app.js with an older tts.js
 // right after an update, and show a blank screen.)
 // The speech model is cached by Transformers.js itself.
-const CACHE = "sll-v239";
+const CACHE = "sll-v241";
 const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/content.js", "js/store.js", "js/tts.js", "js/audio.js", "js/asr.js", "js/asr-worker.js", "js/score.js", "js/coach.js", "js/content2.js", "js/industries.js", "js/examples.js", "js/zip.js", "js/kokoro-worker.js", "js/speechkey.js", "js/studio.js", "js/access.js", "js/i18n.js", "js/sync.js", "js/course.js", "js/traveler.js", "js/traveler2.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 const LANDINGS = new Set(["leader", "traveler", "curso", "leads"]); // one folder per course landing page
@@ -79,3 +79,5 @@ self.addEventListener("notificationclick", (e) => {
     return self.clients.openWindow(url);
   }));
 });
+// Settings → "Check notifications on this phone" asks which version handles notifications
+self.addEventListener("message", (e) => { if (e.data?.sll === "version" && e.ports?.[0]) e.ports[0].postMessage({ cache: CACHE, push: true }); });

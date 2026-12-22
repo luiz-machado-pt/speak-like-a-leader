@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "23.3";
+export const APP_VERSION = "23.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -3342,6 +3342,7 @@ function reminderGroup(group, row, sw) {
           <button type="button" role="radio" data-remch="push" aria-checked="${r.channel === "push"}" class="${r.channel === "push" ? "on" : ""}" ${pushOK() ? "" : "disabled"}>${L("Notification", "Notificação")}</button>
           <button type="button" role="radio" data-remch="email" aria-checked="${r.channel === "email"}" class="${r.channel === "email" ? "on" : ""}">${L("Email", "E-mail")}</button></div></div>
       <button class="srow sbtn" type="button" data-remtest>${L("Send a test now", "Enviar um teste agora")}</button>
+      <button class="srow sbtn" type="button" data-remcheck ${r.channel === "push" ? "" : "hidden"}>${L("Check notifications on this phone", "Verificar notificações neste celular")}</button>
     </div>`,
     `<p class="sfoot status" data-remmsg role="status"></p>${pushNote}<p class="sfoot">${L(`At most one a day. Email goes to ${esc(S.account?.email || "")}.`, `No máximo um por dia. O e-mail vai para ${esc(S.account?.email || "")}.`)}</p>`);
 }
@@ -3355,7 +3356,9 @@ async function pushSubscribe() {
   if (!key) return { error: "offline" };
   const reg = await navigator.serviceWorker.ready;
   let sub = await reg.pushManager.getSubscription();
-  const same = (x) => { try { return x?.options?.applicationServerKey && btoa(String.fromCharCode(...new Uint8Array(x.options.applicationServerKey))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") === key; } catch { return false; } };
+  // iPhone may not report the key a subscription was made with: then keep it (unsubscribing and subscribing again
+  // straight away is unreliable there)
+  const same = (x) => { try { return !x?.options?.applicationServerKey || btoa(String.fromCharCode(...new Uint8Array(x.options.applicationServerKey))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") === key; } catch { return false; } };
   if (sub && !same(sub)) { try { await sub.unsubscribe(); } catch {} sub = null; }
   try { sub ||= await Promise.race([reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(key) }), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 15000))]); }
   catch { return { error: "subscribe" }; }
@@ -3375,14 +3378,14 @@ function wireReminder(q) {
     say(`<span class="spinner"></span> ${L("Saving…", "Salvando…")}`);
     let sub = null;
     if (next.on && next.channel === "push") {
-      const p = await pushSubscribe();
+      const p = await pushSubscribe(); // keeps this phone's subscription when it is still good
       if (p.error) { say(ERR[p.error] || ERR.server, true); return false; }
       sub = p.sub;
     }
-    const r = await reminderSave({ ...next, sub, test, lang: isPT() ? "pt" : "en" });
+    const r = await reminderSave({ ...next, sub, test, delay: test && next.channel === "push" ? 10 : 0, lang: isPT() ? "pt" : "en" });
     if (r.error) { say(ERR[r.error] || ERR.server, true); return false; }
     S.reminder = { on: next.on, time: next.time, channel: next.channel, endpoint: sub?.endpoint || null, at: Date.now() }; persist();
-    if (test) say(r.test === "failed" ? `${ERR.server} <span class="small">(${esc(r.detail || "")})</span>` : next.channel === "push" ? L("Test sent. It should arrive in a few seconds.", "Teste enviado. Deve chegar em alguns segundos.") : L("Test sent. Check your inbox (and spam).", "Teste enviado. Confira sua caixa de entrada (e o spam)."), r.test === "failed");
+    if (test) say(r.test === "failed" ? `${ERR.server} <span class="small">(${esc(r.detail || "")})</span>` : next.channel === "push" ? L("<b>Leave the app now</b> (go to the Home Screen or lock the phone): the test arrives in about 10 seconds.", "<b>Saia do app agora</b> (vá para a Tela de Início ou bloqueie o celular): o teste chega em uns 10 segundos.") : L("Test sent. Check your inbox (and spam).", "Teste enviado. Confira sua caixa de entrada (e o spam)."), r.test === "failed");
     else say(next.on ? L(`Reminder set for ${next.time}.`, `Lembrete marcado para ${next.time}.`) : L("Reminder off.", "Lembrete desligado."));
     return true;
   }
@@ -3390,9 +3393,25 @@ function wireReminder(q) {
   on.onchange = async () => { if (on.checked) rows.hidden = false; const ok = await save({ ...cur(), on: on.checked }); if (!ok) on.checked = !on.checked; else rows.hidden = !on.checked; };
   time.onchange = () => save({ ...cur(), on: true, time: time.value });
   app.querySelectorAll("[data-remch]").forEach((b) => (b.onclick = async () => {
-    if (await save({ ...cur(), on: true, channel: b.dataset.remch })) app.querySelectorAll("[data-remch]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
+    if (await save({ ...cur(), on: true, channel: b.dataset.remch })) { app.querySelectorAll("[data-remch]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); }); q("[data-remcheck]").hidden = b.dataset.remch !== "push"; }
   }));
   q("[data-remtest]").onclick = () => save({ ...cur(), on: true }, { test: true });
+  // Diagnosis without the server: can this phone show a notification, is it subscribed, which app version handles them?
+  q("[data-remcheck]").onclick = async () => {
+    const out = [];
+    try {
+      out.push(`${L("Permission", "Permissão")}: ${Notification.permission}`);
+      const reg = await Promise.race([navigator.serviceWorker.ready, new Promise((res) => setTimeout(() => res(null), 3000))]);
+      if (!reg) throw new Error(L("the app's offline helper isn't running (close and reopen the app)", "o assistente offline do app não está rodando (feche e abra o app de novo)"));
+      const sub = await reg.pushManager.getSubscription();
+      out.push(`${L("Subscribed", "Inscrito")}: ${sub ? L("yes", "sim") + " (" + new URL(sub.endpoint).host + ")" : L("no", "não")}`);
+      out.push(`${L("Same as saved", "Igual ao salvo")}: ${sub && sub.endpoint === S.reminder?.endpoint ? L("yes", "sim") : L("no", "não")}`);
+      const v = await new Promise((res) => { const ch = new MessageChannel(); ch.port1.onmessage = (e) => res(e.data); (reg.active || navigator.serviceWorker.controller)?.postMessage({ sll: "version" }, [ch.port2]); setTimeout(() => res(null), 2000); });
+      out.push(`${L("Notification handler", "Receptor de notificações")}: ${v?.push ? v.cache : L("old version (close and reopen the app)", "versão antiga (feche e abra o app de novo)")}`);
+      if (Notification.permission === "granted") { await reg.showNotification(L("Test from this phone", "Teste deste celular"), { body: L("If you see this, the phone can show the app's notifications.", "Se você está vendo isto, o celular consegue mostrar as notificações do app."), icon: "icon-192.png", tag: "local-test" }); out.push(L("A local test notification was shown now.", "Uma notificação de teste local foi mostrada agora.")); }
+    } catch (e) { out.push(L("Error", "Erro") + ": " + esc(String(e?.message || e).slice(0, 100))); }
+    say(out.join("<br>"));
+  };
 }
 // The phone's subscription can change (browser update, reinstall): send the new one when the app opens.
 async function refreshPush() {
