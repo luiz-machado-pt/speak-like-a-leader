@@ -100,3 +100,9 @@ Set the variable `NOTIFY_EMAIL` (your address) in the Worker settings:
 - every night (the existing cron), a summary of the day before: new learners, app events, sales, refunds,
   launch places left. Skipped on days with no activity.
 To stop the per-learner emails (e.g. after launch) and keep only the daily summary, set `NOTIFY_EACH=0`.
+
+## Codes list (leads page)
+The Codes tab lists every access code: each Hotmart sale (added when the sale is approved; older sales are added the first
+time the list is opened) and the codes made by hand. Kind "Student (paid)" is for a learner who paid outside Hotmart: it
+counts as a purchase and takes one of the launch places (blocking it gives the place back).
+
