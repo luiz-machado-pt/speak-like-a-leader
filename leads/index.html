@@ -4,80 +4,98 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="format-detection" content="telephone=no, email=no, address=no">
 <title>Leads · Speak Like a Leader</title>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root { --ink: #0F1222; --ink2: #3B4154; --muted: #6B7285; --line: #E6E8EF; --soft: #F5F6FA; --blue: #2F5BFF; --teal: #0F766E; --bad: #B4372C;
+:root { --ink: #0F1222; --ink2: #3B4154; --muted: #6B7285; --line: #E6E8EF; --soft: #F4F5F9; --blue: #2F5BFF; --blue-soft: #EEF2FF; --bad: #B4372C;
   --head: "Inter Tight", Inter, system-ui, sans-serif; --body: Inter, system-ui, -apple-system, sans-serif; }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: var(--soft); color: var(--ink); font-family: var(--body); -webkit-font-smoothing: antialiased; }
-.wrap { max-width: 920px; margin: 0 auto; padding: 28px 16px 60px; }
-h1 { font-family: var(--head); font-size: 30px; letter-spacing: -.03em; margin: 0; }
-.sub { color: var(--muted); margin: 6px 0 24px; font-size: 14.5px; }
+html, body { margin: 0; background: var(--soft); color: var(--ink); font-family: var(--body); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+a[x-apple-data-detectors] { color: inherit !important; text-decoration: none !important; }
+.wrap { max-width: 920px; margin: 0 auto; padding: max(16px, env(safe-area-inset-top)) 16px 60px; }
+h1 { font-family: var(--head); font-size: 28px; letter-spacing: -.03em; margin: 0; line-height: 1.1; }
+.sub { color: var(--muted); margin: 6px 0 24px; font-size: 14px; }
 .card { background: #fff; border-radius: 20px; padding: 20px; box-shadow: 0 1px 2px rgba(15,18,34,.05), 0 14px 30px -20px rgba(15,18,34,.3); }
 .login { max-width: 420px; margin: 60px auto 0; }
 .login label { display: block; font-weight: 600; font-size: 14px; margin: 16px 0 8px; }
-input { width: 100%; height: 50px; border-radius: 14px; border: 1.5px solid var(--line); padding: 0 16px; font: 500 16px var(--body); outline: none; background: #fff; }
-input:focus { border-color: var(--blue); }
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 12px; border: 0; font: 600 14.5px var(--body); cursor: pointer; background: var(--soft); color: var(--ink); text-decoration: none; }
+input, select { font: 500 16px var(--body); }
+input { width: 100%; height: 48px; border-radius: 14px; border: 1.5px solid var(--line); padding: 0 16px; outline: none; background: #fff; color: var(--ink); }
+input:focus, select:focus { border-color: var(--blue); outline: none; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 12px; border: 0; font: 600 14px var(--body); cursor: pointer; background: var(--soft); color: var(--ink); text-decoration: none; white-space: nowrap; }
+.btn svg { width: 16px; height: 16px; flex: none; }
 .btn.primary { background: var(--blue); color: #fff; height: 50px; width: 100%; margin-top: 14px; font-size: 16px; }
 .btn:disabled { opacity: .6; }
 .err { color: var(--bad); font-size: 14px; margin-top: 10px; min-height: 1px; }
-.bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; margin-bottom: 18px; }
-.tabs { display: flex; gap: 6px; padding: 4px; border-radius: 14px; background: #E9EBF2; }
-.tabs button { border: 0; background: transparent; height: 38px; padding: 0 14px; border-radius: 10px; font: 600 14px var(--body); color: var(--muted); cursor: pointer; }
-.tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(15,18,34,.12); }
-.tabs .n { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 999px; background: var(--soft); font-size: 12px; }
-.tabs button.on .n { background: #EEF2FF; color: var(--blue); }
-.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
-.stat { background: #fff; border-radius: 16px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(15,18,34,.05); }
-.stat b { display: block; font-family: var(--head); font-size: 26px; letter-spacing: -.02em; }
+/* header */
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.top .sub { margin: 4px 0 0; font-size: 13px; }
+.iconbtn { width: 40px; height: 40px; border-radius: 12px; border: 1px solid var(--line); background: #fff; display: grid; place-items: center; cursor: pointer; color: var(--ink2); }
+.iconbtn svg { width: 18px; height: 18px; }
+.top .acts { display: flex; gap: 8px; }
+/* numbers */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+.stat { background: #fff; border-radius: 16px; padding: 12px 14px; box-shadow: 0 1px 2px rgba(15,18,34,.05); min-width: 0; }
+.stat b { display: block; font-family: var(--head); font-size: 26px; letter-spacing: -.02em; line-height: 1.1; }
 .stat span { color: var(--muted); font-size: 12.5px; }
-.tools { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.tools input { flex: 1 1 220px; height: 44px; }
-table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
-th { text-align: left; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; padding: 10px 8px; border-bottom: 1px solid var(--line); }
-td { padding: 12px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-td.email { font-weight: 600; word-break: break-all; }
-td.muted { color: var(--muted); white-space: nowrap; }
-.tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--soft); color: var(--ink2); }
-.empty { text-align: center; color: var(--muted); padding: 30px 0; }
-.toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; }
-.toast.in { opacity: 1; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-.chips button { border: 1.5px solid var(--line); background: #fff; height: 34px; padding: 0 12px; border-radius: 999px; font: 600 13px var(--body); color: var(--ink2); cursor: pointer; }
-.chips button.on { border-color: var(--blue); color: var(--blue); background: #EEF2FF; }
-.tag.buy { background: #E7F6EE; color: #17663F; }
-.tag.tip { background: #EEF2FF; color: var(--blue); }
-.tag.test { background: #FFF4E5; color: #8A5300; }
-td .nm { display: block; font-weight: 500; color: var(--ink2); font-size: 13.5px; margin-top: 2px; word-break: normal; }
-td .prog { font-weight: 600; }
-td .sm { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
-.pbar { height: 6px; border-radius: 999px; background: var(--soft); margin-top: 6px; max-width: 140px; overflow: hidden; }
+.stat.good b { color: #17663F; }
+/* tabs and filters: one line, scroll sideways when needed */
+.tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #E9EBF2; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; }
+.tabs::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
+.tabs button { flex: 1 0 auto; border: 0; background: transparent; height: 38px; padding: 0 12px; border-radius: 10px; font: 600 14px var(--body); color: var(--muted); cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+.tabs button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(15,18,34,.12); }
+.tabs .n { padding: 1px 7px; border-radius: 999px; background: rgba(15,18,34,.06); font-size: 12px; line-height: 18px; }
+.tabs button.on .n { background: var(--blue-soft); color: var(--blue); }
+.chips { display: flex; gap: 6px; margin-bottom: 12px; overflow-x: auto; scrollbar-width: none; margin-inline: -20px; padding-inline: 20px; }
+.chips button { flex: none; border: 1.5px solid var(--line); background: #fff; height: 34px; padding: 0 12px; border-radius: 999px; font: 600 13px var(--body); color: var(--ink2); cursor: pointer; white-space: nowrap; }
+.chips button.on { border-color: var(--blue); color: var(--blue); background: var(--blue-soft); }
+.tools { display: flex; gap: 8px; margin-bottom: 8px; align-items: center; }
+.tools input { flex: 1; min-width: 0; height: 42px; padding-left: 40px; background: var(--soft) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7285' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='M20 20l-3.5-3.5'/%3E%3C/svg%3E") no-repeat 14px center / 16px; border-color: transparent; }
+.tools input:focus { background-color: #fff; }
+.count { color: var(--muted); font-size: 12.5px; margin: 4px 0 2px; }
+/* the list: one card per row */
+.list { display: flex; flex-direction: column; }
+.item { padding: 14px 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.item:first-child { border-top: 0; }
+.ihead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.iname { font-weight: 700; font-size: 15.5px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imail { color: var(--muted); font-size: 13.5px; word-break: break-all; }
+.tags { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; flex: none; }
+.tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--soft); color: var(--ink2); white-space: nowrap; }
+.tag.buy { background: #E7F6EE; color: #17663F; } .tag.tip { background: var(--blue-soft); color: var(--blue); }
+.tag.test { background: #FFF4E5; color: #8A5300; } .tag.gift { background: #F3EEFF; color: #6B3FD6; }
+.prog { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font-size: 13px; color: var(--ink2); }
+.prog b { color: var(--ink); }
+.pbar { grid-column: 1 / -1; height: 6px; border-radius: 999px; background: var(--soft); overflow: hidden; }
 .pbar i { display: block; height: 100%; background: var(--blue); border-radius: inherit; }
-@media (max-width: 560px) {
-  table.ltable thead { display: none; }
-  table.ltable tr { display: grid; gap: 6px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-  table.ltable td { border: 0; padding: 0; }
-  table.ltable td.email { word-break: break-word; }
-  table.ltable td.muted { white-space: normal; }
-  table.ltable td.muted .sm { display: inline; margin-left: 6px; }
-  table.ltable .pbar { max-width: none; }
-}
-.tag.gift { background: #F3EEFF; color: #6B3FD6; }
-.newcode { display: grid; gap: 8px; grid-template-columns: 1fr 160px; margin-bottom: 12px; }
-.newcode select { height: 44px; border-radius: 12px; border: 1.5px solid var(--line); padding: 0 12px; font: 500 15px var(--body); background: #fff; }
-.newcode input { height: 44px; }
-.newcode .row3 { grid-column: 1 / -1; display: flex; gap: 8px; }
-.newcode .row3 input { flex: 1; }
-@media (max-width: 560px) { .newcode { grid-template-columns: 1fr; } }
-td.code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; white-space: nowrap; }
+.imeta { color: var(--muted); font-size: 12.5px; }
+.code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; font-size: 14px; letter-spacing: .02em; }
+.iacts { display: flex; gap: 6px; flex-wrap: wrap; }
 .mini { height: 32px; padding: 0 10px; font-size: 12.5px; border-radius: 9px; }
+.empty { text-align: center; color: var(--muted); padding: 30px 0; }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; font-size: 14px; opacity: 0; transition: opacity .25s; pointer-events: none; max-width: calc(100% - 32px); }
+.toast.in { opacity: 1; }
+.newcode { display: grid; gap: 8px; grid-template-columns: 1fr 140px; margin-bottom: 12px; padding: 12px; border-radius: 16px; background: var(--soft); }
+.newcode input, .newcode select { height: 44px; }
+.newcode select { border-radius: 12px; border: 1.5px solid var(--line); padding: 0 12px; background: #fff; color: var(--ink); }
+.newcode .row3 { grid-column: 1 / -1; display: flex; gap: 8px; }
+.newcode .row3 input { flex: 1; min-width: 0; }
 [hidden] { display: none !important; }
-@media (max-width: 560px) { .stats { grid-template-columns: repeat(2, 1fr); } .stat { padding: 12px; } .stat b { font-size: 22px; } .stat span { font-size: 11.5px; } .hide-m { display: none; } }
+@media (max-width: 600px) {
+  h1 { font-size: 26px; }
+  .stats { gap: 6px; margin-bottom: 12px; }
+  .stat { padding: 10px 10px 9px; border-radius: 14px; } .stat b { font-size: 21px; } .stat span { font-size: 11px; line-height: 1.25; display: block; margin-top: 2px; }
+  .card { padding: 14px 16px; border-radius: 18px; }
+  .chips { margin-inline: -16px; padding-inline: 16px; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; }
+  .tabs button { padding: 0 4px; font-size: 13px; gap: 4px; }
+  .tabs .n { padding: 0 5px; font-size: 11px; line-height: 16px; }
+  .tools .btn span { display: none; } .tools .btn { width: 42px; padding: 0; }
+  .newcode { grid-template-columns: 1fr; }
+}
 </style>
 </head>
 <body>
@@ -93,28 +111,30 @@ td.code { font-family: ui-monospace, Menlo, monospace; font-weight: 600; white-s
   </form>
 
   <div data-app hidden>
-    <div class="bar">
-      <div><h1>Leads</h1><p class="sub" style="margin:4px 0 0" data-updated></p></div>
-      <div style="display:flex;gap:8px"><button class="btn" type="button" data-refresh>Refresh</button><button class="btn" type="button" data-logout>Sign out</button></div>
+    <div class="top">
+      <div><h1>Leads</h1><p class="sub" data-updated></p></div>
+      <div class="acts"><button class="iconbtn" type="button" data-refresh aria-label="Refresh" title="Refresh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 4v5h-5"/></svg></button>
+        <button class="iconbtn" type="button" data-logout aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button></div>
     </div>
     <div class="stats" data-stats></div>
     <div class="card">
-      <div class="bar" style="margin-bottom:12px">
-        <div class="tabs" role="tablist">
-          <button type="button" class="on" data-tab="learners">Learners <span class="n" data-n="learners">0</span></button>
-          <button type="button" data-tab="waitlist">Traveler <span class="n" data-n="waitlist">0</span></button>
-          <button type="button" data-tab="optins">Weekly tips <span class="n" data-n="optins">0</span></button>
-          <button type="button" data-tab="codes">Codes <span class="n" data-n="codes">0</span></button>
-        </div>
+      <div class="tabs" role="tablist">
+        <button type="button" class="on" data-tab="learners">Learners <span class="n" data-n="learners">0</span></button>
+        <button type="button" data-tab="optins">Tips <span class="n" data-n="optins">0</span></button>
+        <button type="button" data-tab="codes">Codes <span class="n" data-n="codes">0</span></button>
+        <button type="button" data-tab="waitlist">Traveler <span class="n" data-n="waitlist">0</span></button>
       </div>
       <form class="newcode" data-newcode hidden>
         <input placeholder="Who is it for? (e.g. a partner school)" data-cl required maxlength="80">
         <select data-ck><option value="partner">Partner</option><option value="gift">Gift</option><option value="test">Test</option><option value="owner">Mine</option></select>
-        <div class="row3"><input placeholder="Existing code (optional)" data-cc><button class="btn" type="submit" style="background:var(--blue);color:#fff">Create code</button></div>
+        <div class="row3"><input placeholder="Existing code (optional)" data-cc><button class="btn" type="submit" style="background:var(--blue);color:#fff">Create</button></div>
       </form>
       <div class="chips" data-filters></div>
-      <div class="tools"><input type="search" placeholder="Search email or name" data-q><button class="btn" type="button" data-copy>Copy emails</button><button class="btn" type="button" data-csv>Download CSV</button></div>
-      <div style="overflow-x:auto"><table data-table><thead data-head></thead><tbody data-rows></tbody></table></div>
+      <div class="tools"><input type="search" placeholder="Search email or name" data-q aria-label="Search email or name">
+        <button class="btn" type="button" data-copy title="Copy emails"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg><span>Copy emails</span></button>
+        <button class="btn" type="button" data-csv title="Download CSV"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg><span>CSV</span></button></div>
+      <p class="count" data-count></p>
+      <div class="list" data-rows></div>
     </div>
   </div>
 
@@ -160,10 +180,10 @@ async function load() {
   const real = data.learners.filter((r) => !r.tester);
   const recent = real.filter((r) => (r.created || "") >= week).length;
   $("[data-stats]").innerHTML = `
-    <div class="stat"><b>${real.length}</b><span>learners (free trial)</span></div>
-    <div class="stat"><b>${real.filter((r) => r.bought).length}</b><span>bought</span></div>
+    <div class="stat"><b>${real.length}</b><span>learners</span></div>
+    <div class="stat good"><b>${real.filter((r) => r.bought).length}</b><span>bought</span></div>
     <div class="stat"><b>${recent}</b><span>new in 7 days</span></div>
-    <div class="stat"><b>${data.waitlist.length}</b><span>Traveler waiting list</span></div>`;
+    <div class="stat"><b>${data.waitlist.length}</b><span>Traveler list</span></div>`;
   for (const k of ["learners", "waitlist", "optins", "codes"]) $(`[data-n="${k}"]`).textContent = k === "learners" ? real.length : data[k].length;
   draw();
 }
@@ -171,9 +191,10 @@ let learnersMissing = false, codesMissing = false;
 const KIND = { partner: "Partner", gift: "Gift", test: "Test", owner: "Mine" };
 function codeRow(r) {
   const st = r.status === "revoked" ? '<span class="tag">Blocked</span>' : r.usedBy ? '<span class="tag buy">In use</span>' : '<span class="tag tip">Not used</span>';
-  return `<tr><td><b>${esc(r.label)}</b><span class="sm">${KIND[r.kind] || r.kind} · ${day(r.created)}</span></td>
-    <td class="code">${esc(r.code)}<span class="sm" style="font-family:var(--body);font-weight:500">${r.usedBy ? "used by " + esc(r.usedBy) : ""}</span></td><td>${st}</td>
-    <td style="white-space:nowrap"><button class="btn mini" type="button" data-copylink="${esc(r.link)}">Copy link</button>${r.status !== "revoked" && r.kind !== "owner" ? ` <button class="btn mini" type="button" data-block="${esc(r.code)}">Block</button>` : ""}${r.status === "revoked" ? ` <button class="btn mini" type="button" data-remove="${esc(r.code)}">Remove</button>` : ""}</td></tr>`;
+  return `<div class="item"><div class="ihead"><span class="iname">${esc(r.label)}</span><span class="tags">${st}</span></div>
+    <div><span class="code">${esc(r.code)}</span> <span class="imeta">· ${KIND[r.kind] || esc(r.kind)} · ${day(r.created)}</span></div>
+    ${r.usedBy ? `<div class="imeta">Used by ${esc(r.usedBy)}</div>` : ""}
+    <div class="iacts"><button class="btn mini" type="button" data-copylink="${esc(r.link)}">Copy link</button>${r.status !== "revoked" && r.kind !== "owner" ? `<button class="btn mini" type="button" data-block="${esc(r.code)}">Block</button>` : ""}${r.status === "revoked" ? `<button class="btn mini" type="button" data-remove="${esc(r.code)}">Remove</button>` : ""}</div></div>`;
 }
 const daysAgo = (iso) => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : null;
 const FILTERS = [["all", "All"], ["nobuy", "Not bought"], ["bought", "Bought"], ["stopped", "Inactive 3+ days"], ["tests", "Testers"]];
@@ -185,28 +206,27 @@ function rows() {
 }
 function progress(r) {
   const n = r.done.length, last = n ? Math.max(...r.done) : 0;
-  const where = r.open && r.open.day > last ? `on ${dayName(r.open.day)}, step ${r.open.step + 1}` : n ? `last: ${dayName(last)}` : r.open ? `on ${dayName(r.open.day)}` : "hasn't finished Day 1 yet";
-  return `<span class="prog">${n} of ${TOTAL} days</span><span class="sm">${where}${r.talkMin ? ` · ${r.talkMin} min speaking` : ""}</span><div class="pbar"><i style="width:${Math.round((n / TOTAL) * 100)}%"></i></div>`;
+  const where = r.open && r.open.day > last ? `on ${dayName(r.open.day)}, step ${r.open.step + 1}` : n ? `last: ${dayName(last)}` : r.open ? `on ${dayName(r.open.day)}` : "hasn't finished Day 1";
+  return `<div class="prog"><span><b>${n}/${TOTAL} days</b> · ${where}</span><span>${r.talkMin ? `${r.talkMin} min speaking` : ""}</span><div class="pbar"><i style="width:${Math.max(n ? 3 : 0, Math.round((n / TOTAL) * 100))}%"></i></div></div>`;
 }
 function learnerRow(r) {
-  const tags = [r.bought ? '<span class="tag buy">Bought</span>' : "", r.gift ? '<span class="tag gift">Gift</span>' : "", r.marketing ? '<span class="tag tip">Tips</span>' : "", r.tester ? '<span class="tag test">Tester</span>' : ""].filter(Boolean).join(" ");
+  const tags = [r.bought ? '<span class="tag buy">Bought</span>' : "", r.gift ? '<span class="tag gift">Gift</span>' : "", r.marketing ? '<span class="tag tip">Tips</span>' : "", r.tester ? '<span class="tag test">Tester</span>' : "", r.lang === "en" ? '<span class="tag">EN</span>' : ""].filter(Boolean).join("");
   const ago = daysAgo(r.active || r.created);
-  return `<tr><td class="email">${esc(r.email)}<span class="nm">${esc(r.name || "")}${r.lang === "en" ? " · EN" : ""}</span></td>
-    <td>${progress(r)}</td><td>${tags}</td>
-    <td class="muted">${day(r.created)}<span class="sm">${ago == null ? "" : ago === 0 ? "active today" : `active ${ago} d ago`}</span></td></tr>`;
+  return `<div class="item"><div class="ihead"><span class="iname">${esc(r.name || r.email.split("@")[0])}</span><span class="tags">${tags}</span></div>
+    <div class="imail">${esc(r.email)}</div>${progress(r)}
+    <div class="imeta">Joined ${day(r.created)}${ago == null ? "" : ago === 0 ? " · active today" : ` · active ${ago} d ago`}</div></div>`;
 }
 function draw() {
-  const list = rows();
+  const list = rows(), q = $("[data-q]").value.trim();
   $("[data-filters]").hidden = tab !== "learners"; $("[data-csv]").hidden = tab !== "learners";
   $("[data-filters]").innerHTML = FILTERS.map(([k, t]) => `<button type="button" class="${k === filter ? "on" : ""}" data-f="${k}">${t}</button>`).join("");
   document.querySelectorAll("[data-f]").forEach((b) => (b.onclick = () => { filter = b.dataset.f; draw(); }));
-  $("[data-table]").classList.toggle("ltable", tab === "learners" || tab === "codes");
   $("[data-newcode]").hidden = tab !== "codes"; $("[data-copy]").hidden = tab === "codes";
+  const box = $("[data-rows]"), empty = (t) => `<p class="empty">${t}</p>`;
+  const noun = tab === "codes" ? ["code", "codes"] : ["person", "people"];
+  $("[data-count]").textContent = list.length ? `${list.length} ${noun[list.length === 1 ? 0 : 1]}${q ? " found" : ""}` : "";
   if (tab === "codes") {
-    $("[data-filters]").hidden = true; $("[data-csv]").hidden = true;
-    $("[data-head]").innerHTML = "<tr><th>For</th><th>Code</th><th>Status</th><th></th></tr>";
-    $("[data-rows]").innerHTML = codesMissing ? `<tr><td colspan="4" class="empty">Update the worker in Cloudflare to see the codes.</td></tr>`
-      : list.length ? list.map(codeRow).join("") : `<tr><td colspan="4" class="empty">No codes yet.</td></tr>`;
+    box.innerHTML = codesMissing ? empty("Update the worker in Cloudflare to see the codes.") : list.length ? list.map(codeRow).join("") : empty("No codes yet.");
     document.querySelectorAll("[data-copylink]").forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copylink); toast("Link copied"); } catch { toast(b.dataset.copylink); } }));
     document.querySelectorAll("[data-remove]").forEach((b) => (b.onclick = async () => {
       if (!confirm(`Remove ${b.dataset.remove} from the list? It stays blocked.`)) return;
@@ -219,18 +239,11 @@ function draw() {
     return;
   }
   if (tab === "learners") {
-    $("[data-head]").innerHTML = "<tr><th>Learner</th><th>Progress</th><th>Status</th><th>Joined</th></tr>";
-    $("[data-rows]").innerHTML = learnersMissing ? `<tr><td colspan="4" class="empty">Update the worker in Cloudflare to see the learners.</td></tr>`
-      : list.length ? list.map(learnerRow).join("") : `<tr><td colspan="4" class="empty">${$("[data-q]").value ? "Nothing found." : "No one here yet."}</td></tr>`;
+    box.innerHTML = learnersMissing ? empty("Update the worker in Cloudflare to see the learners.") : list.length ? list.map(learnerRow).join("") : empty(q ? "Nothing found." : "No one here yet.");
     return;
   }
-  $("[data-head]").innerHTML = tab === "waitlist"
-    ? "<tr><th>Email</th><th class='hide-m'>Language</th><th>Joined</th></tr>"
-    : "<tr><th>Email</th><th>Name</th><th class='hide-m'>Language</th><th>Since</th></tr>";
-  $("[data-rows]").innerHTML = list.length ? list.map((r) => tab === "waitlist"
-    ? `<tr><td class="email">${esc(r.email)}</td><td class="hide-m"><span class="tag">${r.lang === "en" ? "EN" : "PT"}</span></td><td class="muted">${day(r.created)}</td></tr>`
-    : `<tr><td class="email">${esc(r.email)}</td><td>${esc(r.name || "")}</td><td class="hide-m"><span class="tag">${r.lang === "en" ? "EN" : "PT"}</span></td><td class="muted">${day(r.created)}</td></tr>`).join("")
-    : `<tr><td colspan="4" class="empty">${$("[data-q]").value ? "Nothing found." : "No one yet."}</td></tr>`;
+  box.innerHTML = list.length ? list.map((r) => `<div class="item"><div class="ihead"><span class="iname">${esc(r.name || r.email)}</span><span class="tags"><span class="tag">${r.lang === "en" ? "EN" : "PT"}</span></span></div>
+    ${r.name ? `<div class="imail">${esc(r.email)}</div>` : ""}<div class="imeta">${tab === "waitlist" ? "Joined" : "Since"} ${day(r.created)}</div></div>`).join("") : empty(q ? "Nothing found." : "No one yet.");
 }
 function show(app) { $("[data-login]").hidden = app; $("[data-app]").hidden = !app; }
 
