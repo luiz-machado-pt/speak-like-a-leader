@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "23.8";
+export const APP_VERSION = "23.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2382,7 +2382,7 @@ function stepGym(day, idx, step) {
       if (r < g.reps) { label.textContent = L("Rest…", "Descanse…"); if (!(await wait(1200, id))) { turn.hidden = true; row.classList.remove("on"); return false; } }
     }
     turn.hidden = true; row.classList.remove("on");
-    if (g.reps) { row.classList.add("done"); }
+    row.classList.add("done"); // every exercise turns green when it's done, with or without a timed turn
     return true;
   }
   app.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => { const id = ++run; stopSpeech(); doLine(+b.dataset.g, id); }));

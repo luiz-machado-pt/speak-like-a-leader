@@ -20,8 +20,9 @@ export const MOUTH_GYM = [
   { say: "Lip trills. Relax your lips and blow: brrrr. Three times, five seconds each.", action: "Lip trills", action_pt: "Vibrar os lábios", reps: 3, secs: 5 },
   { say: "Open your jaw slowly, then close it. Ten times.", action: "Jaw open and close", action_pt: "Abrir e fechar a mandíbula", reps: 1, secs: 15 },
   { say: "Tongue circles inside your cheeks. Five each way.", action: "Tongue circles", action_pt: "Círculos com a língua", reps: 1, secs: 15 },
-  { say: "Big and slow. Repeat after me. [w:600] Ma. [w:1400] Me. [w:1400] Mi. [w:1400] Mo. [w:1400] Mu. [w:1400]", action: "Ma, me, mi, mo, mu: big", action_pt: "Ma, me, mi, mo, mu: grande", reps: 0, secs: 0 },
-  { say: "Now normal size, all together. Ma, me, mi, mo, mu.", action: "Same again: normal size", action_pt: "De novo: tamanho normal", reps: 1, secs: 5 }
+  // spelled the way an English voice reads them ("Mo." was read as Missouri, "Me." and "Mi." both as "me")
+  { say: "Big and slow. Repeat after me. [w:600] Mah. [w:1400] Meh. [w:1400] Mee. [w:1400] Moh. [w:1400] Moo. [w:1400]", action: "Mah, meh, mee, moh, moo: big", action_pt: "Mah, meh, mee, moh, moo: grande", reps: 0, secs: 0 },
+  { say: "Now normal size, all together. Mah, meh, mee, moh, moo.", action: "Same again: normal size", action_pt: "De novo: tamanho normal", reps: 1, secs: 5 }
 ];
 
 export const TONGUE_TWISTERS = [
