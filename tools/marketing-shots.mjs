@@ -45,6 +45,7 @@ const SHOTS = {
   pick: { hash: "#/day/2/", find: "[data-pick3]" },
   twisters: { hash: "#/twisters", scrollTo: ".tries", up: ".textcard, .card, .item, .tw", offset: 120 },
   course: { hash: "#/course" },
+  gym: { hash: "#/day/2/1", gym: true }, // Mouth Gym: two exercises done, the third in its timed turn
   "studio-list": { hash: "#/studio" },
   "studio-speech": { hash: "#/studio/s/jobs-stanford", scrollTo: "[data-passage]", up: ".card", offset: 16 },
   "studio-technique": { hash: "#/studio/t/three" },
@@ -73,6 +74,18 @@ for (const lang of LANGS) for (const [name, s] of Object.entries(SHOTS)) {
   await p.waitForTimeout(1500);
   if (PHOTO && name === "today") { await p.evaluate(([src, pos]) => { const h = document.querySelector(".hero"); h.style.setProperty("--hero-img", `url(${new URL(src, location.origin + "/").href})`); h.style.setProperty("--hero-pos", pos); }, [PHOTO, PHOTO_POS]); await p.waitForTimeout(800); }
   if (s.scrollTo) { await p.locator(s.scrollTo).first().evaluate((el, up) => { (up ? el.closest(up) || el : el).scrollIntoView({ block: "start" }); }, s.up || ""); await p.evaluate((d) => scrollBy(0, -d), s.offset ?? 90); await p.waitForTimeout(400); }
+  if (s.gym) {
+    await p.evaluate((lang) => {
+      const rows = [...document.querySelectorAll("[data-g]")];
+      rows.slice(0, 2).forEach((r) => r.classList.add("done"));
+      const r = rows[2]; r.classList.add("on");
+      const turn = r.querySelector("[data-gturn]"); turn.hidden = false;
+      const bar = turn.querySelector("i"); bar.style.transition = "none"; bar.style.width = "55%";
+      turn.querySelector(".gymlabel").textContent = lang === "pt" ? "Sua vez · 7 s" : "Your turn · 7 s";
+      document.querySelector(".gymlist")?.previousElementSibling?.scrollIntoView({ block: "start" }); scrollBy(0, -100);
+    }, lang);
+    await p.waitForTimeout(400);
+  }
   if (s.play) { await p.locator("[data-vp] button").first().click(); await p.waitForTimeout(5200); }
   if (s.record) {
     await p.click("[data-rec]"); await p.waitForTimeout(43500); await p.click("[data-rec]");
