@@ -953,3 +953,12 @@ button.icon-btn { color: var(--ink); }
 /* Day 4: what a Signature Sound is, above the choice */
 .sigintro { gap: 6px; margin-bottom: 4px; }
 .sigintro p { margin: 0; line-height: 1.5; }
+/* A finished day, read only: no recording or choosing, Previous / Next at the bottom */
+main.review [data-recbox], main.review [data-say], main.review .pendingtake, main.review [data-skip], main.review .howto { display: none !important; }
+main.review .pattern, main.review [data-duel], main.review [data-qa], main.review [data-st], main.review [data-pick3] button, main.review input[type="range"] { pointer-events: none; }
+.reviewnote { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 5px 12px; border-radius: 999px; background: var(--good-soft); color: var(--good); font-size: 13px; font-weight: 600; }
+.reviewnote svg { width: 14px; height: 14px; }
+.reviewnav { position: sticky; bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom)); z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 8px; border-radius: 18px; background: rgba(255,255,255,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 8px 24px -10px rgba(15,18,34,.3); border: 1px solid var(--line); }
+.reviewnav .btn { height: 46px; }
+.reviewnav .btn.primary { justify-self: end; min-width: 120px; }
+.reviewnav .btn.ghost { justify-self: start; }

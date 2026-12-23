@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "23.9";
+export const APP_VERSION = "24.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1603,7 +1603,7 @@ const next = (day, idx) => {
 };
 const continueBtn = (label = L("Continue", "Continuar")) => `<button class="btn primary block" data-next>${label}</button>`;
 
-function session(day, idx) {
+function session(day, idx, redo = false) {
   curDay = day;
   if (idx === 0) track(`day${day}_start`, true);
   const D = dayDef(day);
@@ -1613,8 +1613,25 @@ function session(day, idx) {
   if (step.type !== "learn") ensureModel();
   const fn = { drill: stepDrill, listen: stepListen, summary: stepSummary, final: stepFinal, record: stepRecord, gym: stepGym, learn: stepLearn, repeat: stepRepeat, rate: stepRate, line: stepLine, pick: stepPick, sounds: stepSounds, duel: stepDuel, stress: stepStress, boss: stepBoss }[step.type];
   fn(day, idx, step);
+  if (dst.done && !redo) return reviewMode(day, idx);
   const nb = app.querySelector("[data-next]");
   if (nb && !nb.onclick) nb.onclick = () => next(day, idx);
+}
+// A finished day opens read only (owner): everything can be read and heard again, nothing recorded or changed,
+// and Previous / Next turn the pages. (The Boss result's "Redo" links open a step with /redo.)
+function reviewMode(day, idx) {
+  const D = dayDef(day), main = app.querySelector("main"); if (!main) return;
+  main.classList.add("review");
+  main.querySelectorAll('input[type="range"], input[type="text"], textarea').forEach((x) => (x.disabled = true)); // listening options (Slow voice) stay
+  const lab = main.querySelector(":scope > .label");
+  lab?.insertAdjacentHTML("afterend", `<div class="reviewnote">${I.check} ${L(`${esc(dayLabel(D))} is complete: review only`, `${esc(dayLabel(D))} concluído: só para rever`)}</div>`);
+  const last = idx + 1 >= D.steps.length;
+  const nav = `<div class="reviewnav">${idx > 0 ? `<a class="btn ghost" href="#/day/${day}/${idx - 1}">‹ ${L("Previous", "Anterior")}</a>` : `<a class="btn ghost" href="#/course">${L("Course", "Curso")}</a>`}
+    <span class="small muted">${idx + 1} / ${D.steps.length}</span>
+    ${last ? `<a class="btn primary" href="#/course">${L("Done", "Concluir")}</a>` : `<a class="btn primary" href="#/day/${day}/${idx + 1}">${L("Next", "Próxima")} ›</a>`}</div>`;
+  const nb = main.querySelector("[data-next]");
+  if (nb) nb.outerHTML = nav; else main.insertAdjacentHTML("beforeend", nav);
+  main.querySelectorAll(".reviewnav a").forEach((a) => a.addEventListener("click", () => stopSpeech()));
 }
 
 // ----- record step (Cold / Hot / read) -----
@@ -2287,7 +2304,7 @@ function stepSummary(day, idx, step) {
   shell(`${sessionHeader(day, idx)}
     ${D.boss ? `<div class="hero-dark"><span class="label">${L(`Week ${D.week} Boss`, `Boss da Semana ${D.week}`)}</span><h1>${esc(T(D, "title").replace(/^Boss: /, ""))}</h1><p>${L(`${stars} of ${rows.length} stars. Your best attempt counts: go back and redo any round.`, `${stars} de ${rows.length} estrelas. Vale a sua melhor tentativa: volte e refaça qualquer rodada.`)}</p></div>` : `<h2>${esc(T(step, "title"))}</h2>`}
     <div class="card outline">${rows.map((r) => `<div class="row" style="align-items:flex-start">${I.star(r.ok)}<div class="stack" style="gap:0"><span>${esc(r.label)}</span><b class="small">${esc(r.show)}</b></div></div>`).join("")}</div>
-    ${D.boss ? `<div class="row" style="flex-wrap:wrap">${D.steps.map((x, i) => (x.type === "record" ? `<a class="btn small ghost" href="#/day/${day}/${i}">${L("Redo", "Refazer")} ${esc(T(x, "title").split("·")[0].trim())}</a>` : "")).join("")}</div>` : ""}
+    ${D.boss ? `<div class="row" style="flex-wrap:wrap">${D.steps.map((x, i) => (x.type === "record" ? `<a class="btn small ghost" href="#/day/${day}/${i}/redo">${L("Redo", "Refazer")} ${esc(T(x, "title").split("·")[0].trim())}</a>` : "")).join("")}</div>` : ""}
     ${step.rank ? `<div class="card accent"><b>${L("Rank up", "Novo nível")}: ${esc(step.rank)}</b><p class="small">${L(`Finish this challenge to unlock Week ${D.week + 1}.`, `Conclua este desafio para liberar a Semana ${D.week + 1}.`)}</p></div>` : ""}
     ${continueBtn(D.boss ? L(`Finish Week ${D.week}`, `Concluir a Semana ${D.week}`) : L("Continue", "Continuar"))}`, { session: true });
 }
@@ -3715,7 +3732,7 @@ function route() {
   if (h === "/unlock") return unlockScreen();
   if ((m = h.match(/^\/restore\/([\w-]+)$/))) return restoreScreen(m[1]);
   if ((m = h.match(/^\/unlock\/([\w-]+)$/))) return unlockWith(decodeURIComponent(m[1]));
-  if ((m = h.match(/^\/day\/(\d+)\/(\d+)$/))) return session(+m[1], +m[2]);
+  if ((m = h.match(/^\/day\/(\d+)\/(\d+)(\/redo)?$/))) return session(+m[1], +m[2], !!m[3]);
   if ((m = h.match(/^\/done\/(\d+)$/))) return done(+m[1]);
   if (h === "/hello") return hello();
   if (h === "/twisters") return twisters();
