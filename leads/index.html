@@ -125,8 +125,8 @@ input:focus, select:focus { border-color: var(--blue); outline: none; }
         <button type="button" data-tab="waitlist">Traveler <span class="n" data-n="waitlist">0</span></button>
       </div>
       <form class="newcode" data-newcode hidden>
-        <input placeholder="Who is it for? (e.g. a partner school)" data-cl required maxlength="80">
-        <select data-ck><option value="partner">Partner</option><option value="gift">Gift</option><option value="test">Test</option><option value="owner">Mine</option></select>
+        <input placeholder="Name or email (student, school, friend…)" data-cl required maxlength="80">
+        <select data-ck><option value="student">Student (paid)</option><option value="partner">Partner</option><option value="gift">Gift</option><option value="test">Test</option><option value="owner">Mine</option></select>
         <div class="row3"><input placeholder="Existing code (optional)" data-cc><button class="btn" type="submit" style="background:var(--blue);color:#fff">Create</button></div>
       </form>
       <div class="chips" data-filters></div>
@@ -188,13 +188,16 @@ async function load() {
   draw();
 }
 let learnersMissing = false, codesMissing = false;
-const KIND = { partner: "Partner", gift: "Gift", test: "Test", owner: "Mine" };
+const KIND = { student: "Student", partner: "Partner", gift: "Gift", test: "Test", owner: "Mine" };
 function codeRow(r) {
-  const st = r.status === "revoked" ? '<span class="tag">Blocked</span>' : r.usedBy ? '<span class="tag buy">In use</span>' : '<span class="tag tip">Not used</span>';
+  const hot = r.source === "hotmart";
+  const st = r.status === "revoked" ? `<span class="tag">${hot ? "Refunded" : "Blocked"}</span>` : r.usedBy ? '<span class="tag buy">In use</span>' : '<span class="tag tip">Not used</span>';
+  const who = r.email && r.email !== r.label ? r.email : "";
   return `<div class="item"><div class="ihead"><span class="iname">${esc(r.label)}</span><span class="tags">${st}</span></div>
-    <div><span class="code">${esc(r.code)}</span> <span class="imeta">· ${KIND[r.kind] || esc(r.kind)} · ${day(r.created)}</span></div>
-    ${r.usedBy ? `<div class="imeta">Used by ${esc(r.usedBy)}</div>` : ""}
-    <div class="iacts"><button class="btn mini" type="button" data-copylink="${esc(r.link)}">Copy link</button>${r.status !== "revoked" && r.kind !== "owner" ? `<button class="btn mini" type="button" data-block="${esc(r.code)}">Block</button>` : ""}${r.status === "revoked" ? `<button class="btn mini" type="button" data-remove="${esc(r.code)}">Remove</button>` : ""}</div></div>`;
+    ${who ? `<div class="imail">${esc(who)}</div>` : ""}
+    <div><span class="code">${esc(r.code)}</span> <span class="imeta">· ${KIND[r.kind] || esc(r.kind)}${hot ? " · Hotmart" : ""} · ${day(r.created)}</span></div>
+    ${r.usedBy && r.usedBy !== r.email ? `<div class="imeta">Used by ${esc(r.usedBy)}</div>` : ""}
+    <div class="iacts"><button class="btn mini" type="button" data-copylink="${esc(r.link)}">Copy link</button>${r.status !== "revoked" && r.kind !== "owner" && !hot ? `<button class="btn mini" type="button" data-block="${esc(r.code)}">Block</button>` : ""}${r.status === "revoked" ? `<button class="btn mini" type="button" data-remove="${esc(r.code)}">Remove</button>` : ""}</div></div>`;
 }
 const daysAgo = (iso) => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : null;
 const FILTERS = [["all", "All"], ["nobuy", "Not bought"], ["bought", "Bought"], ["stopped", "Inactive 3+ days"], ["tests", "Testers"]];
@@ -202,7 +205,8 @@ const passes = (r) => filter === "all" ? !r.tester : filter === "nobuy" ? !r.tes
   : filter === "stopped" ? !r.tester && !r.bought && (daysAgo(r.active || r.created) ?? 0) >= 3 : r.tester;
 function rows() {
   const q = $("[data-q]").value.trim().toLowerCase();
-  return [...data[tab]].reverse().filter((r) => (tab !== "learners" || passes(r)) && (!q || [r.email, r.name, r.label, r.code, r.usedBy].filter(Boolean).join(" ").toLowerCase().includes(q)));
+  const src = tab === "codes" ? [...data.codes].sort((x, y) => String(x.created).localeCompare(String(y.created))) : data[tab];
+  return [...src].reverse().filter((r) => (tab !== "learners" || passes(r)) && (!q || [r.email, r.name, r.label, r.code, r.usedBy, KIND[r.kind]].filter(Boolean).join(" ").toLowerCase().includes(q)));
 }
 function progress(r) {
   const n = r.done.length, last = n ? Math.max(...r.done) : 0;

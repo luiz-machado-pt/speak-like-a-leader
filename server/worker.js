@@ -5,7 +5,8 @@
 //   refund / chargeback / cancel      → block that code (the app checks GET /revoked)
 // GET  /revoked                       → codes that were refunded (the app downloads this)
 // /acct/...                           → learner accounts and the online backup of progress (see below)
-// GET  /admin/codes · POST /admin/codes {label,kind,code?} · POST /admin/codes/block|remove {code}  (header x-admin-key) → hand-made codes
+// GET  /admin/codes · POST /admin/codes {label,kind,code?} · POST /admin/codes/block|remove {code}  (header x-admin-key) → every access code:
+//      hand-made ones (gift, partner, test, the owner's, and "student": a learner who paid outside Hotmart) and each Hotmart sale
 // GET  /admin/learners[?format=csv]            (header x-admin-key) → every learner and how far they got (leads page)
 // GET  /admin/find?q=<email|code|transaction>   (header x-admin-key) → find a sale, for support
 // POST /admin/resend?t=<transaction>            (header x-admin-key) → send the email again
@@ -172,7 +173,7 @@ export default {
         const res = (await env.DB.prepare("SELECT a.email, a.name, a.lang, a.created, a.marketing, a.code, p.data, p.updated FROM accounts a LEFT JOIN progress p ON p.id = a.id ORDER BY a.created").all()).results || [];
         const rows = await Promise.all(res.map(async (r) => {
           let d = {}; try { d = (await unpack(r.data)) || {}; } catch {}
-          let gift = false; if (r.code) { try { const t = await env.SALES.get(`code:${r.code}`); gift = !!(t && (await env.SALES.get(`sale:${t}`, "json"))?.gift); } catch {} }
+          let gift = false; if (r.code) { try { const t = await env.SALES.get(`code:${r.code}`); const sl = t && (await env.SALES.get(`sale:${t}`, "json")); gift = !!(sl?.gift && sl.kind !== "student"); } catch {} }
           const days = Object.entries(d.days || {}).filter(([, x]) => x && typeof x === "object");
           const done = days.filter(([, x]) => x.done).map(([k]) => +k).sort((x, y) => x - y);
           const open = days.filter(([, x]) => !x.done && x.at > 0).map(([k, x]) => ({ day: +k, step: x.at })).sort((x, y) => y.day - x.day)[0] || null;
@@ -185,20 +186,23 @@ export default {
           ...rows.map((r) => [r.email, r.name, r.lang, r.created.slice(0, 10), r.active.slice(0, 10), r.done.length, r.done.length ? Math.max(...r.done) : "", r.open ? r.open.day : "", r.bought ? "yes" : "no", r.marketing ? "yes" : "no", r.industry, r.talkMin, r.tester ? "yes" : "no"].map(cell).join(","))].join("\n") + "\n";
         return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="alunos-${new Date().toISOString().slice(0, 10)}.csv"`, "cache-control": "no-store", ...cors() } });
       }
-      if (path === "/admin/codes" && req.method === "GET") { // codes made by hand (gifts, partners, the owner's), with who used them
+      if (path === "/admin/codes" && req.method === "GET") { // every code, with who used it: hand-made ones and each Hotmart sale
+        await indexSales(env);
         const list = (await env.SALES.get("gifts", "json")) || [];
         const rows = [];
         for (const t of list) {
           const s = await env.SALES.get(`sale:${t}`, "json"); if (!s) continue;
           let usedBy = "";
           if (env.DB) { try { await ready(env); usedBy = (await env.DB.prepare("SELECT email FROM accounts WHERE code = ?").bind(s.code).first())?.email || ""; } catch {} }
-          rows.push({ code: s.code, label: s.name || "", kind: s.kind || "gift", created: s.at || "", status: s.status, usedBy, link: `${(env.APP_URL || "").replace(/\/?$/, "/")}#/unlock/${s.code}` });
+          const hotmart = !s.gift;
+          rows.push({ code: s.code, label: hotmart ? s.name || s.email || "" : s.name || "", email: s.email || "", kind: hotmart ? "student" : s.kind || "gift", source: hotmart ? "hotmart" : "hand",
+            created: s.at || "", status: s.status, usedBy, link: `${(env.APP_URL || "").replace(/\/?$/, "/")}#/unlock/${s.code}` });
         }
         return ajson({ count: rows.length, rows });
       }
       if (path === "/admin/codes" && req.method === "POST") { // {label, kind, code?}: a new code, or register one made with tools/codes.mjs
         const b = await req.json().catch(() => ({}));
-        const label = String(b.label || "").trim().slice(0, 80), kind = ["gift", "partner", "owner", "test"].includes(b.kind) ? b.kind : "gift";
+        const label = String(b.label || "").trim().slice(0, 80), kind = ["student", "gift", "partner", "owner", "test"].includes(b.kind) ? b.kind : "gift";
         if (!label) return ajson({ error: "label" }, 400);
         let code = String(b.code || "").trim().toUpperCase();
         if (code && !/^SLL-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/.test(code)) return ajson({ error: "code format" }, 400);
@@ -206,7 +210,8 @@ export default {
         if (code && (await env.SALES.get(`code:${code}`))) return ajson({ error: "already registered" }, 409);
         const t = code ? `gift-${code}` : `gift-${Date.now()}`;
         if (!code) code = await codeFor(env.CODE_SECRET, t);
-        const s = { transaction: t, email: "", name: label, code, status: "approved", gift: true, kind, at: new Date().toISOString() };
+        const s = { transaction: t, email: /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(label) ? label.toLowerCase() : "", name: label, code, status: "approved", gift: true, kind, at: new Date().toISOString() };
+        if (kind === "student") { s.counted = true; await promoCount(env, +1); await bump(env, "sale"); } // a sale outside Hotmart: takes a launch place like any sale
         await save(env, s);
         const list = (await env.SALES.get("gifts", "json")) || []; list.push(t); await env.SALES.put("gifts", JSON.stringify(list));
         return ajson({ ok: true, code, link: `${(env.APP_URL || "").replace(/\/?$/, "/")}#/unlock/${code}` });
@@ -214,7 +219,7 @@ export default {
       if (path === "/admin/codes/remove" && req.method === "POST") { // {code}: take a blocked code off the list (it stays blocked)
         const b = await req.json().catch(() => ({})), code = String(b.code || "").trim().toUpperCase();
         const t = code && (await env.SALES.get(`code:${code}`)), s = t && (await env.SALES.get(`sale:${t}`, "json"));
-        if (!s || !s.gift) return ajson({ error: "not a hand-made code" }, 404);
+        if (!s) return ajson({ error: "unknown code" }, 404);
         if (s.status !== "revoked") return ajson({ error: "block it first" }, 409);
         const list = ((await env.SALES.get("gifts", "json")) || []).filter((x) => x !== t);
         await env.SALES.put("gifts", JSON.stringify(list));
@@ -223,8 +228,8 @@ export default {
       if (path === "/admin/codes/block" && req.method === "POST") { // {code}: stop a hand-made code (it locks on the phone at the next check)
         const b = await req.json().catch(() => ({})), code = String(b.code || "").trim().toUpperCase();
         const t = code && (await env.SALES.get(`code:${code}`)), s = t && (await env.SALES.get(`sale:${t}`, "json"));
-        if (!s || !s.gift) return ajson({ error: "not a hand-made code" }, 404);
-        s.status = "revoked"; await save(env, s);
+        if (!s || !s.gift) return ajson({ error: "not a hand-made code" }, 404); // Hotmart sales are blocked by their refund
+        s.status = "revoked"; if (s.counted) { s.counted = false; await promoCount(env, -1); } await save(env, s);
         const list = (await env.SALES.get("revoked", "json")) || [];
         if (!list.includes(code)) { list.push(code); await env.SALES.put("revoked", JSON.stringify(list)); }
         if (env.DB) { try { await ready(env); await env.DB.prepare("UPDATE accounts SET code = NULL WHERE code = ?").bind(code).run(); } catch {} }
@@ -281,6 +286,7 @@ async function hotmart(req, env) {
     if (!s.sentAt) { await sendCode(env, s); s.sentAt = new Date().toISOString(); } // only once, even if Hotmart repeats
     if (!s.counted) { s.counted = true; await promoCount(env, +1); await bump(env, "sale"); } // launch places (first PROMO_LIMIT buyers)
     await save(env, s);
+    await listCode(env, t); // shown on the leads page (Codes), with the hand-made ones
     await attachSale(env, s); // a learner who already has an account is unlocked on their next sync
     return json({ ok: true, code: s.code });
   }
@@ -295,6 +301,24 @@ async function hotmart(req, env) {
     return json({ ok: true, revoked: s.code });
   }
   return json({ ignored: ev });
+}
+// The Codes list on the leads page: one KV list ("gifts", its first name) of transactions, hand-made codes and Hotmart sales.
+async function listCode(env, t) {
+  const list = (await env.SALES.get("gifts", "json")) || [];
+  if (!list.includes(t)) { list.push(t); await env.SALES.put("gifts", JSON.stringify(list)); }
+}
+// Once: Hotmart sales made before they were listed join the list.
+async function indexSales(env) {
+  if (await env.SALES.get("sales_listed")) return;
+  const list = (await env.SALES.get("gifts", "json")) || [];
+  let cursor;
+  do {
+    const page = await env.SALES.list({ prefix: "sale:", cursor });
+    for (const k of page.keys) { const t = k.name.slice(5); if (!t.startsWith("gift-") && !list.includes(t)) list.push(t); }
+    cursor = page.list_complete ? null : page.cursor;
+  } while (cursor);
+  await env.SALES.put("gifts", JSON.stringify(list));
+  await env.SALES.put("sales_listed", new Date().toISOString());
 }
 async function promoCount(env, d) { const n = (Number(await env.SALES.get("promo_sold")) || 0) + d; await env.SALES.put("promo_sold", String(Math.max(0, n))); }
 async function save(env, s) {

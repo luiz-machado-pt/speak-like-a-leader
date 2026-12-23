@@ -143,7 +143,9 @@ The site is the home of the "Speak Like a…" series: one app at the root, one l
   Its buttons open `/?course=traveler&start&lang=…#/start`. Screenshots: `traveler/img/` (real app screens, 780×1520).
   The earlier "em breve" page collected a waiting list (POST `CODES_URL/waitlist {email, course}`).
 - `leads/index.html` (noindex, in English): the owner's leads page: learners (Alunos, `/admin/learners`), waiting list, weekly-tips opt-ins and
-  hand-made access codes (Códigos, `/admin/codes`: gifts, partners, the owner's; stored as `gift` sales in KV, never counted as purchases). The password is the
+  access codes (Codes, `/admin/codes`): every Hotmart sale is listed automatically (`listCode` on approval, `indexSales` adds older ones once;
+  refunds show as Refunded), plus hand-made codes: Student (a learner who paid outside Hotmart: counts as bought and takes a launch place),
+  Partner, Gift, Test, Mine (stored as `gift` sales in KV; all but Student are never counted as purchases). The password is the
   `ADMIN_KEY` secret, checked by the worker (never written in this public repo), remembered on the owner's device.
 First-time visitors of the app address are sent to /leader/ first: an inline script at the top of `index.html`
 redirects anyone with nothing saved and no `#/…` link. Its buttons go to `/?start#/start`, which opens the welcome form
