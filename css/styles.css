@@ -950,3 +950,6 @@ button.medal { font: inherit; color: inherit; cursor: pointer; }
 /* round icon buttons keep the ink colour (iPhone tinted a tapped one blue) */
 button.icon-btn { color: var(--ink); }
 .gchip[hidden] { display: none; }
+/* Day 4: what a Signature Sound is, above the choice */
+.sigintro { gap: 6px; margin-bottom: 4px; }
+.sigintro p { margin: 0; line-height: 1.5; }

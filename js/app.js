@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "23.7";
+export const APP_VERSION = "23.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2570,7 +2570,8 @@ function stepPick(day, idx) {
   if (!S.sounds.length) S.sounds = rec.slice(0, 2);
   const render = () => {
     shell(`${sessionHeader(day, idx)}<h2>${L("Choose your 2 Signature Sounds", "Escolha seus 2 sons-chave")}</h2>
-      <p class="muted">${rec.length ? L("Marked ones are suggested from your Day 1 reading.", "Os marcados são sugestões a partir da sua leitura do Dia 1.") : L("Pick the two that feel hardest for you.", "Escolha os dois que parecem mais difíceis para você.")}</p>
+      <div class="card textcard sigintro"><p>${L("<b>Your Signature Sounds</b> are the 2 English sounds that most often change your words for a listener, like “tink” for <i>think</i>. Fixing just these two makes you clearer fast.", "<b>Seus sons-chave</b> são os 2 sons do inglês que mais mudam suas palavras para quem ouve, como “tink” em vez de <i>think</i>. Corrigir só esses dois já deixa você bem mais claro.")}</p>
+        <p class="small muted">${rec.length ? L("We suggest them from your Day 1 reading (marked below). You can change them.", "Sugerimos a partir da sua leitura do Dia 1 (marcados abaixo). Você pode trocar.") : L("Pick the two that feel hardest for you.", "Escolha os dois que parecem mais difíceis para você.")}</p></div>
       <div class="stack">${Object.entries(SOUND_PATTERNS).map(([k, p]) => `<button class="pattern ${S.sounds.includes(k) ? "on" : ""}" data-p="${k}">
         ${rec.includes(k) ? `<span class="rec">${L("Suggested for you", "Sugerido para você")}</span>` : ""}<b>${esc(T(p, "name"))}</b><span class="small muted">${L("Typical slip", "Erro comum")}: ${esc(T(p, "slip"))}</span></button>`).join("")}</div>
       ${continueBtn(S.sounds.length ? L(`Continue with ${S.sounds.length} sound${S.sounds.length > 1 ? "s" : ""}`, `Continuar com ${S.sounds.length} ${S.sounds.length > 1 ? "sons" : "som"}`) : L("Choose at least one", "Escolha pelo menos um"))}`, { session: true });
