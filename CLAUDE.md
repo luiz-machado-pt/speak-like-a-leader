@@ -53,6 +53,13 @@ A day with a First Take and a Hot Take shows them side by side with what changed
 play, never a comparison or "no Hot Take yet".
 Speak Drill tries are temporary practice clips and are not listed.
 
+## Finished days are read only
+
+A day that is done opens in review (`reviewMode`, owner): a "Day N is complete: review only" note, recorders and
+"Say it" buttons hidden, choices and sliders locked, listening (players, Slow voice) still works, and a sticky
+Previous · n/N · Next bar instead of Continue (the last step's Next is Done → Course). The Boss result's "Redo" links
+open a step with `/redo` (`#/day/N/i/redo`), the only way to record again in a finished day.
+
 ## Tongue twisters
 
 `TWISTER_SETS` (js/content.js): 10 general ones (the default tab) + 5 per native language (pt, es, fr, zh, ar), shown
