@@ -229,6 +229,17 @@ const WEEK_NAMES_PT = TRV ? TR_WEEK_NAMES_PT : { 1: "Pronúncia clara", 2: "A m�
 const weekName = (w) => L(WEEK_NAMES[w], WEEK_NAMES_PT[w]);
 // What the learner sees ("Day 1" / "Dia 1"). `d.label` itself stays English: Listen mode speaks it.
 const num = (x) => (x == null ? "–" : isPT() ? String(x).replace(".", ",") : String(x)); // 4.2 → 4,2 in Portuguese
+// "Day 3 · Finish Your Words", but just "Boss: The Clean Read" when the title already starts with the label's word
+// (a Boss or Checkpoint day): never "Boss · Boss: …"
+// the title without a leading "Boss: " / "Checkpoint: " when the label next to it already says so
+function titleAfterLabel(d) {
+  const w = String(dayLabel(d)).split(/\s+/)[0], t = T(d, "title");
+  return w && new RegExp(`^${w}\\s*\\d*\\s*[:·]\\s*`, "i").test(t) ? t.replace(new RegExp(`^${w}\\s*\\d*\\s*[:·]\\s*`, "i"), "") : t;
+}
+function dayWithTitle(d) {
+  const l = dayLabel(d), t = T(d, "title"), w = String(l).split(/\s+/)[0].toLowerCase();
+  return w && String(t).toLowerCase().startsWith(w) ? t : `${l} · ${t}`;
+}
 const dayLabel = (d) => (!d ? "" : isPT() ? String(d.label).replace(/^Day /, "Dia ") : d.label);
 // Industry names in the interface (industries.js keeps the English names)
 const INDUSTRY_PT = { general: "Negócios em geral", tech: "Tecnologia / TI", sales: "Vendas e sucesso do cliente", finance: "Finanças", hr: "RH / Pessoas", marketing: "Marketing", ops: "Operações e logística", health: "Saúde", food: "Alimentação e hospitalidade" };
@@ -304,6 +315,18 @@ const hasAccess = () => !!S.profile.unlockAll || codeOk(S.license?.code);
 const needsCode = (n) => n > FREE_DAYS && !hasAccess();
 function fmtTime(s) { s = Math.max(0, Math.round(s)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 // kind: where the points came from (Progress → points sheet): lessons, days, drills, repeat, studio, listen, game, bonus
+// Extra tries in the practice areas (Leader Studio, tongue twisters) earn points only 3 times a day per item, so the
+// weekly ranking stays fair; more tries are always allowed, they just don't add points. → true if this try earns points
+const REWARDED_PER_DAY = 3;
+function earnTry(key) {
+  const today = new Date().toDateString();
+  if (S.tryDay?.day !== today) S.tryDay = { day: today, n: {} };
+  const n = S.tryDay.n[key] || 0;
+  if (n >= REWARDED_PER_DAY) return false;
+  S.tryDay.n[key] = n + 1; persist();
+  return true;
+}
+const noPointsNote = () => toast(L(`Today's points for this one are in (${REWARDED_PER_DAY} tries a day). Keep practising: more points tomorrow.`, `Os pontos de hoje para este já foram (${REWARDED_PER_DAY} tentativas por dia). Continue treinando: mais pontos amanhã.`));
 function addXP(n, kind = "lessons") { xpBy(); S.xpBy[kind] = (S.xpBy[kind] || 0) + n; S.xp += n; persist(); goalCheck(); }
 // Points by source. Learners from before this was kept get it rebuilt once from what is saved; what can't be traced
 // (extra tries, drills) is "earlier practice", so the parts always add up to the total.
@@ -1310,8 +1333,9 @@ function studioSpeech(id) {
     const last = { match: r.error ? null : m.match, wpm: r.error ? Math.round(words(plain).length / (Math.max(r.sound.speakSeconds, 1) / 60)) : m.wpm, pauses: r.sound.pauses, at: Date.now() };
     const first = !st[id]?.done;
     // points every time: 15 the first time, then 3 per extra try (5 when it's clear)
-    const pts = first ? 15 : (last.match == null || last.match >= 85 ? 5 : 3);
-    st[id] = { done: true, last }; addTalk(r.sound.speakSeconds); addXP(pts, "studio"); persist();
+    const pts = first ? 15 : !earnTry("studio:" + id) ? 0 : (last.match == null || last.match >= 85 ? 5 : 3);
+    if (!pts) noPointsNote();
+    st[id] = { done: true, last }; addTalk(r.sound.speakSeconds); if (pts) addXP(pts, "studio"); persist();
     show(last, pts); sfx(first ? "win" : "ding");
     q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
   } });
@@ -1365,8 +1389,9 @@ function studioTechnique(id, fromId) {
     const j = judge(r.text, r.sound), last = { ...j, text: r.text || "", at: Date.now() };
     const first = !st[key]?.done && j.ok;
     // points every time: 15 the first time it works, then 5 per good try (3 for one that isn't there yet)
-    const pts = first ? 15 : j.ok ? 5 : 3;
-    st[key] = { done: st[key]?.done || j.ok, last }; addTalk(r.sound.speakSeconds); addXP(pts, "studio"); persist();
+    const pts = first ? 15 : !earnTry("studio:" + key) ? 0 : j.ok ? 5 : 3;
+    if (!pts) noPointsNote();
+    st[key] = { done: st[key]?.done || j.ok, last }; addTalk(r.sound.speakSeconds); if (pts) addXP(pts, "studio"); persist();
     show(last, pts); sfx(j.ok ? (first ? "win" : "ding") : "tap");
     q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
   } });
@@ -1381,8 +1406,8 @@ function practiceDays() {
   for (const d of ALL) {
     const st = S.days[d.day]; if (!st) continue;
     const ats = Object.values(st.steps || {}).map((r) => r?.at).filter(Boolean);
-    [...new Set(ats.map((t) => new Date(t).toDateString()))].forEach((k) => (map[k] ||= { spoke: [], listened: [] }).spoke.push(`${dayLabel(d)} · ${T(d, "title")}`));
-    if (st.listenedAt) add(st.listenedAt, "listened", `${dayLabel(d)} · ${T(d, "title")}`);
+    [...new Set(ats.map((t) => new Date(t).toDateString()))].forEach((k) => (map[k] ||= { spoke: [], listened: [] }).spoke.push(dayWithTitle(d)));
+    if (st.listenedAt) add(st.listenedAt, "listened", dayWithTitle(d));
   }
   return map;
 }
@@ -1410,13 +1435,13 @@ function courseMap() {
       <div class="row between"><span class="label">${L("Your course", "Seu curso")}</span><span class="small muted">${L(`${doneN} of ${ALL.length} days`, `${doneN} de ${ALL.length} dias`)} · ${pct}%</span></div>
       <div class="mbar big"><i style="width:${pct}%"></i></div>
       <div class="leftoff"><span class="small muted">${at ? L("You left off at", "Você parou em") : doneN ? L("Up next", "A seguir") : L("Start here", "Comece aqui")}</span>
-        <b>${esc(dayLabel(CD))} · ${esc(T(CD, "title"))}</b>
+        <b>${esc(dayWithTitle(CD))}</b>
         ${at ? `<span class="small muted">${L(`Step ${at + 1} of ${CD.steps.length}`, `Etapa ${at + 1} de ${CD.steps.length}`)}: ${esc(stepLabel(CD.steps[at]))}</span><div class="mbar"><i style="width:${Math.round((at / CD.steps.length) * 100)}%"></i></div>` : ""}
         <a class="btn primary block" href="#/day/${cur}/${at}">${at ? L("Continue where you left off", "Continuar de onde parou") : L("Start " + esc(CD.label), "Começar o " + esc(dayLabel(CD)))}</a></div></div>
     ${hasAccess() ? "" : `<a class="card outline freenote" href="#/unlock"><span class="small">${L(`<b>Days 1–${FREE_DAYS} are free.</b> Day ${FREE_DAYS + 1} onward is in the full course.`, `<b>Os dias 1–${FREE_DAYS} são grátis.</b> Do dia ${FREE_DAYS + 1} em diante, é o curso completo.`)}</span><span class="small linkish">${I.lock} ${L("Unlock", "Liberar")}</span></a>`}
     ${[1, 2, 3, 4].map((w) => { const ds = ALL.filter((d) => d.week === w); const done = ds.filter((d) => S.days[d.day]?.done).length;
       return `<details class="week" data-week="${w}" ${weekOpen(CD).has(w) ? "open" : ""}><summary><span class="wk"><span>${L("Week", "Semana")} ${w} · ${weekName(w)}</span><span class="small muted">${done}/${ds.length}</span></span><div class="mbar"><i style="width:${Math.round((done / ds.length) * 100)}%"></i></div></summary>
-        <div class="daylist">${ds.map((d) => `<a class="${d.day === cur ? "here" : ""}" href="${needsCode(d.day) ? "#/unlock" : unlocked(d.day) ? `#/day/${d.day}/${resumeAt(d.day)}` : "#/course"}" ${needsCode(d.day) || unlocked(d.day) ? "" : 'aria-disabled="true" style="opacity:.5"'}><b style="width:56px;flex:none;font-size:13px;color:var(--muted)">${esc(dayLabel(d))}</b><span style="flex:1;min-width:0">${esc(T(d, "title"))}${d.day === cur ? `<span class="herepill">${L("You are here", "Você está aqui")}</span>` : ""}</span>${status(d)}</a>`).join("")}</div></details>`; }).join("")}
+        <div class="daylist">${ds.map((d) => `<a class="${d.day === cur ? "here" : ""}" href="${needsCode(d.day) ? "#/unlock" : unlocked(d.day) ? `#/day/${d.day}/${resumeAt(d.day)}` : "#/course"}" ${needsCode(d.day) || unlocked(d.day) ? "" : 'aria-disabled="true" style="opacity:.5"'}><b style="width:56px;flex:none;font-size:13px;color:var(--muted)">${esc(dayLabel(d))}</b><span style="flex:1;min-width:0">${esc(titleAfterLabel(d))}${d.day === cur ? `<span class="herepill">${L("You are here", "Você está aqui")}</span>` : ""}</span>${status(d)}</a>`).join("")}</div></details>`; }).join("")}
 `;
 }
 function calendar(view) {
@@ -2480,7 +2505,7 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
       ${x.clip ? `<button class="trplay" type="button" data-tryplay="${esc(x.clip)}" aria-label="${L(`Play try ${x.n}`, `Ouvir a ${x.n}ª tentativa`)}">${PLAY_SVG}</button>` : `<span class="trplay off" aria-hidden="true"></span>`}
       <span class="trscore ${x.match == null ? "none" : x.match >= 90 ? "good" : "fair"}">${x.match != null ? `${x.match}%` : "–"}</span>
       <span class="tn">${L(`Try ${x.n}`, `${x.n}ª tentativa`)}</span>
-      ${x.pts ? `<span class="trpts${x.fresh ? " pop" : ""}">+${x.pts} ★</span>` : ""}
+      ${x.pts ? `<span class="trpts${x.fresh ? " pop" : ""}">+${x.pts} ★</span>` : x.practice ? `<span class="trpts practice">${L("practice", "treino")}</span>` : ""}
       <button class="trdel" type="button" data-trydel="${x.n}" aria-label="${L(`Delete try ${x.n}`, `Apagar a ${x.n}ª tentativa`)}">${TRASH}</button>
       ${x.match == null && x.msg ? `<p class="trnote${x.miss ? " warn" : ""}">${esc(x.msg)}</p>` : x.text && x.match < 100 ? `<p class="trnote">${L("Heard:", "Ouvimos:")} “${heard(x)}”</p>` : ""}
     </div>`).join(""); warmClips(list); };
@@ -2524,9 +2549,11 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
         if (noVoice(r)) { res.textContent = ""; return addTry({ msg: L("We couldn't hear you. Check the microphone.", "Não conseguimos ouvir você. Confira o microfone."), miss: true }); }
         addTalk(r.sound.speakSeconds);
         // every try earns points (extra practice too): 3, plus 2 for a clear one
-        if (r.error) { addXP(3, "repeat"); res.textContent = ""; return addTry({ msg: L("Saved, no score offline", "Salvo, sem nota offline"), pts: 3 }); }
-        const a = align(t, r.text), pts = 3 + (a.match >= 90 ? 2 : 0); addXP(pts, "repeat");
-        res.textContent = ""; addTry({ match: a.match, text: r.text, pts, fresh: 1 });
+        const earns = !keepTries || earnTry("tw:" + triesKey); // tongue twisters: 3 rewarded tries a day each
+        if (!earns) noPointsNote();
+        if (r.error) { if (earns) addXP(3, "repeat"); res.textContent = ""; return addTry({ msg: L("Saved, no score offline", "Salvo, sem nota offline"), pts: earns ? 3 : 0, practice: !earns }); }
+        const a = align(t, r.text), pts = earns ? 3 + (a.match >= 90 ? 2 : 0) : 0; if (pts) addXP(pts, "repeat");
+        res.textContent = ""; addTry({ match: a.match, text: r.text, pts, practice: !earns, fresh: 1 });
         onScore && onScore(i, a.match);
       }
     });
@@ -2792,7 +2819,7 @@ function done(day) {
       <div class="row">${[1, 2, 3, 4, 5].map((n) => `<button class="btn small ghost" data-r="${n}">${n}</button>`).join("")}</div>
       <textarea rows="3" placeholder="${L("What would you change about today's session?", "O que você mudaria na sessão de hoje?")}" data-dnote></textarea>
       <button class="btn small ghost" data-savenote style="align-self:flex-start">${L("Save feedback", "Salvar opinião")}</button></div>` : ""}
-    ${nextDay ? `<a class="btn primary block" href="#/">${L("Next: ", "Próximo: ")}${esc(dayLabel(nextDay))}</a><p class="small muted" style="text-align:center;margin-top:-4px">${esc(T(nextDay, "title"))}</p>` : `<a class="btn primary block" href="#/progress">${L("See your progress", "Ver seu progresso")}</a>`}`, { session: true });
+    ${nextDay ? `<a class="btn primary block" href="#/">${L("Next: ", "Próximo: ")}${esc(dayLabel(nextDay))}</a><p class="small muted" style="text-align:center;margin-top:-4px">${esc(titleAfterLabel(nextDay))}</p>` : `<a class="btn primary block" href="#/progress">${L("See your progress", "Ver seu progresso")}</a>`}`, { session: true });
   wirePlayers(app);
   if (waiting) ensureModel();
   if (!S.profile.tester) return;
@@ -3702,7 +3729,7 @@ function speakLaterCard() {
   const lines = (S.linesLater || []).filter((d) => dayDef(d));
   if ((!list.length && !lines.length) || S.profile.mode === "listen") return "";
   return `<div class="card warn"><b>${L("Speak Later", "Falar depois")}</b><p class="small">${list.length ? L("You listened on the go. Now let's hear you: your speaking parts are waiting.", "Você ouviu fora de casa. Agora é a sua vez de falar: suas partes faladas estão esperando.") : L("Leader Lines you collected without saying them. Say each one 3 times.", "Leader Lines que você ganhou sem falar. Diga cada uma 3 vezes.")}</p>
-    <div class="row" style="flex-wrap:wrap">${list.map((d) => `<a class="btn small primary" href="#/day/${d}/0">${esc(dayLabel(dayDef(d)))} · ${esc(T(dayDef(d), "title"))}</a>`).join("")}
+    <div class="row" style="flex-wrap:wrap">${list.map((d) => `<a class="btn small primary" href="#/day/${d}/0">${esc(dayWithTitle(dayDef(d)))}</a>`).join("")}
     ${lines.map((d) => `<a class="btn small ghost" style="background:#fff" href="#/day/${d}/${dayDef(d).steps.length - 1}/redo">${L("Say", "Diga")}: “${esc(lineFor(d).replace(/\s*\[p\]\s*/g, " "))}”</a>`).join("")}</div></div>`;
 }
 
