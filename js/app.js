@@ -1648,7 +1648,7 @@ function session(day, idx, redo = false) {
 function reviewMode(day, idx) {
   const D = dayDef(day), main = app.querySelector("main"); if (!main) return;
   main.classList.add("review");
-  main.querySelectorAll('input[type="range"], input[type="text"], textarea').forEach((x) => (x.disabled = true)); // listening options (Slow voice) stay
+  main.querySelectorAll('input[type="range"], input[type="text"], textarea, [data-ear]').forEach((x) => (x.disabled = true)); // listening options (Slow voice) stay
   const lab = main.querySelector(":scope > .label");
   lab?.insertAdjacentHTML("afterend", `<div class="reviewnote">${I.check} ${L(`${esc(dayLabel(D))} is complete: review only`, `${esc(dayLabel(D))} concluído: só para rever`)}</div>`);
   const last = idx + 1 >= D.steps.length;
@@ -2662,13 +2662,20 @@ function stepBoss(day, idx) {
   const base = S.baseline.read?.metrics;
   const s1 = !!read && read.match != null && (read.match >= 95 || (base?.match != null && read.match >= base.match + 5));
   const s2 = !!free && free.wpm >= 110 && free.wpm <= 170 && (free.pastVerbs?.length || 0) >= 5;
+  // the third star is the learner's own: they listen to themselves (Round 3, speaking freely; else Round 2) and decide
+  const freeRes = Object.values(st).find((x) => x?.role === "boss-free"), readRes = Object.values(st).find((x) => x?.role === "boss-read");
+  const earClip = freeRes?.clipId ? [freeRes.clipId, L("Your Round 3", "Sua Rodada 3")] : readRes?.clipId ? [readRes.clipId, L("Your Round 2", "Sua Rodada 2")] : null;
+  const earWas = (dayState(day).stars || 0) > (s1 ? 1 : 0) + (s2 ? 1 : 0);
   shell(`${sessionHeader(day, idx)}<div class="hero-dark"><span class="label">Boss Challenge</span><h1>${L("The Clean Read", "A leitura limpa")}</h1><p>${L("Your best attempt counts. Every improvement over Day 1 is a win.", "Vale a sua melhor tentativa. Cada melhora em relação ao Dia 1 é uma vitória.")}</p></div>
     <div class="card outline"><div class="row">${I.star(s1)}<p>${L("Machine Match 95%+ or 5 points above Day 1", "Entendimento da máquina de 95%+ ou 5 pontos acima do Dia 1")} <b>${read?.match ?? "–"}% vs ${base?.match ?? "–"}%</b></p></div>
       <div class="row">${I.star(s2)}<p>${L("Pace 110–170 wpm with 5+ past verbs", "Ritmo de 110–170 wpm com 5+ verbos no passado")} <b>${free?.wpm ?? "–"} wpm · ${free?.pastVerbs?.length ?? 0} ${L("verbs", "verbos")}</b></p></div>
-      <div class="row">${I.star(false).replace("class=\"star\"", 'class="star" data-s3')}<label class="toggle"><input type="checkbox" data-ear> ${L("Ear review: I would follow this speaker", "Revisão de ouvido: eu seguiria essa pessoa falando")}</label></div></div>
+      <div class="earbox"><p class="small">${L("<b>Ear review.</b> Listen to your recording without looking at the screen. Would you follow this speaker in a meeting? Be honest: only you decide this star.", "<b>Revisão de ouvido.</b> Ouça a sua gravação sem olhar para a tela. Você seguiria essa pessoa falando numa reunião? Seja honesto: só você decide esta estrela.")}</p>
+        ${earClip ? playerHTML(earClip[0], earClip[1]) : ""}
+        <div class="row">${I.star(earWas).replace("class=\"star\"", 'class="star" data-s3')}<label class="toggle"><input type="checkbox" data-ear ${earWas ? "checked" : ""}> ${L("I would follow this speaker", "Eu seguiria essa pessoa falando")}</label></div></div></div>
     <p class="small muted">${L("Want another star? Go back and record a round again: your best one counts.", "Quer outra estrela? Volte e grave uma rodada de novo: vale a sua melhor.")}</p>
-    <div class="row"><a class="btn small ghost" href="#/day/${day}/1">${L("Redo Round 2", "Refazer Rodada 2")}</a><a class="btn small ghost" href="#/day/${day}/2">${L("Redo Round 3", "Refazer Rodada 3")}</a></div>
+    <div class="row"><a class="btn small ghost" href="#/day/${day}/1/redo">${L("Redo Round 2", "Refazer Rodada 2")}</a><a class="btn small ghost" href="#/day/${day}/2/redo">${L("Redo Round 3", "Refazer Rodada 3")}</a></div>
     ${continueBtn(L("Finish Week 1", "Concluir a Semana 1"))}`, { session: true });
+  wirePlayers(app);
   app.querySelector("[data-ear]").onchange = (e) => { app.querySelector("[data-s3]").outerHTML = I.star(e.target.checked).replace('class="star"', 'class="star" data-s3'); };
   app.querySelector("[data-next]").onclick = () => { dayState(day).stars = (s1 ? 1 : 0) + (s2 ? 1 : 0) + (app.querySelector("[data-ear]").checked ? 1 : 0); persist(); next(day, idx); };
 }
