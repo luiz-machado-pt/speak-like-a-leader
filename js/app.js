@@ -3729,7 +3729,7 @@ function listenEpisode(day) {
     for (let i = 0; i < s.lines.length; i++) {
       if (my !== epToken) return false;
       const l = s.lines[i];
-      stage.innerHTML = `<span class="label">${esc(T(s, "title"))}</span><p class="${l.shadow ? "leaderline" : ""}" style="${l.shadow ? "font-size:22px" : ""}" data-stext>${esc(l.text)}</p>`;
+      stage.innerHTML = `<span class="label">${esc(T(s, "title"))}</span><p class="${l.shadow ? "leaderline" : ""}" style="${l.shadow ? "font-size:22px" : ""}" data-stext>${esc(gymText(l.text))}</p>`;
       await speakHL(stage.querySelector("[data-stext]"), l.text, { slow: !!l.slow, voiceName: S.profile.voice });
       if (my !== epToken) return false;
       if (l.shadow) {
