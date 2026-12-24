@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "24.5";
+export const APP_VERSION = "24.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -3405,7 +3405,7 @@ function wireRemNote(root) {
     else { ph.disabled = false; ph.innerHTML = `${I.bell} ${L("Also on this phone", "Também neste celular")}`; t.textContent = REM_ERR()[r.error] || REM_ERR().server; }
   };
 }
-const REM_ERR = () => ({ denied: L("Notifications are blocked for this app. Allow them in the phone's settings.", "As notificações estão bloqueadas para este app. Permita nos ajustes do celular."),
+const REM_ERR = () => ({ denied: L("Notifications are blocked for this app on this phone.", "As notificações estão bloqueadas para este app neste celular."),
   unsupported: L("This phone can't show notifications here.", "Este celular não mostra notificações aqui."),
   offline: L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online."),
   subscribe: L("Couldn't turn on notifications. Try again.", "Não foi possível ligar as notificações. Tente de novo."),
@@ -3434,7 +3434,7 @@ function reminderGroup(group, row, sw) {
   return `<span id="reminder"></span>` + group(L("Daily reminder", "Lembrete diário"), `
     ${row(L("Remind me to practise", "Me lembrar de treinar"), L("Only on days you haven't practised yet", "Só nos dias em que você ainda não treinou"), sw("data-remon", r.on, L("Remind me to practise", "Me lembrar de treinar")))}
     <div data-remrows ${r.on ? "" : "hidden"}>
-      <label class="srow sfield"><span class="st">${L("Time", "Horário")}</span><select data-remtime>${REM_TIMES.map((t) => `<option ${t === r.time ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label class="srow sfield"><span class="stxt"><span class="st">${L("Time", "Horário")}</span><span class="ss">${esc(tzLabel())}</span></span><select data-remtime>${REM_TIMES.map((t) => `<option ${t === r.time ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       ${row(L("On this phone", "Neste celular"), pushSub, pushOK() ? sw("data-rempush", r.push, L("On this phone", "Neste celular")) : "")}
       ${row(L("By email", "Por e-mail"), esc(S.account?.email || ""), sw("data-rememail", r.email, L("By email", "Por e-mail")))}
       <button class="srow sbtn" type="button" data-remtest>${L("Send a test now", "Enviar um teste agora")}</button>
@@ -3459,16 +3459,39 @@ async function pushSubscribe() {
   catch { return { error: "subscribe" }; }
   return { sub: sub.toJSON() };
 }
+// "São Paulo time (GMT−3)": the reminder follows the phone's time zone
+function tzLabel() {
+  let zone = "", off = "";
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
+  try { off = new Intl.DateTimeFormat("en-US", { timeZoneName: "shortOffset" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName")?.value || ""; } catch {}
+  const city = ({ "Sao Paulo": "São Paulo", "Bogota": "Bogotá", "Mexico City": "Ciudad de México" })[zone.split("/").pop().replace(/_/g, " ")] || zone.split("/").pop().replace(/_/g, " ");
+  const o = off.replace("-", "−");
+  return city ? L(`${city} time${o ? ` (${o})` : ""}`, `Horário de ${city}${o ? ` (${o})` : ""}`) : o;
+}
+// The phone decides notification permission; a web app can't open the phone's Settings, so show the exact taps.
+function notifHelp(retry) {
+  const ios = isIOS(), android = /Android/i.test(navigator.userAgent);
+  const steps = ios ? L(`<ol><li>Open the iPhone <b>Settings</b> app.</li><li>Tap <b>Notifications</b>, then <b>Speak Like a Leader</b>.</li><li>Turn on <b>Allow Notifications</b>.</li></ol><p class="small muted">Not in the list? The app must be on your Home Screen: remove it from the Home Screen, add it again (Share → Add to Home Screen), open it from there and turn the notification on again.</p>`, `<ol><li>Abra o app <b>Ajustes</b> do iPhone.</li><li>Toque em <b>Notificações</b> e depois em <b>Speak Like a Leader</b>.</li><li>Ative <b>Permitir Notificações</b>.</li></ol><p class="small muted">Não aparece na lista? O app precisa estar na Tela de Início: remova-o da Tela de Início, adicione de novo (Compartilhar → Adicionar à Tela de Início), abra por lá e ligue a notificação de novo.</p>`)
+    : android ? L(`<ol><li>Press and hold the app's icon, then tap <b>App info</b> (or ⓘ).</li><li>Tap <b>Notifications</b> and turn them on.</li></ol><p class="small muted">Using it in Chrome instead? Tap ⋮ → <b>Settings</b> → <b>Site settings</b> → <b>Notifications</b> → this site → <b>Allow</b>.</p>`, `<ol><li>Toque e segure o ícone do app e depois em <b>Informações do app</b> (ou ⓘ).</li><li>Toque em <b>Notificações</b> e ative.</li></ol><p class="small muted">Usando no Chrome? Toque em ⋮ → <b>Configurações</b> → <b>Configurações do site</b> → <b>Notificações</b> → este site → <b>Permitir</b>.</p>`)
+    : L(`<ol><li>Click the icon at the left of the address bar.</li><li>Set <b>Notifications</b> to <b>Allow</b>.</li></ol>`, `<ol><li>Clique no ícone à esquerda da barra de endereço.</li><li>Em <b>Notificações</b>, escolha <b>Permitir</b>.</li></ol>`);
+  openSheet(L("Allow notifications", "Permitir notificações"), `<div class="card textcard notifhelp">${steps}</div>
+    <button class="btn primary block" type="button" data-retry>${L("I've allowed them: try again", "Já permiti: tentar de novo")}</button>`, (sh, close) => { sh.querySelector("[data-retry]").onclick = () => { close(); retry(); }; });
+}
 function wireReminder(q) {
   const on = q("[data-remon]"); if (!on) return;
   const msg = q("[data-remmsg]"), rows = q("[data-remrows]"), time = q("[data-remtime]"), ps = q("[data-rempush]"), em = q("[data-rememail]");
   const say = (t, bad = false) => { msg.className = "sfoot status" + (bad ? " bad" : ""); msg.innerHTML = t || ""; };
+  // notifications blocked: the message comes with a button that shows how to allow them, then tries again
+  const blocked = () => { say(`${REM_ERR().denied} <button type="button" class="linkbtn" data-remhelp>${L("How to allow them", "Como permitir")} ›</button>`, true);
+    msg.querySelector("[data-remhelp]").onclick = () => notifHelp(() => go({ ...remNow(), on: true, push: true })); };
+  // blocked already when Settings opens (phone notification chosen, permission refused): say so right away
+  if (remNow().on && remNow().push && "Notification" in window && Notification.permission === "denied") blocked();
   const sync = () => { const r = remNow(); on.checked = r.on; rows.hidden = !r.on; if (ps) ps.checked = !!r.push; em.checked = !!r.email; };
   async function go(next, okText) {
     if (!next.push && !next.email) next.on = false; // nothing left: the reminder is off
     say(`<span class="spinner"></span> ${L("Saving…", "Salvando…")}`);
     const r = await remSave(next);
-    if (r.error) { say(REM_ERR()[r.error] || REM_ERR().server, true); sync(); return; }
+    if (r.error) { if (r.error === "denied") blocked(); else say(REM_ERR()[r.error] || REM_ERR().server, true); sync(); return; }
     S.remNoted ||= Date.now();
     sync();
     say(next.on ? okText || L(`Reminder set for ${next.time}.`, `Lembrete marcado para ${next.time}.`) : L("Reminder off.", "Lembrete desligado."));
@@ -3481,6 +3504,7 @@ function wireReminder(q) {
     const next = { ...remNow(), on: true };
     say(`<span class="spinner"></span> ${L("Sending…", "Enviando…")}`);
     const r = await remSave(next, { test: true });
+    if (r.error === "denied") return blocked();
     if (r.error || r.test === "failed") return say(`${REM_ERR()[r.error] || REM_ERR().server}${r.detail ? ` <span class="small">(${esc(r.detail)})</span>` : ""}`, true);
     const parts = [];
     if (next.email) parts.push(L("Email sent: check your inbox (and spam).", "E-mail enviado: confira sua caixa de entrada (e o spam)."));
