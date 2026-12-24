@@ -962,3 +962,6 @@ main.review .pattern, main.review [data-duel], main.review [data-qa], main.revie
 .reviewnav .btn { height: 46px; }
 .reviewnav .btn.primary { justify-self: end; min-width: 120px; }
 .reviewnav .btn.ghost { justify-self: start; }
+/* Boss: the Ear review star, with the recording to listen to */
+.earbox { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
+.earbox p { margin: 0; line-height: 1.5; color: var(--ink2, var(--muted)); }
