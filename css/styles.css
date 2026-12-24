@@ -968,3 +968,14 @@ main.review .pattern, main.review [data-duel], main.review [data-qa], main.revie
 .trpts.practice { color: var(--muted); background: var(--surface); font-weight: 600; }
 /* Your recordings: a details button under each recording */
 .takedet { align-self: flex-start; margin-top: -4px; }
+/* Your recordings: First Take vs Hot Take as a small table with column names */
+.takecmp { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.takecmp .tch, .takecmp .tcr { display: grid; grid-template-columns: 1fr 88px 88px; gap: 8px; align-items: center; padding: 10px 14px; }
+.takecmp .tch { background: var(--surface); font-size: 11.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.takecmp .tch span:not(:first-child), .takecmp .tcr > :not(:first-child) { text-align: right; }
+.takecmp .tcr { border-top: 1px solid var(--line); font-size: 15px; }
+.takecmp .tcr > span:nth-child(2) { color: var(--muted); }
+.takecmp .tcr b { font-weight: 700; }
+.takecmp .tcr b.up { color: var(--good); }
+.takecmp .better { font-size: 13px; }
+.takecmp .tch, .takecmp .tcr { grid-template-columns: 1fr 92px 92px; }

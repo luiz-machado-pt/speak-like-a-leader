@@ -3109,7 +3109,9 @@ function drawTakes(box) {
     <b style="font-family:var(--head)">${L("Day", "Dia")} ${t.day} · ${esc(t.title)}</b>
     ${t.pair ? `<p class="small muted" style="margin:0">${L("Your First Take and your Hot Take: listen to both and hear the change.", "Sua Primeira tentativa e seu Improviso: ouça os dois e perceba a mudança.")}</p>
       ${playerHTML(t.pair.cold.clipId, L("First Take", "Primeira tentativa"))}${detBtn(0)}${playerHTML(t.pair.hot.clipId, L("Hot Take", "Improviso"))}${detBtn(1)}
-      ${rows.length ? `<div class="cmp">${rows.map(([n, was, now, up]) => `<div><span>${n}</span><span><s>${was}</s><b class="${up ? "up" : ""}">${now}</b></span></div>`).join("")}</div>` : ""}` : ""}
+      ${rows.length ? `<div class="takecmp" role="table" aria-label="${L("What changed", "O que mudou")}">
+        <div class="tch" role="row"><span role="columnheader"></span><span role="columnheader">${L("First Take", "Primeira tentativa")}</span><span role="columnheader">${L("Hot Take", "Improviso")}</span></div>
+        ${rows.map(([n, was, now, up]) => `<div class="tcr" role="row"><span role="rowheader">${n}</span><span role="cell">${was}</span><b role="cell" class="${up ? "up" : ""}">${now}${up ? ` <span class="better" title="${L("better", "melhor")}">✓</span>` : ""}</b></div>`).join("")}</div>` : ""}` : ""}
     ${t.rest.map((x, i) => playerHTML(x.r.clipId, x.label) + detBtn(i + 2)).join("")}`;
   wirePlayers(box);
   box.querySelectorAll("[data-takedet]").forEach((b) => (b.onclick = () => { const x = dets[+b.dataset.takedet]; if (x) takeDetails(t.day, x.r, x.label, x.idx); }));
