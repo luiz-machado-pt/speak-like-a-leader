@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "24.3";
+export const APP_VERSION = "24.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -654,6 +654,16 @@ function inlineRecord(button, { max = 15, onBlob }) {
 }
 
 // Settings → Check for updates: ask the server for a new version now, install it, reload.
+// sll-v258 → 258
+const vnum = (c) => +String(c || "").replace(/\D+/g, "") || 0;
+// The version on GitHub's main branch, before the site has published it (GitHub's public API, no account needed).
+async function pushedVersion() {
+  try {
+    const r = await fetch("https://api.github.com/repos/luiz-machado-pt/speak-like-a-leader/contents/sw.js?ref=main", { cache: "no-store", headers: { accept: "application/vnd.github.raw" } });
+    if (!r.ok) return null;
+    return /const CACHE = "([^"]+)"/.exec(await r.text())?.[1] || null;
+  } catch { return null; }
+}
 async function checkForUpdate(btn, msg) {
   const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
   btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${L("Checking…", "Verificando…")}`;
@@ -662,11 +672,28 @@ async function checkForUpdate(btn, msg) {
     // Read the newest sw.js straight from the server (a unique address, so no cache in between)
     // and compare its version with the one installed on this phone.
     const txt = await (await fetch("sw.js?check=" + Date.now(), { cache: "no-store" })).text();
-    const latest = /const CACHE = "([^"]+)"/.exec(txt)?.[1];
+    let latest = /const CACHE = "([^"]+)"/.exec(txt)?.[1];
     if (!latest) throw new Error("no version");
     const mine = (await caches.keys()).filter((k) => /^sll-v\d+$/.test(k)).sort((x, y) => +y.slice(5) - +x.slice(5))[0];
     if (!reg) return reload();
-    if (latest === mine) { msg.textContent = L(`You have the latest version (${APP_VERSION}).`, `Você já tem a versão mais recente (${APP_VERSION}).`); return; }
+    if (latest === mine) {
+      // The site may still be publishing a version that was just released (GitHub Pages takes 1 to 10 minutes):
+      // ask GitHub what is on the main branch; if it's newer, wait here and install it as soon as the site serves it.
+      const pushed = await pushedVersion();
+      if (!pushed || vnum(pushed) <= vnum(mine)) { msg.textContent = L(`You have the latest version (${APP_VERSION}).`, `Você já tem a versão mais recente (${APP_VERSION}).`); return; }
+      const t0 = Date.now(); let served = latest;
+      while (Date.now() - t0 < 10 * 60e3) {
+        const left = Math.max(1, Math.ceil((10 * 60e3 - (Date.now() - t0)) / 60e3));
+        msg.innerHTML = `<span class="spinner"></span> ${L(`A new version is being published. It installs by itself as soon as it's ready (usually 1 to 2 minutes, at most ${left}). Keep this screen open.`, `Uma nova versão está sendo publicada. Ela se instala sozinha assim que estiver pronta (geralmente 1 a 2 minutos, no máximo ${left}). Mantenha esta tela aberta.`)}`;
+        btn.innerHTML = `<span class="spinner"></span> ${L("Waiting…", "Aguardando…")}`;
+        await new Promise((res) => setTimeout(res, 15000));
+        if (!msg.isConnected) return; // left Settings
+        try { served = /const CACHE = "([^"]+)"/.exec(await (await fetch("sw.js?check=" + Date.now(), { cache: "no-store" })).text())?.[1] || served; } catch {}
+        if (vnum(served) > vnum(mine)) break;
+      }
+      if (vnum(served) <= vnum(mine)) { msg.textContent = L("The new version isn't ready yet. Try again in a few minutes.", "A nova versão ainda não está pronta. Tente de novo em alguns minutos."); return; }
+      latest = served;
+    }
     msg.textContent = L("New version found. Installing…", "Nova versão encontrada. Instalando…");
     // Install from an address made for this version: a server copy of plain "sw.js" can be minutes old.
     const r2 = await navigator.serviceWorker.register("sw.js?v=" + latest, { updateViaCache: "none" });
