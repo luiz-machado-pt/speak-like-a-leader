@@ -935,6 +935,7 @@ async function downloadRecordings(btn) {
 
 // Bottom sheet for details, so screens stay short.
 function openSheet(title, html, onMount) {
+  stopRecordings(); stopSpeech(); // a new sheet: whatever was playing behind it stops (it has its own players)
   const w = document.createElement("div");
   w.className = "sheet-wrap";
   w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div>
