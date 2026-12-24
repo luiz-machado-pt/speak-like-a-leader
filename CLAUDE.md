@@ -137,7 +137,7 @@ online account (`remEnsureDefault`, owner's choice, new and current learners), w
 (`remNote`: "Also on this phone" asks for permission in one tap). `S.reminder = {on, time, push, email, endpoint}`, sent
 to the worker as channel "push" | "email" | "both" (`PUT /acct/reminder`); the worker's 15-minute cron (`*/15 * * * *`, `sendReminders`) sends it in the learner's time
 zone only if `progress.lastDay` isn't today, at most once a day. Web Push is done with Web Crypto in the worker (`webPush`,
-VAPID keys made once and kept in D1); `sw.js` shows the notification and opens the app on tap. Emails have a one-click
+VAPID keys made once and kept in D1); `sw.js` shows the notification and opens the app on tap. Settings shows the phone's time zone under Time (`tzLabel`). A web app can't open the phone's Settings, so when notifications are blocked the message has a "How to allow them" link (`notifHelp`: the exact taps for iPhone, Android or a computer, then "try again"). Emails have a one-click
 "turn off" link (`/reminder/off`: stops the emails, keeps a phone notification). The Privacy page describes both.
 
 ## Online backup (accounts)
