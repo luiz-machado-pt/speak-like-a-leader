@@ -881,7 +881,6 @@ function infoPage(kind) {
 
 // ---------- layout ----------
 let verTaps = 0, verTapAt = 0;
-<<<<<<< HEAD
 // Speak Like a Traveler shares the app's screens: its words differ (Checkpoint for Boss, Traveler Line,
 // trip for industry). Only the interface changes here; lesson texts are the course's own.
 const TERMS = [
@@ -894,10 +893,6 @@ const TERMS = [
 ];
 // visible text only: tags and their attributes (data-industry, classes) stay as they are
 const tv = (html) => (TRV ? String(html).split(/(<[^>]*>)/).map((part) => (part.startsWith("<") ? part : TERMS.reduce((h, [re, to]) => h.replace(re, to), part))).join("") : html);
-function shell(inner, { tab = "", session = false } = {}) {
-  document.documentElement.classList.remove("kb"); // a new screen: the field that had the keyboard is gone
-  inner = tv(inner);
-=======
 // A learner's own recording (players, tries, playClip) stops when its screen or sheet goes away
 function stopRecordings() {
   try { window.__sllPlaying?.pause(); } catch {}
@@ -905,8 +900,8 @@ function stopRecordings() {
 }
 function shell(inner, { tab = "", session = false } = {}) {
   document.documentElement.classList.remove("kb"); // a new screen: the field that had the keyboard is gone
+  inner = tv(inner);
   stopRecordings();
->>>>>>> 2845a4b1 (A recording stops when its sheet is closed or the screen changes)
   app.innerHTML = `<main class="${session ? "insession" : ""}">${inner}</main>
     ${S.profile.tester ? `<button class="notebtn" data-fb aria-label="${L("Note an improvement", "Anotar uma melhoria")}" title="${L("Note an improvement", "Anotar uma melhoria")}">${I.note}</button>` : ""}
     <nav class="tabs" aria-label="${L("Main", "Principal")}"><div class="inner">
@@ -964,11 +959,8 @@ async function downloadRecordings(btn) {
 
 // Bottom sheet for details, so screens stay short.
 function openSheet(title, html, onMount) {
-<<<<<<< HEAD
-  title = tv(title); html = tv(html);
-=======
   stopRecordings(); stopSpeech(); // a new sheet: whatever was playing behind it stops (it has its own players)
->>>>>>> 0ead0417 (Opening a sheet stops the audio playing behind it)
+  title = tv(title); html = tv(html);
   const w = document.createElement("div");
   w.className = "sheet-wrap";
   w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div>
