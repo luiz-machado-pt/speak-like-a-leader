@@ -966,3 +966,5 @@ main.review .pattern, main.review [data-duel], main.review [data-qa], main.revie
 .earbox { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .earbox p { margin: 0; line-height: 1.5; color: var(--ink2, var(--muted)); }
 .trpts.practice { color: var(--muted); background: var(--surface); font-weight: 600; }
+/* Your recordings: a details button under each recording */
+.takedet { align-self: flex-start; margin-top: -4px; }
