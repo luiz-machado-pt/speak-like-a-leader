@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "24.4";
+export const APP_VERSION = "24.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2963,7 +2963,7 @@ function rankSectionHTML() {
   return `<section class="card textcard rankcard" data-rank aria-labelledby="rankh">
     <div class="row between" style="gap:8px"><h2 class="rankh" id="rankh">${L("This week's ranking", "Ranking da semana")}</h2><span class="chip on rankchip" data-rankchip hidden>🥇 ${L("You're leading", "Você está na frente")}</span></div>
     <div class="stack" style="gap:10px" data-rankbody aria-live="polite"></div>
-    <p class="small muted">${L("Starts again every Monday.", "Começa de novo toda segunda-feira.")}</p></section>`;
+    <p class="small muted">${L("Points earned this week, since Monday. It starts again every Monday; your total since you started is below and on Today.", "Pontos ganhos nesta semana, desde segunda-feira. Recomeça toda segunda; o seu total desde o início está abaixo e em Hoje.")}</p></section>`;
 }
 function rankBodyHTML(j) {
   const by = j.by === "minutes" ? "minutes" : "points";
@@ -3166,7 +3166,7 @@ function progress() {
 
     <div class="metrics">
       <div class="metric"><span>${L("Speaking time", "Tempo de fala")}</span><b>${talkMin < 1 ? Math.round(S.talkSeconds) + " s" : talkMin.toFixed(1) + " min"}</b><span>${L("out loud", "em voz alta")}</span></div>
-      <div class="metric"><span>${L("Points", "Pontos")}</span><b>${S.xp}</b><span>${L("practice points", "pontos de prática")}</span></div>
+      <div class="metric"><span>${L("Points", "Pontos")}</span><b>${S.xp}</b><span>${L("since you started", "desde o início")}</span></div>
       <div class="metric"><span>${L("In a row", "Seguidos")}</span><b>${S.streak} ${I.flame}</b><span>${L("days", "dias")}</span></div>
     </div>
 
