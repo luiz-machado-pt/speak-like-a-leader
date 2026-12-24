@@ -954,7 +954,7 @@ button.icon-btn { color: var(--ink); }
 .sigintro { gap: 6px; margin-bottom: 4px; }
 .sigintro p { margin: 0; line-height: 1.5; }
 /* A finished day, read only: no recording or choosing, Previous / Next at the bottom */
-main.review [data-recbox], main.review [data-say], main.review .pendingtake, main.review [data-skip], main.review .howto { display: none !important; }
+main.review [data-recbox], main.review [data-say], main.review .pendingtake, main.review [data-skip], main.review .howto, main.review [data-collect], main.review [data-later] { display: none !important; }
 main.review .pattern, main.review [data-duel], main.review [data-qa], main.review [data-st], main.review [data-pick3] button, main.review input[type="range"] { pointer-events: none; }
 .reviewnote { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 5px 12px; border-radius: 999px; background: var(--good-soft); color: var(--good); font-size: 13px; font-weight: 600; }
 .reviewnote svg { width: 14px; height: 14px; }

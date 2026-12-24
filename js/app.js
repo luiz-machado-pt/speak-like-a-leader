@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "24.1";
+export const APP_VERSION = "24.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1629,6 +1629,8 @@ function reviewMode(day, idx) {
   const nav = `<div class="reviewnav">${idx > 0 ? `<a class="btn ghost" href="#/day/${day}/${idx - 1}">‹ ${L("Previous", "Anterior")}</a>` : `<a class="btn ghost" href="#/course">${L("Course", "Curso")}</a>`}
     <span class="small muted">${idx + 1} / ${D.steps.length}</span>
     ${last ? `<a class="btn primary" href="#/course">${L("Done", "Concluir")}</a>` : `<a class="btn primary" href="#/day/${day}/${idx + 1}">${L("Next", "Próxima")} ›</a>`}</div>`;
+  if (D.steps[idx]?.type === "line" && (S.linesLater || []).includes(day))
+    main.querySelector("[data-howto]")?.insertAdjacentHTML("beforebegin", `<a class="btn primary block" href="#/day/${day}/${idx}/redo">${I.mic.replace('stroke="currentColor"', 'stroke="#fff"')} ${L("Say it now: still to do", "Falar agora: ainda falta")}</a>`);
   const nb = main.querySelector("[data-next]");
   if (nb) nb.outerHTML = nav; else main.insertAdjacentHTML("beforeend", nav);
   main.querySelectorAll(".reviewnav a").forEach((a) => a.addEventListener("click", () => stopSpeech()));
@@ -2526,6 +2528,7 @@ function stepRate(day, idx) {
 
 function stepLine(day) {
   const idx = dayDef(day).steps.length - 1;
+  const owed = dayState(day).done && (S.linesLater || []).includes(day); // opened from Speak Later on Today
   const line = lineFor(day).replace(/\s*\[p\]\s*/g, " ");
   const REPS = 3;
   shell(`${sessionHeader(day, idx)}
@@ -2538,16 +2541,16 @@ function stepLine(day) {
       <span class="result-line" data-res="x0"></span></div>
     <div class="howto" data-howto>${I.mic}<span>${L(`<b>To collect this card, record yourself ${REPS} times.</b> Tap <b>Say it</b>, say the line, tap again to stop.`, `<b>Para ganhar este cartão, grave-se ${REPS} vezes.</b> Toque em <b>Falar</b>, diga a frase e toque de novo para parar.`)}</span></div>
     <button class="btn primary block" data-collect disabled>${L("Collect card", "Ganhar cartão")} · 0/${REPS}</button>
-    <button class="btn small ghost" style="align-self:center" data-later>${L("Can't speak now? Say it later", "Não pode falar agora? Fale depois")}</button>`, { session: true });
+    ${owed ? "" : `<button class="btn small ghost" style="align-self:center" data-later>${L("Can't speak now? Say it later", "Não pode falar agora? Fale depois")}</button>`}`, { session: true });
   const collect = app.querySelector("[data-collect]");
   wireVoicePlayer(app.querySelector("[data-vp]"), () => speakHL(app.querySelector('[data-rt="x0"]'), line, { slow: app.querySelector("[data-lslow]").checked, voiceName: S.profile.voice }));
   wireRepeat([line], "x", null, REPS, (_, n) => {
     collect.textContent = n >= REPS ? L("Collect card", "Ganhar cartão") : `${L("Collect card", "Ganhar cartão")} · ${n}/${REPS}`;
     if (n >= REPS) { collect.disabled = false; S.linesLater = (S.linesLater || []).filter((d) => d !== day); persist(); app.querySelector("[data-howto]").innerHTML = `${I.check}<span>${L(`<b>Done: you said it ${REPS} times.</b> Collect your card.`, `<b>Pronto: você disse ${REPS} vezes.</b> Ganhe seu cartão.`)}</span>`; app.querySelector("[data-howto]").classList.add("ok"); }
   });
-  const finish = () => { if (!S.cards.includes(line)) S.cards.push(line); persist(); location.hash = `#/done/${day}`; };
-  collect.onclick = finish;
-  app.querySelector("[data-later]").onclick = () => { S.linesLater = [...new Set([...(S.linesLater || []), day])]; finish(); };
+  const finish = () => { if (!S.cards.includes(line)) S.cards.push(line); persist(); location.hash = owed ? "#/" : `#/done/${day}`; };
+  collect.onclick = () => { if (owed) toast(L("Done: this Leader Line is said", "Pronto: esta Leader Line foi falada")); finish(); };
+  if (app.querySelector("[data-later]")) app.querySelector("[data-later]").onclick = () => { S.linesLater = [...new Set([...(S.linesLater || []), day])]; finish(); };
 }
 
 // ----- Day 4 -----
@@ -3611,7 +3614,7 @@ function speakLaterCard() {
   if ((!list.length && !lines.length) || S.profile.mode === "listen") return "";
   return `<div class="card warn"><b>${L("Speak Later", "Falar depois")}</b><p class="small">${list.length ? L("You listened on the go. Now let's hear you: your speaking parts are waiting.", "Você ouviu fora de casa. Agora é a sua vez de falar: suas partes faladas estão esperando.") : L("Leader Lines you collected without saying them. Say each one 3 times.", "Leader Lines que você ganhou sem falar. Diga cada uma 3 vezes.")}</p>
     <div class="row" style="flex-wrap:wrap">${list.map((d) => `<a class="btn small primary" href="#/day/${d}/0">${esc(dayLabel(dayDef(d)))} · ${esc(T(dayDef(d), "title"))}</a>`).join("")}
-    ${lines.map((d) => `<a class="btn small ghost" style="background:#fff" href="#/day/${d}/${dayDef(d).steps.length - 1}">${L("Say", "Diga")}: “${esc(lineFor(d).replace(/\s*\[p\]\s*/g, " "))}”</a>`).join("")}</div></div>`;
+    ${lines.map((d) => `<a class="btn small ghost" style="background:#fff" href="#/day/${d}/${dayDef(d).steps.length - 1}/redo">${L("Say", "Diga")}: “${esc(lineFor(d).replace(/\s*\[p\]\s*/g, " "))}”</a>`).join("")}</div></div>`;
 }
 
 let epToken = 0;

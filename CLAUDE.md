@@ -58,7 +58,7 @@ Speak Drill tries are temporary practice clips and are not listed.
 A day that is done opens in review (`reviewMode`, owner): a "Day N is complete: review only" note, recorders and
 "Say it" buttons hidden, choices and sliders locked, listening (players, Slow voice) still works, and a sticky
 Previous · n/N · Next bar instead of Continue (the last step's Next is Done → Course). The Boss result's "Redo" links
-open a step with `/redo` (`#/day/N/i/redo`), the only way to record again in a finished day.
+and the Speak Later card on Today (a Leader Line still to say) open a step with `/redo` (`#/day/N/i/redo`), the only ways to record again in a finished day; a Leader Line still owed also gets a "Say it now" button in review.
 
 ## Tongue twisters
 
