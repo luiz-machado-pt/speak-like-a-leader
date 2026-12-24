@@ -870,8 +870,14 @@ function infoPage(kind) {
 
 // ---------- layout ----------
 let verTaps = 0, verTapAt = 0;
+// A learner's own recording (players, tries, playClip) stops when its screen or sheet goes away
+function stopRecordings() {
+  try { window.__sllPlaying?.pause(); } catch {}
+  try { player?.pause(); } catch {}
+}
 function shell(inner, { tab = "", session = false } = {}) {
   document.documentElement.classList.remove("kb"); // a new screen: the field that had the keyboard is gone
+  stopRecordings();
   app.innerHTML = `<main class="${session ? "insession" : ""}">${inner}</main>
     ${S.profile.tester ? `<button class="notebtn" data-fb aria-label="${L("Note an improvement", "Anotar uma melhoria")}" title="${L("Note an improvement", "Anotar uma melhoria")}">${I.note}</button>` : ""}
     <nav class="tabs" aria-label="${L("Main", "Principal")}"><div class="inner">
@@ -934,7 +940,7 @@ function openSheet(title, html, onMount) {
   w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div>
     <div class="row between"><h2>${esc(title)}</h2><button class="icon-btn" data-close aria-label="${L("Close", "Fechar")}">${I.close}</button></div>${html}</div>`;
   document.body.appendChild(w);
-  const close = () => { w.remove(); stopSpeech(); };
+  const close = () => { w.remove(); stopSpeech(); stopRecordings(); }; // closing a sheet stops whatever it was playing
   w.addEventListener("click", (e) => { if (e.target === w) close(); });
   w.querySelector("[data-close]").onclick = close;
   if (onMount) onMount(w.querySelector(".sheet"), close);
