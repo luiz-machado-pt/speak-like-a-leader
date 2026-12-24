@@ -3210,7 +3210,20 @@ function progress() {
   // Tooltips: hover on desktop, tap on phone.
   const tip = app.querySelector("[data-tipbox]");
   const show = (el, ev) => { tip.textContent = el.dataset.tip; tip.hidden = false; const r = tip.getBoundingClientRect(); tip.style.left = Math.min(window.innerWidth - r.width - 8, Math.max(8, ev.clientX - r.width / 2)) + "px"; tip.style.top = ev.clientY - r.height - 14 + "px"; };
-  app.querySelectorAll("[data-tip]").forEach((el) => { el.addEventListener("pointerenter", (e) => show(el, e)); el.addEventListener("click", (e) => show(el, e)); el.addEventListener("pointerleave", () => (tip.hidden = true)); });
+  // a tap on the same point hides it again (a phone sends pointerenter just before the click: only a second tap hides)
+  app.querySelectorAll("[data-tip]").forEach((el) => {
+    el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") show(el, e); }); // hover: mouse only
+    el.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") tip.hidden = true; });
+    el.addEventListener("click", (e) => { if (e.pointerType !== "mouse" && !tip.hidden && tip.textContent === el.dataset.tip) tip.hidden = true; else show(el, e); });
+  });
+  // any tap elsewhere (another tab, the page), a scroll or a new screen hides it
+  if (!window.__tipWired) {
+    window.__tipWired = true;
+    const hide = () => { const t = document.querySelector("[data-tipbox]"); if (t) t.hidden = true; };
+    document.addEventListener("click", (e) => { if (!e.target.closest?.("[data-tip]")) hide(); }, true);
+    window.addEventListener("scroll", hide, { passive: true });
+    window.addEventListener("hashchange", hide);
+  }
   }
 }
 
