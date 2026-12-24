@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "24.2";
+export const APP_VERSION = "24.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2958,16 +2958,16 @@ async function fillRankMini(el) {
 function takesDays() {
   return ALL.map((d) => {
     if (d.day === 1) {
-      const rest = [[S.baseline.free, L("Speaking freely", "Fala livre")], [S.baseline.read, L("Reading aloud", "Leitura em voz alta")]]
-        .filter(([r]) => r?.clipId).map(([r, label]) => ({ r, label }));
+      const rest = [[S.baseline.free, L("Speaking freely", "Fala livre"), "free"], [S.baseline.read, L("Reading aloud", "Leitura em voz alta"), "read"]]
+        .filter(([r]) => r?.clipId).map(([r, label, k]) => ({ r, label, idx: d.steps.findIndex((x) => x.baseline === k) }));
       return rest.length ? { day: 1, week: d.week, title: T(d, "title"), pair: null, rest } : null;
     }
-    const recs = Object.entries(S.days[d.day]?.steps || {}).map(([i, r]) => ({ r, st: d.steps[+i] || {} }))
+    const recs = Object.entries(S.days[d.day]?.steps || {}).map(([i, r]) => ({ r, st: d.steps[+i] || {}, idx: +i }))
       .filter(({ r, st }) => r?.clipId && r.metrics && !st.baseline).sort((x, y) => x.r.at - y.r.at);
     if (!recs.length) return null;
     const cold = recs.filter((x) => x.r.role === "cold").pop(), hot = recs.filter((x) => x.r.role === "hot").pop();
-    const pair = cold && hot ? { cold: cold.r, hot: hot.r } : null;
-    const rest = recs.filter((x) => !pair || (x !== cold && x !== hot)).map(({ r, st }) => ({ r, label: st.role === "cold" ? L("First Take", "Primeira tentativa") : stepLabel(st).replace(/\s*\([^)]*\)\s*$/, "") })); // short names (no bracketed note): fit a 390 px player
+    const pair = cold && hot ? { cold: cold.r, hot: hot.r, coldIdx: cold.idx, hotIdx: hot.idx } : null;
+    const rest = recs.filter((x) => !pair || (x !== cold && x !== hot)).map(({ r, st, idx }) => ({ r, idx, label: st.role === "cold" ? L("First Take", "Primeira tentativa") : stepLabel(st).replace(/\s*\([^)]*\)\s*$/, "") })); // short names (no bracketed note): fit a 390 px player
     return { day: d.day, week: d.week, title: T(d, "title"), pair, rest };
   }).filter(Boolean);
 }
@@ -2987,19 +2987,41 @@ function drawTakes(box) {
     if (a.fillersPerMin != null && b.fillersPerMin != null) rows.push([L("Fillers per minute", "Vícios de linguagem por minuto"), num(a.fillersPerMin), num(b.fillersPerMin), b.fillersPerMin < a.fillersPerMin]);
     if (a.speakSeconds && b.speakSeconds) rows.push([L("Time speaking", "Tempo falando"), Math.round(a.speakSeconds) + " s", Math.round(b.speakSeconds) + " s", b.speakSeconds > a.speakSeconds]);
   }
+  // each recording can open its score details (the same numbers as right after recording)
+  const dets = [t.pair ? { r: t.pair.cold, label: L("First Take", "Primeira tentativa"), idx: t.pair.coldIdx } : null, t.pair ? { r: t.pair.hot, label: L("Hot Take", "Improviso"), idx: t.pair.hotIdx } : null, ...t.rest];
+  const detBtn = (i) => (dets[i]?.r?.metrics && !dets[i].r.pending ? `<button type="button" class="btn small ghost takedet" data-takedet="${i}">${L("Score details", "Detalhes da nota")} ›</button>` : "");
   box.innerHTML = `<span class="label">${L("Your recordings", "Suas gravações")}</span>
     <div class="seg2 wkseg" role="group" aria-label="${L("Choose week", "Escolha a semana")}">${weeks.map((w) => `<button type="button" class="${w === t.week ? "on" : ""}" aria-pressed="${w === t.week}" data-takeweek="${w}"${hasWeek.has(w) ? "" : " disabled"}>${L("Week", "Sem.")} ${w}</button>`).join("")}</div>
     <div class="takedays" role="group" aria-label="${L("Choose a day", "Escolha o dia")}">${inWeek.map((x) => `<button type="button" class="chip${x.day === t.day ? " on" : ""}" aria-pressed="${x.day === t.day}" data-takeday="${x.day}"${has.has(x.day) ? "" : " disabled"}>${L("Day", "Dia")} ${x.day}</button>`).join("")}</div>
     <b style="font-family:var(--head)">${L("Day", "Dia")} ${t.day} · ${esc(t.title)}</b>
     ${t.pair ? `<p class="small muted" style="margin:0">${L("Your First Take and your Hot Take: listen to both and hear the change.", "Sua Primeira tentativa e seu Improviso: ouça os dois e perceba a mudança.")}</p>
-      ${playerHTML(t.pair.cold.clipId, L("First Take", "Primeira tentativa"))}${playerHTML(t.pair.hot.clipId, L("Hot Take", "Improviso"))}
+      ${playerHTML(t.pair.cold.clipId, L("First Take", "Primeira tentativa"))}${detBtn(0)}${playerHTML(t.pair.hot.clipId, L("Hot Take", "Improviso"))}${detBtn(1)}
       ${rows.length ? `<div class="cmp">${rows.map(([n, was, now, up]) => `<div><span>${n}</span><span><s>${was}</s><b class="${up ? "up" : ""}">${now}</b></span></div>`).join("")}</div>` : ""}` : ""}
-    ${t.rest.map((x) => playerHTML(x.r.clipId, x.label)).join("")}`;
+    ${t.rest.map((x, i) => playerHTML(x.r.clipId, x.label) + detBtn(i + 2)).join("")}`;
   wirePlayers(box);
+  box.querySelectorAll("[data-takedet]").forEach((b) => (b.onclick = () => { const x = dets[+b.dataset.takedet]; if (x) takeDetails(t.day, x.r, x.label, x.idx); }));
   box.querySelectorAll("[data-takeweek]").forEach((b) => (b.onclick = () => { if (window.__sllPlaying) window.__sllPlaying.pause(); takesDay = list.filter((x) => x.week === +b.dataset.takeweek).pop().day; drawTakes(box); })); // a week opens on its latest day
   box.querySelectorAll("[data-takeday]").forEach((b) => (b.onclick = () => { if (window.__sllPlaying) window.__sllPlaying.pause(); takesDay = +b.dataset.takeday; drawTakes(box); }));
 }
 
+// Score details of one saved recording (Progress → Your recordings): the result, the coach's note, the words the
+// machine missed and what it heard, with a link to the step itself (finished days open read only).
+function takeDetails(day, r, label, idx) {
+  const D = dayDef(day), m = r.metrics || {}, vm = m.vm;
+  const c = coach(D.focus, m, null);
+  const headline = m.match != null ? L(`${m.match}% understood`, `${m.match}% entendido`) : L(`${Math.round(m.speakSeconds || 0)} s of speaking`, `${Math.round(m.speakSeconds || 0)} s de fala`);
+  const missed = [...new Set(m.missed || [])];
+  const metric = (name, val, unit) => `<div class="metric"><span>${name}</span><b>${val}</b><span>${unit}</span></div>`;
+  openSheet(`${label} · ${L("Day", "Dia")} ${day}`, `
+    <div><b style="font-family:var(--head);font-size:26px">${esc(headline)}</b>${r.at ? `<span class="small muted" style="display:block">${new Date(r.at).toLocaleDateString(L("en-GB", "pt-BR"), { day: "numeric", month: "long" })}</span>` : ""}</div>
+    <div class="metrics">${metric(L("Pace", "Ritmo"), m.wpm || "–", L("words per minute", "palavras por minuto"))}${metric(L("Fillers", "Vícios de linguagem"), m.fillersPerMin != null ? num(m.fillersPerMin) : "–", L("per minute", "por minuto"))}${metric(L("Speaking", "Falando"), m.speakSeconds ? Math.round(m.speakSeconds) + " s" : "–", L("time", "tempo"))}</div>
+    ${vm || m.power != null ? `<div class="metrics">${vm ? metric(L("Melody", "Melodia"), vm.melody, L("semitones", "semitons")) + metric(L("Falling endings", "Finais descendentes"), vm.falling + "%", L("of sentences", "das frases")) : ""}${m.power != null ? metric(L("Power language", "Linguagem de poder"), m.power, L("score", "nota")) : ""}</div>` : ""}
+    <div class="card outline"><p class="small" style="margin:0"><b>${L("Well done:", "Muito bem:")}</b> ${esc(c.strength)}</p><p class="small" style="margin:6px 0 0"><b>${L("One fix:", "Um ajuste:")}</b> ${esc(c.fix)}</p></div>
+    ${playerHTML(r.clipId, L("Your recording", "Sua gravação"))}
+    ${missed.length ? `<div class="card outline"><span class="label">${L("Words the machine missed", "Palavras que a máquina não entendeu")}</span><div class="chips">${missed.slice(0, 30).map((w) => `<span class="chip miss">${esc(w)}</span>`).join("")}</div></div>` : ""}
+    ${r.transcript ? `<div class="card outline"><span class="label">${L("What the machine heard", "O que a máquina ouviu")}</span><p style="margin:0">“${esc(r.transcript)}”</p></div>` : ""}
+    ${idx >= 0 ? `<a class="btn ghost block" href="#/day/${day}/${idx}">${L("Open this step", "Abrir esta etapa")} ›</a>` : ""}`, (sh, close) => { wirePlayers(sh); sh.querySelector("a.btn")?.addEventListener("click", () => close()); });
+}
 function progress() {
   const rs = allResults();
   const b = S.baseline.read?.metrics;
