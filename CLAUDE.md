@@ -60,6 +60,12 @@ A day that is done opens in review (`reviewMode`, owner): a "Day N is complete: 
 Previous · n/N · Next bar instead of Continue (the last step's Next is Done → Course). The Boss result's "Redo" links
 and the Speak Later card on Today (a Leader Line still to say) open a step with `/redo` (`#/day/N/i/redo`), the only ways to record again in a finished day; a Leader Line still owed also gets a "Say it now" button in review.
 
+## Practice points limit
+
+Leader Studio and tongue twisters can be repeated any time, but extra tries earn points only 3 times a day per item
+(`earnTry`, `REWARDED_PER_DAY`, `S.tryDay`); later tries show "practice" and a toast, so the weekly ranking stays fair.
+The first completion of a Studio item still gives 15.
+
 ## Tongue twisters
 
 `TWISTER_SETS` (js/content.js): 10 general ones (the default tab) + 5 per native language (pt, es, fr, zh, ar), shown
