@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "25.0";
+export const APP_VERSION = "25.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -671,15 +671,20 @@ function inlineRecord(button, { max = 15, onBlob }) {
 
 // Settings → Check for updates: ask the server for a new version now, install it, reload.
 // sll-v258 → 258
-const vnum = (c) => +String(c || "").replace(/\D+/g, "") || 0;
 // The version on GitHub's main branch, before the site has published it (GitHub's public API, no account needed).
 async function pushedVersion() {
   try {
-    const r = await fetch("https://api.github.com/repos/luiz-machado-pt/speak-like-a-leader/contents/sw.js?ref=main", { cache: "no-store", headers: { accept: "application/vnd.github.raw" } });
+    const r = await fetch("https://api.github.com/repos/luiz-machado-pt/speak-like-a-leader/contents/js/app.js?ref=main", { cache: "no-store", headers: { accept: "application/vnd.github.raw" } });
     if (!r.ok) return null;
-    return /const CACHE = "([^"]+)"/.exec(await r.text())?.[1] || null;
+    return appVer(await r.text());
   } catch { return null; }
 }
+// Versions are compared with the one RUNNING on screen (APP_VERSION), never with what is saved on the phone: the automatic
+// updater (index.html) may have saved the new version already ("Update ready"), while the screen still runs the old one.
+const appVer = (txt) => /export const APP_VERSION = "([^"]+)"/.exec(txt || "")?.[1] || null;
+const verNewer = (a, b) => { const x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+// the version the site serves now (the top of js/app.js only, past every cache)
+async function servedApp() { const r = await fetch("js/app.js?check=" + Date.now(), { cache: "no-store", headers: { range: "bytes=0-4095" } }); return appVer(await r.text()); }
 // The check keeps going when the learner leaves Settings (updWait): coming back shows it still waiting, and a version that
 // arrives meanwhile is installed and opened the next time they go to Today or Settings (never in the middle of a lesson).
 let updWait = null, updReady = false;
@@ -712,31 +717,28 @@ async function checkForUpdate(btn, msg) {
   btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${L("Checking…", "Verificando…")}`;
   const done = () => { const [b] = updEls(); if (b && !updWait && !updReady) { b.disabled = false; b.textContent = L("Check", "Verificar"); } };
   try {
-    // Read the newest sw.js straight from the server (a unique address, so no cache in between)
-    // and compare its version with the one installed on this phone.
-    let latest = await served();
-    if (!latest) throw new Error("no version");
-    const mine = (await caches.keys()).filter((k) => /^sll-v\d+$/.test(k)).sort((x, y) => +y.slice(5) - +x.slice(5))[0];
+    let site = await servedApp();
+    if (!site) throw new Error("no version");
     if (!reg) return updReload();
-    if (latest === mine) {
+    if (!verNewer(site, APP_VERSION)) {
       // The site may still be publishing a version that was just released (GitHub Pages takes 1 to 10 minutes):
       // ask GitHub what is on the main branch; if it's newer, keep checking (also from other screens) and install it.
       const pushed = await pushedVersion();
-      if (!pushed || vnum(pushed) <= vnum(mine)) { msg.textContent = L(`You have the latest version (${APP_VERSION}).`, `Você já tem a versão mais recente (${APP_VERSION}).`); return; }
+      if (!pushed || !verNewer(pushed, APP_VERSION)) { msg.textContent = L(`You have the latest version (${APP_VERSION}).`, `Você já tem a versão mais recente (${APP_VERSION}).`); return; }
       updWait = { t0: Date.now() }; updShow();
       while (Date.now() - updWait.t0 < 10 * 60e3) {
         await new Promise((res) => setTimeout(res, 15000));
-        try { latest = (await served()) || latest; } catch {}
-        if (vnum(latest) > vnum(mine)) break;
+        try { site = (await servedApp()) || site; } catch {}
+        if (verNewer(site, APP_VERSION)) break;
         updShow();
       }
-      const ok = vnum(latest) > vnum(mine);
       updWait = null;
-      if (!ok) { const [, m] = updEls(); if (m) m.textContent = L("The new version isn't ready yet. Try again in a few minutes.", "A nova versão ainda não está pronta. Tente de novo em alguns minutos."); return; }
+      if (!verNewer(site, APP_VERSION)) { const [, m] = updEls(); if (m) m.textContent = L("The new version isn't ready yet. Try again in a few minutes.", "A nova versão ainda não está pronta. Tente de novo em alguns minutos."); return; }
     }
-    const [, m] = updEls(); if (m) m.textContent = L("New version found. Installing…", "Nova versão encontrada. Instalando…");
-    // Install from an address made for this version: a server copy of plain "sw.js" can be minutes old.
-    await installVersion(latest);
+    const [, m] = updEls(); if (m) m.textContent = L(`Version ${site} found. Installing…`, `Versão ${site} encontrada. Instalando…`);
+    // Install from an address made for this version (a server copy of plain "sw.js" can be minutes old); nothing to wait
+    // for if the automatic updater already installed it.
+    await installVersion(await served());
     updReady = true;
     updMaybeOpen();
     if (!/^#\/(settings)?$|^$/.test(location.hash)) toast(L("New version installed: it opens when you go back to Today.", "Nova versão instalada: ela abre quando você voltar para Hoje."));
