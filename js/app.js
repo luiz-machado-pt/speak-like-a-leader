@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "24.9";
+export const APP_VERSION = "25.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -680,44 +680,68 @@ async function pushedVersion() {
     return /const CACHE = "([^"]+)"/.exec(await r.text())?.[1] || null;
   } catch { return null; }
 }
+// The check keeps going when the learner leaves Settings (updWait): coming back shows it still waiting, and a version that
+// arrives meanwhile is installed and opened the next time they go to Today or Settings (never in the middle of a lesson).
+let updWait = null, updReady = false;
+const updEls = () => [document.querySelector("[data-checkupd]"), document.querySelector("[data-updmsg]")];
+function updShow() {
+  const [btn, msg] = updEls(); if (!btn || !msg) return;
+  if (updReady) { msg.textContent = L("New version installed. Opening it…", "Nova versão instalada. Abrindo…"); btn.disabled = true; return; }
+  if (!updWait) return;
+  const left = Math.max(1, Math.ceil((10 * 60e3 - (Date.now() - updWait.t0)) / 60e3));
+  msg.innerHTML = `<span class="spinner"></span> ${L(`A new version is being published. It installs by itself as soon as it's ready (usually 1 to 2 minutes, at most ${left}). You can keep using the app.`, `Uma nova versão está sendo publicada. Ela se instala sozinha assim que estiver pronta (geralmente 1 a 2 minutos, no máximo ${left}). Você pode continuar usando o app.`)}`;
+  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${L("Waiting…", "Aguardando…")}`;
+}
+const updReload = () => location.replace(location.pathname + "?u=" + Date.now() + location.hash);
+// called on every screen change: open the installed version on Today or Settings
+function updMaybeOpen() { if (updReady && /^#\/(settings)?$|^$/.test(location.hash)) updReload(); else updShow(); }
+async function served() { return /const CACHE = "([^"]+)"/.exec(await (await fetch("sw.js?check=" + Date.now(), { cache: "no-store" })).text())?.[1]; }
+// Installed = the new version's files are in place and no worker is still installing. The automatic updater (index.html)
+// may have installed it already ("Update ready" bar): then there is nothing to wait for.
+async function installVersion(latest) {
+  const isIn = async (r) => !!document.querySelector(".updbar") || ((await caches.has(latest).catch(() => false)) && !r?.installing && !r?.waiting);
+  let r2 = await navigator.serviceWorker.getRegistration().catch(() => null);
+  if (await isIn(r2)) return;
+  r2 = await navigator.serviceWorker.register("sw.js?v=" + latest, { updateViaCache: "none" });
+  const t0 = Date.now();
+  while (Date.now() - t0 < 30000) { if (await isIn(r2)) return; await new Promise((res) => setTimeout(res, 400)); }
+}
 async function checkForUpdate(btn, msg) {
+  if (updWait || updReady) return updShow();
   const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
   btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${L("Checking…", "Verificando…")}`;
-  const reload = () => location.replace(location.pathname + "?u=" + Date.now() + location.hash);
+  const done = () => { const [b] = updEls(); if (b && !updWait && !updReady) { b.disabled = false; b.textContent = L("Check", "Verificar"); } };
   try {
     // Read the newest sw.js straight from the server (a unique address, so no cache in between)
     // and compare its version with the one installed on this phone.
-    const txt = await (await fetch("sw.js?check=" + Date.now(), { cache: "no-store" })).text();
-    let latest = /const CACHE = "([^"]+)"/.exec(txt)?.[1];
+    let latest = await served();
     if (!latest) throw new Error("no version");
     const mine = (await caches.keys()).filter((k) => /^sll-v\d+$/.test(k)).sort((x, y) => +y.slice(5) - +x.slice(5))[0];
-    if (!reg) return reload();
+    if (!reg) return updReload();
     if (latest === mine) {
       // The site may still be publishing a version that was just released (GitHub Pages takes 1 to 10 minutes):
-      // ask GitHub what is on the main branch; if it's newer, wait here and install it as soon as the site serves it.
+      // ask GitHub what is on the main branch; if it's newer, keep checking (also from other screens) and install it.
       const pushed = await pushedVersion();
       if (!pushed || vnum(pushed) <= vnum(mine)) { msg.textContent = L(`You have the latest version (${APP_VERSION}).`, `Você já tem a versão mais recente (${APP_VERSION}).`); return; }
-      const t0 = Date.now(); let served = latest;
-      while (Date.now() - t0 < 10 * 60e3) {
-        const left = Math.max(1, Math.ceil((10 * 60e3 - (Date.now() - t0)) / 60e3));
-        msg.innerHTML = `<span class="spinner"></span> ${L(`A new version is being published. It installs by itself as soon as it's ready (usually 1 to 2 minutes, at most ${left}). Keep this screen open.`, `Uma nova versão está sendo publicada. Ela se instala sozinha assim que estiver pronta (geralmente 1 a 2 minutos, no máximo ${left}). Mantenha esta tela aberta.`)}`;
-        btn.innerHTML = `<span class="spinner"></span> ${L("Waiting…", "Aguardando…")}`;
+      updWait = { t0: Date.now() }; updShow();
+      while (Date.now() - updWait.t0 < 10 * 60e3) {
         await new Promise((res) => setTimeout(res, 15000));
-        if (!msg.isConnected) return; // left Settings
-        try { served = /const CACHE = "([^"]+)"/.exec(await (await fetch("sw.js?check=" + Date.now(), { cache: "no-store" })).text())?.[1] || served; } catch {}
-        if (vnum(served) > vnum(mine)) break;
+        try { latest = (await served()) || latest; } catch {}
+        if (vnum(latest) > vnum(mine)) break;
+        updShow();
       }
-      if (vnum(served) <= vnum(mine)) { msg.textContent = L("The new version isn't ready yet. Try again in a few minutes.", "A nova versão ainda não está pronta. Tente de novo em alguns minutos."); return; }
-      latest = served;
+      const ok = vnum(latest) > vnum(mine);
+      updWait = null;
+      if (!ok) { const [, m] = updEls(); if (m) m.textContent = L("The new version isn't ready yet. Try again in a few minutes.", "A nova versão ainda não está pronta. Tente de novo em alguns minutos."); return; }
     }
-    msg.textContent = L("New version found. Installing…", "Nova versão encontrada. Instalando…");
+    const [, m] = updEls(); if (m) m.textContent = L("New version found. Installing…", "Nova versão encontrada. Instalando…");
     // Install from an address made for this version: a server copy of plain "sw.js" can be minutes old.
-    const r2 = await navigator.serviceWorker.register("sw.js?v=" + latest, { updateViaCache: "none" });
-    const nw = r2.installing || r2.waiting;
-    if (nw) await new Promise((res) => { if (nw.state === "activated") return res(); nw.addEventListener("statechange", () => (nw.state === "activated" || nw.state === "redundant") && res()); setTimeout(res, 30000); });
-    reload();
-  } catch { msg.textContent = L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online."); }
-  finally { btn.disabled = false; btn.textContent = L("Check", "Verificar"); }
+    await installVersion(latest);
+    updReady = true;
+    updMaybeOpen();
+    if (!/^#\/(settings)?$|^$/.test(location.hash)) toast(L("New version installed: it opens when you go back to Today.", "Nova versão instalada: ela abre quando você voltar para Hoje."));
+  } catch { updWait = null; const [, m] = updEls(); if (m) m.textContent = L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online."); }
+  finally { done(); }
 }
 
 // ---------- full course: access code ----------
@@ -3495,6 +3519,7 @@ function settings() {
   q("[data-export]").onclick = () => download("speak-leader-backup.json", JSON.stringify(noKey()), "application/json");
   q("[data-import]").onchange = async (e) => { try { const { account, ...data } = JSON.parse(await e.target.files[0].text()); Object.assign(S, data); persist(); toast(L("Backup restored", "Backup restaurado")); settings(); } catch { toast(L("That file didn't work", "Esse arquivo não funcionou")); } };
   q("[data-checkupd]").onclick = () => checkForUpdate(q("[data-checkupd]"), q("[data-updmsg]"));
+  updShow(); // a check still waiting from before
   q("[data-accents]").onclick = (e) => { e.preventDefault(); openSheet(L("More accents", "Mais sotaques"), `<p class="muted">${L("Your phone has free English voices from many countries (Irish, Australian, South African, Indian, Scottish…). Download them, Enhanced or Premium if offered, then reopen Settings.", "Seu celular tem vozes em inglês grátis de vários países (irlandesa, australiana, sul-africana, indiana, escocesa…). Baixe-as, na versão Melhorada ou Premium se houver, e depois abra os Ajustes de novo.")}</p>
     <div class="card"><b>iPhone</b><span class="small muted">${L("Settings → Accessibility → Spoken Content → Voices → English", "Ajustes → Acessibilidade → Conteúdo Falado → Vozes → Inglês")}</span></div>
     <div class="card"><b>Mac</b><span class="small muted">${L("System Settings → Accessibility → Spoken Content → System voice → Manage Voices → English", "Ajustes do Sistema → Acessibilidade → Conteúdo Falado → Voz do sistema → Gerenciar Vozes → Inglês")}</span></div>`); };
@@ -4099,6 +4124,7 @@ function route() {
   return home();
 }
 window.addEventListener("hashchange", route);
+window.addEventListener("hashchange", () => setTimeout(updMaybeOpen, 0)); // a version installed while away opens on Today / Settings
 refreshRevoked(); window.addEventListener("online", refreshRevoked);
 // Online backup: pull + merge on start and when back online, push a few seconds after each change.
 initSync(S, {
