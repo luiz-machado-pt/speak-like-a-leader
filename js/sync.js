@@ -446,6 +446,11 @@ export async function pushKey() {
   if (!syncOn() || !online()) return null;
   try { const { r, j } = await api("GET", "/push/key", { auth: false }); return r.ok ? j.key : null; } catch { return null; }
 }
+// What Apple's / Google's push service answered to the last phone notification
+export async function reminderLast() {
+  if (!ready() || !online()) return null;
+  try { const { r, j } = await api("GET", "/acct/reminder/last"); return r.ok ? j : null; } catch { return null; }
+}
 export async function reminderSave({ on, time, channel, sub = null, test = false, delay = 0, lang = "pt" }) {
   if (!ready()) return { error: "account" };
   if (!online()) return { error: "offline" };

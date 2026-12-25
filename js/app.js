@@ -15,10 +15,10 @@ import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, CHECKOUT_URL_PROMO, CHECKOUT_URL_EUR, CHECKOUT_URL_PROMO_EUR, PRICE_EUR, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { L, T, setLang, isPT } from "./i18n.js";
 import { track, reportErrors, claimCode } from "./sync.js";
-import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave } from "./sync.js";
+import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "24.6";
+export const APP_VERSION = "24.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -3411,10 +3411,10 @@ const REM_ERR = () => ({ denied: L("Notifications are blocked for this app on th
   subscribe: L("Couldn't turn on notifications. Try again.", "Não foi possível ligar as notificações. Tente de novo."),
   account: L("Your online backup isn't ready yet.", "Seu backup online ainda não está pronto."), server: L("Something went wrong. Try again.", "Algo deu errado. Tente de novo.") });
 // Save a choice (subscribing this phone first when the notification is on). → {ok, test?, detail?} or {error}
-async function remSave(next, { test = false } = {}) {
+async function remSave(next, { test = false, fresh = false } = {}) {
   let sub = null;
   if (next.on && next.push) {
-    const p = await pushSubscribe(); // keeps this phone's subscription when it is still good
+    const p = await pushSubscribe({ fresh }); // keeps this phone's subscription when it is still good (fresh: make a new one)
     if (p.error) return { error: p.error };
     sub = p.sub;
   }
@@ -3443,7 +3443,7 @@ function reminderGroup(group, row, sw) {
 }
 const b64uToBytes = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
 // Ask for permission (must run straight from the tap), then subscribe this phone. → {sub} or {error}
-async function pushSubscribe() {
+async function pushSubscribe({ fresh = false } = {}) {
   if (!pushCan()) return { error: "unsupported" };
   const perm = await Notification.requestPermission();
   if (perm !== "granted") return { error: "denied" };
@@ -3454,7 +3454,7 @@ async function pushSubscribe() {
   // iPhone may not report the key a subscription was made with: then keep it (unsubscribing and subscribing again
   // straight away is unreliable there)
   const same = (x) => { try { return !x?.options?.applicationServerKey || btoa(String.fromCharCode(...new Uint8Array(x.options.applicationServerKey))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "") === key; } catch { return false; } };
-  if (sub && !same(sub)) { try { await sub.unsubscribe(); } catch {} sub = null; }
+  if (sub && (fresh || !same(sub))) { try { await sub.unsubscribe(); } catch {} sub = null; }
   try { sub ||= await Promise.race([reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64uToBytes(key) }), new Promise((_, no) => setTimeout(() => no(new Error("timeout")), 15000))]); }
   catch { return { error: "subscribe" }; }
   return { sub: sub.toJSON() };
@@ -3464,7 +3464,7 @@ function tzLabel() {
   let zone = "", off = "";
   try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch {}
   try { off = new Intl.DateTimeFormat("en-US", { timeZoneName: "shortOffset" }).formatToParts(new Date()).find((x) => x.type === "timeZoneName")?.value || ""; } catch {}
-  const city = ({ "Sao Paulo": "São Paulo", "Bogota": "Bogotá", "Mexico City": "Ciudad de México" })[zone.split("/").pop().replace(/_/g, " ")] || zone.split("/").pop().replace(/_/g, " ");
+  const city = ({ "Sao Paulo": "São Paulo", "Cuiaba": "Cuiabá", "Belem": "Belém", "Maceio": "Maceió", "Araguaina": "Araguaína", "Santarem": "Santarém", "Bogota": "Bogotá", "Mexico City": "Ciudad de México" })[zone.split("/").pop().replace(/_/g, " ")] || zone.split("/").pop().replace(/_/g, " ");
   const o = off.replace("-", "−");
   return city ? L(`${city} time${o ? ` (${o})` : ""}`, `Horário de ${city}${o ? ` (${o})` : ""}`) : o;
 }
@@ -3500,10 +3500,36 @@ function wireReminder(q) {
   time.onchange = () => go({ ...remNow(), on: true, time: time.value });
   if (ps) ps.onchange = () => go({ ...remNow(), on: true, push: ps.checked });
   em.onchange = () => go({ ...remNow(), on: true, email: em.checked });
+  // After a test: ask the server what Apple / Google answered, and say it plainly when the learner comes back
+  let lastTest = 0;
+  async function pushResult() {
+    if (!lastTest || !msg.isConnected) return;
+    const j = await reminderLast(); const p = j?.push;
+    if (!p || Date.parse(p.at) < lastTest - 2000) return; // not sent yet
+    lastTest = 0;
+    const at = new Date(p.at).toLocaleTimeString(isPT() ? "pt-BR" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    if (p.ok) return say(L(`Phone notification handed to ${/apple/.test(p.host || "") ? "Apple" : "the phone's push service"} at ${at}. Didn't see it? Check Notification Centre (swipe down from the top) and that no Focus is on. Still nothing? <button type="button" class="linkbtn" data-remfresh>Set up this phone again ›</button>`, `Notificação entregue ${/apple/.test(p.host || "") ? "à Apple" : "ao serviço do celular"} às ${at}. Não viu? Confira a Central de Notificações (deslize do topo para baixo) e se não há um Foco ligado. Ainda nada? <button type="button" class="linkbtn" data-remfresh>Configurar este celular de novo ›</button>`)), wireFresh();
+    say(L(`The phone notification was refused (${esc(String(p.status || ""))} ${esc(p.detail || "")}). <button type="button" class="linkbtn" data-remfresh>Set up this phone again ›</button>`, `A notificação foi recusada (${esc(String(p.status || ""))} ${esc(p.detail || "")}). <button type="button" class="linkbtn" data-remfresh>Configurar este celular de novo ›</button>`), true);
+    wireFresh();
+  }
+  function wireFresh() {
+    const b = msg.querySelector("[data-remfresh]"); if (!b) return;
+    b.onclick = async () => {
+      say(`<span class="spinner"></span> ${L("Setting up this phone again…", "Configurando este celular de novo…")}`);
+      const r = await remSave({ ...remNow(), on: true, push: true }, { test: true, fresh: true });
+      if (r.error === "denied") return blocked();
+      if (r.error) return say(REM_ERR()[r.error] || REM_ERR().server, true);
+      lastTest = Date.now(); sync();
+      say(L("<b>Done. Leave the app now</b>: a new test notification arrives in about 10 seconds.", "<b>Pronto. Saia do app agora</b>: uma nova notificação de teste chega em cerca de 10 segundos."));
+      setTimeout(pushResult, 16000);
+    };
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(pushResult, 800); });
   q("[data-remtest]").onclick = async () => {
     const next = { ...remNow(), on: true };
     say(`<span class="spinner"></span> ${L("Sending…", "Enviando…")}`);
     const r = await remSave(next, { test: true });
+    if (next.push && !r.error) { lastTest = Date.now(); setTimeout(pushResult, 16000); }
     if (r.error === "denied") return blocked();
     if (r.error || r.test === "failed") return say(`${REM_ERR()[r.error] || REM_ERR().server}${r.detail ? ` <span class="small">(${esc(r.detail)})</span>` : ""}`, true);
     const parts = [];
