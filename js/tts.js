@@ -174,50 +174,49 @@ for (const ev of ["touchend", "click", "keydown"]) document.addEventListener(ev,
 // Words are whitespace-separated tokens of each spoken sentence, as split by splitForSpeech.
 const wordsOf = (t) => normalize(t).split(/\s+/).filter(Boolean);
 // Say one word of a recorded text in the course voice: the n-th spoken word, cut from its sentence's clip.
-// A tapped word plays from inside its sentence's recording (word timings in words.json). It uses an <audio> element, like
-// every player in the app: on iPhone, Web Audio is silenced by the ring/silent switch, so taps "did nothing" (v24.8).
-// The element is unlocked inside the tap (a silent sound), because the real file is ready only after a few awaits.
-const SILENT = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
-const wordEl = typeof Audio !== "undefined" ? new Audio() : null;
+// A tapped word plays from inside its sentence's recording (word timings in words.json), through the same shared <audio>
+// element as every course voice (`player`, unlocked by the app's tap handler, plays with the silent switch on): Web Audio
+// is muted by the iPhone's silent switch, and a second element was not reliable there (v24.9). The file is a blob, so it seeks.
 let wordStop = null;
 export async function sayWord(text, n, voiceName = "") {
-  if (!wordEl) return false;
+  if (!player) return "no player";
   try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch {}
+  unlock();
   wordStop?.();
-  try { wordEl.muted = true; wordEl.src = SILENT; wordEl.play().catch(() => {}); } catch {} // unlock now, inside the tap
   const items = splitForSpeech(text).filter((x) => x.text);
   let it = null, k = n;
   for (const x of items) { const c = wordsOf(x.text).length; if (k < c) { it = x; break; } k -= c; }
-  if (!it) return false;
+  if (!it) return "word not found";
   let voice = await recordedVoice(naturalVoiceFor(voiceName), [it]);
   const pre = await prerecorded();
   if (!pre[voice]?.has(hashKey(voice, it.text)) && pre[DEFAULT_VOICE]?.has(hashKey(DEFAULT_VOICE, it.text))) voice = DEFAULT_VOICE; // not recorded in this voice yet
   const h = hashKey(voice, it.text);
-  if (!pre[voice]?.has(h)) return false;
+  if (!pre[voice]?.has(h)) return "not recorded";
   try {
-    // the file as a blob (like the course players): a blob can always seek, a file from the offline cache may not
     const [r, w] = await Promise.all([fetch(audioUrl(voice, h)), wordTimes(voice)]);
-    const t = w[h]?.[k]; if (!r.ok || !t) return false;
-    const url = URL.createObjectURL(await r.blob());
-    stop();
+    if (!r.ok) return `file ${r.status}`; const t = w[h]?.[k]; if (!t) return "no timing";
+    const blob = await r.blob();
+    stop(); // whatever the course voice was saying
     // start about 1.2 s before the word (the words around it, from the start of the sentence at most): phones swallow the
     // first moments of a clip, and the word is easier to hear in context; end just after it
     const a = Math.max(0, t[0] - 1.2), z = t[1] + 0.2;
-    wordEl.pause(); wordEl.muted = false; wordEl.playbackRate = 1;
-    if (wordEl.__url) URL.revokeObjectURL(wordEl.__url);
-    wordEl.src = wordEl.__url = url;
-    await new Promise((res, rej) => { const ok = () => { wordEl.removeEventListener("loadedmetadata", ok); res(); }; wordEl.addEventListener("loadedmetadata", ok); wordEl.addEventListener("error", rej, { once: true }); wordEl.load(); setTimeout(() => rej(new Error("timeout")), 8000); });
-    wordEl.currentTime = a;
-    await wordEl.play();
-    if (wordEl.currentTime < a - 0.3) wordEl.currentTime = a; // some phones only seek once playing
+    if (lastUrl) URL.revokeObjectURL(lastUrl);
+    lastUrl = URL.createObjectURL(blob);
+    player.onended = player.onerror = player.onplaying = null;
+    player.dataset.live = ""; player.playbackRate = 1;
+    player.src = lastUrl;
+    await new Promise((res) => { const ok = () => res(); player.addEventListener("loadedmetadata", ok, { once: true }); player.load(); setTimeout(ok, 4000); });
+    try { player.currentTime = a; } catch {}
+    await player.play();
+    if (player.currentTime < a - 0.3) try { player.currentTime = a; } catch {} // some phones only seek once playing
     return await new Promise((res) => {
       let done = false;
-      const end = (v) => { if (done) return; done = true; clearInterval(iv); clearTimeout(to); wordEl.pause(); wordStop = null; res(v); };
-      const iv = setInterval(() => { if (wordEl.currentTime >= z || wordEl.ended) end(true); }, 30);
-      const to = setTimeout(() => end(true), (z - a) * 1000 + 1500);
+      const end = (v) => { if (done) return; done = true; clearInterval(iv); clearTimeout(to); try { player.pause(); } catch {} wordStop = null; res(v); };
+      const iv = setInterval(() => { if (player.currentTime >= z || player.ended) end(true); }, 30);
+      const to = setTimeout(() => end(true), (z - a) * 1000 + 2500);
       wordStop = () => end(true);
     });
-  } catch { return false; }
+  } catch (e) { return `play: ${e?.name || e}`; }
 }
 export const spokenWords = (text) => splitForSpeech(text).filter((x) => x.text).flatMap((x) => wordsOf(x.text));
 // Where the speech really starts and ends inside a clip (clips begin and end with silence),

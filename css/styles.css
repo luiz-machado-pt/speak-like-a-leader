@@ -1018,3 +1018,4 @@ a.card.weekspeech { flex-direction: row; justify-content: space-between; }
 .pmark { display: inline-block; vertical-align: -1px; color: var(--accent); font-weight: 800; }
 .pmark::before { content: "|"; }
 .pmark.long::before { content: "‖"; letter-spacing: 1px; }
+.annotlegend .miss.lg { background: var(--warn-soft); border-bottom: 2px solid #E08A00; border-radius: 4px; padding: 0 3px; color: inherit; }
