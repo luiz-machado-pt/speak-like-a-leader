@@ -5,7 +5,10 @@ Static PWA (vanilla ES modules, no build step), hosted on GitHub Pages from `mai
 Every release: bump `APP_VERSION` in `js/app.js` and `CACHE` in `sw.js`.
 Settings → Check (`checkForUpdate`): reads `sw.js?check=…` past every cache; if that is still the installed version, it asks
 GitHub's API for `sw.js` on `main` (`pushedVersion`): a newer one means GitHub Pages is still publishing (1–10 min), so
-it waits there (checks every 15 s, up to 10 min) and installs as soon as the site serves it.
+it keeps checking (every 15 s, up to 10 min, `updWait`, also after the learner leaves Settings, which shows it still waiting) and
+installs as soon as the site serves it; a version installed while the learner is elsewhere opens on their next visit to Today or
+Settings (`updMaybeOpen`), never mid-lesson. `installVersion` counts it as installed when its cache exists and nothing is still
+installing, or when index.html's own updater already shows "Update ready" (that race left the button stuck on "Installing…").
 Syntax-check JS as modules (`node --check` on a `.js` file is too lenient here): `cp js/app.js /tmp/a.mjs && node --check /tmp/a.mjs`.
 
 ## Design rules (from the course owner's feedback)
