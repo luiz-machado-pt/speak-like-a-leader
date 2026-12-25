@@ -3,8 +3,9 @@
 Static PWA (vanilla ES modules, no build step), hosted on GitHub Pages from `main` at https://speak.sharp-answers.com
 (custom domain via the `CNAME` file; DNS is a CNAME `speak` → `luiz-machado-pt.github.io` in AWS Route 53).
 Every release: bump `APP_VERSION` in `js/app.js` and `CACHE` in `sw.js`.
-Settings → Check (`checkForUpdate`): reads `sw.js?check=…` past every cache; if that is still the installed version, it asks
-GitHub's API for `sw.js` on `main` (`pushedVersion`): a newer one means GitHub Pages is still publishing (1–10 min), so
+Settings → Check (`checkForUpdate`) compares versions with the one RUNNING on screen (`APP_VERSION`), never with the caches on the
+phone (the automatic updater in index.html may already have saved the new one: "Update ready"). It reads the top of `js/app.js?check=…`
+past every cache (`servedApp`); if that isn't newer, it asks GitHub's API for `js/app.js` on `main` (`pushedVersion`): a newer one means GitHub Pages is still publishing (1–10 min), so
 it keeps checking (every 15 s, up to 10 min, `updWait`, also after the learner leaves Settings, which shows it still waiting) and
 installs as soon as the site serves it; a version installed while the learner is elsewhere opens on their next visit to Today or
 Settings (`updMaybeOpen`), never mid-lesson. `installVersion` counts it as installed when its cache exists and nothing is still

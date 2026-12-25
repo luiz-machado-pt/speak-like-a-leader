@@ -3,7 +3,7 @@
 // (Before, files were fetched one by one, so a phone could get a new app.js with an older tts.js
 // right after an update, and show a blank screen.)
 // The speech model is cached by Transformers.js itself.
-const CACHE = "sll-v272";
+const CACHE = "sll-v274";
 const SHELL = ["./", "index.html", "css/styles.css", "js/app.js", "js/content.js", "js/store.js", "js/tts.js", "js/audio.js", "js/asr.js", "js/asr-worker.js", "js/score.js", "js/coach.js", "js/content2.js", "js/industries.js", "js/examples.js", "js/zip.js", "js/kokoro-worker.js", "js/speechkey.js", "js/studio.js", "js/access.js", "js/i18n.js", "js/sync.js", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 const LANDINGS = new Set(["leader", "traveler", "curso", "leads"]); // one folder per course landing page
