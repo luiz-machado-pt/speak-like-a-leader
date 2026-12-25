@@ -26,6 +26,10 @@ Syntax-check JS as modules (`node --check` on a `.js` file is too lenient here):
 - **Screens stay short and calm**: spacing over density; long help text goes in a sheet or a
   "more" link; labels must fit their box on a 390 px wide phone.
 - Menu colour (Settings → Appearance) themes the app via `--hl` / `--menu-bg`.
+- **American English** everywhere (owner): practice (never "practise"), analyze, color, center, canceled, license,
+  in the app, emails, notifications and course pages. Changing a spoken sentence means recording it again (Adam and Matilda).
+- **Comparisons are colour-coded** (owner): better in green, worse in red, the same in yellow (`trend(gain)` + `trendMark`,
+  classes `up` / `down` / `same`), in every before/after table.
 - **No long dashes (—)** anywhere in the app, its texts, emails or launch material (owner's rule). Use a colon,
   a comma or a full stop instead. (En dashes in ranges like "15–20 min" are fine.)
 
@@ -62,6 +66,11 @@ A day that is done opens in review (`reviewMode`, owner): a "Day N is complete: 
 "Say it" buttons hidden, choices and sliders locked, listening (players, Slow voice) still works, and a sticky
 Previous · n/N · Next bar instead of Continue (the last step's Next is Done → Course). The Boss result's "Redo" links
 and the Speak Later card on Today (a Leader Line still to say) open a step with `/redo` (`#/day/N/i/redo`), the only ways to record again in a finished day; a Leader Line still owed also gets a "Say it now" button in review.
+
+## Leader Studio: one speech a week
+
+The end of every day shows "Leader Studio · speech of Week N" (`weekSpeechCard`): Week N suggests `SPEECHES[N-1]`; once it's
+done, the next speech not done yet as a bonus; nothing when all are done or the speech is locked (free trial).
 
 ## Practice points limit
 

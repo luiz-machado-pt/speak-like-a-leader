@@ -11,7 +11,7 @@ export const DAY2_READ =
   "Good afternoon, everyone, and thank you for your patience while we prepared these numbers. Thank you for joining this quarterly review. I'd like to walk you through three topics: our results, our challenges, and our priorities for the next quarter. First, the results. Our customer satisfaction score reached eighty-seven percent, the highest in two years. We delivered twelve projects, and ten of them finished on time. Second, the challenges. Our support team is still too small for the number of requests we receive, and our reporting tools are slow. These problems affect our clients every day. Third, our priorities. We will hire two new support specialists, we will replace the reporting tool before March, and we will review every delayed project with the client. Let me be clear: these priorities are realistic, they are funded, and each one has an owner. Thank you. What questions do you have?";
 
 export const DAY3_READ =
-  "Thanks for waiting for this update. Here's where we are. Last week, our team finished the first phase of the migration. We tested forty interfaces, fixed eleven defects, and delivered the final report on Friday. On Monday, we asked the business users for feedback. They liked the new screens, but they reported two problems with the invoices. We analysed both problems, changed the configuration, and solved them in less than a day. One correction: I sent the wrong test file last week. That's on me, and the correct one is in your inbox. On Wednesday, the steering committee approved the budget for phase two. We also signed the contract with the new vendor, and we started the training plan. Overall, the project moved faster than expected. Costs dropped by four percent, and the risks decreased. These are the next steps: we will prepare the test plan, we will book the go-live weekend, and we will update the stakeholders every Thursday. Thanks for your time.";
+  "Thanks for waiting for this update. Here's where we are. Last week, our team finished the first phase of the migration. We tested forty interfaces, fixed eleven defects, and delivered the final report on Friday. On Monday, we asked the business users for feedback. They liked the new screens, but they reported two problems with the invoices. We analyzed both problems, changed the configuration, and solved them in less than a day. One correction: I sent the wrong test file last week. That's on me, and the correct one is in your inbox. On Wednesday, the steering committee approved the budget for phase two. We also signed the contract with the new vendor, and we started the training plan. Overall, the project moved faster than expected. Costs dropped by four percent, and the risks decreased. These are the next steps: we will prepare the test plan, we will book the go-live weekend, and we will update the stakeholders every Thursday. Thanks for your time.";
 
 // Mouth Gym: the voice says `say` (shown on screen word for word), then the learner does it during a visible countdown:
 // `reps` rounds of `secs` seconds (a chime between rounds). Repeat-after-me lines have their gaps inside `say` ([w:ms]).
@@ -169,7 +169,7 @@ export const WEEK1 = [
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 150, target: 90, title: "Before anything else, let's hear you", title_pt: "Antes de tudo, vamos ouvir você", baseline: "free" },
       { type: "learn", title: "Record. Review. Repeat.", title_pt: "Grave. Revise. Repita.", cards: [
-        "Great communicators are not born. They practise, and they listen to themselves.",
+        "Great communicators are not born. They practice, and they listen to themselves.",
         "Your accent is part of who you are. You don't need to lose it. But your listener should never have to work hard to understand you.",
         "You'll review every recording in three ways: with your ears (just listen), with your eyes (later, on video), and with the text (what the machine understood)."
       ], cards_pt: [
@@ -240,7 +240,7 @@ export const WEEK1 = [
       examples: [
         "Here's where we are. Last week, we finished [task|the user tests] and delivered [result|the first version] to [who|the sales team]. We also asked [who|our pilot users] for feedback, and they suggested [suggestion|a simpler menu], so we changed [what|the home screen]. On Wednesday, we tested [what|the payment flow] and fixed [number|five] issues. One risk remains: [risk|the supplier may deliver late]. To reduce it, we decided to [action|order the parts this week]. Overall, we moved [faster or slower|faster] than planned, because [reason|the team worked very well together]. The next steps are clear: first, [step one|finish the training]; second, [step two|update the user guide]; and finally, [step three|launch to all users] by [date|the end of the month]. Let me know if you need more details.",
         "Last week, we reached an important milestone. We launched [what|the new mobile app] for [number|ten thousand] users in [where|Mexico]. Before the launch, we tested [what|every screen], trained [number|forty] people, and fixed [number|twelve] issues. The launch itself started at [time|eight in the morning] and finished [on time or early|on time]. Since then, users reported [feedback|only small problems], and we improved [what|the login page]. The numbers look good: [a key number|ninety percent of users logged in on day one]. Next, we will [next step|add two new features] by [date|March], and we will share a full report with the steering committee.",
-        "Last week, we had a problem with [system|the payment system]. On Monday morning, users reported [symptom|slow payments]. We analysed the cause, contacted [who|our supplier], and found that [cause|a server was full]. We fixed it in [number|three] hours and informed all the affected teams. After that, we reviewed the process and changed [process|the way we monitor our servers], so it won't happen again. We also added [new check or alert|an alert for full servers]. In total, the problem affected [number|two thousand] users for [time|half a day]. I want to thank [who|the support team] for their support. The next step is to [next step|test the new alert next week]."
+        "Last week, we had a problem with [system|the payment system]. On Monday morning, users reported [symptom|slow payments]. We analyzed the cause, contacted [who|our supplier], and found that [cause|a server was full]. We fixed it in [number|three] hours and informed all the affected teams. After that, we reviewed the process and changed [process|the way we monitor our servers], so it won't happen again. We also added [new check or alert|an alert for full servers]. In total, the problem affected [number|two thousand] users for [time|half a day]. I want to thank [who|the support team] for their support. The next step is to [next step|test the new alert next week]."
       ],
       wordBank: ["finished","launched","asked","started","decided","improved","delivered","fixed","reduced","signed"]
     },
@@ -284,7 +284,7 @@ export const WEEK1 = [
         "Todo falante tem alguns sons que fazem quem ouve se esforçar mais. Normalmente, dois ou três.",
         "Não se trata de perder o sotaque. Trata-se dos poucos sons que mudam a palavra."
       ], repeat: [] },
-      { type: "sounds", title: "Practise your two sounds", title_pt: "Pratique seus dois sons" },
+      { type: "sounds", title: "Practice your two sounds", title_pt: "Pratique seus dois sons" },
       { type: "duel", title: "Machine Duel", title_pt: "Duelo com a máquina" },
       { type: "record", role: "hot", mode: "read", script: "SIGNATURE", seconds: 90, title: "Hot Take: slow on your two sounds", title_pt: "Improviso: devagar nos seus dois sons" },
       { type: "line" }
@@ -301,7 +301,7 @@ export const WEEK1 = [
       { type: "gym" },
       { type: "learn", title: "Find the star syllable", title_pt: "Encontre a sílaba-estrela", cards: [
         "In English, every word has a star syllable: longer, louder, higher. The others become small and quick.",
-        "Many languages give the small syllables more weight than English does. And if the star is in the wrong place, people may not recognise the word.",
+        "Many languages give the small syllables more weight than English does. And if the star is in the wrong place, people may not recognize the word.",
         "Tap your knee on the star while you say each word."
       ], cards_pt: [
         "Em inglês, toda palavra tem uma sílaba-estrela: mais longa, mais alta, mais aguda. As outras ficam pequenas e rápidas.",

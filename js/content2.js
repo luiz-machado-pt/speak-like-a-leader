@@ -206,7 +206,7 @@ export const WEEKS234 = [
 
   // ======================= WEEK 3 · LEADER LANGUAGE =======================
   { day: 13, week: 3, label: "Day 11", title: "Thanks, Not Sorry", focus: "sorry", minutes: 17, title_pt: "Agradeça, não peça desculpas",
-    summary: "Replace shrinking apologies with gratitude. Apologise properly when it's real.", summary_pt: "Troque os pedidos de desculpa que diminuem você por gratidão. Peça desculpas de verdade quando o erro for real.",
+    summary: "Replace shrinking apologies with gratitude. Apologize properly when it's real.", summary_pt: "Troque os pedidos de desculpa que diminuem você por gratidão. Peça desculpas de verdade quando o erro for real.",
     prompt: { text: "You arrive 5 minutes late to a client meeting. Open the meeting without a shrinking “sorry”. Aim for about 45–60 seconds.", text_pt: "Você chega 5 minutos atrasado a uma reunião com um cliente. Abra a reunião sem um “sorry” que diminui você. Tente falar de 45 a 60 segundos.", starter: "Thanks for waiting, everyone.",
       frame: ["Thanks", "Purpose", "First topic"], frame_pt: ["Agradecimento", "Objetivo", "Primeiro tópico"],
       suggestions: ["Traffic, 5 minutes late", "Your previous meeting ran over", "Tech problem on a video call"], suggestions_pt: ["Trânsito, 5 minutos de atraso", "Sua reunião anterior atrasou", "Problema técnico numa videochamada"],
@@ -389,7 +389,7 @@ export const WEEKS234 = [
       { type: "line" }
     ] },
   { day: 20, week: 4, label: "Day 17", title: "Steer the Meeting", focus: "steer", minutes: 18, title_pt: "Conduza a reunião",
-    summary: "Redirect, keep time, invite quiet voices, manage the talker, summarise.", summary_pt: "Redirecione, controle o tempo, dê voz a quem está quieto, contenha quem fala demais, resuma.",
+    summary: "Redirect, keep time, invite quiet voices, manage the talker, summarize.", summary_pt: "Redirecione, controle o tempo, dê voz a quem está quieto, contenha quem fala demais, resuma.",
     prompt: { text: "Your meeting is going off-topic and you have 10 minutes left. Bring it back and get a decision. Aim for about 45 seconds.", text_pt: "Sua reunião está saindo do assunto e faltam 10 minutos. Traga a conversa de volta e chegue a uma decisão. Tente falar cerca de 45 segundos.", starter: "Great point. Let's park that.",
       frame: ["Acknowledge", "Redirect + time", "Invite the next voice"], frame_pt: ["Reconheça", "Redirecione + tempo", "Convide a próxima voz"],
       suggestions: ["Colleagues are discussing lunch plans", "Two people are debating a detail", "One person has talked for 5 minutes"], suggestions_pt: ["Os colegas estão combinando o almoço", "Duas pessoas discutem um detalhe", "Uma pessoa fala há 5 minutos"],
