@@ -1286,7 +1286,7 @@ const trendMark = (t) => (t === "up" ? " ✓" : t === "down" ? " ✗" : " =");
 // One Leader Studio speech a week (owner): Week N suggests speech N; once it's done, the next one not done yet, as a bonus.
 // Shown at the end of every day, so the learner always knows which speech belongs to this week.
 function weekSpeechCard(week) {
-  if (!week) return "";
+  if (!week || TRV) return ""; // Traveler has no Leader Studio
   const st = studioState(), own = SPEECHES[week - 1];
   const sp = own && !st[own.id]?.done ? own : SPEECHES.find((x) => !st[x.id]?.done);
   if (!sp) return "";
