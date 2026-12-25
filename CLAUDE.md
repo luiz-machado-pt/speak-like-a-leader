@@ -60,6 +60,12 @@ A day with a First Take and a Hot Take shows them side by side with what changed
 play, never a comparison or "no Hot Take yet".
 Speak Drill tries are temporary practice clips and are not listed.
 
+While a recording is checked, the recording box shows an overlay ("Listening to what you said…", `processBlob` wraps
+`processInner`), the same look as "Converting to audio…" on text boxes (`.gover`).
+"What the machine heard" marks every point to work on in the text (`annotatedTranscript`, owner): how each sentence ended
+(↘ fell, → flat, ↗ up, "faded"; `voiceMeter` endings carry their time `t`, placed on the nearest sentence end at the same
+share of the speaking time; older recordings have no times), fillers in red, weak words wavy orange, with a "To work on" list.
+
 ## Finished days are read only
 
 A day that is done opens in review (`reviewMode`, owner): a "Day N is complete: review only" note, recorders and

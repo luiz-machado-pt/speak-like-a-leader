@@ -283,7 +283,7 @@ export function voiceMeter(samples16k) {
     if (last.length >= 2 && before.length >= 2) { const delta = mean(last) - mean(before); dir = delta < -0.8 ? "down" : delta > 0.8 ? "up" : "flat"; }
     const phraseRms = mean(p.fr.map((f) => f.rms)), endRms = mean(p.fr.filter((f) => f.t >= p.e - 0.3).map((f) => f.rms));
     const endDb = +(20 * Math.log10(endRms / phraseRms)).toFixed(1);
-    return { dir, endDb, strong: endDb > -6 };
+    return { dir, endDb, strong: endDb > -6, t: +p.e.toFixed(2) }; // t: when the phrase ended (s), to place it in the transcript
   });
   const n = endings.length || 1;
   const loud = sorted.filter((v) => v > thr);
@@ -294,7 +294,8 @@ export function voiceMeter(samples16k) {
     strongEnds: Math.round((endings.filter((e) => e.strong).length / n) * 100),
     lastDir: endings.length ? endings[endings.length - 1].dir : "flat",
     lastStrong: endings.length ? endings[endings.length - 1].strong : true,
-    volumeDb: loud.length ? +(20 * Math.log10(loud[Math.floor(loud.length / 2)])).toFixed(1) : null
+    volumeDb: loud.length ? +(20 * Math.log10(loud[Math.floor(loud.length / 2)])).toFixed(1) : null,
+    start: phrases.length ? +phrases[0].s.toFixed(2) : 0, end: phrases.length ? +phrases[phrases.length - 1].e.toFixed(2) : 0, // speech from … to … (s)
   };
 }
 

@@ -419,6 +419,22 @@ onProgress((m) => {
 
 // Decode → analyse → transcribe. Returns { sound, text, error }
 async function processBlob(blob, statusEl, opts = {}) {
+  // While the recording is checked, the recording box shows an overlay (like "Converting to audio…" on text boxes)
+  const recBox = opts.box || (statusEl && (statusEl.previousElementSibling?.matches?.("[data-recbox]") ? statusEl.previousElementSibling : statusEl.parentElement?.querySelector?.("[data-recbox]")));
+  if (!recBox?.isConnected) return processInner(blob, statusEl, opts);
+  const ov = document.createElement("div"); ov.className = "gover recover"; ov.setAttribute("role", "status");
+  ov.innerHTML = `<span class="spinner"></span><b data-ovt>${L("Analyzing your voice…", "Analisando sua voz…")}</b><span class="small" data-ovsub></span>`;
+  recBox.classList.add("hasover"); recBox.append(ov);
+  const set = (h) => {
+    const t = h.replace(/<span class="spinner"><\/span>\s*/, "");
+    const listening = /data-dlprog/.test(t);
+    ov.querySelector("[data-ovt]").innerHTML = listening ? L("Listening to what you said…", "Ouvindo o que você disse…") : t;
+    ov.querySelector("[data-ovsub]").innerHTML = listening ? `<span data-dlprog>${S.profile.modelReady ? "" : L("The first time can take a minute", "Na primeira vez pode levar um minuto")}</span>` : "";
+  };
+  try { return await processInner(blob, { set innerHTML(h) { set(h); } }, opts); }
+  finally { ov.remove(); recBox.classList.remove("hasover"); if (statusEl && /spinner/.test(statusEl.innerHTML)) statusEl.innerHTML = ""; }
+}
+async function processInner(blob, statusEl, opts = {}) {
   const set = (h) => statusEl && (statusEl.innerHTML = h);
   set(`<span class="spinner"></span> ${L("Analyzing your voice…", "Analisando sua voz…")}`);
   let samples, sound;
@@ -1211,6 +1227,58 @@ function twisters() {
     ${freeOnes}${open ? "" : upsell + lockedOnes}`, { tab: "home" });
   app.querySelectorAll("[data-twset]").forEach((b) => (b.onclick = () => { S.profile.twSet = b.dataset.twset; persist(); twisters(); }));
   set.items.forEach((t, i) => { if (isFree(i)) wireRepeat([t.text], `tw-${setId}-${i}-`); });
+}
+// The transcript with every point to work on marked where it happened (owner): how each sentence ended
+// (fell, stayed flat, went up, faded), fillers and weak words. Endings are placed by time: each phrase's end
+// (voiceMeter) is matched to the nearest sentence end, at the same share of the speaking time.
+const FILLER_WORDS = ["um", "uh", "erm", "er", "ah", "hmm"], FILLER_PHRASES2 = ["you know", "i mean", "kind of", "sort of"];
+function annotatedTranscript(text, m) {
+  const vm = m?.vm, toks = String(text || "").split(/(\s+)/), words = [];
+  toks.forEach((t, i) => { if (/\S/.test(t)) words.push(i); });
+  if (!words.length) return "";
+  const norm = (w) => w.toLowerCase().replace(/[^a-z']/g, "");
+  const cls = {}; // token index → classes
+  const add = (ti, c) => (cls[ti] = (cls[ti] || []).concat(c));
+  // fillers
+  words.forEach((ti, k) => { if (FILLER_WORDS.includes(norm(toks[ti]))) add(ti, "f-fill"); });
+  for (const ph of FILLER_PHRASES2) { const n = ph.split(" ").length; for (let k = 0; k + n <= words.length; k++) if (words.slice(k, k + n).map((ti) => norm(toks[ti])).join(" ") === ph) words.slice(k, k + n).forEach((ti) => add(ti, "f-fill")); }
+  // weak words (power language)
+  for (const f of m.powerFlags || []) { const pw = f.phrase.toLowerCase().split(/\s+/).map(norm).filter(Boolean); if (!pw.length || /×/.test(f.phrase)) continue;
+    for (let k = 0; k + pw.length <= words.length; k++) if (pw.every((w, j) => norm(toks[words[k + j]]) === w)) words.slice(k, k + pw.length).forEach((ti) => add(ti, "f-weak")); }
+  // endings → sentence ends
+  const ends = {}; let placed = 0;
+  const endsAt = words.map((ti, k) => (/[.!?]["”']?$/.test(toks[ti]) || k === words.length - 1 ? k : -1)).filter((k) => k >= 0);
+  if (vm?.endings?.length && vm.end > vm.start && vm.endings.every((e) => e.t != null)) {
+    for (const e of vm.endings) {
+      const at = ((e.t - vm.start) / (vm.end - vm.start)) * (words.length - 1);
+      let best = -1, dist = 1e9;
+      for (const k of endsAt) { const d = Math.abs(k - at); if (d < dist && ends[k] == null) { dist = d; best = k; } }
+      if (best >= 0 && dist <= Math.max(4, words.length * 0.08)) { ends[best] = e; placed++; }
+    }
+  }
+  const mark = (e) => {
+    const dir = e.dir === "down" ? ["e-down", "↘", L("fell", "caiu")] : e.dir === "up" ? ["e-up", "↗", L("went up", "subiu")] : ["e-flat", "→", L("stayed flat", "ficou reto")];
+    return ` <span class="emark ${dir[0]}${e.strong ? "" : " e-fade"}" title="${dir[2]}${e.strong ? "" : ", " + L("faded", "sumiu")}">${dir[1]}${e.strong ? "" : "<small>" + L("faded", "sumiu") + "</small>"}</span>`;
+  };
+  const html = toks.map((t, i) => {
+    if (!/\S/.test(t)) return t;
+    const k = words.indexOf(i), c = cls[i];
+    const w = c ? `<span class="${[...new Set(c)].join(" ")}">${esc(t)}</span>` : esc(t);
+    return w + (ends[k] ? mark(ends[k]) : "");
+  }).join("");
+  const nFill = Object.values(cls).filter((c) => c.includes("f-fill")).length, nWeak = Object.values(cls).filter((c) => c.includes("f-weak")).length;
+  const es = Object.values(ends), notDown = es.filter((e) => e.dir !== "down").length, faded = es.filter((e) => !e.strong).length;
+  const todo = [];
+  if (notDown) todo.push(L(`${notDown} sentence end${notDown > 1 ? "s" : ""} didn't fall (→ ↗): say the last word lower, like a full stop`, `${notDown} ${notDown > 1 ? "finais" : "final"} de frase não ca${notDown > 1 ? "íram" : "iu"} (→ ↗): diga a última palavra mais grave, como um ponto final`));
+  if (faded) todo.push(L(`${faded} faded at the end: keep the volume up to the last word`, `${faded} sumi${faded > 1 ? "ram" : "u"} no final: mantenha o volume até a última palavra`));
+  if (nFill) todo.push(L(`${nFill} filler${nFill > 1 ? "s" : ""}: pause in silence instead`, `${nFill} vício${nFill > 1 ? "s" : ""} de linguagem: faça uma pausa em silêncio`));
+  if (nWeak) todo.push(L(`Weak words, marked in orange: say it directly`, `Palavras fracas, marcadas em laranja: diga de forma direta`));
+  const legend = [placed ? `<span class="emark e-down">↘</span> ${L("fell (good)", "caiu (bom)")}` : "", placed ? `<span class="emark e-flat">→</span> ${L("flat", "reto")}` : "", placed ? `<span class="emark e-up">↗</span> ${L("went up", "subiu")}` : "", nFill ? `<span class="f-fill">${L("filler", "vício")}</span>` : "", nWeak ? `<span class="f-weak">${L("weak words", "palavras fracas")}</span>` : ""].filter(Boolean).join(" · ");
+  return `<div class="card outline annot"><span class="label">${L("What the machine heard", "O que a máquina ouviu")}</span>
+    ${todo.length ? `<div class="annottodo"><b>${L("To work on", "Para trabalhar")}</b><ul>${todo.map((x) => `<li>${x}</li>`).join("")}</ul></div>` : placed ? `<p class="small" style="margin:0"><b>${L("Every sentence ended well.", "Todas as frases terminaram bem.")}</b></p>` : ""}
+    ${legend ? `<p class="small muted annotlegend">${legend}</p>` : ""}
+    <p class="annottext">“${html}”</p>
+    ${vm?.endings?.length && !placed ? `<p class="small muted" style="margin:0">${L("Sentence endings are marked on recordings made from now on.", "Os finais de frase são marcados nas gravações feitas a partir de agora.")}</p>` : ""}</div>`;
 }
 // Comparisons (owner): better in green, worse in red, the same in yellow. Pass how much it improved (>0 better).
 const trend = (gain) => (gain > 0 ? "up" : gain < 0 ? "down" : "same");
@@ -2258,7 +2326,8 @@ function stepRecord(day, idx, step) {
         ${cold ? playerHTML(cold.clipId, L("Round 1", "Rodada 1")) : base?.clipId ? playerHTML(base.clipId, L("Day 1", "Dia 1")) : ""}${playerHTML(res.clipId, cold ? L("Round 2", "Rodada 2") : L("Your recording", "Sua gravação"))}
         <p class="small muted">${L("<b>Ear review:</b> play it with your phone face down. Would you follow this speaker?", "<b>Revisão de ouvido:</b> toque a gravação com o celular virado para baixo. Você seguiria essa pessoa falando?")}</p>
         ${script ? `<div class="card outline"><span class="label">${L("What the machine missed", "O que a máquina não entendeu")}</span>${missed.size ? `<p class="small muted" style="margin:2px 0 6px">${L("Tap a marked word to hear how it sounds.", "Toque numa palavra marcada para ouvir como se fala.")}</p>` : ""}<p class="script" style="font-size:15px">${marked}</p></div>`
-          : res.transcript ? `<div class="card outline"><span class="label">${L("What the machine heard", "O que a máquina ouviu")}</span><p>“${esc(res.transcript)}”</p></div>` : ""}
+          : ""}
+        ${res.transcript ? annotatedTranscript(res.transcript, m) : ""}
         <div class="row"><span class="small muted">${L("Was the coach helpful?", "O coach ajudou?")}</span><button class="btn small ghost" data-vote="up">${L("Yes", "Sim")}</button><button class="btn small ghost" data-vote="down">${L("No", "Não")}</button></div>`,
         (sh) => { wirePlayers(sh); wireWordSay(sh, script); sh.querySelectorAll("[data-vote]").forEach((b) => (b.onclick = () => { res.coachVote = b.dataset.vote; persist(); toast(L("Thanks, noted", "Obrigado, anotado")); })); });
     };
@@ -3163,7 +3232,7 @@ function takeDetails(day, r, label, idx) {
     <div class="card outline"><p class="small" style="margin:0"><b>${L("Well done:", "Muito bem:")}</b> ${esc(c.strength)}</p><p class="small" style="margin:6px 0 0"><b>${L("One fix:", "Um ajuste:")}</b> ${esc(c.fix)}</p></div>
     ${playerHTML(r.clipId, L("Your recording", "Sua gravação"))}
     ${missed.length ? `<div class="card outline"><span class="label">${L("Words the machine missed", "Palavras que a máquina não entendeu")}</span><div class="chips">${missed.slice(0, 30).map((w) => `<span class="chip miss">${esc(w)}</span>`).join("")}</div></div>` : ""}
-    ${r.transcript ? `<div class="card outline"><span class="label">${L("What the machine heard", "O que a máquina ouviu")}</span><p style="margin:0">“${esc(r.transcript)}”</p></div>` : ""}
+    ${r.transcript ? annotatedTranscript(r.transcript, m) : ""}
     ${idx >= 0 ? `<a class="btn ghost block" href="#/day/${day}/${idx}">${L("Open this step", "Abrir esta etapa")} ›</a>` : ""}`, (sh, close) => { wirePlayers(sh); sh.querySelector("a.btn")?.addEventListener("click", () => close()); });
 }
 function progress() {
