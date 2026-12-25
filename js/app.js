@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "24.8";
+export const APP_VERSION = "24.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1232,7 +1232,7 @@ function twisters() {
 // (fell, stayed flat, went up, faded), fillers and weak words. Endings are placed by time: each phrase's end
 // (voiceMeter) is matched to the nearest sentence end, at the same share of the speaking time.
 const FILLER_WORDS = ["um", "uh", "erm", "er", "ah", "hmm"], FILLER_PHRASES2 = ["you know", "i mean", "kind of", "sort of"];
-function annotatedTranscript(text, m) {
+function annotatedTranscript(text, m, opts = {}) {
   const vm = m?.vm, toks = String(text || "").split(/(\s+)/), words = [];
   toks.forEach((t, i) => { if (/\S/.test(t)) words.push(i); });
   if (!words.length) return "";
@@ -1263,21 +1263,25 @@ function annotatedTranscript(text, m) {
   const html = toks.map((t, i) => {
     if (!/\S/.test(t)) return t;
     const k = words.indexOf(i), c = cls[i];
-    const w = c ? `<span class="${[...new Set(c)].join(" ")}">${esc(t)}</span>` : esc(t);
+    const miss = opts.missed?.has(k);
+    const w = miss ? `<span class="miss" role="button" tabindex="0" data-wsay="${k}" aria-label="${L(`Hear "${esc(t)}"`, `Ouvir "${esc(t)}"`)}">${esc(t)}</span>`
+      : c ? `<span class="${[...new Set(c)].join(" ")}">${esc(t)}</span>` : esc(t);
     return w + (ends[k] ? mark(ends[k]) : "");
   }).join("");
   const nFill = Object.values(cls).filter((c) => c.includes("f-fill")).length, nWeak = Object.values(cls).filter((c) => c.includes("f-weak")).length;
   const es = Object.values(ends), notDown = es.filter((e) => e.dir !== "down").length, faded = es.filter((e) => !e.strong).length;
   const todo = [];
+  const nMiss = opts.missed?.size || 0;
+  if (nMiss) todo.push(L(`${nMiss} word${nMiss > 1 ? "s" : ""} the machine didn't catch, marked: tap to hear how ${nMiss > 1 ? "they sound" : "it sounds"}`, `${nMiss} palavra${nMiss > 1 ? "s" : ""} que a máquina não entendeu, marcada${nMiss > 1 ? "s" : ""}: toque para ouvir como se fala`));
   if (notDown) todo.push(L(`${notDown} sentence end${notDown > 1 ? "s" : ""} didn't fall (→ ↗): say the last word lower, like a full stop`, `${notDown} ${notDown > 1 ? "finais" : "final"} de frase não ca${notDown > 1 ? "íram" : "iu"} (→ ↗): diga a última palavra mais grave, como um ponto final`));
-  if (faded) todo.push(L(`${faded} faded at the end: keep the volume up to the last word`, `${faded} sumi${faded > 1 ? "ram" : "u"} no final: mantenha o volume até a última palavra`));
+  if (faded) todo.push(L(`${faded} sentence${faded > 1 ? "s" : ""} faded at the end: keep the volume up to the last word`, `${faded} frase${faded > 1 ? "s" : ""} sumi${faded > 1 ? "ram" : "u"} no final: mantenha o volume até a última palavra`));
   if (nFill) todo.push(L(`${nFill} filler${nFill > 1 ? "s" : ""}: pause in silence instead`, `${nFill} vício${nFill > 1 ? "s" : ""} de linguagem: faça uma pausa em silêncio`));
   if (nWeak) todo.push(L(`Weak words, marked in orange: say it directly`, `Palavras fracas, marcadas em laranja: diga de forma direta`));
-  const legend = [placed ? `<span class="emark e-down">↘</span> ${L("fell (good)", "caiu (bom)")}` : "", placed ? `<span class="emark e-flat">→</span> ${L("flat", "reto")}` : "", placed ? `<span class="emark e-up">↗</span> ${L("went up", "subiu")}` : "", nFill ? `<span class="f-fill">${L("filler", "vício")}</span>` : "", nWeak ? `<span class="f-weak">${L("weak words", "palavras fracas")}</span>` : ""].filter(Boolean).join(" · ");
-  return `<div class="card outline annot"><span class="label">${L("What the machine heard", "O que a máquina ouviu")}</span>
+  const legend = [nMiss ? `<span class="miss lg">${L("missed", "não entendida")}</span>` : "", placed ? `<span class="emark e-down">↘</span> ${L("fell (good)", "caiu (bom)")}` : "", placed ? `<span class="emark e-flat">→</span> ${L("flat", "reto")}` : "", placed ? `<span class="emark e-up">↗</span> ${L("went up", "subiu")}` : "", nFill ? `<span class="f-fill">${L("filler", "vício")}</span>` : "", nWeak ? `<span class="f-weak">${L("weak words", "palavras fracas")}</span>` : ""].filter(Boolean).join(" · ");
+  return `<div class="card outline annot"><span class="label">${opts.label || L("What the machine heard", "O que a máquina ouviu")}</span>
     ${todo.length ? `<div class="annottodo"><b>${L("To work on", "Para trabalhar")}</b><ul>${todo.map((x) => `<li>${x}</li>`).join("")}</ul></div>` : placed ? `<p class="small" style="margin:0"><b>${L("Every sentence ended well.", "Todas as frases terminaram bem.")}</b></p>` : ""}
     ${legend ? `<p class="small muted annotlegend">${legend}</p>` : ""}
-    <p class="annottext">“${html}”</p>
+    <p class="annottext script">${opts.missed ? html : `“${html}”`}</p>
     ${vm?.endings?.length && !placed ? `<p class="small muted" style="margin:0">${L("Sentence endings are marked on recordings made from now on.", "Os finais de frase são marcados nas gravações feitas a partir de agora.")}</p>` : ""}</div>`;
 }
 // Comparisons (owner): better in green, worse in red, the same in yellow. Pass how much it improved (>0 better).
@@ -2282,7 +2286,7 @@ function stepRecord(day, idx, step) {
     const okChecks = m.checks?.filter((k) => k.ok).length;
     const headline = m.match != null ? L(`${m.match}% understood`, `${m.match}% entendido`) : step.buzzer ? L(`${Math.max(0, 100 - 5 * (m.fillers || 0))} Filler Buzzer points`, `${Math.max(0, 100 - 5 * (m.fillers || 0))} pontos no Filler Buzzer`) : m.checks?.length ? L(`Structure ${okChecks}/${m.checks.length}`, `Estrutura ${okChecks}/${m.checks.length}`) : L(`${Math.round(m.speakSeconds)} seconds of speaking`, `${Math.round(m.speakSeconds)} segundos de fala`);
     const delta = ref && m.match != null && ref.metrics.match != null ? ` <span class="chip on">${m.match - ref.metrics.match >= 0 ? "+" : ""}${m.match - ref.metrics.match} vs ${cold ? L("Round 1", "Rodada 1") : L("Day 1", "Dia 1")}</span>` : "";
-    const k3 = showPower ? `<div><b>${m.power}</b><span>${L("power language", "linguagem de poder")}</span></div>` : showVoice ? `<div><b>${vm.falling}%</b><span>${L("falling endings", "finais descendentes")}</span></div>` : D.focus === "endings" ? `<div><b>${m.pastVerbs?.length ?? 0}</b><span>${L("past verbs heard", "verbos no passado ouvidos")}</span></div>` : `<div><b>${Math.round(m.speakSeconds)}s</b><span>${L("speaking", "falando")}</span></div>`;
+    const k3 = showPower ? `<div><b>${m.power}</b><span>${L("power language", "linguagem de poder")}</span></div>` : showVoice ? `<div><b>${vm.falling}%</b><span>${L("of sentences ended lower", "das frases terminaram mais grave")}</span></div>` : D.focus === "endings" ? `<div><b>${m.pastVerbs?.length ?? 0}</b><span>${L("past verbs heard", "verbos no passado ouvidos")}</span></div>` : `<div><b>${Math.round(m.speakSeconds)}s</b><span>${L("speaking", "falando")}</span></div>`;
     if (res.pending) {
       q("[data-out]").innerHTML = `<div class="resultcard">
         <span class="label">${L("Recording saved", "Gravação salva")}</span>
@@ -2314,11 +2318,12 @@ function stepRecord(day, idx, step) {
       let wi = -1, k = 0; // each missed word can be tapped to hear the course voice say it
       // only the places that were missed (older results only know which words, so every copy of them is marked)
       const isMiss = (t) => { const w = words(t), hit = at ? w.some((_, j) => at.has(k + j)) : missed.has(w[0]); k += w.length; return hit; };
-      const marked = script ? script.split(/(\s+)/).map((t) => { if (/\S/.test(t)) wi++; return /\S/.test(t) && isMiss(t) ? `<span class="miss" role="button" tabindex="0" data-wsay="${wi}" aria-label="${L(`Hear "${esc(t)}"`, `Ouvir "${esc(t)}"`)}">${esc(t)}</span>` : esc(t); }).join("") : "";
+      const missedSet = new Set(); // word positions (in the text on screen) the machine didn't catch
+      const marked = script ? script.split(/(\s+)/).map((t) => { if (/\S/.test(t)) wi++; return /\S/.test(t) && isMiss(t) && missedSet.add(wi) ? `<span class="miss" role="button" tabindex="0" data-wsay="${wi}" aria-label="${L(`Hear "${esc(t)}"`, `Ouvir "${esc(t)}"`)}">${esc(t)}</span>` : esc(t); }).join("") : "";
       openSheet(L("Details", "Detalhes"), `
         ${m.checks?.length ? `<div class="card outline"><span class="label">${L("Structure check", "Checagem de estrutura")}</span>${m.checks.map((k) => `<div class="row"><span class="chip ${k.ok ? "on" : "miss"}">${k.ok ? "✓" : "–"}</span><span>${esc(checkLabel(k.label))}</span></div>`).join("")}</div>` : ""}
         <div class="metrics"><div class="metric"><span>${L("Pace", "Ritmo")}</span><b>${m.wpm || "–"}</b><span>${L("words per minute", "palavras por minuto")}</span></div><div class="metric"><span>${L("Fillers", "Vícios de linguagem")}</span><b>${num(m.fillersPerMin)}</b><span>${L("per minute", "por minuto")}</span></div><div class="metric"><span>${L("Speaking", "Fala")}</span><b>${Math.round(m.speakSeconds)}s</b><span>${L("out loud", "em voz alta")}</span></div></div>
-        ${showVoice ? `<div class="metrics"><div class="metric"><span>${L("Melody", "Melodia")}</span><b>${vm.melody}</b><span>${L("semitones", "semitons")}</span></div><div class="metric"><span>${L("Falling endings", "Finais descendentes")}</span><b>${vm.falling}%</b><span>${L("of sentences", "das frases")}</span></div><div class="metric"><span>${L("Strong endings", "Finais fortes")}</span><b>${vm.strongEnds}%</b><span>${L("no fading", "sem enfraquecer")}</span></div></div>` : ""}
+        ${showVoice ? `<div class="metrics"><div class="metric"><span>${L("Melody", "Melodia")}</span><b>${vm.melody}</b><span>${L("semitones", "semitons")}</span></div><div class="metric"><span>${L("Pitch at the end", "Tom no final")}</span><b>${vm.falling}%</b><span>${L("of sentences went down", "das frases desceram")}</span></div><div class="metric"><span>${L("Volume at the end", "Volume no final")}</span><b>${vm.strongEnds}%</b><span>${L("of sentences kept it up", "das frases mantiveram")}</span></div></div>` : ""}
         ${showPower && m.powerFlags?.length ? `<div class="card outline"><span class="label">${L("Words that made you sound smaller", "Palavras que diminuíram você")}</span><div class="chips">${m.powerFlags.map((f) => `<span class="chip miss">${esc(f.phrase)} · ${esc(catLabel(f.cat))}</span>`).join("")}</div></div>` : ""}
         ${ref ? `<div class="card outline"><span class="label">${cold ? L("Round 1 → Round 2", "Rodada 1 → Rodada 2") : L("Day 1 → today", "Dia 1 → hoje")}</span><div class="cmp">
           ${ref.metrics.match != null && m.match != null ? `<div><span>${L("Machine Match", "Entendimento da máquina")}</span><span><s>${ref.metrics.match}%</s><b class="${trend(m.match - ref.metrics.match)}">${m.match}%${trendMark(trend(m.match - ref.metrics.match))}</b></span></div>` : ""}
@@ -2328,9 +2333,7 @@ function stepRecord(day, idx, step) {
           ${showPower && ref.metrics.power != null ? `<div><span>${L("Power language", "Linguagem de poder")}</span><span><s>${ref.metrics.power}</s><b class="${trend(m.power - ref.metrics.power)}">${m.power}${trendMark(trend(m.power - ref.metrics.power))}</b></span></div>` : ""}</div></div>` : ""}
         ${cold ? playerHTML(cold.clipId, L("Round 1", "Rodada 1")) : base?.clipId ? playerHTML(base.clipId, L("Day 1", "Dia 1")) : ""}${playerHTML(res.clipId, cold ? L("Round 2", "Rodada 2") : L("Your recording", "Sua gravação"))}
         <p class="small muted">${L("<b>Ear review:</b> play it with your phone face down. Would you follow this speaker?", "<b>Revisão de ouvido:</b> toque a gravação com o celular virado para baixo. Você seguiria essa pessoa falando?")}</p>
-        ${script ? `<div class="card outline"><span class="label">${L("What the machine missed", "O que a máquina não entendeu")}</span>${missed.size ? `<p class="small muted" style="margin:2px 0 6px">${L("Tap a marked word to hear how it sounds.", "Toque numa palavra marcada para ouvir como se fala.")}</p>` : ""}<p class="script" style="font-size:15px">${marked}</p></div>`
-          : ""}
-        ${res.transcript ? annotatedTranscript(res.transcript, m) : ""}
+        ${script ? annotatedTranscript(script, m, { missed: missedSet, label: L("Your text: what to work on", "Seu texto: o que trabalhar") }) : res.transcript ? annotatedTranscript(res.transcript, m) : ""}
         <div class="row"><span class="small muted">${L("Was the coach helpful?", "O coach ajudou?")}</span><button class="btn small ghost" data-vote="up">${L("Yes", "Sim")}</button><button class="btn small ghost" data-vote="down">${L("No", "Não")}</button></div>`,
         (sh) => { wirePlayers(sh); wireWordSay(sh, script); sh.querySelectorAll("[data-vote]").forEach((b) => (b.onclick = () => { res.coachVote = b.dataset.vote; persist(); toast(L("Thanks, noted", "Obrigado, anotado")); })); });
     };
@@ -2346,7 +2349,7 @@ function wireWordSay(root, script) {
       el.classList.add("saying", "loading");
       const ok = await sayWord(script, +el.dataset.wsay, S.profile.voice);
       el.classList.remove("saying", "loading");
-      if (!ok) toast(L("This word's audio isn't available offline", "O áudio desta palavra não está disponível offline"));
+      if (ok !== true) toast(L(`Couldn't play this word (${ok || "?"}). Send a screenshot to support.`, `Não foi possível tocar esta palavra (${ok || "?"}). Envie um print para o suporte.`));
     };
     el.onclick = go; el.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go());
   });
@@ -3224,21 +3227,30 @@ function drawTakes(box) {
 
 // Score details of one saved recording (Progress → Your recordings): the result, the coach's note, the words the
 // machine missed and what it heard, with a link to the step itself (finished days open read only).
+// Positions (whitespace words of `script`) the machine didn't catch, with today's scoring rules
+function missedPositions(script, transcript, m = {}) {
+  const re = script && transcript ? align(script, transcript) : null;
+  const missed = new Set(re ? re.missed : m.missed || []), at = re ? new Set(re.missedAt) : m.missedAt ? new Set(m.missedAt) : null;
+  const out = new Set(); let wi = -1, k = 0;
+  for (const t of String(script || "").split(/\s+/).filter(Boolean)) { wi++; const w = words(t); if (at ? w.some((_, j) => at.has(k + j)) : missed.has(w[0])) out.add(wi); k += w.length; }
+  return out;
+}
 function takeDetails(day, r, label, idx) {
   const D = dayDef(day), m = r.metrics || {}, vm = m.vm;
   const c = coach(D.focus, m, null);
   const headline = m.match != null ? L(`${m.match}% understood`, `${m.match}% entendido`) : L(`${Math.round(m.speakSeconds || 0)} s of speaking`, `${Math.round(m.speakSeconds || 0)} s de fala`);
-  const missed = [...new Set(m.missed || [])];
+  const st = idx >= 0 ? dayDef(day).steps[idx] : null, script = st?.mode === "read" && st.script ? scriptFor(st.script) : "";
+  const missed = script ? [] : [...new Set(m.missed || [])];
   const metric = (name, val, unit) => `<div class="metric"><span>${name}</span><b>${val}</b><span>${unit}</span></div>`;
   openSheet(`${label} · ${L("Day", "Dia")} ${day}`, `
     <div><b style="font-family:var(--head);font-size:26px">${esc(headline)}</b>${r.at ? `<span class="small muted" style="display:block">${new Date(r.at).toLocaleDateString(L("en-GB", "pt-BR"), { day: "numeric", month: "long" })}</span>` : ""}</div>
     <div class="metrics">${metric(L("Pace", "Ritmo"), m.wpm || "–", L("words per minute", "palavras por minuto"))}${metric(L("Fillers", "Vícios de linguagem"), m.fillersPerMin != null ? num(m.fillersPerMin) : "–", L("per minute", "por minuto"))}${metric(L("Speaking", "Falando"), m.speakSeconds ? Math.round(m.speakSeconds) + " s" : "–", L("time", "tempo"))}</div>
-    ${vm || m.power != null ? `<div class="metrics">${vm ? metric(L("Melody", "Melodia"), vm.melody, L("semitones", "semitons")) + metric(L("Falling endings", "Finais descendentes"), vm.falling + "%", L("of sentences", "das frases")) : ""}${m.power != null ? metric(L("Power language", "Linguagem de poder"), m.power, L("score", "nota")) : ""}</div>` : ""}
+    ${vm || m.power != null ? `<div class="metrics">${vm ? metric(L("Melody", "Melodia"), vm.melody, L("semitones", "semitons")) + metric(L("Pitch at the end", "Tom no final"), vm.falling + "%", L("of sentences went down", "das frases desceram")) : ""}${m.power != null ? metric(L("Power language", "Linguagem de poder"), m.power, L("score", "nota")) : ""}</div>` : ""}
     <div class="card outline"><p class="small" style="margin:0"><b>${L("Well done:", "Muito bem:")}</b> ${esc(c.strength)}</p><p class="small" style="margin:6px 0 0"><b>${L("One fix:", "Um ajuste:")}</b> ${esc(c.fix)}</p></div>
     ${playerHTML(r.clipId, L("Your recording", "Sua gravação"))}
     ${missed.length ? `<div class="card outline"><span class="label">${L("Words the machine missed", "Palavras que a máquina não entendeu")}</span><div class="chips">${missed.slice(0, 30).map((w) => `<span class="chip miss">${esc(w)}</span>`).join("")}</div></div>` : ""}
-    ${r.transcript ? annotatedTranscript(r.transcript, m) : ""}
-    ${idx >= 0 ? `<a class="btn ghost block" href="#/day/${day}/${idx}">${L("Open this step", "Abrir esta etapa")} ›</a>` : ""}`, (sh, close) => { wirePlayers(sh); sh.querySelector("a.btn")?.addEventListener("click", () => close()); });
+    ${script ? annotatedTranscript(script, m, { missed: missedPositions(script, r.transcript, m), label: L("Your text: what to work on", "Seu texto: o que trabalhar") }) : r.transcript ? annotatedTranscript(r.transcript, m) : ""}
+    ${idx >= 0 ? `<a class="btn ghost block" href="#/day/${day}/${idx}">${L("Open this step", "Abrir esta etapa")} ›</a>` : ""}`, (sh, close) => { wirePlayers(sh); if (script) wireWordSay(sh, script); sh.querySelector("a.btn")?.addEventListener("click", () => close()); });
 }
 function progress() {
   const rs = allResults();

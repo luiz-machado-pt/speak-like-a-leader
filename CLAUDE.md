@@ -68,6 +68,9 @@ While a recording is checked, the recording box shows an overlay ("Listening to 
 "What the machine heard" marks every point to work on in the text (`annotatedTranscript`, owner): how each sentence ended
 (↘ fell, → flat, ↗ up, "faded"; `voiceMeter` endings carry their time `t`, placed on the nearest sentence end at the same
 share of the speaking time; older recordings have no times), fillers in red, weak words wavy orange, with a "To work on" list.
+For read-aloud recordings it is one box on the text itself ("Your text: what to work on"): missed words (tap to hear,
+`missedPositions`) and the ending marks together. The two ending cards are "Pitch at the end" (% of sentences that went down)
+and "Volume at the end" (% that kept it up): different measures, so never both called "endings".
 
 ## Finished days are read only
 
