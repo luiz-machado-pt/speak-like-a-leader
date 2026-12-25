@@ -50,7 +50,10 @@ denoiser (ScriptProcessor + 480-sample frames) cut tiny silent gaps into the voi
 
 `js/score.js` `words()` spells digits out (the speech model writes "91%", "40,000", "$15", "3:30", "2nd", years) so numbers
 said right are never "missed"; `align()` also returns `missedAt` (positions), and the details sheet marks only those places
-(re-checked from the transcript when it opens, so older results benefit too).
+(re-checked from the transcript when it opens, so older results benefit too). Tapping a marked word plays it from its
+sentence's recording (`sayWord`, word timings in words.json) through an `<audio>` element with the file as a blob, never
+Web Audio: on iPhone the silent switch mutes Web Audio, and files from the offline cache can't seek. Pause marks ([p], [P],
+[w:ms]) are never words to say: `words()` drops them, and lines show them as a pause sign (`pauseHTML`).
 Progress → Overview → "Your recordings" (owner's rule, whole course): every day with saved recordings (`takesDays`, `drawTakes`),
 in week tabs (always Weeks 1–4), then the 6 days of that week on one line; weeks and days without recordings are greyed out.
 The Day 1 tab is the starting line (`S.baseline.free` / `.read`: speaking freely, reading aloud); there is no separate card.
