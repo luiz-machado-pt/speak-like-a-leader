@@ -326,7 +326,7 @@ function earnTry(key) {
   S.tryDay.n[key] = n + 1; persist();
   return true;
 }
-const noPointsNote = () => toast(L(`Today's points for this one are in (${REWARDED_PER_DAY} tries a day). Keep practising: more points tomorrow.`, `Os pontos de hoje para este já foram (${REWARDED_PER_DAY} tentativas por dia). Continue treinando: mais pontos amanhã.`));
+const noPointsNote = () => toast(L(`Today's points for this one are in (${REWARDED_PER_DAY} tries a day). Keep practicing: more points tomorrow.`, `Os pontos de hoje para este já foram (${REWARDED_PER_DAY} tentativas por dia). Continue treinando: mais pontos amanhã.`));
 function addXP(n, kind = "lessons") { xpBy(); S.xpBy[kind] = (S.xpBy[kind] || 0) + n; S.xp += n; persist(); goalCheck(); }
 // Points by source. Learners from before this was kept get it rebuilt once from what is saved; what can't be traced
 // (extra tries, drills) is "earlier practice", so the parts always add up to the total.
@@ -420,7 +420,7 @@ onProgress((m) => {
 // Decode → analyse → transcribe. Returns { sound, text, error }
 async function processBlob(blob, statusEl, opts = {}) {
   const set = (h) => statusEl && (statusEl.innerHTML = h);
-  set(`<span class="spinner"></span> ${L("Analysing your voice…", "Analisando sua voz…")}`);
+  set(`<span class="spinner"></span> ${L("Analyzing your voice…", "Analisando sua voz…")}`);
   let samples, sound;
   try { samples = await decodeTo16k(blob); sound = analyse(samples); }
   catch (e) { return { error: L("Could not read the recording on this browser. Try Chrome or Safari.", "Não foi possível ler a gravação neste navegador. Tente o Chrome ou o Safari.") }; }
@@ -579,7 +579,7 @@ function mountRecorder(el, { max = 60, target = 0, label = L("Tap to record", "T
     rec.cancel(); rec = null; stopSpeech();
     cx.hidden = true; timer.textContent = "0:00"; tb.reset();
     btn.innerHTML = I.mic.replace('stroke="currentColor"', 'stroke="#fff"'); btn.setAttribute("aria-label", L("Start recording", "Começar a gravar"));
-    st.className = "small muted"; st.textContent = L("Cancelled. Tap to start again", "Cancelada. Toque para começar de novo");
+    st.className = "small muted"; st.textContent = L("Canceled. Tap to start again", "Cancelada. Toque para começar de novo");
     hist.fill(0); bars.forEach((b) => (b.style.height = "")); wave.classList.add("grey");
     onCancel?.();
   };
@@ -718,7 +718,7 @@ function wireCodeForm(root, after) {
     e.preventDefault();
     const v = f.querySelector("[data-codein]").value, msg = f.querySelector("[data-codemsg]");
     if (!v.trim()) { msg.className = "small bad"; msg.textContent = L("Type the code from your purchase email.", "Digite o código do e-mail da compra."); return; }
-    if (isValidCode(v) && isRevoked(v)) { msg.className = "small bad"; msg.textContent = L("This code was cancelled after a refund. Questions: support@sharp-answers.com", "Este código foi cancelado após um reembolso. Dúvidas: support@sharp-answers.com"); return; }
+    if (isValidCode(v) && isRevoked(v)) { msg.className = "small bad"; msg.textContent = L("This code was canceled after a refund. Questions: support@sharp-answers.com", "Este código foi cancelado após um reembolso. Dúvidas: support@sharp-answers.com"); return; }
     if (!isValidCode(v)) { msg.className = "small bad"; msg.textContent = L("That code doesn't work. Check the letters and try again.", "Esse código não funciona. Confira as letras e tente de novo."); return; }
     saveCode(v); toast(L("Full course unlocked", "Curso completo liberado")); after ? after() : route();
     codeOnline(v);
@@ -728,7 +728,7 @@ function wireCodeForm(root, after) {
 // it brings the saved progress back. Unlocking itself never waits for this: it works offline.
 async function codeOnline(code) {
   const r = await codeToAccount(code);
-  if (r?.revoked) { route(); toast(L("This code was cancelled after a refund. Questions: support@sharp-answers.com", "Este código foi cancelado após um reembolso. Dúvidas: support@sharp-answers.com"), 5000); }
+  if (r?.revoked) { route(); toast(L("This code was canceled after a refund. Questions: support@sharp-answers.com", "Este código foi cancelado após um reembolso. Dúvidas: support@sharp-answers.com"), 5000); }
   else if (r?.restored) { route(); toast(L("Progress restored", "Progresso recuperado"), 3500); }
 }
 function saveCode(v) { track("code_ok", true); S.license = { code: formatCode(v), at: new Date().toISOString() }; persist(); }
@@ -832,7 +832,7 @@ function infoPage(kind) {
       sec("Your data", P("The app saves everything on this phone first. To keep it safe and bring it back on another phone, it also keeps a copy online, linked to your email.")),
       sec("What is backed up online", P("Your email, first name, industry, progress, scores, the text of what you said (transcripts), your access code, and your two Day 1 recordings (so you can compare Day 1 with today on any phone). All your other recordings stay only on this phone. Tester notes are not uploaded.") + P("Where: Cloudflare (servers in the EU and the US). Why: backup and restore, nothing else. We don't sell or share it.")),
       sec("How long", P("Until you delete it. Accounts with no activity for 24 months are deleted.")),
-      sec("Emails", P("We email you what you ask for (a code to continue, your access code) and a short daily practice reminder, only on days you haven't practised yet, at the time you choose. Turn the reminder off any time in Settings → Daily reminder or with the link in the email. Weekly English tips only if you ticked the box; turn it off any time in Settings → Account and backup.")),
+      sec("Emails", P("We email you what you ask for (a code to continue, your access code) and a short daily practice reminder, only on days you haven't practiced yet, at the time you choose. Turn the reminder off any time in Settings → Daily reminder or with the link in the email. Weekly English tips only if you ticked the box; turn it off any time in Settings → Account and backup.")),
       sec("Phone notifications", P("Only if you turn them on in Settings → Daily reminder. Your phone gives us an anonymous address for the reminder (from Apple, Google or Mozilla); it is deleted when you turn the notification off or delete your data.")),
       sec("Weekly ranking", P("Only if you join (it's off unless you tick it): other learners see your nickname with your points this week. Never your email. You can change the name or leave any time in Settings → Account and backup; leaving removes you from the list at once. The weekly numbers are deleted with your account.")),
       sec("Usage numbers", P("To improve the course, the app counts a few anonymous steps (for example: Day 1 started, Day 3 finished, Buy tapped). Only daily totals are kept, with no name, email, ID or IP address, and nothing that identifies you. If the app hits an error, it sends a short technical report (the error, the screen, the phone type and app version), also without personal data, so we can fix it.")),
@@ -1015,7 +1015,7 @@ function pointsInfo() {
     <p class="small muted">${L("Points are the total of all your practice since you started. Your rank (Contributor → Voice → Presence → Leader) comes from passing each week's Boss Challenge, not from points.", "Os pontos são a soma de toda a sua prática desde o início. Seu nível (Contributor → Voice → Presence → Leader) vem de passar no Boss Challenge de cada semana, não dos pontos.")}</p>`);
 }
 function rowInfo() {
-  openSheet(L("Days in a row", "Dias seguidos"), `<p>${L("The number of days in a row you practised, in Speak or Listen mode. Miss a day and it starts again from 1.", "Quantos dias seguidos você praticou, no modo Falar ou Ouvir. Se pular um dia, a contagem volta para 1.")}</p><p class="small muted">${L("Practise a little every day: it's how speaking habits change.", "Pratique um pouco todo dia: é assim que os hábitos de fala mudam.")}</p>`);
+  openSheet(L("Days in a row", "Dias seguidos"), `<p>${L("The number of days in a row you practiced, in Speak or Listen mode. Miss a day and it starts again from 1.", "Quantos dias seguidos você praticou, no modo Falar ou Ouvir. Se pular um dia, a contagem volta para 1.")}</p><p class="small muted">${L("Practice a little every day: it's how speaking habits change.", "Pratique um pouco todo dia: é assim que os hábitos de fala mudam.")}</p>`);
 }
 
 function openFeedback() {
@@ -1212,6 +1212,26 @@ function twisters() {
   app.querySelectorAll("[data-twset]").forEach((b) => (b.onclick = () => { S.profile.twSet = b.dataset.twset; persist(); twisters(); }));
   set.items.forEach((t, i) => { if (isFree(i)) wireRepeat([t.text], `tw-${setId}-${i}-`); });
 }
+// Comparisons (owner): better in green, worse in red, the same in yellow. Pass how much it improved (>0 better).
+const trend = (gain) => (gain > 0 ? "up" : gain < 0 ? "down" : "same");
+const trendMark = (t) => (t === "up" ? " ✓" : t === "down" ? " ✗" : " =");
+// One Leader Studio speech a week (owner): Week N suggests speech N; once it's done, the next one not done yet, as a bonus.
+// Shown at the end of every day, so the learner always knows which speech belongs to this week.
+function weekSpeechCard(week) {
+  if (!week) return "";
+  const st = studioState(), own = SPEECHES[week - 1];
+  const sp = own && !st[own.id]?.done ? own : SPEECHES.find((x) => !st[x.id]?.done);
+  if (!sp) return "";
+  if (studioLocked("s", sp.id)) return "";
+  const bonus = sp !== own;
+  const ownDone = own && st[own.id]?.done;
+  return `<a class="card textcard weekspeech" href="#/studio/s/${sp.id}">
+    <div class="stack" style="gap:6px;min-width:0">
+      <span class="label">${bonus ? L(`Leader Studio · Week ${week} done ✓ · a bonus speech`, `Leader Studio · Semana ${week} feita ✓ · um discurso extra`) : L(`Leader Studio · speech of Week ${week}`, `Leader Studio · discurso da Semana ${week}`)}</span>
+      <b style="font-family:var(--head);font-size:18px">${esc(sp.speaker)}: ${esc(T(sp, "title"))}</b>
+      <span class="small">${bonus && ownDone ? L("You've done this week's speech. Want one more?", "Você já fez o discurso desta semana. Quer mais um?") : L("One speech a week: hear how a real leader does it, spot the technique, then say it in your own words. About 3 minutes.", "Um discurso por semana: ouça como um líder de verdade faz, descubra a técnica e diga com suas próprias palavras. Cerca de 3 minutos.")}</span>
+    </div><span class="chev" aria-hidden="true">›</span></a>`;
+}
 // Home: what Leader Studio is, who is in it, and how far the learner got.
 function studioHomeCard() {
   const total = SPEECHES.length + TECHNIQUES.length, done = studioDone();
@@ -1245,10 +1265,10 @@ function vsStartCard() {
   const d = Math.round((top.nowN - top.wasN) * 10) / 10, sign = d > 0 ? "+" : "";
   const scale = top.scale || Math.max(top.wasN, top.nowN, 1) * 1.15;
   const w = (x) => Math.max(4, Math.min(100, (x / scale) * 100)).toFixed(1);
-  const tag = (x) => x.better ? `<span class="vstag up">${L("Better", "Melhor")}</span>` : x.same ? `<span class="vstag">${L("Same", "Igual")}</span>` : `<span class="vstag down">${L("Keep going", "Continue")}</span>`;
+  const tag = (x) => x.better ? `<span class="vstag up">${L("Better", "Melhor")}</span>` : x.same ? `<span class="vstag same">${L("Same", "Igual")}</span>` : `<span class="vstag down">${L("Keep going", "Continue")}</span>`;
   return `<a class="vscard${top.better ? " better" : ""}" href="#/progress">
     <div class="vshead"><span class="vslabel">${L("You vs. your Day 1", "Você vs. seu Dia 1")}</span>${top.better ? `<span class="vschip">↗ ${L("Improving", "Melhorando")}</span>` : ""}</div>
-    <div class="vsmain"><div class="vsbig"><span class="vsname">${top.name}</span><b>${esc(num(top.nowN))}</b><span class="vsunit">${esc(top.unit.trim())}</span>${d ? `<span class="vsdelta${top.better ? " up" : ""}">${sign}${esc(num(d))}</span>` : ""}</div>
+    <div class="vsmain"><div class="vsbig"><span class="vsname">${top.name}</span><b>${esc(num(top.nowN))}</b><span class="vsunit">${esc(top.unit.trim())}</span>${d ? `<span class="vsdelta ${top.better ? "up" : top.same ? "same" : "down"}">${sign}${esc(num(d))}</span>` : ""}</div>
       <span class="vsnote">${esc(top.note)}</span></div>
     <div class="vsbars">
       <div class="vsbar"><span>${L("Day 1", "Dia 1")}</span><i><em style="width:${w(top.wasN)}%"></em></i><b>${esc(top.was)}</b></div>
@@ -1282,7 +1302,7 @@ function studio() {
         <span class="small muted">${esc(T(x, "country"))} · ${esc(T(x, "title"))}, ${esc(x.date.split(" ").pop())}</span></div>
         <a class="lstep" href="${href("s", x.id, `#/studio/s/${x.id}`)}"><span class="n">1</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b>${L("Study the speech", "Estude o discurso")}</b><span class="small muted">${esc(T(x, "focus"))}</span></span>${tick(x.id, studioLocked("s", x.id))}</a>
         ${t ? `<a class="lstep" href="${studioLocked("s", x.id) ? "#/unlock" : `#/studio/t/${t.id}?from=${x.id}`}"><span class="n">2</span><span class="stack" style="gap:1px;flex:1;min-width:0"><b>${L("Speak in the style", "Fale no estilo")} · ${esc(T(t, "name"))}</b><span class="small muted">${esc(T(t, "line"))}</span></span>${tick("t-" + t.id, studioLocked("s", x.id))}</a>` : ""}</div>`; }).join("")}</div>
-    ${(() => { const more = TECHNIQUES.filter((t) => !SPEECHES.some((x) => x.technique === t.id)); return more.length ? `<span class="label">${L("More styles to practise", "Mais estilos para praticar")}</span>
+    ${(() => { const more = TECHNIQUES.filter((t) => !SPEECHES.some((x) => x.technique === t.id)); return more.length ? `<span class="label">${L("More styles to practice", "Mais estilos para praticar")}</span>
     <div class="stack" style="gap:10px">${more.map((x) => `<a class="card studiocard" href="${href("t", x.id, `#/studio/t/${x.id}`)}"><div class="stack" style="gap:2px"><b style="font-family:var(--head);font-size:17px">${esc(T(x, "name"))}</b>
       <span class="small muted">${esc(T(x, "line"))}</span></div>${tick("t-" + x.id, studioLocked("t", x.id))}</a>`).join("")}</div>` : ""; })()}
     <p class="small muted">${L("The voice in this app is the app's own voice. It never imitates a speaker: you watch the real recording on the official archive.", "A voz deste app é a voz do próprio app. Ela nunca imita quem fez o discurso: você assiste à gravação real no arquivo oficial.")}</p>`, { tab: "calendar" });
@@ -1339,7 +1359,7 @@ function studioSpeech(id) {
       <span class="small muted">${L("This is the app's voice showing the pauses, not the speaker.", "Esta é a voz do app mostrando as pausas, não a voz de quem discursou.")}</span></div>
     <div class="card outline"><span class="label">3 · ${L("What to notice", "Repare")}</span><ul class="notice">${T(sp, "notice").map((n) => `<li>${esc(n)}</li>`).join("")}</ul></div>
     <div class="stack" style="gap:8px"><span class="label">4 · ${L("Your turn: say the line with the pauses", "Sua vez: diga a frase com as pausas")}</span><div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div></div>
-    ${tech ? `<a class="btn ghost block" href="#/studio/t/${tech.id}?from=${sp.id}">${L(`Now practise “${esc(tech.name)}”`, `Agora pratique “${esc(T(tech, "name"))}”`)}</a>` : ""}`, { session: true });
+    ${tech ? `<a class="btn ghost block" href="#/studio/t/${tech.id}?from=${sp.id}">${L(`Now practice “${esc(tech.name)}”`, `Agora pratique “${esc(T(tech, "name"))}”`)}</a>` : ""}`, { session: true });
   const q = (x) => app.querySelector(x);
   let replays = 0; const replay = () => { stopSpeech(); q("[data-vwrap]").classList.remove("ended"); q("[data-vid]").src = clipSrc(sp, ++replays); };
   const rp = q("[data-replay]"); if (rp) rp.onclick = replay;
@@ -1491,7 +1511,7 @@ function calendar(view) {
   for (let d = 1; d <= days; d++) {
     const k = new Date(y, mo, d).toDateString(), e = map[k];
     const cls = [e?.spoke.length ? "did" : e?.listened.length ? "listened" : "", k === now.toDateString() ? "today" : "", k === calSel ? "sel" : ""].join(" ");
-    cells.push(`<button class="${cls}" data-date="${k}" aria-label="${L(k, new Date(y, mo, d).toLocaleDateString("pt-BR", { day: "numeric", month: "long" }))}${e ? L(": practised", ": praticou") : ""}">${d}</button>`);
+    cells.push(`<button class="${cls}" data-date="${k}" aria-label="${L(k, new Date(y, mo, d).toLocaleDateString("pt-BR", { day: "numeric", month: "long" }))}${e ? L(": practiced", ": praticou") : ""}">${d}</button>`);
   }
   const monthCount = Object.keys(map).filter((k) => { const t = new Date(k); return t.getFullYear() === y && t.getMonth() === mo; }).length;
   shell(`<div class="pagehead"><h1 style="font-size:28px;padding-top:6px">${calView === "month" ? L("Calendar", "Calendário") : L("Course map", "Mapa do curso")}</h1></div>
@@ -2230,11 +2250,11 @@ function stepRecord(day, idx, step) {
         ${showVoice ? `<div class="metrics"><div class="metric"><span>${L("Melody", "Melodia")}</span><b>${vm.melody}</b><span>${L("semitones", "semitons")}</span></div><div class="metric"><span>${L("Falling endings", "Finais descendentes")}</span><b>${vm.falling}%</b><span>${L("of sentences", "das frases")}</span></div><div class="metric"><span>${L("Strong endings", "Finais fortes")}</span><b>${vm.strongEnds}%</b><span>${L("no fading", "sem enfraquecer")}</span></div></div>` : ""}
         ${showPower && m.powerFlags?.length ? `<div class="card outline"><span class="label">${L("Words that made you sound smaller", "Palavras que diminuíram você")}</span><div class="chips">${m.powerFlags.map((f) => `<span class="chip miss">${esc(f.phrase)} · ${esc(catLabel(f.cat))}</span>`).join("")}</div></div>` : ""}
         ${ref ? `<div class="card outline"><span class="label">${cold ? L("Round 1 → Round 2", "Rodada 1 → Rodada 2") : L("Day 1 → today", "Dia 1 → hoje")}</span><div class="cmp">
-          ${ref.metrics.match != null && m.match != null ? `<div><span>${L("Machine Match", "Entendimento da máquina")}</span><span><s>${ref.metrics.match}%</s><b>${m.match}%</b></span></div>` : ""}
-          <div><span>${L("Pace", "Ritmo")}</span><span><s>${ref.metrics.wpm} wpm</s><b>${m.wpm} wpm</b></span></div>
-          <div><span>${L("Fillers per minute", "Vícios de linguagem por minuto")}</span><span><s>${num(ref.metrics.fillersPerMin)}</s><b>${num(m.fillersPerMin)}</b></span></div>
-          ${showVoice && ref.metrics.vm ? `<div><span>${L("Melody", "Melodia")}</span><span><s>${ref.metrics.vm.melody}</s><b>${vm.melody}</b></span></div>` : ""}
-          ${showPower && ref.metrics.power != null ? `<div><span>${L("Power language", "Linguagem de poder")}</span><span><s>${ref.metrics.power}</s><b>${m.power}</b></span></div>` : ""}</div></div>` : ""}
+          ${ref.metrics.match != null && m.match != null ? `<div><span>${L("Machine Match", "Entendimento da máquina")}</span><span><s>${ref.metrics.match}%</s><b class="${trend(m.match - ref.metrics.match)}">${m.match}%${trendMark(trend(m.match - ref.metrics.match))}</b></span></div>` : ""}
+          <div><span>${L("Pace", "Ritmo")}</span><span><s>${ref.metrics.wpm} wpm</s><b class="${trend(Math.abs(ref.metrics.wpm - 140) - Math.abs(m.wpm - 140))}">${m.wpm} wpm${trendMark(trend(Math.abs(ref.metrics.wpm - 140) - Math.abs(m.wpm - 140)))}</b></span></div>
+          <div><span>${L("Fillers per minute", "Vícios de linguagem por minuto")}</span><span><s>${num(ref.metrics.fillersPerMin)}</s><b class="${trend(ref.metrics.fillersPerMin - m.fillersPerMin)}">${num(m.fillersPerMin)}${trendMark(trend(ref.metrics.fillersPerMin - m.fillersPerMin))}</b></span></div>
+          ${showVoice && ref.metrics.vm ? `<div><span>${L("Melody", "Melodia")}</span><span><s>${ref.metrics.vm.melody}</s><b class="${trend(vm.melody - ref.metrics.vm.melody)}">${vm.melody}${trendMark(trend(vm.melody - ref.metrics.vm.melody))}</b></span></div>` : ""}
+          ${showPower && ref.metrics.power != null ? `<div><span>${L("Power language", "Linguagem de poder")}</span><span><s>${ref.metrics.power}</s><b class="${trend(m.power - ref.metrics.power)}">${m.power}${trendMark(trend(m.power - ref.metrics.power))}</b></span></div>` : ""}</div></div>` : ""}
         ${cold ? playerHTML(cold.clipId, L("Round 1", "Rodada 1")) : base?.clipId ? playerHTML(base.clipId, L("Day 1", "Dia 1")) : ""}${playerHTML(res.clipId, cold ? L("Round 2", "Rodada 2") : L("Your recording", "Sua gravação"))}
         <p class="small muted">${L("<b>Ear review:</b> play it with your phone face down. Would you follow this speaker?", "<b>Revisão de ouvido:</b> toque a gravação com o celular virado para baixo. Você seguiria essa pessoa falando?")}</p>
         ${script ? `<div class="card outline"><span class="label">${L("What the machine missed", "O que a máquina não entendeu")}</span>${missed.size ? `<p class="small muted" style="margin:2px 0 6px">${L("Tap a marked word to hear how it sounds.", "Toque numa palavra marcada para ouvir como se fala.")}</p>` : ""}<p class="script" style="font-size:15px">${marked}</p></div>`
@@ -2454,7 +2474,7 @@ function certificate() {
       <h1 style="font-size:28px">${L("Certificate of completion", "Certificado de conclusão")}</h1>
       <p class="muted">${L("This certifies that", "Certificamos que")}</p><h2 style="font-size:30px">${esc(name)}</h2>
       <p>${TRV ? L("completed 4 weeks of English-for-travel speaking practice: getting there, settling in, eating and shopping, and handling problems on the road.", "concluiu 4 semanas de prática de inglês para viagem: chegar, se instalar, comer e comprar, e resolver problemas no caminho.") : L("completed 4 weeks of leadership speaking practice: clear articulation, vocal variety, leader language and commanding the room.", "concluiu 4 semanas de prática de comunicação para líderes: articulação clara, variedade vocal, linguagem de líder e domínio da sala.")}</p>
-      <div class="cmp" style="width:100%;text-align:left">${Object.keys(now).map((k) => `<div><span>${dimName(k)}</span><span><s>${day1[k]}</s><b>${now[k]} / 5</b></span></div>`).join("")}</div>
+      <div class="cmp" style="width:100%;text-align:left">${Object.keys(now).map((k) => `<div><span>${dimName(k)}</span><span><s>${day1[k]}</s><b class="${trend(now[k] - day1[k])}">${now[k]} / 5${trendMark(trend(now[k] - day1[k]))}</b></span></div>`).join("")}</div>
       <p class="small muted">${L(`${Math.round(S.talkSeconds / 60)} minutes of speaking out loud`, `${Math.round(S.talkSeconds / 60)} minutos falando em voz alta`)} · ${L("Rank", "Nível")}: ${esc(rankNow())} · ${new Date().toLocaleDateString(L("en-GB", "pt-BR"), { day: "numeric", month: "long", year: "numeric" })}</p>
     </div>
     <button class="btn primary block" data-print>${L("Print or save as PDF", "Imprimir ou salvar em PDF")}</button>
@@ -2669,7 +2689,7 @@ function stepPick(day, idx) {
 }
 function stepSounds(day, idx) {
   const pats = S.sounds.map((k) => SOUND_PATTERNS[k]).filter(Boolean);
-  shell(`${sessionHeader(day, idx)}<h2>${L("Practise your two sounds", "Pratique seus dois sons")}</h2>
+  shell(`${sessionHeader(day, idx)}<h2>${L("Practice your two sounds", "Pratique seus dois sons")}</h2>
     <div data-pages>${pats.map((p, j) => `<div class="card outline"><b>${esc(T(p, "name"))}</b><p class="small">${esc(T(p, "tip"))}</p>
       <div class="chips">${p.words.map((w) => `<button class="chip" style="border:none;cursor:pointer" data-w="${esc(w)}">${esc(w)}</button>`).join("")}</div>
       <div>${repeatItems([p.sentence], "s" + j + "_")}</div></div>`).join("")}</div>
@@ -2826,16 +2846,17 @@ function done(day) {
   const rows = [];
   if (main && base?.metrics && base.at !== main.at && !base.pending) {
     const m = main.metrics, bm = base.metrics, dist = (x) => Math.abs(x - 140);
-    if (m.match != null && bm.match != null) rows.push({ n: L("Clarity", "Clareza"), was: bm.match + "%", now: m.match + "%", up: m.match > bm.match });
-    if (m.wpm && bm.wpm) rows.push({ n: L("Pace", "Ritmo"), was: bm.wpm + " wpm", now: m.wpm + " wpm", up: dist(m.wpm) < dist(bm.wpm) });
-    if (m.match == null && m.fillersPerMin != null && bm.fillersPerMin != null) rows.push({ n: L("Fillers per minute", "Vícios de linguagem por minuto"), was: bm.fillersPerMin, now: m.fillersPerMin, up: m.fillersPerMin < bm.fillersPerMin });
-    if (m.match == null && m.speakSeconds && bm.speakSeconds) rows.push({ n: L("Time speaking", "Tempo falando"), was: Math.round(bm.speakSeconds) + " s", now: Math.round(m.speakSeconds) + " s", up: m.speakSeconds > bm.speakSeconds });
+    if (m.match != null && bm.match != null) rows.push({ n: L("Clarity", "Clareza"), was: bm.match + "%", now: m.match + "%", t: trend(m.match - bm.match) });
+    if (m.wpm && bm.wpm) rows.push({ n: L("Pace", "Ritmo"), was: bm.wpm + " wpm", now: m.wpm + " wpm", t: trend(dist(bm.wpm) - dist(m.wpm)) });
+    if (m.match == null && m.fillersPerMin != null && bm.fillersPerMin != null) rows.push({ n: L("Fillers per minute", "Vícios de linguagem por minuto"), was: bm.fillersPerMin, now: m.fillersPerMin, t: trend(bm.fillersPerMin - m.fillersPerMin) });
+    if (m.match == null && m.speakSeconds && bm.speakSeconds) rows.push({ n: L("Time speaking", "Tempo falando"), was: Math.round(bm.speakSeconds) + " s", now: Math.round(m.speakSeconds) + " s", t: trend(Math.round(m.speakSeconds) - Math.round(bm.speakSeconds)) });
   }
+  rows.forEach((r) => (r.up = r.t === "up"));
   const ups = rows.filter((r) => r.up).length, bests = scored.filter(isBest).length;
   const compare = rows.length
     ? `<div class="card outline"><span class="label">${sameText ? L("Your First Take vs. your Hot Take", "Sua primeira tentativa vs. seu improviso") : L("You today vs. your Day 1", "Você hoje vs. seu Dia 1")}</span>
         <b style="font-family:var(--head);font-size:18px">${ups ? L(`Better on ${ups} of ${rows.length}`, `Melhor em ${ups} de ${rows.length}`) : L("Holding steady", "Estável")}${bests ? ` <span class="chip on">★ ${L(`${bests} personal best${bests > 1 ? "s" : ""}`, `${bests} ${bests > 1 ? "recordes pessoais" : "recorde pessoal"}`)}</span>` : ""}</b>
-        <div class="cmp">${rows.map((r) => `<div><span>${r.n}</span><span><s>${esc(r.was)}</s><b class="${r.up ? "up" : ""}">${esc(r.now)}${r.up ? " ↑" : ""}</b></span></div>`).join("")}</div>
+        <div class="cmp">${rows.map((r) => `<div><span>${r.n}</span><span><s>${esc(r.was)}</s><b class="${r.t}">${esc(r.now)}${trendMark(r.t)}</b></span></div>`).join("")}</div>
         <p class="small muted">${sameText ? L("Same text, before and after today's skill. Listen to both: your ears are the best judge.", "Mesmo texto, antes e depois da habilidade de hoje. Ouça as duas: seus ouvidos são o melhor juiz.") : L("Different texts: compare how you sound (pace, pauses, confidence), not the words.", "Textos diferentes: compare como você soa (ritmo, pausas, confiança), não as palavras.")}</p>
         ${base.clipId ? playerHTML(base.clipId, sameText ? L("First Take", "Primeira tentativa") : L("Day 1", "Dia 1")) : ""}${playerHTML(main.clipId, sameText ? L("Hot Take", "Improviso") : L("Today", "Hoje"))}</div>`
     : S.baseline.free?.clipId
@@ -2847,6 +2868,7 @@ function done(day) {
       <p class="muted">${L(`Today you spoke for ${todayMin < 1 ? Math.round(todayMin * 60) + " seconds" : todayMin.toFixed(1) + " minutes"}${todayMin >= 7 ? ". Daily goal reached!" : " (daily goal: 7 minutes)."} In total: ${Math.round(S.talkSeconds / 60)} minutes.`,
         `Hoje você falou por ${todayMin < 1 ? Math.round(todayMin * 60) + " segundos" : todayMin.toFixed(1).replace(".", ",") + " minutos"}${todayMin >= 7 ? ". Meta diária atingida!" : " (meta diária: 7 minutos)."} No total: ${Math.round(S.talkSeconds / 60)} minutos.`)}</p></div>
     ${compare}
+    ${weekSpeechCard(DD.week)}
     ${waiting ? `<p class="small muted"><span class="spinner" style="display:inline-block;vertical-align:-3px"></span> ${L(`${waiting} recording${waiting > 1 ? "s are" : " is"} still being scored. The numbers appear here and in Progress.`, `${waiting} ${waiting > 1 ? "gravações ainda estão" : "gravação ainda está"} recebendo nota. Os números aparecem aqui e em Progresso.`)}</p>` : ""}
     <div class="metrics"><div class="metric"><span>${L("Points", "Pontos")}</span><b>${S.xp}</b></div><div class="metric"><span>${L("Days in a row", "Dias seguidos")}</span><b>${S.streak}</b></div><div class="metric"><span>${L("Cards", "Cartões")}</span><b>${S.cards.length}</b></div></div>
     ${S.profile.tester ? `<div class="card"><b>${L("How was today? (helps improve the course)", "Como foi hoje? (ajuda a melhorar o curso)")}</b>
@@ -2979,7 +3001,7 @@ function rankBodyHTML(j) {
       : L(`You're ${ordinal(me.rank)}.`, `Você está em ${ordinal(me.rank)}.`);
     line = `<p class="small rankme">${line}</p>`;
   } else if (joined) {
-    line = `<p class="small rankme">${me ? L(`You: ${mine} this week. Practise to appear in the ranking.`, `Você: ${mine} esta semana. Pratique para aparecer no ranking.`) : L("You joined. Your name appears after your next practice.", "Você entrou. Seu nome aparece depois da sua próxima prática.")}</p>`;
+    line = `<p class="small rankme">${me ? L(`You: ${mine} this week. Practice to appear in the ranking.`, `Você: ${mine} esta semana. Pratique para aparecer no ranking.`) : L("You joined. Your name appears after your next practice.", "Você entrou. Seu nome aparece depois da sua próxima prática.")}</p>`;
   } else {
     line = `<div class="stack" style="gap:8px"><p class="small rankme">${me ? L(`You: ${mine} this week. Join the ranking to appear.`, `Você: ${mine} esta semana. Entre no ranking para aparecer.`) : L("Join the ranking to appear.", "Entre no ranking para aparecer.")}</p>
       <button class="btn small ghost" style="align-self:flex-start;background:#fff" data-rankjoin>${L("Join the ranking", "Entrar no ranking")}</button></div>`;
@@ -3102,10 +3124,10 @@ function drawTakes(box) {
   const rows = [];
   if (t.pair && !t.pair.cold.pending && !t.pair.hot.pending) {
     const a = t.pair.cold.metrics, b = t.pair.hot.metrics, dist = (x) => Math.abs(x - 140);
-    if (a.match != null && b.match != null) rows.push([L("Clarity", "Clareza"), a.match + "%", b.match + "%", b.match > a.match]);
-    if (a.wpm && b.wpm) rows.push([L("Pace", "Ritmo"), a.wpm + " wpm", b.wpm + " wpm", dist(b.wpm) < dist(a.wpm)]);
-    if (a.fillersPerMin != null && b.fillersPerMin != null) rows.push([L("Fillers per minute", "Vícios de linguagem por minuto"), num(a.fillersPerMin), num(b.fillersPerMin), b.fillersPerMin < a.fillersPerMin]);
-    if (a.speakSeconds && b.speakSeconds) rows.push([L("Time speaking", "Tempo falando"), Math.round(a.speakSeconds) + " s", Math.round(b.speakSeconds) + " s", b.speakSeconds > a.speakSeconds]);
+    if (a.match != null && b.match != null) rows.push([L("Clarity", "Clareza"), a.match + "%", b.match + "%", trend(b.match - a.match)]);
+    if (a.wpm && b.wpm) rows.push([L("Pace", "Ritmo"), a.wpm + " wpm", b.wpm + " wpm", trend(dist(a.wpm) - dist(b.wpm))]);
+    if (a.fillersPerMin != null && b.fillersPerMin != null) rows.push([L("Fillers per minute", "Vícios de linguagem por minuto"), num(a.fillersPerMin), num(b.fillersPerMin), trend(a.fillersPerMin - b.fillersPerMin)]);
+    if (a.speakSeconds && b.speakSeconds) rows.push([L("Time speaking", "Tempo falando"), Math.round(a.speakSeconds) + " s", Math.round(b.speakSeconds) + " s", trend(Math.round(b.speakSeconds) - Math.round(a.speakSeconds))]);
   }
   // each recording can open its score details (the same numbers as right after recording)
   const dets = [t.pair ? { r: t.pair.cold, label: L("First Take", "Primeira tentativa"), idx: t.pair.coldIdx } : null, t.pair ? { r: t.pair.hot, label: L("Hot Take", "Improviso"), idx: t.pair.hotIdx } : null, ...t.rest];
@@ -3118,7 +3140,7 @@ function drawTakes(box) {
       ${playerHTML(t.pair.cold.clipId, L("First Take", "Primeira tentativa"))}${detBtn(0)}${playerHTML(t.pair.hot.clipId, L("Hot Take", "Improviso"))}${detBtn(1)}
       ${rows.length ? `<div class="takecmp" role="table" aria-label="${L("What changed", "O que mudou")}">
         <div class="tch" role="row"><span role="columnheader"></span><span role="columnheader">${L("First Take", "Primeira tentativa")}</span><span role="columnheader">${L("Hot Take", "Improviso")}</span></div>
-        ${rows.map(([n, was, now, up]) => `<div class="tcr" role="row"><span role="rowheader">${n}</span><span role="cell">${was}</span><b role="cell" class="${up ? "up" : ""}">${now}${up ? ` <span class="better" title="${L("better", "melhor")}">✓</span>` : ""}</b></div>`).join("")}</div>` : ""}` : ""}
+        ${rows.map(([n, was, now, t]) => `<div class="tcr" role="row"><span role="rowheader">${n}</span><span role="cell">${was}</span><b role="cell" class="${t}">${now}<span class="better" title="${t === "up" ? L("better", "melhor") : t === "down" ? L("worse", "pior") : L("the same", "igual")}">${trendMark(t)}</span></b></div>`).join("")}</div>` : ""}` : ""}
     ${t.rest.map((x, i) => playerHTML(x.r.clipId, x.label) + detBtn(i + 2)).join("")}`;
   wirePlayers(box);
   box.querySelectorAll("[data-takedet]").forEach((b) => (b.onclick = () => { const x = dets[+b.dataset.takedet]; if (x) takeDetails(t.day, x.r, x.label, x.idx); }));
@@ -3292,8 +3314,8 @@ function settings() {
       `<p class="sfoot status" data-dlbox></p><p class="sfoot">${L("Turns your recordings into text on this phone.", "Transforma suas gravações em texto neste celular.")}</p>`)}
     ${group(L("Appearance", "Aparência"), `
       ${row(L("Sounds and celebrations", "Sons e comemorações"), "", sw("data-sounds", S.profile.sounds !== false, L("Sounds and celebrations", "Sons e comemorações")))}
-      <div class="srow block"><span class="st">${L("App colour", "Cor do app")}</span>
-      <div class="swatches" role="radiogroup" aria-label="${L("App colour", "Cor do app")}">${MENU_COLORS.map((c) => `<button role="radio" aria-checked="${(S.profile.menu || "white") === c.id}" class="swatch ${(S.profile.menu || "white") === c.id ? "on" : ""}" data-menu="${c.id}"><i style="background:${c.sw}"></i><span>${L(c.label, COLOR_PT[c.id])}</span></button>`).join("")}</div></div>`)}
+      <div class="srow block"><span class="st">${L("App color", "Cor do app")}</span>
+      <div class="swatches" role="radiogroup" aria-label="${L("App color", "Cor do app")}">${MENU_COLORS.map((c) => `<button role="radio" aria-checked="${(S.profile.menu || "white") === c.id}" class="swatch ${(S.profile.menu || "white") === c.id ? "on" : ""}" data-menu="${c.id}"><i style="background:${c.sw}"></i><span>${L(c.label, COLOR_PT[c.id])}</span></button>`).join("")}</div></div>`)}
     ${S.profile.tester ? group(L("Testing", "Testes"), `
       ${row(L("Unlock all days", "Liberar todos os dias"), L("Tester mode", "Modo de teste"), sw("data-unlock", S.profile.unlockAll, L("Unlock all days", "Liberar todos os dias")))}
       <button class="srow sbtn" type="button" data-report>${L("Download test report", "Baixar relatório de teste")}</button>`,
@@ -3476,7 +3498,7 @@ function remNote() {
   const r = S.reminder;
   if (!r?.auto || S.remNoted || !accountOK() || !r.on) return "";
   return `<div class="card reminvite"><div class="remhead"><span class="remico">${I.bell}</span><div class="stack" style="gap:2px"><b>${L("Daily reminder is on", "Lembrete diário ligado")}</b>
-    <span class="small muted"><span data-remnotetxt>${L(`We'll email you at ${r.time} on days you haven't practised yet.`, `Enviamos um e-mail às ${r.time} nos dias em que você ainda não treinou.`)}</span> <a href="#/settings" data-remgo>${L("Change", "Mudar")}</a></span></div></div>
+    <span class="small muted"><span data-remnotetxt>${L(`We'll email you at ${r.time} on days you haven't practiced yet.`, `Enviamos um e-mail às ${r.time} nos dias em que você ainda não treinou.`)}</span> <a href="#/settings" data-remgo>${L("Change", "Mudar")}</a></span></div></div>
     <div class="row" style="gap:8px">${pushOK() && !r.push ? `<button class="btn primary small" type="button" data-remphone>${I.bell} ${L("Also on this phone", "Também neste celular")}</button>` : ""}
     <button class="btn ghost small" type="button" data-remok>OK</button></div></div>`;
 }
@@ -3521,7 +3543,7 @@ function reminderGroup(group, row, sw) {
   const pushSub = iosNoHome ? L("iPhone: add the app to your Home Screen first (Share → Add to Home Screen)", "iPhone: adicione o app à Tela de Início primeiro (Compartilhar → Adicionar à Tela de Início)")
     : !pushCan() ? L("This browser can't show notifications", "Este navegador não mostra notificações") : L("A notification at your time", "Uma notificação no seu horário");
   return `<span id="reminder"></span>` + group(L("Daily reminder", "Lembrete diário"), `
-    ${row(L("Remind me to practise", "Me lembrar de treinar"), L("Only on days you haven't practised yet", "Só nos dias em que você ainda não treinou"), sw("data-remon", r.on, L("Remind me to practise", "Me lembrar de treinar")))}
+    ${row(L("Remind me to practice", "Me lembrar de treinar"), L("Only on days you haven't practiced yet", "Só nos dias em que você ainda não treinou"), sw("data-remon", r.on, L("Remind me to practice", "Me lembrar de treinar")))}
     <div data-remrows ${r.on ? "" : "hidden"}>
       <label class="srow sfield"><span class="stxt"><span class="st">${L("Time", "Horário")}</span><span class="ss">${esc(tzLabel())}</span></span><select data-remtime>${REM_TIMES.map((t) => `<option ${t === r.time ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       ${row(L("On this phone", "Neste celular"), pushSub, pushOK() ? sw("data-rempush", r.push, L("On this phone", "Neste celular")) : "")}
@@ -3597,7 +3619,7 @@ function wireReminder(q) {
     if (!p || Date.parse(p.at) < lastTest - 2000) return; // not sent yet
     lastTest = 0;
     const at = new Date(p.at).toLocaleTimeString(isPT() ? "pt-BR" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-    if (p.ok) return say(L(`Phone notification handed to ${/apple/.test(p.host || "") ? "Apple" : "the phone's push service"} at ${at}. Didn't see it? Check Notification Centre (swipe down from the top) and that no Focus is on. Still nothing? <button type="button" class="linkbtn" data-remfresh>Set up this phone again ›</button>`, `Notificação entregue ${/apple/.test(p.host || "") ? "à Apple" : "ao serviço do celular"} às ${at}. Não viu? Confira a Central de Notificações (deslize do topo para baixo) e se não há um Foco ligado. Ainda nada? <button type="button" class="linkbtn" data-remfresh>Configurar este celular de novo ›</button>`)), wireFresh();
+    if (p.ok) return say(L(`Phone notification handed to ${/apple/.test(p.host || "") ? "Apple" : "the phone's push service"} at ${at}. Didn't see it? Check Notification Center (swipe down from the top) and that no Focus is on. Still nothing? <button type="button" class="linkbtn" data-remfresh>Set up this phone again ›</button>`, `Notificação entregue ${/apple/.test(p.host || "") ? "à Apple" : "ao serviço do celular"} às ${at}. Não viu? Confira a Central de Notificações (deslize do topo para baixo) e se não há um Foco ligado. Ainda nada? <button type="button" class="linkbtn" data-remfresh>Configurar este celular de novo ›</button>`)), wireFresh();
     say(L(`The phone notification was refused (${esc(String(p.status || ""))} ${esc(p.detail || "")}). <button type="button" class="linkbtn" data-remfresh>Set up this phone again ›</button>`, `A notificação foi recusada (${esc(String(p.status || ""))} ${esc(p.detail || "")}). <button type="button" class="linkbtn" data-remfresh>Configurar este celular de novo ›</button>`), true);
     wireFresh();
   }
@@ -3750,8 +3772,8 @@ const sayEnd = (t) => { t = sayable(t); return /[.?!]$/.test(t) ? t : t + "."; }
 function buildEpisode(D) {
   const seg = [];
   const intro = D.boss
-    ? `Boss Preview. ${sayEnd(D.title.replace(/^(Final )?Boss: /, ""))} Boss Challenges are spoken, so today you'll hear the challenge and practise it quietly in your head. Speak it out loud next time.`
-    : `Listen mode. ${D.label}: ${sayEnd(D.title)} ${sayEnd(D.summary)} Find a comfortable position. Nobody will hear you: you'll practise in your head and with silent mouth movements.`;
+    ? `Boss Preview. ${sayEnd(D.title.replace(/^(Final )?Boss: /, ""))} Boss Challenges are spoken, so today you'll hear the challenge and practice it quietly in your head. Speak it out loud next time.`
+    : `Listen mode. ${D.label}: ${sayEnd(D.title)} ${sayEnd(D.summary)} Find a comfortable position. Nobody will hear you: you'll practice in your head and with silent mouth movements.`;
   seg.push({ kind: "audio", title: "Welcome", title_pt: "Boas-vindas", lines: [{ text: intro }] });
   const quiz = [];
   for (const st of D.steps) {

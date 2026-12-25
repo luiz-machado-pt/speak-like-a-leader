@@ -959,7 +959,7 @@ async function remindOne(env, r, acc, { test = false, t: at = Date.now(), only =
   let data = {};
   try { const p = await env.DB.prepare("SELECT data FROM progress WHERE id = ?").bind(r.id).first(); if (p?.data) data = (await unpack(p.data)) || {}; } catch {}
   const first = String(data?.profile?.name || acc?.name || "").trim().split(/\s+/)[0].slice(0, 30);
-  const alive = data?.lastDay === localNow(r.tz || "UTC", at - 864e5).date; // a streak counts only if they practised yesterday
+  const alive = data?.lastDay === localNow(r.tz || "UTC", at - 864e5).date; // a streak counts only if they practiced yesterday
   const t = reminderText(r.lang, first, alive ? data?.streak || 0 : 0);
   const app = env.APP_URL || "https://speak.sharp-answers.com/";
   // channel: "push", "email" or "both" (both are sent; one failing doesn't stop the other)
@@ -979,7 +979,7 @@ async function remindOne(env, r, acc, { test = false, t: at = Date.now(), only =
     const origin = (await env.DB.prepare("SELECT v FROM settings WHERE k = 'origin'").first())?.v || "";
     const off = `${origin}/reminder/off?id=${encodeURIComponent(r.id)}&s=${await offSig(env, r.id)}`;
     const pt = r.lang !== "en";
-    const btn = `<a href="${esc(app)}#/" style="display:inline-block;background:#3b5bfd;color:#fff;text-decoration:none;font-weight:600;padding:14px 22px;border-radius:12px">${pt ? "Treinar agora" : "Practise now"}</a>`;
+    const btn = `<a href="${esc(app)}#/" style="display:inline-block;background:#3b5bfd;color:#fff;text-decoration:none;font-weight:600;padding:14px 22px;border-radius:12px">${pt ? "Treinar agora" : "Practice now"}</a>`;
     const offLine = origin ? `<a href="${esc(off)}" style="color:#777">${pt ? "Desligar estes lembretes" : "Turn off these reminders"}</a>` : (pt ? "Para desligar: Ajustes → Lembrete diário, no app." : "To turn off: Settings → Daily reminder, in the app.");
     const html = `<div style="font:16px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;color:#1a1c24;max-width:560px"><p>${esc(t.body)}</p><p>${btn}</p><p style="font-size:13px;color:#777">${offLine}</p></div>`;
     await sendMail(env, { to: acc.email, subject: t.title, html, text: `${t.body}\n\n${app}#/`, idem: test ? undefined : `sll-rem-${r.id}-${localNow(r.tz || "UTC", at).date}` });

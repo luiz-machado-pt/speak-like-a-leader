@@ -71,7 +71,7 @@
     "the end of the month"
    ],
    "Last week, we reached an important milestone. We moved [what|our email system] to the cloud for [number|ten thousand] users in [where|Mexico]. Before the move, we tested [what|every mailbox], trained [number|forty] support agents, and fixed [number|twelve] issues. The migration itself started at [time|ten at night] and finished [on time or early|two hours early]. Since then, users reported [feedback|only small problems], and we improved [what|the login page]. The numbers look good: [a key number|ninety-eight percent of users had no problems at all]. Next, we will [next step|move the file servers] by [date|March], and we will share a full report with the steering committee.",
-   "Last week, we had a problem with [system|the email system]. On Monday morning, users reported [symptom|missing emails]. We analysed the logs, contacted [who|our cloud provider], and found that [cause|a storage server was full]. We fixed it in [number|three] hours and informed all the affected teams. After that, we reviewed the process and changed [process|the way we monitor our storage], so it won't happen again. We also added [new check or alert|an alert at eighty percent capacity]. In total, the problem affected [number|two thousand] users for [time|half a day]. I want to thank [who|the network team] for their support. The next step is to [next step|test the new alert next week]."
+   "Last week, we had a problem with [system|the email system]. On Monday morning, users reported [symptom|missing emails]. We analyzed the logs, contacted [who|our cloud provider], and found that [cause|a storage server was full]. We fixed it in [number|three] hours and informed all the affected teams. After that, we reviewed the process and changed [process|the way we monitor our storage], so it won't happen again. We also added [new check or alert|an alert at eighty percent capacity]. In total, the problem affected [number|two thousand] users for [time|half a day]. I want to thank [who|the network team] for their support. The next step is to [next step|test the new alert next week]."
   ],
   "6": [
    "I want to share a quick win. Last month, we signed a new support contract with [vendor|CloudOne], one of the biggest providers in [area|cloud services]. It started when our teams asked for [need|faster support at night]. We compared five offers, tested their service, and negotiated a contract that covers [what you negotiated|our busy season]. We closed the negotiation in [number|five] weeks, ahead of plan. The result: [value|three hundred thousand euros] saved every year, and support twenty-four hours a day. This shows that when we prepare well, we win.",
@@ -201,7 +201,7 @@
   "15": [
    [
     "the costs and the main security risks",
-    "the licence numbers",
+    "the license numbers",
     "the procurement team"
    ],
    [
