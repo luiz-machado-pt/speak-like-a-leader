@@ -32,7 +32,8 @@ function spellNumbers(text) {
 const SAME = { ok: "okay", percentage: "percent" };
 
 export function words(text) {
-  return spellNumbers(text)
+  // pause marks ([p] short, [P] long, [w:1400]) are silences, not words to say
+  return spellNumbers(String(text || "").replace(/\[(?:p|P|w:\d+)\]/g, " "))
     .toLowerCase()
     .replace(/[’‘]/g, "'")
     .replace(/%/g, " percent")

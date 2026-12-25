@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "24.7";
+export const APP_VERSION = "24.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1831,6 +1831,9 @@ function fixFill(v, before) {
 const exWords = (t) => (exampleHTML(t).replace(/<[^>]+>/g, " ").match(/[\p{L}\p{N}][\p{L}\p{N}'’.,%-]*/gu) || []).length;
 const exTime = (t) => { const sec = Math.round((exWords(t) / 130) * 60 / 5) * 5; return sec < 60 ? `${sec} s` : `${Math.floor(sec / 60)} min${sec % 60 ? ` ${sec % 60} s` : ""}`; };
 // What the Mouth Gym voice says, as shown on screen (pause marks removed)
+// A line with pause marks, as the learner sees it: [P] a long pause sign, [p] a short one (CSS only, so the word highlight
+// ignores it), [w:ms] nothing
+const pauseHTML = (t) => esc(t).replace(/\s*\[w:\d+\]\s*/g, " ").replace(/\s*\[(p|P)\]\s*/g, (m, k) => ` <span class="pmark${k === "P" ? " long" : ""}" role="img" aria-label="${L("pause", "pausa")}"></span> `).trim();
 const gymText = (t) => t.replace(/\s*\[(?:p|P|w:\d+)\]\s*/g, " ").replace(/\s+([.,])/g, "$1").trim();
 function exampleHTML(t) {
   return t.split(/(\{name\}|\{role\}|\{company\}|\[[^\]]+\])/).map((part) => {
@@ -2592,7 +2595,7 @@ const itemText = (it) => (typeof it === "string" ? it : it.text);
 function repeatItems(items, key) {
   return items.map((it, i) => `<div class="item">
     ${it.cue ? `<span class="small muted">${L("Instead of:", "Em vez de:")} <s>${esc(it.cue)}</s></span><span class="small" style="font-weight:600;color:var(--good)">${L("A leader says:", "Um líder diz:")}</span>` : ""}
-    <span class="text" data-rt="${key}${i}">${esc(itemText(it))}</span>
+    <span class="text" data-rt="${key}${i}">${pauseHTML(itemText(it))}</span>
     <div class="row" style="flex-wrap:wrap"><button class="btn small ghost" data-slow="${key}${i}">${L("Slow", "Lento")}</button><button class="btn small ghost" data-nat="${key}${i}">Natural</button><button class="btn small primary" data-say="${key}${i}">${I.mic} ${L("Say it", "Falar")} · 0/3</button></div>
     <span class="result-line" data-res="${key}${i}"></span></div>`).join("");
 }
@@ -2624,6 +2627,8 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     // one calm line per try: play, score, try number, points, delete; what the machine heard only when it differs
     const TRASH = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>`;
     const heard = (x) => { const want = new Set(words(t)); return x.text.split(/(\s+)/).map((w) => (/\S/.test(w) && !want.has(words(w)[0]) ? esc(w).replace(/[\p{L}\p{N}'’-]+/u, (m) => `<mark>${m}</mark>`) : esc(w))).join(""); };
+    // tries saved before pause marks were ignored in scoring (v24.8): score them again from what was heard
+    if (/\[(?:p|P|w:\d+)\]/.test(t)) tries.forEach((x) => { if (x.text && x.match != null) x.match = align(t, x.text).match; });
     const drawTries = () => { if (!list) return; list.innerHTML = tries.map((x) => `<div class="try">
       ${x.clip ? `<button class="trplay" type="button" data-tryplay="${esc(x.clip)}" aria-label="${L(`Play try ${x.n}`, `Ouvir a ${x.n}ª tentativa`)}">${PLAY_SVG}</button>` : `<span class="trplay off" aria-hidden="true"></span>`}
       <span class="trscore ${x.match == null ? "none" : x.match >= 90 ? "good" : "fair"}">${x.match != null ? `${x.match}%` : "–"}</span>
