@@ -1310,6 +1310,10 @@ function annotatedTranscript(text, m, opts = {}) {
     <p class="annottext script">${opts.missed ? html : `“${html}”`}</p>
     ${vm?.endings?.length && !placed ? `<p class="small muted" style="margin:0">${L("Sentence endings are marked on recordings made from now on.", "Os finais de frase são marcados nas gravações feitas a partir de agora.")}</p>` : ""}</div>`;
 }
+// Before → after table (one look everywhere, owner): rows are [name, was, now, trend]
+const cmpTable = (rows, before, after) => `<div class="takecmp" role="table" aria-label="${L("What changed", "O que mudou")}">
+  <div class="tch" role="row"><span role="columnheader"></span><span role="columnheader">${before}</span><span role="columnheader">${after}</span></div>
+  ${rows.map(([n, was, now, t]) => `<div class="tcr" role="row"><span role="rowheader">${n}</span><span role="cell">${was}</span><b role="cell" class="${t}">${now}<span class="better" title="${t === "up" ? L("better", "melhor") : t === "down" ? L("worse", "pior") : L("the same", "igual")}">${trendMark(t)}</span></b></div>`).join("")}</div>`;
 // The rest of the details cards, before → after, for comparison tables: [name, was, now, trend]
 function voiceRows(a, b) {
   const out = [], va = a?.vm, vb = b?.vm;
@@ -2972,7 +2976,7 @@ function done(day) {
   const compare = rows.length
     ? `<div class="card outline"><span class="label">${sameText ? L("Your First Take vs. your Hot Take", "Sua primeira tentativa vs. seu improviso") : L("You today vs. your Day 1", "Você hoje vs. seu Dia 1")}</span>
         <b style="font-family:var(--head);font-size:18px">${ups ? L(`Better on ${ups} of ${rows.length}`, `Melhor em ${ups} de ${rows.length}`) : L("Holding steady", "Estável")}${bests ? ` <span class="chip on">★ ${L(`${bests} personal best${bests > 1 ? "s" : ""}`, `${bests} ${bests > 1 ? "recordes pessoais" : "recorde pessoal"}`)}</span>` : ""}</b>
-        <div class="cmp">${rows.map((r) => `<div><span>${r.n}</span><span><s>${esc(r.was)}</s><b class="${r.t}">${esc(r.now)}${trendMark(r.t)}</b></span></div>`).join("")}</div>
+        ${cmpTable(rows.map((r) => [r.n, esc(String(r.was)), esc(String(r.now)), r.t]), sameText ? L("First Take", "Primeira tentativa") : L("Day 1", "Dia 1"), sameText ? L("Hot Take", "Improviso") : L("Today", "Hoje"))}
         <p class="small muted">${sameText ? L("Same text, before and after today's skill. Listen to both: your ears are the best judge.", "Mesmo texto, antes e depois da habilidade de hoje. Ouça as duas: seus ouvidos são o melhor juiz.") : L("Different texts: compare how you sound (pace, pauses, confidence), not the words.", "Textos diferentes: compare como você soa (ritmo, pausas, confiança), não as palavras.")}</p>
         ${base.clipId ? playerHTML(base.clipId, sameText ? L("First Take", "Primeira tentativa") : L("Day 1", "Dia 1")) : ""}${playerHTML(main.clipId, sameText ? L("Hot Take", "Improviso") : L("Today", "Hoje"))}</div>`
     : S.baseline.free?.clipId
@@ -3255,9 +3259,7 @@ function drawTakes(box) {
     <b style="font-family:var(--head)">${L("Day", "Dia")} ${t.day} · ${esc(t.title)}</b>
     ${t.pair ? `<p class="small muted" style="margin:0">${L("Your First Take and your Hot Take: listen to both and hear the change.", "Sua Primeira tentativa e seu Improviso: ouça os dois e perceba a mudança.")}</p>
       ${playerHTML(t.pair.cold.clipId, L("First Take", "Primeira tentativa"))}${detBtn(0)}${playerHTML(t.pair.hot.clipId, L("Hot Take", "Improviso"))}${detBtn(1)}
-      ${rows.length ? `<div class="takecmp" role="table" aria-label="${L("What changed", "O que mudou")}">
-        <div class="tch" role="row"><span role="columnheader"></span><span role="columnheader">${L("First Take", "Primeira tentativa")}</span><span role="columnheader">${L("Hot Take", "Improviso")}</span></div>
-        ${rows.map(([n, was, now, t]) => `<div class="tcr" role="row"><span role="rowheader">${n}</span><span role="cell">${was}</span><b role="cell" class="${t}">${now}<span class="better" title="${t === "up" ? L("better", "melhor") : t === "down" ? L("worse", "pior") : L("the same", "igual")}">${trendMark(t)}</span></b></div>`).join("")}</div>` : ""}` : ""}
+      ${rows.length ? cmpTable(rows, L("First Take", "Primeira tentativa"), L("Hot Take", "Improviso")) : ""}` : ""}
     ${t.rest.map((x, i) => playerHTML(x.r.clipId, x.label) + detBtn(i + 2)).join("")}`;
   wirePlayers(box);
   box.querySelectorAll("[data-takedet]").forEach((b) => (b.onclick = () => { const x = dets[+b.dataset.takedet]; if (x) takeDetails(t.day, x.r, x.label, x.idx); }));
