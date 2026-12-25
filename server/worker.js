@@ -38,6 +38,7 @@
 //   POST /waitlist {email, course, lang}      → joins a course's waiting list (GET /admin/waitlist?course= exports it)
 //   PUT  /acct/rank {on, name}                   → join or leave the weekly ranking, with a display name
 //   PUT  /acct/reminder {on, time:"HH:MM", tz, channel:"push"|"email", sub, lang} → the daily practice reminder
+//   GET  /acct/reminder/last → {push: {ok, status, detail, host, at}, hasSub}: what the push service answered last time
 // GET  /push/key                                → the public key phones subscribe with (made once, kept in D1)
 // GET  /reminder/off?id=&s=                     → the "turn off" link in a reminder email
 // Reminders need a second cron trigger, every 15 minutes: "*/15 * * * *" (Settings → Triggers).
@@ -580,6 +581,11 @@ async function acct(req, env, path, ctx) {
       await DB.prepare("UPDATE ranking SET name = ? WHERE id = ?").bind(keep, me.id).run();
       return ok({ ok: true, on, name: keep });
     }
+    if (path === "/acct/reminder/last" && m === "GET") { // the last phone notification's result
+      const row = await DB.prepare("SELECT v FROM settings WHERE k = ?").bind("push:" + me.id).first();
+      const rem = await DB.prepare("SELECT sub IS NOT NULL AS has FROM reminders WHERE id = ?").bind(me.id).first();
+      return ok({ push: row?.v ? JSON.parse(row.v) : null, hasSub: !!rem?.has });
+    }
     if (path === "/acct/reminder" && m === "PUT") {
       const b = await body();
       const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(b.time || "") ? b.time : "19:00";
@@ -908,6 +914,10 @@ async function vapid(env) {
   return JSON.parse(row.v);
 }
 // Web Push (RFC 8291 encryption, RFC 8292 VAPID), with the Web Crypto API only.
+// The answer of the last phone notification (Apple's / Google's push service), shown in Settings after a test
+async function notePush(env, id, o) {
+  try { await env.DB.prepare("INSERT OR REPLACE INTO settings (k, v) VALUES (?, ?)").bind("push:" + id, JSON.stringify({ ...o, at: new Date().toISOString() })).run(); } catch {}
+}
 export async function webPush(env, sub, payload, ttl = 4 * 3600) {
   const v = await vapid(env), endpoint = new URL(sub.endpoint);
   const key = await crypto.subtle.importKey("jwk", v.jwk, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
@@ -958,10 +968,12 @@ async function remindOne(env, r, acc, { test = false, t: at = Date.now(), only =
   if (doPush) try {
     if (!r.sub) throw new Error("no subscription");
     const res = await webPush(env, JSON.parse(r.sub), { title: t.title, body: t.body, url: app + "#/", tag: "daily" });
+    const detail = res.ok ? "" : (await res.text().catch(() => "")).slice(0, 120);
+    await notePush(env, r.id, { ok: res.ok, status: res.status, detail, host: new URL(JSON.parse(r.sub).endpoint).host, test: !!test });
     if (res.status === 404 || res.status === 410) { await env.DB.prepare("UPDATE reminders SET sub = NULL WHERE id = ?").bind(r.id).run(); throw new Error("subscription gone"); }
-    if (!res.ok) throw new Error(`push ${res.status} ${(await res.text().catch(() => "")).slice(0, 80)}`);
+    if (!res.ok) throw new Error(`push ${res.status} ${detail.slice(0, 80)}`);
     sentAny = true;
-  } catch (e) { errs.push(e); }
+  } catch (e) { errs.push(e); if (!/^push \d|subscription gone/.test(e?.message || "")) await notePush(env, r.id, { ok: false, status: 0, detail: String(e?.message || e).slice(0, 120), test: !!test }); }
   if (doEmail) try {
     if (!env.RESEND_KEY || !acc?.email) throw new Error("no email");
     const origin = (await env.DB.prepare("SELECT v FROM settings WHERE k = 'origin'").first())?.v || "";
