@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "25.1";
+export const APP_VERSION = "25.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1309,6 +1309,17 @@ function annotatedTranscript(text, m, opts = {}) {
     ${legend ? `<p class="small muted annotlegend">${legend}</p>` : ""}
     <p class="annottext script">${opts.missed ? html : `“${html}”`}</p>
     ${vm?.endings?.length && !placed ? `<p class="small muted" style="margin:0">${L("Sentence endings are marked on recordings made from now on.", "Os finais de frase são marcados nas gravações feitas a partir de agora.")}</p>` : ""}</div>`;
+}
+// The rest of the details cards, before → after, for comparison tables: [name, was, now, trend]
+function voiceRows(a, b) {
+  const out = [], va = a?.vm, vb = b?.vm;
+  if (va && vb) {
+    if (va.melody != null && vb.melody != null) out.push([L("Melody", "Melodia"), va.melody + " st", vb.melody + " st", trend(+(vb.melody - va.melody).toFixed(1))]);
+    if (va.falling != null && vb.falling != null) out.push([L("Pitch at the end", "Tom no final"), va.falling + "%", vb.falling + "%", trend(vb.falling - va.falling)]);
+    if (va.strongEnds != null && vb.strongEnds != null) out.push([L("Volume at the end", "Volume no final"), va.strongEnds + "%", vb.strongEnds + "%", trend(vb.strongEnds - va.strongEnds)]);
+  }
+  if (a?.power != null && b?.power != null) out.push([L("Power language", "Linguagem de poder"), a.power, b.power, trend(b.power - a.power)]);
+  return out;
 }
 // Comparisons (owner): better in green, worse in red, the same in yellow. Pass how much it improved (>0 better).
 const trend = (gain) => (gain > 0 ? "up" : gain < 0 ? "down" : "same");
@@ -2951,8 +2962,10 @@ function done(day) {
     const m = main.metrics, bm = base.metrics, dist = (x) => Math.abs(x - 140);
     if (m.match != null && bm.match != null) rows.push({ n: L("Clarity", "Clareza"), was: bm.match + "%", now: m.match + "%", t: trend(m.match - bm.match) });
     if (m.wpm && bm.wpm) rows.push({ n: L("Pace", "Ritmo"), was: bm.wpm + " wpm", now: m.wpm + " wpm", t: trend(dist(bm.wpm) - dist(m.wpm)) });
-    if (m.match == null && m.fillersPerMin != null && bm.fillersPerMin != null) rows.push({ n: L("Fillers per minute", "Vícios de linguagem por minuto"), was: bm.fillersPerMin, now: m.fillersPerMin, t: trend(bm.fillersPerMin - m.fillersPerMin) });
-    if (m.match == null && m.speakSeconds && bm.speakSeconds) rows.push({ n: L("Time speaking", "Tempo falando"), was: Math.round(bm.speakSeconds) + " s", now: Math.round(m.speakSeconds) + " s", t: trend(Math.round(m.speakSeconds) - Math.round(bm.speakSeconds)) });
+    if ((m.match == null || sameText) && m.fillersPerMin != null && bm.fillersPerMin != null) rows.push({ n: L("Fillers per minute", "Vícios de linguagem por minuto"), was: bm.fillersPerMin, now: m.fillersPerMin, t: trend(bm.fillersPerMin - m.fillersPerMin) });
+    if ((m.match == null || sameText) && m.speakSeconds && bm.speakSeconds) rows.push({ n: L("Time speaking", "Tempo falando"), was: Math.round(bm.speakSeconds) + " s", now: Math.round(m.speakSeconds) + " s", t: trend(Math.round(m.speakSeconds) - Math.round(bm.speakSeconds)) });
+    // every card of the details sheet (owner): melody, how sentences ended (pitch and volume), power language
+    for (const r of voiceRows(bm, m)) rows.push({ n: r[0], was: r[1], now: r[2], t: r[3] });
   }
   rows.forEach((r) => (r.up = r.t === "up"));
   const ups = rows.filter((r) => r.up).length, bests = scored.filter(isBest).length;
@@ -3231,6 +3244,7 @@ function drawTakes(box) {
     if (a.wpm && b.wpm) rows.push([L("Pace", "Ritmo"), a.wpm + " wpm", b.wpm + " wpm", trend(dist(a.wpm) - dist(b.wpm))]);
     if (a.fillersPerMin != null && b.fillersPerMin != null) rows.push([L("Fillers per minute", "Vícios de linguagem por minuto"), num(a.fillersPerMin), num(b.fillersPerMin), trend(a.fillersPerMin - b.fillersPerMin)]);
     if (a.speakSeconds && b.speakSeconds) rows.push([L("Time speaking", "Tempo falando"), Math.round(a.speakSeconds) + " s", Math.round(b.speakSeconds) + " s", trend(Math.round(b.speakSeconds) - Math.round(a.speakSeconds))]);
+    rows.push(...voiceRows(a, b));
   }
   // each recording can open its score details (the same numbers as right after recording)
   const dets = [t.pair ? { r: t.pair.cold, label: L("First Take", "Primeira tentativa"), idx: t.pair.coldIdx } : null, t.pair ? { r: t.pair.hot, label: L("Hot Take", "Improviso"), idx: t.pair.hotIdx } : null, ...t.rest];
