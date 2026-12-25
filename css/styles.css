@@ -1019,3 +1019,7 @@ a.card.weekspeech { flex-direction: row; justify-content: space-between; }
 .pmark::before { content: "|"; }
 .pmark.long::before { content: "‖"; letter-spacing: 1px; }
 .annotlegend .miss.lg { background: var(--warn-soft); border-bottom: 2px solid #E08A00; border-radius: 4px; padding: 0 3px; color: inherit; }
+/* iPhone Safari doesn't clip a backdrop blur to border-radius: clip the overlay to the rounded box itself, so the
+   recording card keeps its corners, border and shadow while a recording is checked */
+[data-recbox].hasover > .gover.recover { inset: 0; border-radius: 21px; clip-path: inset(0 round 21px); }
+[data-recbox].hasover:not(.recdock) > .gover.recover { inset: -10px; border-radius: 22px; clip-path: inset(0 round 22px); border: 1px solid var(--line); background: color-mix(in srgb, #fff 88%, transparent); }
