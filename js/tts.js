@@ -174,11 +174,17 @@ for (const ev of ["touchend", "click", "keydown"]) document.addEventListener(ev,
 // Words are whitespace-separated tokens of each spoken sentence, as split by splitForSpeech.
 const wordsOf = (t) => normalize(t).split(/\s+/).filter(Boolean);
 // Say one word of a recorded text in the course voice: the n-th spoken word, cut from its sentence's clip.
-let wctx = null, wsrc = null;
+// A tapped word plays from inside its sentence's recording (word timings in words.json). It uses an <audio> element, like
+// every player in the app: on iPhone, Web Audio is silenced by the ring/silent switch, so taps "did nothing" (v24.8).
+// The element is unlocked inside the tap (a silent sound), because the real file is ready only after a few awaits.
+const SILENT = "data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQIAAAAAAA==";
+const wordEl = typeof Audio !== "undefined" ? new Audio() : null;
+let wordStop = null;
 export async function sayWord(text, n, voiceName = "") {
-  // the audio context is opened inside the tap (iPhone only allows sound started by a gesture)
-  try { wctx ||= new (window.AudioContext || window.webkitAudioContext)(); if (wctx.state === "suspended") wctx.resume(); } catch { return false; }
-  try { wsrc?.stop(); } catch {}
+  if (!wordEl) return false;
+  try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch {}
+  wordStop?.();
+  try { wordEl.muted = true; wordEl.src = SILENT; wordEl.play().catch(() => {}); } catch {} // unlock now, inside the tap
   const items = splitForSpeech(text).filter((x) => x.text);
   let it = null, k = n;
   for (const x of items) { const c = wordsOf(x.text).length; if (k < c) { it = x; break; } k -= c; }
@@ -189,15 +195,28 @@ export async function sayWord(text, n, voiceName = "") {
   const h = hashKey(voice, it.text);
   if (!pre[voice]?.has(h)) return false;
   try {
+    // the file as a blob (like the course players): a blob can always seek, a file from the offline cache may not
     const [r, w] = await Promise.all([fetch(audioUrl(voice, h)), wordTimes(voice)]);
     const t = w[h]?.[k]; if (!r.ok || !t) return false;
-    const buf = await wctx.decodeAudioData(await r.arrayBuffer());
+    const url = URL.createObjectURL(await r.blob());
     stop();
     // start about 1.2 s before the word (the words around it, from the start of the sentence at most): phones swallow the
     // first moments of a clip, and the word is easier to hear in context; end just after it
-    const a = Math.max(0, t[0] - 1.2), d = Math.min(buf.duration - a, t[1] - a + 0.2);
-    const s = wctx.createBufferSource(); s.buffer = buf; s.connect(wctx.destination); wsrc = s;
-    return await new Promise((res) => { s.onended = () => res(true); s.start(0, a, d); });
+    const a = Math.max(0, t[0] - 1.2), z = t[1] + 0.2;
+    wordEl.pause(); wordEl.muted = false; wordEl.playbackRate = 1;
+    if (wordEl.__url) URL.revokeObjectURL(wordEl.__url);
+    wordEl.src = wordEl.__url = url;
+    await new Promise((res, rej) => { const ok = () => { wordEl.removeEventListener("loadedmetadata", ok); res(); }; wordEl.addEventListener("loadedmetadata", ok); wordEl.addEventListener("error", rej, { once: true }); wordEl.load(); setTimeout(() => rej(new Error("timeout")), 8000); });
+    wordEl.currentTime = a;
+    await wordEl.play();
+    if (wordEl.currentTime < a - 0.3) wordEl.currentTime = a; // some phones only seek once playing
+    return await new Promise((res) => {
+      let done = false;
+      const end = (v) => { if (done) return; done = true; clearInterval(iv); clearTimeout(to); wordEl.pause(); wordStop = null; res(v); };
+      const iv = setInterval(() => { if (wordEl.currentTime >= z || wordEl.ended) end(true); }, 30);
+      const to = setTimeout(() => end(true), (z - a) * 1000 + 1500);
+      wordStop = () => end(true);
+    });
   } catch { return false; }
 }
 export const spokenWords = (text) => splitForSpeech(text).filter((x) => x.text).flatMap((x) => wordsOf(x.text));
