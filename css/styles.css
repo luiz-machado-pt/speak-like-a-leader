@@ -1014,3 +1014,7 @@ a.card.weekspeech { flex-direction: row; justify-content: space-between; }
 .e-fade { outline: 1.5px dashed currentColor; outline-offset: -1.5px; }
 .f-fill { background: #FDE8E8; color: #D23C3C; border-radius: 4px; padding: 0 3px; font-weight: 600; }
 .f-weak { text-decoration: underline wavy #E07B00; text-underline-offset: 4px; color: #B35F00; }
+/* A pause in a line to repeat: ‖ (long pause) or | (short), never read as a word */
+.pmark { display: inline-block; vertical-align: -1px; color: var(--accent); font-weight: 800; }
+.pmark::before { content: "|"; }
+.pmark.long::before { content: "‖"; letter-spacing: 1px; }
