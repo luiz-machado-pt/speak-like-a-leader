@@ -8,7 +8,7 @@ phone (the automatic updater in index.html may already have saved the new one: "
 past every cache (`servedApp`); if that isn't newer, it asks GitHub's API for `js/app.js` on `main` (`pushedVersion`): a newer one means GitHub Pages is still publishing (1–10 min), so
 it keeps checking (every 15 s, up to 10 min, `updWait`, also after the learner leaves Settings, which shows it still waiting) and
 installs as soon as the site serves it; a version installed while the learner is elsewhere opens on their next visit to Today or
-Settings (`updMaybeOpen`), never mid-lesson. `installVersion` counts it as installed when its cache exists and nothing is still
+Settings (`updMaybeOpen`), never mid-lesson. The wait survives closing the app: `sll.updWait` {t0, target} is resumed at start (`resumeUpdWait`, if under 15 min old). `installVersion` counts it as installed when its cache exists and nothing is still
 installing, or when index.html's own updater already shows "Update ready" (that race left the button stuck on "Installing…").
 Syntax-check JS as modules (`node --check` on a `.js` file is too lenient here): `cp js/app.js /tmp/a.mjs && node --check /tmp/a.mjs`.
 
