@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "25.6";
+export const APP_VERSION = "25.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -720,6 +720,7 @@ async function waitAndInstall(target, t0 = Date.now()) {
   updShow();
   let site = null;
   while (Date.now() - t0 < 10 * 60e3) {
+    if (updReady) return; // opened through the "Update ready" bar
     try { site = (await servedApp()) || site; } catch {}
     if (verNewer(site, APP_VERSION)) break;
     updShow();
@@ -734,11 +735,25 @@ async function installSite(site) {
   const [, m] = updEls(); if (m) m.textContent = L(`Version ${site} found. Installing…`, `Versão ${site} encontrada. Instalando…`);
   // Install from an address made for this version (a server copy of plain "sw.js" can be minutes old); nothing to wait
   // for if the automatic updater already installed it.
-  await installVersion(await served());
+  try { await installVersion(await served()); } catch { if (!document.querySelector(".updbar")) throw new Error("install"); }
+  if (updReady) return; // the "Update ready" bar got there first (updBarSeen)
+  try { localStorage.removeItem(UPD_WANT); } catch {}
   updReady = true;
   updMaybeOpen();
   if (!/^#\/(settings)?$|^$/.test(location.hash)) toast(L("New version installed: it opens when you go back to Today.", "Nova versão instalada: ela abre quando você voltar para Hoje."));
 }
+// The learner asked for the update (tapped Check, at most 15 minutes ago): if index.html's automatic updater finishes first
+// and shows its "Update ready" bar, that IS the new version: open it instead of waiting for a tap on the bar.
+const UPD_WANT = "sll.updWanted";
+const updWanted = () => { try { return Date.now() - (+localStorage.getItem(UPD_WANT) || 0) < 15 * 60e3; } catch { return false; } };
+function updBarSeen() {
+  if (updReady || !(updWait || updWanted())) return;
+  updReady = true; updWait = null;
+  try { localStorage.removeItem(UPD_KEY); localStorage.removeItem(UPD_WANT); } catch {}
+  updMaybeOpen();
+  if (!/^#\/(settings)?$|^$/.test(location.hash)) toast(L("New version installed: it opens when you go back to Today.", "Nova versão instalada: ela abre quando você voltar para Hoje."));
+}
+if (typeof MutationObserver !== "undefined") new MutationObserver(() => { if (document.querySelector(".updbar")) updBarSeen(); }).observe(document.body, { childList: true });
 // at start: a wait from before the app was closed (at most 15 minutes old) goes on by itself
 function resumeUpdWait() {
   let w = null; try { w = JSON.parse(localStorage.getItem(UPD_KEY) || "null"); } catch {}
@@ -748,6 +763,7 @@ function resumeUpdWait() {
 }
 async function checkForUpdate(btn, msg) {
   if (updWait || updReady) return updShow();
+  try { localStorage.setItem(UPD_WANT, String(Date.now())); } catch {}
   const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
   btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${L("Checking…", "Verificando…")}`;
   const done = () => { const [b] = updEls(); if (b && !updWait && !updReady) { b.disabled = false; b.textContent = L("Check", "Verificar"); } };
@@ -759,7 +775,7 @@ async function checkForUpdate(btn, msg) {
     // The site may still be publishing a version that was just released (GitHub Pages takes 1 to 10 minutes):
     // ask GitHub what is on the main branch; if it's newer, keep checking (also from other screens, and after a restart).
     const pushed = await pushedVersion();
-    if (!pushed || !verNewer(pushed, APP_VERSION)) { msg.textContent = L(`You have the latest version (${APP_VERSION}).`, `Você já tem a versão mais recente (${APP_VERSION}).`); return; }
+    if (!pushed || !verNewer(pushed, APP_VERSION)) { try { localStorage.removeItem(UPD_WANT); } catch {} msg.textContent = L(`You have the latest version (${APP_VERSION}).`, `Você já tem a versão mais recente (${APP_VERSION}).`); return; }
     waitAndInstall(pushed).catch(() => {}).finally(done);
   } catch { updWait = null; const [, m] = updEls(); if (m) m.textContent = L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online."); }
   finally { done(); }
