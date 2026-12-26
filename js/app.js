@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "25.3";
+export const APP_VERSION = "25.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -700,37 +700,56 @@ async function installVersion(latest) {
   const t0 = Date.now();
   while (Date.now() - t0 < 30000) { if (await isIn(r2)) return; await new Promise((res) => setTimeout(res, 400)); }
 }
+// A wait survives closing the app: what it waits for is saved (sll.updWait) and resumed at the next start (resumeUpdWait).
+const UPD_KEY = "sll.updWait";
+async function waitAndInstall(target, t0 = Date.now()) {
+  if (updWait || updReady) return;
+  updWait = { t0, target };
+  try { localStorage.setItem(UPD_KEY, JSON.stringify({ t0, target })); } catch {}
+  updShow();
+  let site = null;
+  while (Date.now() - t0 < 10 * 60e3) {
+    try { site = (await servedApp()) || site; } catch {}
+    if (verNewer(site, APP_VERSION)) break;
+    updShow();
+    await new Promise((res) => setTimeout(res, 15000));
+  }
+  updWait = null;
+  try { localStorage.removeItem(UPD_KEY); } catch {}
+  if (!verNewer(site, APP_VERSION)) { const [b, m] = updEls(); if (m) m.textContent = L("The new version isn't ready yet. Try again in a few minutes.", "A nova versão ainda não está pronta. Tente de novo em alguns minutos."); if (b) { b.disabled = false; b.textContent = L("Check", "Verificar"); } return; }
+  await installSite(site);
+}
+async function installSite(site) {
+  const [, m] = updEls(); if (m) m.textContent = L(`Version ${site} found. Installing…`, `Versão ${site} encontrada. Instalando…`);
+  // Install from an address made for this version (a server copy of plain "sw.js" can be minutes old); nothing to wait
+  // for if the automatic updater already installed it.
+  await installVersion(await served());
+  updReady = true;
+  updMaybeOpen();
+  if (!/^#\/(settings)?$|^$/.test(location.hash)) toast(L("New version installed: it opens when you go back to Today.", "Nova versão instalada: ela abre quando você voltar para Hoje."));
+}
+// at start: a wait from before the app was closed (at most 15 minutes old) goes on by itself
+function resumeUpdWait() {
+  let w = null; try { w = JSON.parse(localStorage.getItem(UPD_KEY) || "null"); } catch {}
+  if (!w) return;
+  if (!verNewer(w.target, APP_VERSION) || Date.now() - w.t0 > 15 * 60e3) { try { localStorage.removeItem(UPD_KEY); } catch {} return; }
+  waitAndInstall(w.target, Math.max(w.t0, Date.now() - 5 * 60e3)).catch(() => {});
+}
 async function checkForUpdate(btn, msg) {
   if (updWait || updReady) return updShow();
   const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
   btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${L("Checking…", "Verificando…")}`;
   const done = () => { const [b] = updEls(); if (b && !updWait && !updReady) { b.disabled = false; b.textContent = L("Check", "Verificar"); } };
   try {
-    let site = await servedApp();
+    const site = await servedApp();
     if (!site) throw new Error("no version");
     if (!reg) return updReload();
-    if (!verNewer(site, APP_VERSION)) {
-      // The site may still be publishing a version that was just released (GitHub Pages takes 1 to 10 minutes):
-      // ask GitHub what is on the main branch; if it's newer, keep checking (also from other screens) and install it.
-      const pushed = await pushedVersion();
-      if (!pushed || !verNewer(pushed, APP_VERSION)) { msg.textContent = L(`You have the latest version (${APP_VERSION}).`, `Você já tem a versão mais recente (${APP_VERSION}).`); return; }
-      updWait = { t0: Date.now() }; updShow();
-      while (Date.now() - updWait.t0 < 10 * 60e3) {
-        await new Promise((res) => setTimeout(res, 15000));
-        try { site = (await servedApp()) || site; } catch {}
-        if (verNewer(site, APP_VERSION)) break;
-        updShow();
-      }
-      updWait = null;
-      if (!verNewer(site, APP_VERSION)) { const [, m] = updEls(); if (m) m.textContent = L("The new version isn't ready yet. Try again in a few minutes.", "A nova versão ainda não está pronta. Tente de novo em alguns minutos."); return; }
-    }
-    const [, m] = updEls(); if (m) m.textContent = L(`Version ${site} found. Installing…`, `Versão ${site} encontrada. Instalando…`);
-    // Install from an address made for this version (a server copy of plain "sw.js" can be minutes old); nothing to wait
-    // for if the automatic updater already installed it.
-    await installVersion(await served());
-    updReady = true;
-    updMaybeOpen();
-    if (!/^#\/(settings)?$|^$/.test(location.hash)) toast(L("New version installed: it opens when you go back to Today.", "Nova versão instalada: ela abre quando você voltar para Hoje."));
+    if (verNewer(site, APP_VERSION)) return await installSite(site);
+    // The site may still be publishing a version that was just released (GitHub Pages takes 1 to 10 minutes):
+    // ask GitHub what is on the main branch; if it's newer, keep checking (also from other screens, and after a restart).
+    const pushed = await pushedVersion();
+    if (!pushed || !verNewer(pushed, APP_VERSION)) { msg.textContent = L(`You have the latest version (${APP_VERSION}).`, `Você já tem a versão mais recente (${APP_VERSION}).`); return; }
+    waitAndInstall(pushed).catch(() => {}).finally(done);
   } catch { updWait = null; const [, m] = updEls(); if (m) m.textContent = L("No connection. Try again when you're online.", "Sem conexão. Tente de novo quando estiver online."); }
   finally { done(); }
 }
@@ -4054,7 +4073,8 @@ function route() {
   return home();
 }
 window.addEventListener("hashchange", route);
-window.addEventListener("hashchange", () => setTimeout(updMaybeOpen, 0)); // a version installed while away opens on Today / Settings
+window.addEventListener("hashchange", () => setTimeout(updMaybeOpen, 0));
+setTimeout(resumeUpdWait, 1500); // a check that was waiting when the app was closed // a version installed while away opens on Today / Settings
 refreshRevoked(); window.addEventListener("online", refreshRevoked);
 // Online backup: pull + merge on start and when back online, push a few seconds after each change.
 initSync(S, {
