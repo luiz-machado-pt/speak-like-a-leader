@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "25.2";
+export const APP_VERSION = "25.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1019,7 +1019,7 @@ function pointsInfo() {
   const week = S.week ? Math.max(0, total - (S.week.xp0 ?? total)) : 0;
   const NAMES = { lessons: L("Daily recordings", "Gravações do dia"), days: L("Days finished", "Dias concluídos"), drills: L("Drill lines", "Frases de treino"),
     repeat: L("Tongue twisters and repeat lines", "Trava-línguas e repetições"), studio: "Leader Studio", listen: L("Listen episodes", "Episódios do modo Ouvir"),
-    game: L("Sound game", "Jogo dos sons"), bonus: L("Weekly goal bonus", "Bônus da meta semanal"), other: L("Earlier practice, not itemised", "Prática anterior, sem detalhe") };
+    game: L("Sound game", "Jogo dos sons"), bonus: L("Weekly goal bonus", "Bônus da meta semanal"), other: L("Earlier practice", "Prática anterior") };
   const rows = Object.entries(by).filter(([, v]) => v > 0).sort((x, y) => (x[0] === "other") - (y[0] === "other") || y[1] - x[1]);
   const max = Math.max(1, ...rows.map(([, v]) => v));
   openSheet(L("Your points", "Seus pontos"), `
@@ -1028,7 +1028,8 @@ function pointsInfo() {
     ${rows.length ? `<span class="label">${L("Where they come from", "De onde vêm")}</span>
     <div class="ptsby">${rows.map(([k, v]) => `<div class="ptsrow"><span>${esc(NAMES[k] || k)}</span><b>${v}</b><i><em style="width:${Math.max(3, (v / max) * 100).toFixed(1)}%"></em></i></div>`).join("")}</div>` : ""}
     <span class="label">${L("How to earn points", "Como ganhar pontos")}</span>
-    <div class="cmp"><div><span>${L("Each recording", "Cada gravação")}</span><b>${L("+10 to +35", "+10 a +35")}</b></div><div><span>${L("Each drill line", "Cada frase de treino")}</span><b>+3</b></div><div><span>${L("Finishing a day", "Concluir um dia")}</span><b>+50</b></div><div><span>${L("A Listen episode", "Um episódio do modo Ouvir")}</span><b>+25</b></div>${GOAL_ON ? `<div><span>${L("Reaching your weekly goal", "Bater a meta da semana")}</span><b>+${GOAL_BONUS}</b></div>` : ""}</div>
+    <div class="cmp"><div><span>${L("Each recording", "Cada gravação")}</span><b>${L("+10 to +35", "+10 a +35")}</b></div><div><span>${L("Each drill line", "Cada frase de treino")}</span><b>+3</b></div><div><span>${L("Each tongue twister or repeat line try", "Cada tentativa de trava-língua ou repetição")}</span><b>+3 ${L("to", "a")} +5</b></div><div><span>${L("Each word in the sound game", "Cada palavra no jogo dos sons")}</span><b>+2</b></div><div><span>${L("Finishing a day", "Concluir um dia")}</span><b>+50</b></div><div><span>${L("A Listen episode", "Um episódio do modo Ouvir")}</span><b>+25 ${L("or more", "ou mais")}</b></div><div><span>${L("A Leader Studio speech or style, first time", "Um discurso ou estilo do Leader Studio, primeira vez")}</span><b>+15</b></div><div><span>${L("Leader Studio, each extra try", "Leader Studio, cada tentativa extra")}</span><b>+3 ${L("to", "a")} +5</b></div>${GOAL_ON ? `<div><span>${L("Reaching your weekly goal", "Bater a meta da semana")}</span><b>+${GOAL_BONUS}</b></div>` : ""}</div>
+    <p class="small muted">${L(`Extra tries of the same tongue twister or Leader Studio item earn points ${REWARDED_PER_DAY} times a day; after that they're practice. "Earlier practice" is points earned before the app listed where they came from.`, `Tentativas extras do mesmo trava-língua ou item do Leader Studio dão pontos ${REWARDED_PER_DAY} vezes por dia; depois disso são prática. "Prática anterior" são pontos ganhos antes de o app mostrar de onde vinham.`)}</p>
     <p class="small muted">${L("Points are the total of all your practice since you started. Your rank (Contributor → Voice → Presence → Leader) comes from passing each week's Boss Challenge, not from points.", "Os pontos são a soma de toda a sua prática desde o início. Seu nível (Contributor → Voice → Presence → Leader) vem de passar no Boss Challenge de cada semana, não dos pontos.")}</p>`);
 }
 function rowInfo() {
