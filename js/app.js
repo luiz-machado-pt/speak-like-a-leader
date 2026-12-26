@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "25.8";
+export const APP_VERSION = "25.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -749,13 +749,19 @@ async function installSite(site) {
 // and shows its "Update ready" bar, that IS the new version: open it instead of waiting for a tap on the bar.
 const UPD_WANT = "sll.updWanted";
 const updWanted = () => { try { return Date.now() - (+localStorage.getItem(UPD_WANT) || 0) < 15 * 60e3; } catch { return false; } };
+// "Updates install by themselves" (owner): a version downloaded in the background always opens without a tap: at once when
+// the learner just opened the app (first minute) or asked for it, on a calm screen; otherwise at the next visit to Today or
+// Settings. Never inside a lesson, a recording or Listen mode.
+const calmScreen = () => /^(#\/(settings|progress|course)?)?$/.test(location.hash);
 function updBarSeen() {
-  if (updReady || !(updWait || updWanted())) return;
+  if (updReady) return;
+  const wanted = !!(updWait || updWanted());
   if (updWait?.target) updExpect(updWait.target);
   updReady = true; updWait = null;
   try { localStorage.removeItem(UPD_KEY); localStorage.removeItem(UPD_WANT); } catch {}
+  if ((wanted || performance.now() < 60e3) && calmScreen() && !document.querySelector(".sheet-wrap") && !isSpeaking()) { const [, m] = updEls(); if (m) m.textContent = L("Opening the new version…", "Abrindo a nova versão…"); return updReload(); }
   updMaybeOpen();
-  if (!/^#\/(settings)?$|^$/.test(location.hash)) toast(L("New version installed: it opens when you go back to Today.", "Nova versão instalada: ela abre quando você voltar para Hoje."));
+  if (wanted && !/^#\/(settings)?$|^$/.test(location.hash)) toast(L("New version installed: it opens when you go back to Today.", "Nova versão instalada: ela abre quando você voltar para Hoje."));
 }
 if (typeof MutationObserver !== "undefined") new MutationObserver(() => { if (document.querySelector(".updbar")) updBarSeen(); }).observe(document.body, { childList: true });
 // Safety net: before opening a new version the app notes it (sll.updExpect). If it starts again and still runs an older one
