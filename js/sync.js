@@ -166,7 +166,23 @@ async function api(method, path, { json, raw, type, headers = {}, keepalive = fa
   if ((r.headers.get("content-type") || "").includes("json")) j = await r.json().catch(() => null);
   return { r, j: j || {} };
 }
-function apply(merged) { for (const k of Object.keys(merged)) if (k !== "account") S[k] = merged[k]; }
+// Apply a merged copy IN PLACE: screens that are open keep references to S.days[n] and its steps (a lesson writes its takes
+// into them). Replacing those objects (v≤25.9) made every take recorded after the app came back to the screen (sync on
+// "visible") go into a detached object and get lost. Objects are updated key by key, so references stay live.
+const plain = (o) => o && typeof o === "object" && !Array.isArray(o);
+function into(target, src) {
+  for (const k of Object.keys(target)) if (!(k in src)) delete target[k];
+  for (const [k, v] of Object.entries(src)) {
+    if (plain(v) && plain(target[k])) into(target[k], v);
+    else target[k] = v;
+  }
+}
+function apply(merged) {
+  for (const k of Object.keys(merged)) {
+    if (k === "account") continue;
+    if (plain(merged[k]) && plain(S[k])) into(S[k], merged[k]); else S[k] = merged[k];
+  }
+}
 function adoptCode(code) {
   if (!code || !isValidCode(code) || codeValid(S.license)) return false;
   S.license = { code: formatCode(code), at: new Date().toISOString(), from: "account" };

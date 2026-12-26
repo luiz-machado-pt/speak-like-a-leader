@@ -167,6 +167,14 @@ VAPID keys made once and kept in D1); `sw.js` shows the notification and opens t
 
 ## Online backup (accounts)
 
+**Never replace S's objects when applying a backup** (v26.0 fix): `apply()` in `js/sync.js` updates S in place (`into`), because
+open screens hold references to `S.days[n]` and its `steps`. Until v25.9 it replaced them, and the sync that runs whenever the
+app comes back to the screen (`visibilitychange`) detached any open lesson: takes recorded after a screenshot or an app switch
+were lost. `recoverLostTakes` (at start) rebuilds a missing result from its saved clip (`d<day>s<step>`) and rescores it.
+Recording steps save into `dayState(day)` at save time, never into the object captured when the screen opened.
+**Day numbers**: internal `d.day` skips nothing, but labels skip Boss days (internal 8 is "Day 7"). Anything the learner sees
+uses `dayLabel(d)` / `dayWithTitle(d)`, never the internal number (Progress chips, sheet titles, saved file names).
+
 Every learner gives an email on the welcome page; progress (and the two Day 1 recordings) is backed up to the same
 Cloudflare Worker (`server/worker.js`, D1 binding `DB`) and restored by magic link, purchase link or access code.
 Client: `js/sync.js` (no-op while `CODES_URL` is empty). Merge rules: `mergeProgress` (union of days, max of points).

@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "25.9";
+export const APP_VERSION = "26.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1024,7 +1024,8 @@ function shell(inner, { tab = "", session = false } = {}) {
 function clipName(id, type) {
   const ext = /mp4|aac|m4a/.test(type) ? "m4a" : /ogg/.test(type) ? "ogg" : /wav/.test(type) ? "wav" : "webm";
   const clean = (t) => String(t || "").replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
-  const dd = (n) => L(`Day ${String(n).padStart(2, "0")}`, `Dia ${String(n).padStart(2, "0")}`);
+  // the day as the learner knows it (labels skip Boss days: internal day 8 is "Day 7"), zero-padded so files sort
+  const dd = (n) => { const d = dayDef(n); if (d?.boss) return L(`Week ${d.week} Boss`, `Boss Semana ${d.week}`); const k = +String(d?.label || n).replace(/\D+/g, "") || n; return L(`Day ${String(k).padStart(2, "0")}`, `Dia ${String(k).padStart(2, "0")}`); };
   let m;
   if ((m = /^d(\d+)s(\d+)(?:i(\d+))?$/.exec(id))) { const st = dayDef(+m[1])?.steps?.[+m[2]]; return `${dd(+m[1])} - ${clean(T(st || {}, "title") || L("Recording", "Gravação"))}${m[3] ? ` - ${+m[3] + 1}` : ""}.${ext}`; }
   if (id === "baseline-read") return `${dd(1)} - ${L("Starting line (read aloud)", "Ponto de partida (leitura)")}.${ext}`;
@@ -2340,7 +2341,7 @@ function stepRecord(day, idx, step) {
       const result = { role: step.role, transcript: r.text, metrics, peaks: r.sound.peaks, at: Date.now(), clipId, card, question, ...(step.role === "cold" && hasExamples ? { guide: ds.guide ?? -1 } : {}) };
       if (r.error) { result.pending = true; q("[data-status]").innerHTML = ""; ensureModel(); }
       q("[data-recbox]")?.classList.remove("recdock"); q("[data-recbox]")?.querySelectorAll(".dockhint, .docksub").forEach((x) => x.remove());
-      ds.steps[idx] = result;
+      dayState(day).steps[idx] = result; // the day as it is NOW (a sync may have refreshed it since this screen opened)
       if (step.baseline && !S.baseline[step.baseline]) { await putClip(CP + "baseline-" + step.baseline, blob); S.baseline[step.baseline] = { ...result, clipId: CP + "baseline-" + step.baseline, script: step.mode === "read" ? script : undefined, industry: S.profile[IND] || IND_DEFAULT }; if (!CP) queueClip("baseline-" + step.baseline); }
       addTalk(r.sound.speakSeconds);
       addXP(xpFor(result));
@@ -3322,8 +3323,8 @@ function drawTakes(box) {
   const detBtn = (i) => (dets[i]?.r?.metrics && !dets[i].r.pending ? `<button type="button" class="btn small ghost takedet" data-takedet="${i}">${L("Score details", "Detalhes da nota")} ›</button>` : "");
   box.innerHTML = `<span class="label">${L("Your recordings", "Suas gravações")}</span>
     <div class="seg2 wkseg" role="group" aria-label="${L("Choose week", "Escolha a semana")}">${weeks.map((w) => `<button type="button" class="${w === t.week ? "on" : ""}" aria-pressed="${w === t.week}" data-takeweek="${w}"${hasWeek.has(w) ? "" : " disabled"}>${L("Week", "Sem.")} ${w}</button>`).join("")}</div>
-    <div class="takedays" role="group" aria-label="${L("Choose a day", "Escolha o dia")}">${inWeek.map((x) => `<button type="button" class="chip${x.day === t.day ? " on" : ""}" aria-pressed="${x.day === t.day}" data-takeday="${x.day}"${has.has(x.day) ? "" : " disabled"}>${L("Day", "Dia")} ${x.day}</button>`).join("")}</div>
-    <b style="font-family:var(--head)">${L("Day", "Dia")} ${t.day} · ${esc(t.title)}</b>
+    <div class="takedays" role="group" aria-label="${L("Choose a day", "Escolha o dia")}">${inWeek.map((x) => `<button type="button" class="chip${x.day === t.day ? " on" : ""}" aria-pressed="${x.day === t.day}" data-takeday="${x.day}"${has.has(x.day) ? "" : " disabled"}>${esc(dayLabel(x))}</button>`).join("")}</div>
+    <b style="font-family:var(--head)">${esc(dayWithTitle(dayDef(t.day)))}</b>
     ${t.pair ? `<p class="small muted" style="margin:0">${L("Your First Take and your Hot Take: listen to both and hear the change.", "Sua Primeira tentativa e seu Improviso: ouça os dois e perceba a mudança.")}</p>
       ${playerHTML(t.pair.cold.clipId, L("First Take", "Primeira tentativa"))}${detBtn(0)}${playerHTML(t.pair.hot.clipId, L("Hot Take", "Improviso"))}${detBtn(1)}
       ${rows.length ? cmpTable(rows, L("First Take", "Primeira tentativa"), L("Hot Take", "Improviso")) : ""}` : ""}
@@ -3351,7 +3352,7 @@ function takeDetails(day, r, label, idx) {
   const st = idx >= 0 ? dayDef(day).steps[idx] : null, script = st?.mode === "read" && st.script ? scriptFor(st.script) : "";
   const missed = script ? [] : [...new Set(m.missed || [])];
   const metric = (name, val, unit) => `<div class="metric"><span>${name}</span><b>${val}</b><span>${unit}</span></div>`;
-  openSheet(`${label} · ${L("Day", "Dia")} ${day}`, `
+  openSheet(`${label} · ${dayLabel(dayDef(day))}`, `
     <div><b style="font-family:var(--head);font-size:26px">${esc(headline)}</b>${r.at ? `<span class="small muted" style="display:block">${new Date(r.at).toLocaleDateString(L("en-GB", "pt-BR"), { day: "numeric", month: "long" })}</span>` : ""}</div>
     <div class="metrics">${metric(L("Pace", "Ritmo"), m.wpm || "–", L("words per minute", "palavras por minuto"))}${metric(L("Fillers", "Vícios de linguagem"), m.fillersPerMin != null ? num(m.fillersPerMin) : "–", L("per minute", "por minuto"))}${metric(L("Speaking", "Falando"), m.speakSeconds ? Math.round(m.speakSeconds) + " s" : "–", L("time", "tempo"))}</div>
     ${vm || m.power != null ? `<div class="metrics">${vm ? metric(L("Melody", "Melodia"), vm.melody, L("semitones", "semitons")) + metric(L("Pitch at the end", "Tom no final"), vm.falling + "%", L("of sentences went down", "das frases desceram")) : ""}${m.power != null ? metric(L("Power language", "Linguagem de poder"), m.power, L("score", "nota")) : ""}</div>` : ""}
@@ -4229,5 +4230,22 @@ window.addEventListener("sll-sync", () => { if (!S.reminder && accountOK()) remE
 window.__appStarted = true;
 // recordings waiting for a score from an earlier visit
 if (S.profile.modelReady && ALL.some((d) => Object.values(S.days[d.day]?.steps || {}).some((r) => r?.pending))) setTimeout(ensureModel, 1500);
+// Takes lost by the sync bug (≤ v25.9): the audio was saved (clips "d<day>s<step>") but its result went into a detached
+// object. Rebuild the result from the audio and score it again (rescorePending), once, after the first sync.
+async function recoverLostTakes() {
+  let ids = []; try { ids = await listClips(); } catch { return; }
+  let n = 0;
+  for (const id of ids) {
+    const m = new RegExp(`^${CP}d(\\d+)s(\\d+)$`).exec(String(id)); if (!m) continue; // this course's own clips only
+    const day = +m[1], idx = +m[2], st = dayDef(day)?.steps?.[idx];
+    if (!st || st.type !== "record" || st.baseline || S.days[day]?.steps?.[idx]) continue;
+    if (!S.days[day]?.done && !(S.days[day]?.at > idx)) continue; // only steps the learner already went past
+    dayState(day).steps[idx] = { role: st.role, clipId: id, at: (S.days[day]?.completedAt || Date.now()) - (30 - idx) * 60e3, metrics: { speakSeconds: 0 }, pending: true, recovered: true };
+    n++;
+  }
+  if (!n) return;
+  persist(); ensureModel().then(() => rescorePending()).catch(() => {});
+}
+setTimeout(() => recoverLostTakes().catch(() => {}), 4000);
 // Every text Listen mode can speak (all days, one industry); tools/episode-sentences.mjs uses it to make sure all of it is recorded.
 window.__epTexts = (ind) => { if (ind) S.profile[IND] = ind; const keep = S.sounds; S.sounds = Object.keys(SOUND_PATTERNS); const out = []; for (const D of ALL) { const ep = buildEpisode(D); const walk = (x) => { if (!x) return; if (Array.isArray(x)) return x.forEach(walk); if (typeof x === "object") { if (typeof x.text === "string") out.push(x.text); for (const k of ["seg", "lines", "play", "quiz", "segments"]) if (x[k]) walk(x[k]); } }; walk(ep); } S.sounds = keep; return out; };
