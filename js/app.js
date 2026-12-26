@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "25.7";
+export const APP_VERSION = "25.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -663,7 +663,7 @@ function inlineRecord(button, { max = 15, onBlob }) {
 // The version on GitHub's main branch, before the site has published it (GitHub's public API, no account needed).
 async function pushedVersion() {
   try {
-    const r = await fetch("https://api.github.com/repos/luiz-machado-pt/speak-like-a-leader/contents/js/app.js?ref=main", { cache: "no-store", headers: { accept: "application/vnd.github.raw" } });
+    const r = await fetchT("https://api.github.com/repos/luiz-machado-pt/speak-like-a-leader/contents/js/app.js?ref=main", { cache: "no-store", headers: { accept: "application/vnd.github.raw" } });
     if (!r.ok) return null;
     return appVer(await r.text());
   } catch { return null; }
@@ -673,7 +673,9 @@ async function pushedVersion() {
 const appVer = (txt) => /export const APP_VERSION = "([^"]+)"/.exec(txt || "")?.[1] || null;
 const verNewer = (a, b) => { const x = String(a || "0").split(".").map(Number), y = String(b || "0").split(".").map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
 // the version the site serves now (the top of js/app.js only, past every cache)
-async function servedApp() { const r = await fetch("js/app.js?check=" + Date.now(), { cache: "no-store", headers: { range: "bytes=0-4095" } }); return appVer(await r.text()); }
+// every update request gives up after 12 s (a slow mobile connection must not leave the button "Checking…" forever)
+const fetchT = (u, o = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 12000); return fetch(u, { ...o, signal: c.signal }).finally(() => clearTimeout(t)); };
+async function servedApp() { const r = await fetchT("js/app.js?check=" + Date.now(), { cache: "no-store", headers: { range: "bytes=0-4095" } }); return appVer(await r.text()); }
 // The check keeps going when the learner leaves Settings (updWait): coming back shows it still waiting, and a version that
 // arrives meanwhile is installed and opened the next time they go to Today or Settings (never in the middle of a lesson).
 let updWait = null, updReady = false;
@@ -688,8 +690,8 @@ function updShow() {
 }
 const updReload = () => location.replace(location.pathname + "?u=" + Date.now() + location.hash);
 // called on every screen change: open the installed version on Today or Settings
-function updMaybeOpen() { if (updReady && /^#\/(settings)?$|^$/.test(location.hash)) updReload(); else updShow(); }
-async function served() { return /const CACHE = "([^"]+)"/.exec(await (await fetch("sw.js?check=" + Date.now(), { cache: "no-store" })).text())?.[1]; }
+function updMaybeOpen() { if (updReady && /^#\/(settings)?$|^$/.test(location.hash)) { const [, m] = updEls(); if (m) m.textContent = L("Opening the new version…", "Abrindo a nova versão…"); updReload(); } else updShow(); }
+async function served() { return /const CACHE = "([^"]+)"/.exec(await (await fetchT("sw.js?check=" + Date.now(), { cache: "no-store" })).text())?.[1]; }
 // Installed = the new version's files are in place and no worker is still installing. The automatic updater (index.html)
 // may have installed it already ("Update ready" bar): then there is nothing to wait for.
 async function installVersion(latest) {
@@ -721,6 +723,7 @@ async function waitAndInstall(target, t0 = Date.now()) {
   await installSite(site);
 }
 async function installSite(site) {
+  updExpect(site);
   const [, m] = updEls(); if (m) m.textContent = L(`Version ${site} found. Installing…`, `Versão ${site} encontrada. Instalando…`);
   // Install from an address made for this version (a server copy of plain "sw.js" can be minutes old); nothing to wait
   // for if the automatic updater already installed it.
@@ -737,12 +740,27 @@ const UPD_WANT = "sll.updWanted";
 const updWanted = () => { try { return Date.now() - (+localStorage.getItem(UPD_WANT) || 0) < 15 * 60e3; } catch { return false; } };
 function updBarSeen() {
   if (updReady || !(updWait || updWanted())) return;
+  if (updWait?.target) updExpect(updWait.target);
   updReady = true; updWait = null;
   try { localStorage.removeItem(UPD_KEY); localStorage.removeItem(UPD_WANT); } catch {}
   updMaybeOpen();
   if (!/^#\/(settings)?$|^$/.test(location.hash)) toast(L("New version installed: it opens when you go back to Today.", "Nova versão instalada: ela abre quando você voltar para Hoje."));
 }
 if (typeof MutationObserver !== "undefined") new MutationObserver(() => { if (document.querySelector(".updbar")) updBarSeen(); }).observe(document.body, { childList: true });
+// Safety net: before opening a new version the app notes it (sll.updExpect). If it starts again and still runs an older one
+// (the new files didn't install, e.g. a dropped connection), it clears its saved APP files once (never progress, recordings,
+// course audio or the speech model) and reloads straight from the site.
+const UPD_EXPECT = "sll.updExpect";
+function updExpect(v) { try { localStorage.setItem(UPD_EXPECT, JSON.stringify({ v, at: Date.now(), tries: 0 })); } catch {} }
+async function updVerify() {
+  let e = null; try { e = JSON.parse(localStorage.getItem(UPD_EXPECT) || "null"); } catch {}
+  if (!e) return;
+  if (!verNewer(e.v, APP_VERSION) || e.tries >= 1 || Date.now() - e.at > 30 * 60e3) { try { localStorage.removeItem(UPD_EXPECT); } catch {} return; }
+  try { localStorage.setItem(UPD_EXPECT, JSON.stringify({ ...e, tries: e.tries + 1 })); } catch {}
+  try { const rs = await navigator.serviceWorker?.getRegistrations?.(); await Promise.all((rs || []).map((r) => r.unregister())); } catch {}
+  try { await Promise.all((await caches.keys()).filter((k) => /^sll-v\d+$/.test(k)).map((k) => caches.delete(k))); } catch {}
+  location.replace(location.pathname + "?u=" + Date.now() + location.hash);
+}
 // at start: a wait from before the app was closed (at most 15 minutes old) goes on by itself
 function resumeUpdWait() {
   let w = null; try { w = JSON.parse(localStorage.getItem(UPD_KEY) || "null"); } catch {}
@@ -753,8 +771,8 @@ function resumeUpdWait() {
 async function checkForUpdate(btn, msg) {
   if (updWait || updReady) return updShow();
   try { localStorage.setItem(UPD_WANT, String(Date.now())); } catch {}
-  const reg = await navigator.serviceWorker?.getRegistration?.().catch(() => null);
   btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${L("Checking…", "Verificando…")}`;
+  const reg = await Promise.race([navigator.serviceWorker?.getRegistration?.().catch(() => null), new Promise((res) => setTimeout(() => res(null), 5000))]);
   const done = () => { const [b] = updEls(); if (b && !updWait && !updReady) { b.disabled = false; b.textContent = L("Check", "Verificar"); } };
   try {
     const site = await servedApp();
@@ -4099,7 +4117,8 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 window.addEventListener("hashchange", () => setTimeout(updMaybeOpen, 0));
-setTimeout(resumeUpdWait, 1500); // a check that was waiting when the app was closed // a version installed while away opens on Today / Settings
+setTimeout(resumeUpdWait, 1500); // a check that was waiting when the app was closed
+updVerify(); // a version that was opened but didn't arrive: repair once // a version installed while away opens on Today / Settings
 refreshRevoked(); window.addEventListener("online", refreshRevoked);
 // Online backup: pull + merge on start and when back online, push a few seconds after each change.
 initSync(S, {
