@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "25.5";
+export const APP_VERSION = "25.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2999,7 +2999,12 @@ function done(day) {
         ${cmpTable(rows.map((r) => [r.n, esc(String(r.was)), esc(String(r.now)), r.t]), sameText ? L("First Take", "Primeira tentativa") : L("Day 1", "Dia 1"), sameText ? L("Hot Take", "Improviso") : L("Today", "Hoje"))}
         <p class="small muted">${sameText ? L("Same text, before and after today's skill. Listen to both: your ears are the best judge.", "Mesmo texto, antes e depois da habilidade de hoje. Ouça as duas: seus ouvidos são o melhor juiz.") : L("Different texts: compare how you sound (pace, pauses, confidence), not the words.", "Textos diferentes: compare como você soa (ritmo, pausas, confiança), não as palavras.")}</p>
         ${base.clipId ? playerHTML(base.clipId, sameText ? L("First Take", "Primeira tentativa") : L("Day 1", "Dia 1")) : ""}${playerHTML(main.clipId, sameText ? L("Hot Take", "Improviso") : L("Today", "Hoje"))}</div>`
-    : S.baseline.free?.clipId
+    : day !== 1 && todays.some((r) => r.clipId)
+      // the comparison needs today's scores: until they're ready, play today's own recordings (never Day 1's)
+      ? `<div class="card outline"><span class="label">${L("Today's recordings", "Gravações de hoje")}</span>
+        <p class="small muted" style="margin:0">${waiting ? L("Still being scored: the comparison appears here in a moment.", "Ainda sendo avaliadas: a comparação aparece aqui em instantes.") : L("Listen to both: your ears are the best judge.", "Ouça as duas: seus ouvidos são o melhor juiz.")}</p>
+        ${todays.filter((r) => r.clipId).map((r) => playerHTML(r.clipId, r.role === "cold" ? L("First Take", "Primeira tentativa") : r.role === "hot" ? L("Hot Take", "Improviso") : L("Your recording", "Sua gravação"))).join("")}</div>`
+    : day === 1 && S.baseline.free?.clipId
       ? `<div class="card outline"><span class="label">${L("Your starting line", "Seu ponto de partida")}</span><p class="small">${L("This is how you sound today. Every week you'll compare a new recording with this one, and hear the change yourself.", "É assim que você soa hoje. Toda semana você vai comparar uma nova gravação com esta e ouvir a mudança por conta própria.")}</p>${playerHTML(S.baseline.free.clipId, L("Day 1", "Dia 1"))}</div>`
       : "";
   shell(`<div class="stack" style="padding-top:32px;gap:10px"><span class="label" style="color:var(--good)">${DD.final ? L("Course complete", "Curso concluído") : DD.boss ? L(`Week ${DD.week} complete`, `Semana ${DD.week} concluída`) : L(esc(DD.label) + " complete", esc(dayLabel(DD)) + " concluído")}</span>
@@ -3017,6 +3022,8 @@ function done(day) {
       <button class="btn small ghost" data-savenote style="align-self:flex-start">${L("Save feedback", "Salvar opinião")}</button></div>` : ""}
     ${nextDay ? `<a class="btn primary block" href="#/">${L("Next: ", "Próximo: ")}${esc(dayLabel(nextDay))}</a><p class="small muted" style="text-align:center;margin-top:-4px">${esc(titleAfterLabel(nextDay))}</p>` : `<a class="btn primary block" href="#/progress">${L("See your progress", "Ver seu progresso")}</a>`}`, { session: true });
   wirePlayers(app);
+  // recordings still being scored: show the comparison here as soon as their scores are ready
+  if (waiting) { const here = location.hash, iv = setInterval(() => { if (location.hash !== here) return clearInterval(iv); if (!Object.values(dayState(day).steps).some((r) => r?.pending)) { clearInterval(iv); done(day); } }, 2000); }
   if (waiting) ensureModel();
   if (!S.profile.tester) return;
   let rating = null;
