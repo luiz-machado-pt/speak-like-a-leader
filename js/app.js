@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "25.4";
+export const APP_VERSION = "25.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -3344,6 +3344,9 @@ function settings() {
   const unlocked = codeOk(S.license?.code);
   const COLOR_PT = { white: "Branco", blue: "Azul", green: "Verde", red: "Vermelho", black: "Preto", pink: "Rosa" };
   shell(`<h1 class="pagehead" style="font-size:28px;padding-top:6px">${L("Settings", "Ajustes")}</h1>
+    ${group(L("App version", "Versão do app"), `
+      ${row(L(`Version ${APP_VERSION}`, `Versão ${APP_VERSION}`), `<span data-updmsg>${L("Updates install by themselves", "As atualizações se instalam sozinhas")}</span>`, `<button class="btn small ghost" data-checkupd>${L("Check", "Verificar")}</button>`)}
+    `)}
     ${group("Idioma · Language", `
       <label class="srow sfield"><span class="st">${L("App language", "Idioma do app")}</span><select data-lang aria-label="Idioma / Language"><option value="pt" lang="pt-BR" ${isPT() ? "selected" : ""}>Português (Brasil)</option><option value="en" lang="en" ${isPT() ? "" : "selected"}>English</option></select></label>`,
       `<p class="sfoot">${L("Lessons and audio stay in English: that's the course.", "As lições e os áudios continuam em inglês: esse é o curso.")}</p>`)}
@@ -3392,7 +3395,6 @@ function settings() {
       <a class="srow slink" href="mailto:${esc(SELLER.email)}?subject=${encodeURIComponent("Speak Like a Leader")}"><span class="stxt"><span class="st">${L("Write to us", "Fale conosco")}</span><span class="ss">${esc(SELLER.email)}</span></span><span class="chev" aria-hidden="true">›</span></a>`,
       `<p class="sfoot">${L("We usually answer within one working day.", "Costumamos responder em até um dia útil.")}</p>`)}
     ${group(L("About", "Sobre"), `
-      ${row(L(`Version ${APP_VERSION}`, `Versão ${APP_VERSION}`), `<span data-updmsg>${L("Updates install by themselves", "As atualizações se instalam sozinhas")}</span>`, `<button class="btn small ghost" data-checkupd>${L("Check", "Verificar")}</button>`)}
       <a class="srow slink" href="#/privacy"><span class="st">${L("Privacy and AI voices", "Privacidade e vozes de IA")}</span><span class="chev" aria-hidden="true">›</span></a>
       <a class="srow slink" href="#/terms"><span class="st">${L("Terms of sale", "Termos de venda")}</span><span class="chev" aria-hidden="true">›</span></a>`)}`, { tab: "settings" });
   const q = (s) => app.querySelector(s);
