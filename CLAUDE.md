@@ -172,6 +172,12 @@ open screens hold references to `S.days[n]` and its `steps`. Until v25.9 it repl
 app comes back to the screen (`visibilitychange`) detached any open lesson: takes recorded after a screenshot or an app switch
 were lost. `recoverLostTakes` (at start) rebuilds a missing result from its saved clip (`d<day>s<step>`) and rescores it.
 Recording steps save into `dayState(day)` at save time, never into the object captured when the screen opened.
+Scoring takes later (`rescorePending`, v26.1): one at a time with a 2-minute limit; a take whose audio is gone or can't be scored
+after 3 tries becomes `unscored` (card with its player and "Try scoring again") and never blocks the takes behind it; the pending
+card has "Score it now". Leader Line tries are kept like tongue twister tries (`S.twTries["x0:<line>"]`, no daily points limit),
+shown in review and in Progress → Your recordings; `recoverLostTakes` also rebuilds them from their clips (`try:x0:<line>:<k>`).
+**Diagnostics log** (`diag()`, `localStorage["sll.diag"]`, last 150 lines): saved takes, sync merges, recovery, scoring and JS
+errors. Settings → Testing → Diagnostics (copy) and the test report include it: check it first when a learner reports lost data.
 **Day numbers**: internal `d.day` skips nothing, but labels skip Boss days (internal 8 is "Day 7"). Anything the learner sees
 uses `dayLabel(d)` / `dayWithTitle(d)`, never the internal number (Progress chips, sheet titles, saved file names).
 

@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "26.0";
+export const APP_VERSION = "26.1";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -263,6 +263,12 @@ const I = {
 
 // ---------- helpers ----------
 function toast(msg, ms = 2400) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+// Diagnostics log (Settings → Testing → Diagnostics, and in the test report): what happened to recordings, scoring and sync,
+// so problems on a learner's phone can be traced instead of guessed. The last 150 lines, on the phone only.
+const DIAG = "sll.diag";
+function diag(msg) { try { const a = JSON.parse(localStorage.getItem(DIAG) || "[]"); a.push(`${new Date().toISOString().slice(5, 19).replace("T", " ")} v${APP_VERSION} ${msg}`); localStorage.setItem(DIAG, JSON.stringify(a.slice(-150))); } catch {} }
+window.addEventListener("error", (e) => diag(`error: ${e.message} @ ${String(e.filename || "").split("/").pop()}:${e.lineno}`));
+window.addEventListener("unhandledrejection", (e) => diag(`rejection: ${String(e.reason?.message || e.reason).slice(0, 160)}`));
 function dayState(n) { const d = (S.days[n] ||= { done: false, steps: {} }); d.steps ||= {}; return d; }
 // Industry pack chosen by the learner (texts, meetings, Director questions).
 const pack = () => INDUSTRIES[S.profile.industry] || INDUSTRIES.general;
@@ -401,6 +407,7 @@ onProgress((m) => {
   dlFiles[m.file] = m;
   const total = Object.values(dlFiles).reduce((a, f) => a + f.total, 0);
   const loaded = Object.values(dlFiles).reduce((a, f) => a + f.loaded, 0);
+  if (total && loaded >= total) { document.querySelectorAll("[data-dlprog]").forEach((el) => (el.textContent = L("Speech model ready. Scoring…", "Modelo de fala pronto. Avaliando…"))); return; }
   document.querySelectorAll("[data-dlprog]").forEach((el) => {
     el.textContent = L(`Downloading the speech model (one time): ${Math.round(loaded / 1048576)} of ${Math.round(total / 1048576)} MB`, `Baixando o modelo de fala (só uma vez): ${Math.round(loaded / 1048576)} de ${Math.round(total / 1048576)} MB`);
   });
@@ -459,21 +466,34 @@ function ensureModel() {
 let rescoring = false;
 async function rescorePending() {
   if (rescoring) return; rescoring = true;
+  // one take at a time, each with a time limit; a take that can't be scored never blocks the others (v26.1: one stuck take
+  // used to stop every recovered take behind it, and the card stayed on "75 of 75 MB")
+  const withTime = (p, ms) => Promise.race([p, new Promise((res) => setTimeout(() => res({ timeout: true }), ms))]);
+  let changed = false;
   try {
     for (const d of ALL) for (const [i, res] of Object.entries(S.days[d.day]?.steps || {})) {
       if (!res?.pending || !res.clipId) continue;
       const step = d.steps[+i]; if (!step) continue;
-      const blob = await getClip(res.clipId); if (!blob) { delete res.pending; continue; }
-      const r = await processBlob(blob, null);
-      if (!r.sound || r.error) return; // still not available: try again next time
+      const blob = await getClip(res.clipId);
+      if (!blob) { diag(`rescore ${res.clipId}: no audio, left unscored`); delete res.pending; res.unscored = true; changed = true; continue; }
+      const r = await withTime(processBlob(blob, null), 120e3);
+      if (r.timeout || !r.sound || r.error) {
+        res.scoreTries = (res.scoreTries || 0) + 1; changed = true;
+        diag(`rescore ${res.clipId}: try ${res.scoreTries} failed (${r.timeout ? "timeout" : !r.sound ? "no sound: " + (r.error || "") : r.error})`);
+        if (!r.sound && !r.timeout || res.scoreTries >= 3) { delete res.pending; res.unscored = true; if (r.sound) res.metrics = { ...res.metrics, speakSeconds: r.sound.speakSeconds }; }
+        else if (r.error && !r.timeout) break; // the speech model isn't available: try again later
+        continue;
+      }
       const script = step.mode === "read" ? scriptFor(step.script) : "";
-      res.metrics = scoreMetrics(step, script, r); res.transcript = r.text; delete res.pending;
+      res.metrics = scoreMetrics(step, script, r); res.transcript = r.text; delete res.pending; delete res.scoreTries; changed = true;
+      diag(`rescore ${res.clipId}: scored (${Math.round(res.metrics.speakSeconds || 0)} s)`);
       for (const k of Object.keys(S.baseline)) if (S.baseline[k]?.at === res.at) { S.baseline[k].metrics = res.metrics; S.baseline[k].transcript = r.text; delete S.baseline[k].pending; }
       persist();
       // show the new score if that step (or a summary screen) is open and nobody is recording
       if (!document.querySelector(".recdot") && /^#\/(day\/|done\/|progress|$)/.test(location.hash || "#/")) { toast(L("Your recording has been scored", "Sua gravação recebeu a nota")); route(); }
     }
-  } finally { rescoring = false; }
+  } catch (e) { diag(`rescore error: ${e?.message || e}`); }
+  finally { rescoring = false; if (changed) persist(); }
 }
 // In the learner's own words: the part of what they said that the feedback is about.
 function ownWords(text, m) {
@@ -2315,6 +2335,7 @@ function stepRecord(day, idx, step) {
       const result = { role: step.role, transcript: r.text, metrics, peaks: r.sound.peaks, at: Date.now(), clipId, card, question, ...(step.role === "cold" && hasExamples ? { guide: ds.guide ?? -1 } : {}) };
       if (r.error) { result.pending = true; q("[data-status]").innerHTML = ""; ensureModel(); }
       q("[data-recbox]")?.classList.remove("recdock"); q("[data-recbox]")?.querySelectorAll(".dockhint, .docksub").forEach((x) => x.remove());
+      diag(`take saved d${day}s${idx} ${step.role || ""} ${Math.round(r.sound.speakSeconds || 0)} s${result.pending ? " (pending: " + r.error + ")" : ""}`);
       dayState(day).steps[idx] = result; // the day as it is NOW (a sync may have refreshed it since this screen opened)
       if (step.baseline && !S.baseline[step.baseline]) { await putClip("baseline-" + step.baseline, blob); S.baseline[step.baseline] = { ...result, clipId: "baseline-" + step.baseline, script: step.mode === "read" ? script : undefined, industry: S.profile.industry || "general" }; queueClip("baseline-" + step.baseline); }
       addTalk(r.sound.speakSeconds);
@@ -2363,16 +2384,31 @@ function stepRecord(day, idx, step) {
     const headline = m.match != null ? L(`${m.match}% understood`, `${m.match}% entendido`) : step.buzzer ? L(`${Math.max(0, 100 - 5 * (m.fillers || 0))} Filler Buzzer points`, `${Math.max(0, 100 - 5 * (m.fillers || 0))} pontos no Filler Buzzer`) : m.checks?.length ? L(`Structure ${okChecks}/${m.checks.length}`, `Estrutura ${okChecks}/${m.checks.length}`) : L(`${Math.round(m.speakSeconds)} seconds of speaking`, `${Math.round(m.speakSeconds)} segundos de fala`);
     const delta = ref && m.match != null && ref.metrics.match != null ? ` <span class="chip on">${m.match - ref.metrics.match >= 0 ? "+" : ""}${m.match - ref.metrics.match} vs ${cold ? L("Round 1", "Rodada 1") : L("Day 1", "Dia 1")}</span>` : "";
     const k3 = showPower ? `<div><b>${m.power}</b><span>${L("power language", "linguagem de poder")}</span></div>` : showVoice ? `<div><b>${vm.falling}%</b><span>${L("of sentences ended lower", "das frases terminaram mais grave")}</span></div>` : D.focus === "endings" ? `<div><b>${m.pastVerbs?.length ?? 0}</b><span>${L("past verbs heard", "verbos no passado ouvidos")}</span></div>` : `<div><b>${Math.round(m.speakSeconds)}s</b><span>${L("speaking", "falando")}</span></div>`;
+    if (res.unscored) {
+      q("[data-out]").innerHTML = `<div class="resultcard">
+        <span class="label">${L("Recording saved", "Gravação salva")}</span>
+        <p class="small" style="margin:0">${L("This recording couldn't be scored. You can listen to it, or try scoring it again.", "Esta gravação não pôde ser avaliada. Você pode ouvi-la ou tentar avaliar de novo.")}</p>
+        ${playerHTML(res.clipId, L("Your recording", "Sua gravação"))}
+        <button class="btn small ghost" type="button" data-rescore style="align-self:flex-start">${L("Try scoring again", "Tentar avaliar de novo")}</button>
+      </div>${continueBtn()}`;
+      wirePlayers(q("[data-out]"));
+      q("[data-next]").onclick = () => next(day, idx);
+      q("[data-rescore]").onclick = () => { delete res.unscored; res.pending = true; res.scoreTries = 0; persist(); diag(`rescore requested d${day}s${idx}`); ensureModel().then(() => rescorePending()); route(); };
+      return;
+    }
     if (res.pending) {
       q("[data-out]").innerHTML = `<div class="resultcard">
         <span class="label">${L("Recording saved", "Gravação salva")}</span>
         <div><b style="font-family:var(--head);font-size:24px">${L(`${Math.round(m.speakSeconds)} seconds of speaking`, `${Math.round(m.speakSeconds)} segundos de fala`)}</b></div>
-        <div class="status"><span class="spinner"></span> <span data-dlprog>${L("Your score is on its way: the speech model is getting ready (one time).", "Sua nota está a caminho: o modelo de fala está sendo preparado (só uma vez).")}</span></div>
+        <div class="status"><span class="spinner"></span> <span data-dlprog>${S.profile.modelReady ? L("Scoring your recording…", "Avaliando sua gravação…") : L("Your score is on its way: the speech model is getting ready (one time).", "Sua nota está a caminho: o modelo de fala está sendo preparado (só uma vez).")}</span></div>
+        ${res.scoreTries ? `<p class="small muted" style="margin:0">${L(`Scoring didn't work yet (${res.scoreTries} of 3 tries).`, `A avaliação ainda não funcionou (${res.scoreTries} de 3 tentativas).`)}</p>` : ""}
+        <button class="btn small ghost" type="button" data-scorenow style="align-self:flex-start">${L("Score it now", "Avaliar agora")}</button>
         <p class="small muted">${L("You can continue. This card fills in by itself, and the score also appears in Progress.", "Você pode continuar. Este cartão se preenche sozinho, e a nota também aparece em Progresso.")}</p>
         ${playerHTML(res.clipId, L("Your recording", "Sua gravação"))}
       </div>${continueBtn()}`;
       wirePlayers(q("[data-out]"));
       q("[data-next]").onclick = () => next(day, idx);
+      q("[data-scorenow]").onclick = (e) => { e.target.disabled = true; e.target.innerHTML = `<span class="spinner"></span> ${L("Scoring…", "Avaliando…")}`; diag(`score now tapped d${day}s${idx}`); ensureModel().then(() => rescorePending()).finally(() => route()); };
       ensureModel();
       return;
     }
@@ -2694,7 +2730,8 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     let n = 0;
     const id = key + i;
     // every try stays on screen as a numbered row (the newest 3); tongue twisters also keep them for next time
-    const keepTries = key.startsWith("tw"), triesKey = `${key}${i}:${t}`;
+    // tongue twisters and Leader Lines ("x") keep their tries (v26.1: Leader Line takes used to vanish with the screen)
+    const keepTries = key.startsWith("tw") || key === "x", triesKey = `${key}${i}:${t}`;
     let tries = keepTries ? [...(S.twTries?.[triesKey] || [])] : [];
     const resEl = app.querySelector(`[data-res="${id}"]`);
     let list = resEl && resEl.parentNode.querySelector(`[data-tries="${id}"]`);
@@ -2752,7 +2789,7 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
         if (noVoice(r)) { res.textContent = ""; return addTry({ msg: L("We couldn't hear you. Check the microphone.", "Não conseguimos ouvir você. Confira o microfone."), miss: true }); }
         addTalk(r.sound.speakSeconds);
         // every try earns points (extra practice too): 3, plus 2 for a clear one
-        const earns = !keepTries || earnTry("tw:" + triesKey); // tongue twisters: 3 rewarded tries a day each
+        const earns = !key.startsWith("tw") || earnTry("tw:" + triesKey); // tongue twisters: 3 rewarded tries a day each
         if (!earns) noPointsNote();
         if (r.error) { if (earns) addXP(3, "repeat"); res.textContent = ""; return addTry({ msg: L("Saved, no score offline", "Salvo, sem nota offline"), pts: earns ? 3 : 0, practice: !earns }); }
         const a = align(t, r.text), pts = earns ? 3 + (a.match >= 90 ? 2 : 0) : 0; if (pts) addXP(pts, "repeat");
@@ -3208,10 +3245,13 @@ function takesDays() {
     }
     const recs = Object.entries(S.days[d.day]?.steps || {}).map(([i, r]) => ({ r, st: d.steps[+i] || {}, idx: +i }))
       .filter(({ r, st }) => r?.clipId && r.metrics && !st.baseline).sort((x, y) => x.r.at - y.r.at);
-    if (!recs.length) return null;
+    // the day's Leader Line: its newest try (kept since v26.1)
+    const lt = d.boss ? null : (S.twTries?.[`x0:${lineFor(d.day).replace(/\s*\[p\]\s*/g, " ")}`] || []).filter((x) => x.clip).pop();
+    if (!recs.length && !lt) return null;
     const cold = recs.filter((x) => x.r.role === "cold").pop(), hot = recs.filter((x) => x.r.role === "hot").pop();
     const pair = cold && hot ? { cold: cold.r, hot: hot.r, coldIdx: cold.idx, hotIdx: hot.idx } : null;
     const rest = recs.filter((x) => !pair || (x !== cold && x !== hot)).map(({ r, st, idx }) => ({ r, idx, label: st.role === "cold" ? L("First Take", "Primeira tentativa") : stepLabel(st).replace(/\s*\([^)]*\)\s*$/, "") })); // short names (no bracketed note): fit a 390 px player
+    if (lt) rest.push({ r: { clipId: lt.clip, at: 0 }, idx: d.steps.length - 1, label: "Leader Line" });
     return { day: d.day, week: d.week, title: T(d, "title"), pair, rest };
   }).filter(Boolean);
 }
@@ -3429,7 +3469,8 @@ function settings() {
       <div class="swatches" role="radiogroup" aria-label="${L("App color", "Cor do app")}">${MENU_COLORS.map((c) => `<button role="radio" aria-checked="${(S.profile.menu || "white") === c.id}" class="swatch ${(S.profile.menu || "white") === c.id ? "on" : ""}" data-menu="${c.id}"><i style="background:${c.sw}"></i><span>${L(c.label, COLOR_PT[c.id])}</span></button>`).join("")}</div></div>`)}
     ${S.profile.tester ? group(L("Testing", "Testes"), `
       ${row(L("Unlock all days", "Liberar todos os dias"), L("Tester mode", "Modo de teste"), sw("data-unlock", S.profile.unlockAll, L("Unlock all days", "Liberar todos os dias")))}
-      <button class="srow sbtn" type="button" data-report>${L("Download test report", "Baixar relatório de teste")}</button>`,
+      <button class="srow sbtn" type="button" data-report>${L("Download test report", "Baixar relatório de teste")}</button>
+      <button class="srow sbtn" type="button" data-diag>${L("Diagnostics", "Diagnóstico")}</button>`,
       `<p class="sfoot">${L("The report has your scores, transcripts and notes (no audio). Send it to the course designer.", "O relatório tem suas notas, transcrições e anotações (sem áudio). Envie para quem criou o curso.")}</p>`) : ""}
     ${group(L("Your data", "Seus dados"), `
       <button class="srow sbtn" type="button" data-recdl>${L("Download my recordings", "Baixar minhas gravações")}</button>
@@ -3513,7 +3554,12 @@ function settings() {
   if (q("[data-unlock]")) q("[data-unlock]").onchange = (e) => { S.profile.unlockAll = e.target.checked; persist(); };
   const download = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); };
   const noKey = () => ({ ...S, account: undefined }); // the device key never goes into a file
-  if (q("[data-report]")) q("[data-report]").onclick = () => download(`speak-leader-report-${new Date().toISOString().slice(0, 10)}.md`, exportReport(noKey()), "text/markdown");
+  const diagText = () => { let a = []; try { a = JSON.parse(localStorage.getItem(DIAG) || "[]"); } catch {} return a.join("\n") || L("(empty)", "(vazio)"); };
+  if (q("[data-report]")) q("[data-report]").onclick = () => download(`speak-leader-report-${new Date().toISOString().slice(0, 10)}.md`, exportReport(noKey()) + "\n\n## Diagnostics\n\n```\n" + diagText() + "\n```\n", "text/markdown");
+  if (q("[data-diag]")) q("[data-diag]").onclick = () => openSheet(L("Diagnostics", "Diagnóstico"), `<p class="small muted">${L("What happened to recordings, scoring and sync on this phone. Copy it and send it to support.", "O que aconteceu com gravações, avaliação e sincronização neste celular. Copie e envie ao suporte.")}</p>
+    <pre class="diaglog">${esc(diagText())}</pre><button class="btn primary block" type="button" data-diagcopy>${L("Copy", "Copiar")}</button>`, (sh) => {
+    sh.querySelector("[data-diagcopy]").onclick = async () => { try { await navigator.clipboard.writeText(diagText()); toast(L("Copied", "Copiado")); } catch { toast(L("Couldn't copy: select the text instead", "Não deu para copiar: selecione o texto")); } };
+  });
   q("[data-recdl]").onclick = (e) => downloadRecordings(e.currentTarget);
   q("[data-export]").onclick = () => download("speak-leader-backup.json", JSON.stringify(noKey()), "application/json");
   q("[data-import]").onchange = async (e) => { try { const { account, ...data } = JSON.parse(await e.target.files[0].text()); Object.assign(S, data); persist(); toast(L("Backup restored", "Backup restaurado")); settings(); } catch { toast(L("That file didn't work", "Esse arquivo não funcionou")); } };
@@ -4129,7 +4175,7 @@ updVerify(); // a version that was opened but didn't arrive: repair once // a ve
 refreshRevoked(); window.addEventListener("online", refreshRevoked);
 // Online backup: pull + merge on start and when back online, push a few seconds after each change.
 initSync(S, {
-  onChange: (why) => { if (why === "restored" || why === "revoked" || /^#?\/?(course|progress)?$/.test(location.hash.replace(/^#/, ""))) route(); },
+  onChange: (why) => { diag(`sync: ${why}`); if (why === "restored" || why === "revoked" || /^#?\/?(course|progress)?$/.test(location.hash.replace(/^#/, ""))) route(); },
   onNotice: (what) => { if (what === "exists") toast(L("This email already has saved progress. We emailed you a 6-digit code: type it on the Today screen to continue where you stopped.", "Este e-mail já tem progresso salvo. Enviamos um código de 6 números por e-mail: digite-o na tela Hoje para continuar de onde parou."), 7000); },
 });
 // first screen only after the backup module knows the account (otherwise Settings shows "turn on backup" after a reload)
@@ -4151,11 +4197,35 @@ async function recoverLostTakes() {
     const day = +m[1], idx = +m[2], st = dayDef(day)?.steps?.[idx];
     if (!st || st.type !== "record" || st.baseline || S.days[day]?.steps?.[idx]) continue;
     if (!S.days[day]?.done && !(S.days[day]?.at > idx)) continue; // only steps the learner already went past
+    diag(`recovered take ${id} (result was missing)`);
     dayState(day).steps[idx] = { role: st.role, clipId: id, at: (S.days[day]?.completedAt || Date.now()) - (30 - idx) * 60e3, metrics: { speakSeconds: 0 }, pending: true, recovered: true };
     n++;
   }
-  if (!n) return;
-  persist(); ensureModel().then(() => rescorePending()).catch(() => {});
+  // Leader Line tries (saved as clips "try:x0:<line>:<k>", never listed before v26.1): list them again and score them
+  const lines = [];
+  for (const d of ALL) {
+    if (!S.days[d.day]?.done || d.boss) continue;
+    const line = lineFor(d.day).replace(/\s*\[p\]\s*/g, " "), tk = `x0:${line}`;
+    if (S.twTries?.[tk]?.length) continue;
+    const found = [1, 2, 0].map((k) => `try:${tk}:${k}`).filter((c) => ids.includes(c));
+    if (found.length) lines.push({ line, tk, found });
+  }
+  if (n) persist();
+  if (n || lines.length) diag(`recovery: ${n} takes, ${lines.length} Leader Lines to restore`);
+  if (!n && !lines.length) return;
+  const ok = await ensureModel().catch((e) => { diag(`recovery: speech model failed (${e?.message || e})`); return false; });
+  if (ok === false) return;
+  if (n) await rescorePending().catch(() => {});
+  for (const { line, tk, found } of lines) {
+    const tries = [];
+    for (const [j, clip] of found.entries()) {
+      let match = null, text = "";
+      try { const blob = await getClip(clip); const r = blob ? await processBlob(blob, null) : null; if (r?.text) { text = r.text; match = align(line, r.text).match; } else diag(`line try ${clip.slice(-2)}: ${blob ? r?.error || "no text" : "no audio"}`); } catch (e) { diag(`line try error: ${e?.message || e}`); }
+      tries.push({ n: j + 1, clip, ...(match != null ? { match, text } : { msg: L("Saved", "Salvo") }), pts: 0 });
+    }
+    S.twTries ||= {}; S.twTries[tk] = tries; persist();
+    diag(`recovered ${tries.length} Leader Line tries: "${line.slice(0, 30)}"`);
+  }
 }
 setTimeout(() => recoverLostTakes().catch(() => {}), 4000);
 // Every text Listen mode can speak (all days, one industry); tools/episode-sentences.mjs uses it to make sure all of it is recorded.

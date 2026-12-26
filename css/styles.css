@@ -954,7 +954,7 @@ button.icon-btn { color: var(--ink); }
 .sigintro { gap: 6px; margin-bottom: 4px; }
 .sigintro p { margin: 0; line-height: 1.5; }
 /* A finished day, read only: no recording or choosing, Previous / Next at the bottom */
-main.review [data-recbox], main.review [data-say], main.review .pendingtake, main.review [data-skip], main.review .howto, main.review [data-collect], main.review [data-later] { display: none !important; }
+main.review [data-trydel], main.review [data-recbox], main.review [data-say], main.review .pendingtake, main.review [data-skip], main.review .howto, main.review [data-collect], main.review [data-later] { display: none !important; }
 main.review .pattern, main.review [data-duel], main.review [data-qa], main.review [data-st], main.review [data-pick3] button, main.review input[type="range"] { pointer-events: none; }
 .reviewnote { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 5px 12px; border-radius: 999px; background: var(--good-soft); color: var(--good); font-size: 13px; font-weight: 600; }
 .reviewnote svg { width: 14px; height: 14px; }
@@ -1023,3 +1023,4 @@ a.card.weekspeech { flex-direction: row; justify-content: space-between; }
    recording card keeps its corners, border and shadow while a recording is checked */
 [data-recbox].hasover > .gover.recover { inset: 0; border-radius: 21px; clip-path: inset(0 round 21px); }
 [data-recbox].hasover:not(.recdock) > .gover.recover { inset: -10px; border-radius: 22px; clip-path: inset(0 round 22px); border: 1px solid var(--line); background: color-mix(in srgb, #fff 88%, transparent); }
+.diaglog { white-space: pre-wrap; word-break: break-word; font: 11.5px/1.5 ui-monospace, Menlo, monospace; background: var(--surface); border-radius: 12px; padding: 12px; max-height: 50vh; overflow: auto; margin: 0; }
