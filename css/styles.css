@@ -1071,3 +1071,5 @@ a.card.weekspeech { flex-direction: row; justify-content: space-between; }
 .dst.ok b { border-color: #7fd3b1; color: #0E9F6E; background: #f4fbf8; }
 .dst.on b { border-width: 0; box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 12%, transparent), 0 6px 14px -6px color-mix(in srgb, var(--accent) 60%, transparent); }
 .dst:not(:disabled):active b { transform: scale(.94); }
+.tslim .gplayer.slim .trscore { font-size: 14px; margin-left: auto; }
+.tslim .gplayer.slim .gmeta > .row b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
