@@ -1598,7 +1598,7 @@ function studioSpeech(id) {
     // points every time: 15 the first time, then 3 per extra try (5 when it's clear)
     const pts = first ? 15 : !earnTry("studio:" + id) ? 0 : (last.match == null || last.match >= 85 ? 5 : 3);
     if (!pts) noPointsNote();
-    st[id] = { done: true, last }; addTalk(r.sound.speakSeconds); if (pts) addXP(pts, "studio"); persist();
+    st[id] = { done: true, last, dates: studioDates(st[id], last.at) }; addTalk(r.sound.speakSeconds); if (pts) addXP(pts, "studio"); persist();
     show(last, pts); sfx(first ? "win" : "ding");
     q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
   } });
@@ -1654,7 +1654,7 @@ function studioTechnique(id, fromId) {
     // points every time: 15 the first time it works, then 5 per good try (3 for one that isn't there yet)
     const pts = first ? 15 : !earnTry("studio:" + key) ? 0 : j.ok ? 5 : 3;
     if (!pts) noPointsNote();
-    st[key] = { done: st[key]?.done || j.ok, last }; addTalk(r.sound.speakSeconds); if (pts) addXP(pts, "studio"); persist();
+    st[key] = { done: st[key]?.done || j.ok, last, dates: studioDates(st[key], last.at) }; addTalk(r.sound.speakSeconds); if (pts) addXP(pts, "studio"); persist();
     show(last, pts); sfx(j.ok ? (first ? "win" : "ding") : "tap");
     q("[data-out]").scrollIntoView({ behavior: "smooth", block: "start" });
   } });
@@ -1662,6 +1662,8 @@ function studioTechnique(id, fromId) {
 
 // ---------------- Calendar (month + course map) ----------------
 let calMonth = null, calView = "course", calSel = null;
+// every day a Leader Studio item was practiced (for the calendar), the newest 60
+const studioDates = (prev, at) => [...new Set([...(prev?.dates || []), new Date(at || Date.now()).toDateString()])].slice(-60);
 function practiceDays() {
   // date string -> { spoke: [labels], listened: [labels] }
   const map = {};
@@ -1671,6 +1673,15 @@ function practiceDays() {
     const ats = Object.values(st.steps || {}).map((r) => r?.at).filter(Boolean);
     [...new Set(ats.map((t) => new Date(t).toDateString()))].forEach((k) => (map[k] ||= { spoke: [], listened: [] }).spoke.push(dayWithTitle(d)));
     if (st.listenedAt) add(st.listenedAt, "listened", dayWithTitle(d));
+  }
+  // Leader Studio: each speech or style on the days it was practiced (owner)
+  for (const [key, v] of Object.entries(S.studio || {})) {
+    if (!v) continue;
+    const t = key.startsWith("t:") ? TECHNIQUES.find((x) => x.id === key.slice(2)) : null, sp = t ? null : SPEECHES.find((x) => x.id === key);
+    if (!t && !sp) continue;
+    const label = `Leader Studio · ${t ? T(t, "name") : `${sp.speaker}: ${T(sp, "title")}`}`;
+    const ds = new Set([...(v.dates || []), ...(v.last?.at ? [new Date(v.last.at).toDateString()] : [])]);
+    for (const k of ds) { const e = (map[k] ||= { spoke: [], listened: [] }); if (!e.spoke.includes(label)) e.spoke.push(label); }
   }
   return map;
 }

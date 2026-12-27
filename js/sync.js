@@ -111,7 +111,7 @@ export function mergeProgress(local, remote) {
   out.cards = union(local.cards, remote.cards);
   out.sounds = Array.isArray(local.sounds) && local.sounds.length ? local.sounds : Array.isArray(remote.sounds) ? remote.sounds : [];
   if (local.linesLater || remote.linesLater) out.linesLater = union(local.linesLater, remote.linesLater);
-  if (local.studio || remote.studio) out.studio = mergeMap(local.studio, remote.studio, (a, b) => (isObj(a) && isObj(b) ? { ...b, ...a, done: !!(a.done || b.done), last: newer(a.last, b.last) } : a ?? b));
+  if (local.studio || remote.studio) out.studio = mergeMap(local.studio, remote.studio, (a, b) => (isObj(a) && isObj(b) ? { ...b, ...a, done: !!(a.done || b.done), last: newer(a.last, b.last), ...(a.dates || b.dates ? { dates: union(a.dates, b.dates).slice(-60) } : {}) } : a ?? b));
   out.baseline = { ...(isObj(remote.baseline) ? remote.baseline : {}), ...(isObj(local.baseline) ? local.baseline : {}) };
   out.rating = { ...(isObj(remote.rating) ? remote.rating : {}), ...(isObj(local.rating) ? local.rating : {}) };
   // a restart (new industry) starts the course over: the copy that restarted later wins, so old progress doesn't come back
