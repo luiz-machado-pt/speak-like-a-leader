@@ -62,7 +62,7 @@ Progress → Overview → "Your recordings" (owner's rule, whole course): every 
 in week tabs (always Weeks 1–4), then the 6 days of that week on one line; weeks and days without recordings are greyed out.
 The Day 1 tab is the starting line (`S.baseline.free` / `.read`: speaking freely, reading aloud); there is no separate card.
 Charts never colour meaning with the menu colour (`--accent`), which the learner can set to green: the Pace chart uses fixed
-green (in the zone) and amber (outside). Calendar: the tapped day is ringed (`calSel`, today by default) and its practice shown below.
+green (in the zone) and amber (outside). Calendar: the tapped day is ringed (`calSel`, today by default) and its practice shown below, grouped (Course with Spoke/Listened tags, Leader Studio speeches and styles, Tongue twisters count; `practiceDays`).
 A day with a First Take and a Hot Take shows them side by side with what changed; otherwise its recordings are just listed to
 play, never a comparison or "no Hot Take yet".
 Speak Drill tries are temporary practice clips and are not listed.
