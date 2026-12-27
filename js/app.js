@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "26.2";
+export const APP_VERSION = "26.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1369,6 +1369,15 @@ function annotatedTranscript(text, m, opts = {}) {
 const cmpTable = (rows, before, after) => `<div class="takecmp" role="table" aria-label="${L("What changed", "O que mudou")}">
   <div class="tch" role="row"><span role="columnheader"></span><span role="columnheader">${before}</span><span role="columnheader">${after}</span></div>
   ${rows.map(([n, was, now, t]) => `<div class="tcr" role="row"><span role="rowheader">${n}</span><span role="cell">${was}</span><b role="cell" class="${t}">${now}<span class="better" title="${t === "up" ? L("better", "melhor") : t === "down" ? L("worse", "pior") : L("the same", "igual")}">${trendMark(t)}</span></b></div>`).join("")}</div>`;
+// Every details card, before → after, for a comparison table: [name, was, now, trend]
+function takeRows(a, b) {
+  const rows = [], dist = (x) => Math.abs(x - 140);
+  if (a?.match != null && b?.match != null) rows.push([L("Clarity", "Clareza"), a.match + "%", b.match + "%", trend(b.match - a.match)]);
+  if (a?.wpm && b?.wpm) rows.push([L("Pace", "Ritmo"), a.wpm + " wpm", b.wpm + " wpm", trend(dist(a.wpm) - dist(b.wpm))]);
+  if (a?.fillersPerMin != null && b?.fillersPerMin != null) rows.push([L("Fillers per minute", "Vícios de linguagem por minuto"), num(a.fillersPerMin), num(b.fillersPerMin), trend(a.fillersPerMin - b.fillersPerMin)]);
+  if (a?.speakSeconds && b?.speakSeconds) rows.push([L("Time speaking", "Tempo falando"), Math.round(a.speakSeconds) + " s", Math.round(b.speakSeconds) + " s", trend(Math.round(b.speakSeconds) - Math.round(a.speakSeconds))]);
+  return rows.concat(voiceRows(a, b));
+}
 // The rest of the details cards, before → after, for comparison tables: [name, was, now, trend]
 function voiceRows(a, b) {
   const out = [], va = a?.vm, vb = b?.vm;
@@ -2437,12 +2446,8 @@ function stepRecord(day, idx, step) {
         <div class="metrics"><div class="metric"><span>${L("Pace", "Ritmo")}</span><b>${m.wpm || "–"}</b><span>${L("words per minute", "palavras por minuto")}</span></div><div class="metric"><span>${L("Fillers", "Vícios de linguagem")}</span><b>${num(m.fillersPerMin)}</b><span>${L("per minute", "por minuto")}</span></div><div class="metric"><span>${L("Speaking", "Fala")}</span><b>${Math.round(m.speakSeconds)}s</b><span>${L("out loud", "em voz alta")}</span></div></div>
         ${showVoice ? `<div class="metrics"><div class="metric"><span>${L("Melody", "Melodia")}</span><b>${vm.melody}</b><span>${L("semitones", "semitons")}</span></div><div class="metric"><span>${L("Pitch at the end", "Tom no final")}</span><b>${vm.falling}%</b><span>${L("of sentences went down", "das frases desceram")}</span></div><div class="metric"><span>${L("Volume at the end", "Volume no final")}</span><b>${vm.strongEnds}%</b><span>${L("of sentences kept it up", "das frases mantiveram")}</span></div></div>` : ""}
         ${showPower && m.powerFlags?.length ? `<div class="card outline"><span class="label">${L("Words that made you sound smaller", "Palavras que diminuíram você")}</span><div class="chips">${m.powerFlags.map((f) => `<span class="chip miss">${esc(f.phrase)} · ${esc(catLabel(f.cat))}</span>`).join("")}</div></div>` : ""}
-        ${ref ? `<div class="card outline"><span class="label">${cold ? L("Round 1 → Round 2", "Rodada 1 → Rodada 2") : L("Day 1 → today", "Dia 1 → hoje")}</span><div class="cmp">
-          ${ref.metrics.match != null && m.match != null ? `<div><span>${L("Machine Match", "Entendimento da máquina")}</span><span><s>${ref.metrics.match}%</s><b class="${trend(m.match - ref.metrics.match)}">${m.match}%${trendMark(trend(m.match - ref.metrics.match))}</b></span></div>` : ""}
-          <div><span>${L("Pace", "Ritmo")}</span><span><s>${ref.metrics.wpm} wpm</s><b class="${trend(Math.abs(ref.metrics.wpm - 140) - Math.abs(m.wpm - 140))}">${m.wpm} wpm${trendMark(trend(Math.abs(ref.metrics.wpm - 140) - Math.abs(m.wpm - 140)))}</b></span></div>
-          <div><span>${L("Fillers per minute", "Vícios de linguagem por minuto")}</span><span><s>${num(ref.metrics.fillersPerMin)}</s><b class="${trend(ref.metrics.fillersPerMin - m.fillersPerMin)}">${num(m.fillersPerMin)}${trendMark(trend(ref.metrics.fillersPerMin - m.fillersPerMin))}</b></span></div>
-          ${showVoice && ref.metrics.vm ? `<div><span>${L("Melody", "Melodia")}</span><span><s>${ref.metrics.vm.melody}</s><b class="${trend(vm.melody - ref.metrics.vm.melody)}">${vm.melody}${trendMark(trend(vm.melody - ref.metrics.vm.melody))}</b></span></div>` : ""}
-          ${showPower && ref.metrics.power != null ? `<div><span>${L("Power language", "Linguagem de poder")}</span><span><s>${ref.metrics.power}</s><b class="${trend(m.power - ref.metrics.power)}">${m.power}${trendMark(trend(m.power - ref.metrics.power))}</b></span></div>` : ""}</div></div>` : ""}
+        ${ref ? `<div class="card outline"><span class="label">${L("What changed", "O que mudou")}</span>
+          ${cmpTable(takeRows(ref.metrics, m), cold ? L("Round 1", "Rodada 1") : L("Day 1", "Dia 1"), cold ? L("Round 2", "Rodada 2") : L("Today", "Hoje"))}</div>` : ""}
         ${cold ? playerHTML(cold.clipId, L("Round 1", "Rodada 1")) : base?.clipId ? playerHTML(base.clipId, L("Day 1", "Dia 1")) : ""}${playerHTML(res.clipId, cold ? L("Round 2", "Rodada 2") : L("Your recording", "Sua gravação"))}
         <p class="small muted">${L("<b>Ear review:</b> play it with your phone face down. Would you follow this speaker?", "<b>Revisão de ouvido:</b> toque a gravação com o celular virado para baixo. Você seguiria essa pessoa falando?")}</p>
         ${script ? annotatedTranscript(script, m, { missed: missedSet, label: L("Your text: what to work on", "Seu texto: o que trabalhar") }) : res.transcript ? annotatedTranscript(res.transcript, m) : ""}
