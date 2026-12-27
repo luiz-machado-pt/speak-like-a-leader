@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "26.3";
+export const APP_VERSION = "26.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -711,17 +711,23 @@ async function servedApp() { const r = await fetchT("js/app.js?check=" + Date.no
 // arrives meanwhile is installed and opened the next time they go to Today or Settings (never in the middle of a lesson).
 let updWait = null, updReady = false;
 const updEls = () => [document.querySelector("[data-checkupd]"), document.querySelector("[data-updmsg]")];
+// One calm line while an update is on its way (owner: the long text and the busy button looked cluttered): the Check button
+// steps aside, a small spinner and "Getting version X ready…", with a short note under it.
+function updStatus(main, note = "") {
+  const [btn, msg] = updEls(); if (!btn || !msg) return;
+  btn.hidden = true;
+  msg.innerHTML = `<span class="updline"><span class="spinner"></span>${main}</span>${note ? `<span class="updnote">${note}</span>` : ""}`;
+}
 function updShow() {
   const [btn, msg] = updEls(); if (!btn || !msg) return;
-  if (updReady) { msg.textContent = L("New version installed. Opening it…", "Nova versão instalada. Abrindo…"); btn.disabled = true; return; }
+  if (updReady) return updStatus(L("Opening the new version…", "Abrindo a nova versão…"));
   if (!updWait) return;
-  const left = Math.max(1, Math.ceil((10 * 60e3 - (Date.now() - updWait.t0)) / 60e3));
-  msg.innerHTML = `<span class="spinner"></span> ${L(`A new version is being published. It installs by itself as soon as it's ready (usually 1 to 2 minutes, at most ${left}). You can keep using the app.`, `Uma nova versão está sendo publicada. Ela se instala sozinha assim que estiver pronta (geralmente 1 a 2 minutos, no máximo ${left}). Você pode continuar usando o app.`)}`;
-  btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${L("Waiting…", "Aguardando…")}`;
+  updStatus(updWait.target ? L(`Getting version ${esc(updWait.target)} ready…`, `Preparando a versão ${esc(updWait.target)}…`) : L("Getting the new version ready…", "Preparando a nova versão…"),
+    L("Usually 1–2 minutes. You can keep using the app.", "Geralmente 1–2 minutos. Você pode continuar usando o app."));
 }
 const updReload = () => location.replace(location.pathname + "?u=" + Date.now() + location.hash);
 // called on every screen change: open the installed version on Today or Settings
-function updMaybeOpen() { if (updReady && /^#\/(settings)?$|^$/.test(location.hash)) { const [, m] = updEls(); if (m) m.textContent = L("Opening the new version…", "Abrindo a nova versão…"); updReload(); } else updShow(); }
+function updMaybeOpen() { if (updReady && /^#\/(settings)?$|^$/.test(location.hash)) { updStatus(L("Opening the new version…", "Abrindo a nova versão…")); updReload(); } else updShow(); }
 async function served() { return /const CACHE = "([^"]+)"/.exec(await (await fetchT("sw.js?check=" + Date.now(), { cache: "no-store" })).text())?.[1]; }
 // Installed = the new version's files are in place and no worker is still installing. The automatic updater (index.html)
 // may have installed it already ("Update ready" bar): then there is nothing to wait for.
@@ -750,12 +756,12 @@ async function waitAndInstall(target, t0 = Date.now()) {
   }
   updWait = null;
   try { localStorage.removeItem(UPD_KEY); } catch {}
-  if (!verNewer(site, APP_VERSION)) { const [b, m] = updEls(); if (m) m.textContent = L("The new version isn't ready yet. Try again in a few minutes.", "A nova versão ainda não está pronta. Tente de novo em alguns minutos."); if (b) { b.disabled = false; b.textContent = L("Check", "Verificar"); } return; }
+  if (!verNewer(site, APP_VERSION)) { const [b, m] = updEls(); if (m) m.textContent = L("The new version isn't ready yet. Try again in a few minutes.", "A nova versão ainda não está pronta. Tente de novo em alguns minutos."); if (b) { b.hidden = false; b.disabled = false; b.textContent = L("Check", "Verificar"); } return; }
   await installSite(site);
 }
 async function installSite(site) {
   updExpect(site);
-  const [, m] = updEls(); if (m) m.textContent = L(`Version ${site} found. Installing…`, `Versão ${site} encontrada. Instalando…`);
+  updStatus(L(`Installing version ${esc(site)}…`, `Instalando a versão ${esc(site)}…`));
   // Install from an address made for this version (a server copy of plain "sw.js" can be minutes old); nothing to wait
   // for if the automatic updater already installed it.
   try { await installVersion(await served()); } catch { if (!document.querySelector(".updbar")) throw new Error("install"); }
@@ -779,7 +785,7 @@ function updBarSeen() {
   if (updWait?.target) updExpect(updWait.target);
   updReady = true; updWait = null;
   try { localStorage.removeItem(UPD_KEY); localStorage.removeItem(UPD_WANT); } catch {}
-  if ((wanted || performance.now() < 60e3) && calmScreen() && !document.querySelector(".sheet-wrap") && !isSpeaking()) { const [, m] = updEls(); if (m) m.textContent = L("Opening the new version…", "Abrindo a nova versão…"); return updReload(); }
+  if ((wanted || performance.now() < 60e3) && calmScreen() && !document.querySelector(".sheet-wrap") && !isSpeaking()) { updStatus(L("Opening the new version…", "Abrindo a nova versão…")); return updReload();  }
   updMaybeOpen();
   if (wanted && !/^#\/(settings)?$|^$/.test(location.hash)) toast(L("New version installed: it opens when you go back to Today.", "Nova versão instalada: ela abre quando você voltar para Hoje."));
 }
@@ -810,7 +816,7 @@ async function checkForUpdate(btn, msg) {
   try { localStorage.setItem(UPD_WANT, String(Date.now())); } catch {}
   btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> ${L("Checking…", "Verificando…")}`;
   const reg = await Promise.race([navigator.serviceWorker?.getRegistration?.().catch(() => null), new Promise((res) => setTimeout(() => res(null), 5000))]);
-  const done = () => { const [b] = updEls(); if (b && !updWait && !updReady) { b.disabled = false; b.textContent = L("Check", "Verificar"); } };
+  const done = () => { const [b] = updEls(); if (b && !updWait && !updReady) { b.hidden = false; b.disabled = false; b.textContent = L("Check", "Verificar"); } };
   try {
     const site = await servedApp();
     if (!site) throw new Error("no version");

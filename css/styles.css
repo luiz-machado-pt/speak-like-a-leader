@@ -1024,3 +1024,7 @@ a.card.weekspeech { flex-direction: row; justify-content: space-between; }
 [data-recbox].hasover > .gover.recover { inset: 0; border-radius: 21px; clip-path: inset(0 round 21px); }
 [data-recbox].hasover:not(.recdock) > .gover.recover { inset: -10px; border-radius: 22px; clip-path: inset(0 round 22px); border: 1px solid var(--line); background: color-mix(in srgb, #fff 88%, transparent); }
 .diaglog { white-space: pre-wrap; word-break: break-word; font: 11.5px/1.5 ui-monospace, Menlo, monospace; background: var(--surface); border-radius: 12px; padding: 12px; max-height: 50vh; overflow: auto; margin: 0; }
+/* Settings → App version: the update in progress, on one calm line */
+.updline { display: flex; align-items: center; gap: 8px; color: var(--ink); font-weight: 500; }
+.updline .spinner { width: 14px; height: 14px; border-width: 2px; flex-shrink: 0; }
+.updnote { display: block; margin-top: 2px; }
