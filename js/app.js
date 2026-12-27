@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "26.1";
+export const APP_VERSION = "26.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -3469,8 +3469,7 @@ function settings() {
       <div class="swatches" role="radiogroup" aria-label="${L("App color", "Cor do app")}">${MENU_COLORS.map((c) => `<button role="radio" aria-checked="${(S.profile.menu || "white") === c.id}" class="swatch ${(S.profile.menu || "white") === c.id ? "on" : ""}" data-menu="${c.id}"><i style="background:${c.sw}"></i><span>${L(c.label, COLOR_PT[c.id])}</span></button>`).join("")}</div></div>`)}
     ${S.profile.tester ? group(L("Testing", "Testes"), `
       ${row(L("Unlock all days", "Liberar todos os dias"), L("Tester mode", "Modo de teste"), sw("data-unlock", S.profile.unlockAll, L("Unlock all days", "Liberar todos os dias")))}
-      <button class="srow sbtn" type="button" data-report>${L("Download test report", "Baixar relatório de teste")}</button>
-      <button class="srow sbtn" type="button" data-diag>${L("Diagnostics", "Diagnóstico")}</button>`,
+      <button class="srow sbtn" type="button" data-report>${L("Download test report", "Baixar relatório de teste")}</button>`,
       `<p class="sfoot">${L("The report has your scores, transcripts and notes (no audio). Send it to the course designer.", "O relatório tem suas notas, transcrições e anotações (sem áudio). Envie para quem criou o curso.")}</p>`) : ""}
     ${group(L("Your data", "Seus dados"), `
       <button class="srow sbtn" type="button" data-recdl>${L("Download my recordings", "Baixar minhas gravações")}</button>
@@ -3481,6 +3480,7 @@ function settings() {
     ${group(L("Help", "Ajuda"), `
       <a class="srow slink" href="leader/"><span class="st">${L("About the course", "Sobre o curso")}</span><span class="chev" aria-hidden="true">›</span></a>
       <button class="srow slink" type="button" data-faq><span class="st">${L("Questions and answers", "Perguntas frequentes")}</span><span class="chev" aria-hidden="true">›</span></button>
+      <button class="srow slink" type="button" data-diag><span class="stxt"><span class="st">${L("Diagnostics for support", "Diagnóstico para o suporte")}</span><span class="ss">${L("If something went wrong, copy it and send it to us", "Se algo deu errado, copie e envie para nós")}</span></span><span class="chev" aria-hidden="true">›</span></button>
       <a class="srow slink" href="mailto:${esc(SELLER.email)}?subject=${encodeURIComponent("Speak Like a Leader")}"><span class="stxt"><span class="st">${L("Write to us", "Fale conosco")}</span><span class="ss">${esc(SELLER.email)}</span></span><span class="chev" aria-hidden="true">›</span></a>`,
       `<p class="sfoot">${L("We usually answer within one working day.", "Costumamos responder em até um dia útil.")}</p>`)}
     ${group(L("About", "Sobre"), `
