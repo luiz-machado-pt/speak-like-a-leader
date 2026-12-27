@@ -179,7 +179,7 @@ Recording steps save into `dayState(day)` at save time, never into the object ca
 Scoring takes later (`rescorePending`, v26.1): one at a time with a 2-minute limit; a take whose audio is gone or can't be scored
 after 3 tries becomes `unscored` (card with its player and "Try scoring again") and never blocks the takes behind it; the pending
 card has "Score it now". Leader Line tries are kept like tongue twister tries (`S.twTries["x0:<line>"]`, no daily points limit),
-shown in review and in Progress → Your recordings; `recoverLostTakes` also rebuilds them from their clips (`try:x0:<line>:<k>`).
+shown in review and in Progress → Your recordings (every kept try, "Leader Line · try N" with its score, owner); `recoverLostTakes` also rebuilds them from their clips (`try:x0:<line>:<k>`).
 **Diagnostics log** (`diag()`, `localStorage["sll.diag"]`, last 150 lines): saved takes, sync merges, recovery, scoring and JS
 errors. Settings → Help → Diagnostics for support (every learner, copy) and the test report include it: check it first when a learner reports lost data.
 **Day numbers**: internal `d.day` skips nothing, but labels skip Boss days (internal 8 is "Day 7"). Anything the learner sees

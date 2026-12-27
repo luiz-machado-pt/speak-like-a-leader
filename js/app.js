@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "26.9";
+export const APP_VERSION = "27.0";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -3370,13 +3370,13 @@ function takesDays() {
     }
     const recs = Object.entries(S.days[d.day]?.steps || {}).map(([i, r]) => ({ r, st: d.steps[+i] || {}, idx: +i }))
       .filter(({ r, st }) => r?.clipId && r.metrics && !st.baseline).sort((x, y) => x.r.at - y.r.at);
-    // the day's Leader Line: its newest try (kept since v26.1)
-    const lt = d.boss ? null : (S.twTries?.[`x0:${lineFor(d.day).replace(/\s*\[p\]\s*/g, " ")}`] || []).filter((x) => x.clip).pop();
-    if (!recs.length && !lt) return null;
+    // the day's Leader Line: every kept try (the newest 3, kept since v26.1), each with its score (owner)
+    const lts = d.boss ? [] : (S.twTries?.[`x0:${lineFor(d.day).replace(/\s*\[p\]\s*/g, " ")}`] || []).filter((x) => x.clip);
+    if (!recs.length && !lts.length) return null;
     const cold = recs.filter((x) => x.r.role === "cold").pop(), hot = recs.filter((x) => x.r.role === "hot").pop();
     const pair = cold && hot ? { cold: cold.r, hot: hot.r, coldIdx: cold.idx, hotIdx: hot.idx } : null;
     const rest = recs.filter((x) => !pair || (x !== cold && x !== hot)).map(({ r, st, idx }) => ({ r, idx, label: st.role === "cold" ? L("First Take", "Primeira tentativa") : stepLabel(st).replace(/\s*\([^)]*\)\s*$/, "") })); // short names (no bracketed note): fit a 390 px player
-    if (lt) rest.push({ r: { clipId: lt.clip, at: 0 }, idx: d.steps.length - 1, label: "Leader Line" });
+    lts.forEach((x, k) => rest.push({ r: { clipId: x.clip, at: 0 }, idx: d.steps.length - 1, label: lts.length > 1 ? `Leader Line · ${L(`try ${k + 1}`, `${k + 1}ª`)}` : "Leader Line", score: x.match }));
     return { day: d.day, week: d.week, title: T(d, "title"), pair, rest };
   }).filter(Boolean);
 }
@@ -3400,7 +3400,7 @@ function drawTakes(box) {
   // each recording can open its score details (the same numbers as right after recording)
   const dets = [t.pair ? { r: t.pair.cold, label: L("First Take", "Primeira tentativa"), idx: t.pair.coldIdx } : null, t.pair ? { r: t.pair.hot, label: L("Hot Take", "Improviso"), idx: t.pair.hotIdx } : null, ...t.rest];
   const slim = (i) => { const x = dets[i]; if (!x?.r?.clipId) return ""; const canDet = x.r.metrics && !x.r.pending && !x.r.unscored && x.r.at;
-    return playerHTML(x.r.clipId, x.label).replace('class="gplayer clip"', 'class="gplayer clip slim"').replace('<span class="small muted" data-pt>0:00</span>', `<span class="small muted" data-pt>0:00</span>${canDet ? `<button type="button" class="tdet" data-takedet="${i}">${L("Details", "Detalhes")} ›</button>` : ""}`); };
+    return playerHTML(x.r.clipId, x.label).replace('class="gplayer clip"', 'class="gplayer clip slim"').replace('<span class="small muted" data-pt>0:00</span>', `${x.score != null ? `<span class="trscore ${x.score >= 90 ? "good" : "fair"}">${x.score}%</span>` : ""}<span class="small muted" data-pt>0:00</span>${canDet ? `<button type="button" class="tdet" data-takedet="${i}">${L("Details", "Detalhes")} ›</button>` : ""}`); };
   const stepNum = (d) => (d.boss ? "★" : String(d.label || d.day).replace(/\D+/g, "") || d.day);
   box.innerHTML = `<span class="label">${L("Your recordings", "Suas gravações")}</span>
     <div class="wstep">
