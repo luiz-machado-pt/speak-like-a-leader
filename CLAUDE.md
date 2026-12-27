@@ -59,7 +59,10 @@ sentence's recording (`sayWord`, word timings in words.json) through an `<audio>
 Web Audio: on iPhone the silent switch mutes Web Audio, and files from the offline cache can't seek. Pause marks ([p], [P],
 [w:ms]) are never words to say: `words()` drops them, and lines show them as a pause sign (`pauseHTML`).
 Progress → Overview → "Your recordings" (owner's rule, whole course): every day with saved recordings (`takesDays`, `drawTakes`),
-in week tabs (always Weeks 1–4), then the 6 days of that week on one line; weeks and days without recordings are greyed out.
+under a week stepper ("‹ Week N · its name ›", only weeks with recordings) and a progress track of that week's days (done ✓
+in green, the chosen day large in the menu colour, days without recordings greyed); then (owner's design C) a summary box
+("Better on X of N", the 3 best gains, one "To work on" line), slim recording rows (play · name · time · Details ›; a row opens
+into the full player when it plays, so there is still one player) and the full comparison table (`cmpTable`/`takeRows`).
 The Day 1 tab is the starting line (`S.baseline.free` / `.read`: speaking freely, reading aloud); there is no separate card.
 Charts never colour meaning with the menu colour (`--accent`), which the learner can set to green: the Pace chart uses fixed
 green (in the zone) and amber (outside). Calendar: the tapped day is ringed (`calSel`, today by default) and its practice shown below, grouped (Course with Spoke/Listened tags, Leader Studio speeches and styles, Tongue twisters count; `practiceDays`).

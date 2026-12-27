@@ -1038,3 +1038,36 @@ a.card.weekspeech { flex-direction: row; justify-content: space-between; }
 .okchip { display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 700; color: #0E9F6E; background: #E3F6EE; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
 .okchip svg { width: 15px; height: 15px; }
 [data-dlrow] > .srow:first-child { border-top: 1px solid var(--line-soft); }
+/* Progress → Your recordings (owner's design): week stepper, day progress track, summary, slim rows */
+.wstep { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.warr { width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--surface); font-size: 22px; line-height: 1; color: var(--ink); cursor: pointer; }
+.warr:disabled { color: #c7cad3; cursor: default; }
+.wmid { text-align: center; display: flex; flex-direction: column; gap: 1px; } .wmid b { font-family: var(--head); font-size: 20px; } .wmid span { font-size: 13px; color: var(--muted); }
+.dtrack { position: relative; display: flex; justify-content: space-between; padding: 4px 0 0; }
+.dtrack::before { content: ""; position: absolute; left: 22px; right: 22px; top: 24px; height: 3px; border-radius: 2px; background: linear-gradient(90deg, #0E9F6E var(--done), var(--line) var(--done)); }
+.dst { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; padding: 0; font-size: 12px; font-weight: 600; color: var(--muted); cursor: pointer; min-width: 44px; }
+.dst b { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: #fff; border: 2.5px solid var(--line); color: #b8bcc6; font-size: 14px; transition: transform .15s; }
+.dst.ok b { border-color: #0E9F6E; color: #0E9F6E; }
+.dst.on b { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.15); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent); font-size: 15px; }
+.dst.on { color: var(--ink); } .dst:disabled { cursor: default; }
+.tdayh { font-family: var(--head); font-size: 18px; }
+.tsum { background: #E3F6EE; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.tsum.steady { background: var(--surface); }
+.tsumh { font-family: var(--head); font-size: 20px; }
+.tsumchips { display: flex; flex-wrap: wrap; gap: 6px; } .tsumchips span { background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 13.5px; font-weight: 600; color: #0b6e4d; }
+.tsumwork { font-size: 14px; color: #B35F00; }
+.tslim { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
+.tslim:empty { display: none; }
+.tslim .gplayer.slim { border: 0; border-radius: 0; box-shadow: none; padding: 10px 14px; }
+.tslim .gplayer.slim + .gplayer.slim { border-top: 1px solid var(--line); }
+.gplayer.slim .gplay { width: 40px; height: 40px; }
+.gplayer.slim:not(.open) .gseek, .gplayer.slim:not(.open) .gchips { display: none; }
+.gplayer.slim .gmeta { justify-content: center; }
+.tdet { border: 0; background: none; color: var(--accent); font-weight: 700; font-size: 14px; padding: 0 0 0 10px; cursor: pointer; }
+.tslim .gplayer.clip.slim { align-items: center; }
+/* progress track, lighter (owner: thinner lines, smooth) */
+.dtrack::before { height: 1.5px; top: 21px; background: linear-gradient(90deg, #7fd3b1 var(--done), #e6e8ee var(--done)); transition: background .3s ease; }
+.dst b { border-width: 1.5px; border-color: #e6e8ee; transition: transform .25s ease, background-color .25s ease, border-color .25s ease, box-shadow .25s ease; }
+.dst.ok b { border-color: #7fd3b1; color: #0E9F6E; background: #f4fbf8; }
+.dst.on b { border-width: 0; box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 12%, transparent), 0 6px 14px -6px color-mix(in srgb, var(--accent) 60%, transparent); }
+.dst:not(:disabled):active b { transform: scale(.94); }
