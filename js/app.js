@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "26.4";
+export const APP_VERSION = "26.5";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1648,6 +1648,15 @@ function practiceDays() {
     [...new Set(ats.map((t) => new Date(t).toDateString()))].forEach((k) => (map[k] ||= { spoke: [], listened: [] }).spoke.push(dayWithTitle(d)));
     if (st.listenedAt) add(st.listenedAt, "listened", dayWithTitle(d));
   }
+  // Tongue twisters (owner): one line per day with how many were practiced. Tries carry their date since v26.5; today's
+  // practice before that is known from the daily points counter (S.tryDay).
+  const tw = {};
+  for (const [key, tries] of Object.entries(S.twTries || {})) {
+    if (!key.startsWith("tw")) continue;
+    for (const x of tries || []) if (x?.at) (tw[new Date(x.at).toDateString()] ||= new Set()).add(key);
+  }
+  if (S.tryDay?.day) for (const k of Object.keys(S.tryDay.n || {})) if (k.startsWith("tw:")) (tw[new Date(S.tryDay.day).toDateString()] ||= new Set()).add(k.slice(3));
+  for (const [k, set] of Object.entries(tw)) (map[k] ||= { spoke: [], listened: [] }).spoke.push(L(`Tongue twisters (${set.size})`, `Trava-línguas (${set.size})`));
   // Leader Studio: each speech or style on the days it was practiced (owner)
   for (const [key, v] of Object.entries(S.studio || {})) {
     if (!v) continue;
@@ -2783,7 +2792,7 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     });
     let lastClip = null;
     const addTry = (x) => {
-      tries.push({ n, ...x, ...(lastClip ? { clip: lastClip } : {}) }); tries = tries.slice(-reps); drawTries();
+      tries.push({ n, at: Date.now(), ...x, ...(lastClip ? { clip: lastClip } : {}) }); // at: for the calendar tries = tries.slice(-reps); drawTries();
       tries.forEach((x) => delete x.fresh);
       if (keepTries) { S.twTries ||= {}; S.twTries[triesKey] = tries; persist(); }
     };
