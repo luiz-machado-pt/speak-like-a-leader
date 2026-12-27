@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "26.8";
+export const APP_VERSION = "26.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2830,7 +2830,7 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     });
     let lastClip = null;
     const addTry = (x) => {
-      tries.push({ n, at: Date.now(), ...x, ...(lastClip ? { clip: lastClip } : {}) }); // at: for the calendar tries = tries.slice(-reps); drawTries();
+      tries.push({ n, at: Date.now(), ...x, ...(lastClip ? { clip: lastClip } : {}) }); tries = tries.slice(-reps); drawTries(); // at: for the calendar
       tries.forEach((x) => delete x.fresh);
       if (keepTries) { S.twTries ||= {}; S.twTries[triesKey] = tries; persist(); }
     };
