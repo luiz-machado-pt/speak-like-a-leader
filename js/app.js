@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "26.5";
+export const APP_VERSION = "26.6";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1667,11 +1667,13 @@ const studioDates = (prev, at) => [...new Set([...(prev?.dates || []), new Date(
 function practiceDays() {
   // date string -> { spoke: [labels], listened: [labels] }
   const map = {};
-  const add = (ts, kind, label) => { if (!ts) return; const k = new Date(ts).toDateString(); (map[k] ||= { spoke: [], listened: [] })[kind].push(label); };
+  // course: { label: {spoke, listened} }, studio: [{ who, what }], tw: count (for the day details); spoke/listened colour the day
+  const day = (k) => (map[k] ||= { spoke: [], listened: [], course: {}, studio: [], tw: 0 });
+  const add = (ts, kind, label) => { if (!ts) return; const k = new Date(ts).toDateString(); day(k)[kind].push(label); ((day(k).course[label] ||= {})[kind] = true); };
   for (const d of ALL) {
     const st = S.days[d.day]; if (!st) continue;
     const ats = Object.values(st.steps || {}).map((r) => r?.at).filter(Boolean);
-    [...new Set(ats.map((t) => new Date(t).toDateString()))].forEach((k) => (map[k] ||= { spoke: [], listened: [] }).spoke.push(dayWithTitle(d)));
+    [...new Set(ats.map((t) => new Date(t).toDateString()))].forEach((k) => add(new Date(k).getTime(), "spoke", dayWithTitle(d)));
     if (st.listenedAt) add(st.listenedAt, "listened", dayWithTitle(d));
   }
   // Tongue twisters (owner): one line per day with how many were practiced. Tries carry their date since v26.5; today's
@@ -1682,15 +1684,15 @@ function practiceDays() {
     for (const x of tries || []) if (x?.at) (tw[new Date(x.at).toDateString()] ||= new Set()).add(key);
   }
   if (S.tryDay?.day) for (const k of Object.keys(S.tryDay.n || {})) if (k.startsWith("tw:")) (tw[new Date(S.tryDay.day).toDateString()] ||= new Set()).add(k.slice(3));
-  for (const [k, set] of Object.entries(tw)) (map[k] ||= { spoke: [], listened: [] }).spoke.push(L(`Tongue twisters (${set.size})`, `Trava-línguas (${set.size})`));
+  for (const [k, set] of Object.entries(tw)) { const e = day(k); e.spoke.push("tw"); e.tw = set.size; }
   // Leader Studio: each speech or style on the days it was practiced (owner)
   for (const [key, v] of Object.entries(S.studio || {})) {
     if (!v) continue;
     const t = key.startsWith("t:") ? TECHNIQUES.find((x) => x.id === key.slice(2)) : null, sp = t ? null : SPEECHES.find((x) => x.id === key);
     if (!t && !sp) continue;
-    const label = `Leader Studio · ${t ? T(t, "name") : `${sp.speaker}: ${T(sp, "title")}`}`;
+    const item = t ? { who: T(t, "name"), what: L("Style", "Estilo") } : { who: sp.speaker, what: T(sp, "title") };
     const ds = new Set([...(v.dates || []), ...(v.last?.at ? [new Date(v.last.at).toDateString()] : [])]);
-    for (const k of ds) { const e = (map[k] ||= { spoke: [], listened: [] }); if (!e.spoke.includes(label)) e.spoke.push(label); }
+    for (const k of ds) { const e = day(k); e.spoke.push("studio"); if (!e.studio.some((x) => x.who === item.who)) e.studio.push(item); }
   }
   return map;
 }
@@ -1762,7 +1764,13 @@ function calendar(view) {
     app.querySelector("[data-mnext]").onclick = () => { calMonth = new Date(y, mo + 1, 1); calendar(); };
     const showDay = (k) => {
       const e = map[k], when = new Date(k).toLocaleDateString(L("en-GB", "pt-BR"), { weekday: "long", day: "numeric", month: "long" });
-      app.querySelector("[data-dayinfo]").innerHTML = `<b>${esc(when)}</b>${e ? [...e.spoke.map((x) => L("Spoke: ", "Falou: ") + esc(x)), ...e.listened.map((x) => L("Listened: ", "Ouviu: ") + esc(x))].map((x) => `<span>${x}</span>`).join("") : `<span class="muted">${L("No practice on this day.", "Nenhuma prática neste dia.")}</span>`}`;
+      // grouped by kind, one clean row per item (owner: the "Spoke: … / Listened: …" list was hard to read)
+      const tag = (on, t) => (on ? `<span class="caltag">${t}</span>` : "");
+      const sec = (title, rows) => (rows ? `<div class="calsec"><span class="calsech">${title}</span>${rows}</div>` : "");
+      const course = e ? Object.entries(e.course).map(([lab, f]) => `<div class="calrow"><span>${esc(lab)}</span><span class="caltags">${tag(f.spoke, L("Spoke", "Falou"))}${tag(f.listened, L("Listened", "Ouviu"))}</span></div>`).join("") : "";
+      const studio = e?.studio.length ? e.studio.map((x) => `<div class="calrow"><span><b>${esc(x.who)}</b> · ${esc(x.what)}</span></div>`).join("") : "";
+      const tw = e?.tw ? `<div class="calrow"><span>${L(`${e.tw} practiced`, `${e.tw} praticado${e.tw > 1 ? "s" : ""}`)}</span></div>` : "";
+      app.querySelector("[data-dayinfo]").innerHTML = `<b class="calwhen">${esc(when)}</b>${e ? sec(L("Course", "Curso"), course) + sec("Leader Studio", studio) + sec(L("Tongue twisters", "Trava-línguas"), tw) : `<span class="muted">${L("No practice on this day.", "Nenhuma prática neste dia.")}</span>`}`;
     };
     showDay(calSel);
     app.querySelectorAll("[data-date]").forEach((b) => (b.onclick = () => {
