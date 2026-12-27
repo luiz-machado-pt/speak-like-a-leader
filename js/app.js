@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "26.6";
+export const APP_VERSION = "26.8";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -3588,7 +3588,9 @@ function settings() {
       `<p class="sfoot status" data-kbox></p><p class="sfoot">${L("The backup voice is your phone's own voice, used only when a recording isn't available.", "A voz reserva é a voz do próprio celular, usada só quando um áudio não está disponível.")} <a href="#" data-accents>${L("More accents", "Mais sotaques")}</a></p>`)}
     ${group(L("Speech recognition", "Reconhecimento de fala"), `
       <label class="srow sfield"><span class="st">${L("Speech model", "Modelo de fala")}</span><select data-model aria-label="${L("Speech model", "Modelo de fala")}"><option value="tiny" ${S.profile.model === "tiny" ? "selected" : ""}>${L("Fast · 40 MB", "Rápido · 40 MB")}</option><option value="base" ${S.profile.model === "base" ? "selected" : ""}>${L("Accurate · 80 MB", "Preciso · 80 MB")}</option></select></label>
-      ${row(L("Use offline", "Usar offline"), L("Download the model once", "Baixe o modelo uma vez"), `<button class="btn small ghost" data-dl>${L("Download", "Baixar")}</button>`)}`,
+      <div data-dlrow>${S.profile.modelReady
+        ? row(L("Use offline", "Usar offline"), L("Downloaded: works without internet", "Baixado: funciona sem internet"), `<span class="okchip">${I.check} ${L("Ready", "Pronto")}</span>`)
+        : row(L("Use offline", "Usar offline"), L("Download the model once", "Baixe o modelo uma vez"), `<button class="btn small ghost" data-dl>${L("Download", "Baixar")}</button>`)}</div>`,
       `<p class="sfoot status" data-dlbox></p><p class="sfoot">${L("Turns your recordings into text on this phone.", "Transforma suas gravações em texto neste celular.")}</p>`)}
     ${group(L("Appearance", "Aparência"), `
       ${row(L("Sounds and celebrations", "Sons e comemorações"), "", sw("data-sounds", S.profile.sounds !== false, L("Sounds and celebrations", "Sons e comemorações")))}
@@ -3676,8 +3678,9 @@ function settings() {
     q("[data-kbox]").textContent = n ? L(`Saved ${n} lesson recordings for offline use.`, `${n} áudios das lições salvos para uso offline.`) : L("Lesson audio isn't ready yet. Try again later.", "O áudio das lições ainda não está pronto. Tente mais tarde.");
     b.disabled = false;
   };
-  q("[data-model]").onchange = (e) => { S.profile.model = e.target.value; S.profile.modelChosen = true; S.profile.modelReady = false; modelP = null; persist(); };
-  q("[data-dl]").onclick = async () => { const box = q("[data-dlbox]"); box.innerHTML = `<span class="spinner"></span> <span data-dlprog>${L("Starting…", "Iniciando…")}</span>`; try { await warmUp(S.profile.model); box.textContent = L("Ready for offline use.", "Pronto para uso offline."); } catch (e) { box.textContent = L("Failed: ", "Falhou: ") + e.message; } };
+  q("[data-model]").onchange = (e) => { S.profile.model = e.target.value; S.profile.modelChosen = true; S.profile.modelReady = false; modelP = null; persist(); settings(); };
+  // the model already on this phone: no Download button, just "Ready" (owner)
+  if (q("[data-dl]")) q("[data-dl]").onclick = async () => { const box = q("[data-dlbox]"); box.innerHTML = `<span class="spinner"></span> <span data-dlprog>${L("Starting…", "Iniciando…")}</span>`; try { await warmUp(S.profile.model); S.profile.modelReady = true; persist(); box.textContent = ""; settings(); } catch (e) { box.textContent = L("Failed: ", "Falhou: ") + e.message; } };
   q("[data-sounds]").onchange = (e) => { S.profile.sounds = e.target.checked; persist(); if (e.target.checked) sfx("ding"); };
   if (q("[data-unlock]")) q("[data-unlock]").onchange = (e) => { S.profile.unlockAll = e.target.checked; persist(); };
   const download = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); };
