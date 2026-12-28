@@ -152,7 +152,9 @@ pre-recorded as `audio/el_adam/<hash>.mp3` with word timings in `audio/el_adam/w
 After changing lesson text, record the new sentences: `NODE_USE_ENV_PROXY=1 node tools/prerender-eleven.mjs el_adam`
 (only new sentences are recorded and paid), then `node tools/prerender.mjs --manifest`.
 The voice sometimes starts a sentence with a loud burst of noise (it depends on the seed): the tool checks every take
-and retries with other seeds (kept in `tools/eleven-seeds.json`). `--check` lists noisy starts, `--check --fix` removes
+and retries with other seeds (kept in `tools/eleven-seeds.json`). It can also put a short 660 Hz beep before a word that follows a
+pause (v27.5: "recommendations: [beep] down"); `tools/beep.mjs` finds it. In the 5 clips that had it (4 Adam, 1 Matilda), the beep was silenced in the file
+itself, free and with the same word timings. `--check` lists noisy starts and beeps, `--check --fix` removes
 them for re-recording. Re-recorded files keep their name, so add them to `REDONE` in `sw.js` (phones drop the cached copy).
 Listen mode builds its narration from titles, summaries and questions: before recording, serve the app on :8765 and run
 `node tools/episode-sentences.mjs` (writes tools/episode-sentences.json, read by tools/sentences.mjs). The Kokoro voices are still

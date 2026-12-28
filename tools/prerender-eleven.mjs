@@ -3,7 +3,7 @@
 // changes and only pays for the new sentences.
 //   node tools/prerender-eleven.mjs el_adam --dry   # how many sentences / characters it would record
 //   node tools/prerender-eleven.mjs el_adam         # record (key: ELEVENLABS_API_KEY, or the session proxy)
-//   node tools/prerender-eleven.mjs el_adam --check [--fix]  # list (and remove) recordings with a noisy start
+//   node tools/prerender-eleven.mjs el_adam --check [--fix]  # list (and remove) recordings with a noisy start or a beep
 // Output: audio/<voice>/<hash>.mp3 and audio/<voice>/words.json ({ hash: [[start, end], …] } in seconds,
 // one pair per word of the sentence split on spaces), then audio/manifest.json.
 import fs from "node:fs";
@@ -12,6 +12,7 @@ import os from "node:os";
 import { execFileSync } from "node:child_process";
 import { allSentences } from "./sentences.mjs";
 import { hashKey } from "../js/speechkey.js";
+import { findBeep, BEEP_RATE } from "./beep.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const CONF = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/eleven-voices.json"), "utf8"));
@@ -25,9 +26,9 @@ fs.mkdirSync(dir, { recursive: true });
 const wordsFile = path.join(dir, "words.json");
 const words = fs.existsSync(wordsFile) ? JSON.parse(fs.readFileSync(wordsFile, "utf8")) : {};
 if (flags.includes("--check")) {
-  const bad = allSentences().filter((s) => { const f = path.join(dir, `${hashKey(voice, s)}.mp3`); return fs.existsSync(f) && noisyStart(f); });
-  bad.forEach((s) => console.log(`noisy start: ${hashKey(voice, s)} "${s.slice(0, 70)}"`));
-  console.log(`${bad.length} recordings with a noisy start${flags.includes("--fix") ? ": removed, run again without --check to record them" : ""}`);
+  const bad = allSentences().filter((s) => { const f = path.join(dir, `${hashKey(voice, s)}.mp3`); return fs.existsSync(f) && fault(f); });
+  bad.forEach((s) => console.log(`${fault(path.join(dir, `${hashKey(voice, s)}.mp3`))}: ${hashKey(voice, s)} "${s.slice(0, 70)}"`));
+  console.log(`${bad.length} recordings with a noisy start or a beep${flags.includes("--fix") ? ": removed, run again without --check to record them" : ""}`);
   if (flags.includes("--fix")) bad.forEach((s) => fs.unlinkSync(path.join(dir, `${hashKey(voice, s)}.mp3`)));
   process.exit(0);
 }
@@ -84,6 +85,13 @@ function flatness(a, i0, w) {
   }
   return Math.exp(lg / K) / (ar / K);
 }
+// what is wrong with a recording ("noisy start", "beep at 2.52 s"), or null when it is clean
+function fault(file) {
+  if (noisyStart(file)) return "noisy start";
+  const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-ac", "1", "-ar", String(BEEP_RATE), "-f", "f32le", "-"], { maxBuffer: 1 << 28 });
+  const at = findBeep(new Float32Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~3))));
+  return at == null ? null : `beep at ${at.toFixed(2)} s`;
+}
 const reviewFile = path.join(ROOT, "tools/noisy-review.json"), review = [];
 process.on("exit", () => { if (!review.length) return; const all = fs.existsSync(reviewFile) ? JSON.parse(fs.readFileSync(reviewFile, "utf8")) : {}; all[voice] = [...new Set([...(all[voice] || []), ...review])].sort(); fs.writeFileSync(reviewFile, JSON.stringify(all, null, 1) + "\n"); });
 async function one(s) {
@@ -95,11 +103,12 @@ async function one(s) {
   const tries = order.slice(0, conf.tries || order.length);
   for (const seed of tries) {
     await take(s, seed);
-    if (!noisyStart(path.join(dir, `${h}.mp3`))) { if (seed !== (conf.seed ?? 7)) seeds[h] = seed; else delete seeds[h]; return; }
-    if (seed !== tries[tries.length - 1]) console.log(`noisy start, trying another seed: "${s.slice(0, 50)}"`);
+    const bad = fault(path.join(dir, `${h}.mp3`));
+    if (!bad) { if (seed !== (conf.seed ?? 7)) seeds[h] = seed; else delete seeds[h]; return; }
+    if (seed !== tries[tries.length - 1]) console.log(`${bad}, trying another seed: "${s.slice(0, 50)}"`);
   }
   if (conf.tries) { if (tries[tries.length - 1] !== (conf.seed ?? 7)) seeds[h] = tries[tries.length - 1]; review.push(s); console.log(`kept for a listen: "${s.slice(0, 50)}"`); return; }
-  throw new Error("noisy start with every seed");
+  throw new Error("noisy start or beep with every seed");
 }
 async function take(s, seed) {
   const body = { text: s, model_id: conf.model, seed, ...(conf.settings ? { voice_settings: conf.settings } : {}) };
