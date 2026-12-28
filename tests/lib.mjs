@@ -33,13 +33,14 @@ export function serveApp() {
 export const launch = () => chromium.launch({ args: ["--no-proxy-server", "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", `--use-file-for-fake-audio-capture=${path.join(ROOT, "tests/fixtures/speech.wav")}`] });
 
 // One fresh phone. heard: what the stand-in speech model answers, one per recording (the last one repeats).
-export async function phone(browser, url, { heard = ["Hello."] } = {}) {
+// fonts: false = Google Fonts can't be reached.
+export async function phone(browser, url, { heard = ["Hello."], fonts = true } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, permissions: ["microphone"] });
   // only the local app is reachable: no test can ever write to the live backup
   await ctx.route((u) => u.hostname !== "localhost", (r) => {
     const host = new URL(r.request().url()).hostname;
     if (/workers\.dev$/.test(host)) return r.fulfill({ status: 200, body: "{}" });
-    if (/^fonts\./.test(host)) return r.fulfill({ contentType: "text/css", body: "" });
+    if (fonts && /^fonts\./.test(host)) return r.fulfill({ contentType: "text/css", body: "" });
     return r.abort();
   });
   await ctx.route(/\/js\/asr\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: `const h = ${JSON.stringify(heard)}; let k = 0; const next = () => h[Math.min(k++, h.length - 1)];
