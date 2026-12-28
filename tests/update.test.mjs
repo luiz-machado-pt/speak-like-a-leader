@@ -18,7 +18,27 @@ const update = (mode) => async ({ newPhone }) => {
   await p.page.click("[data-checkupd]");
   await p.page.waitForURL(/\?u=/, { timeout: 60000 }).catch(async () => check(false, `the new version never opened; Settings says: ${(await p.page.locator("[data-updmsg]").innerText().catch(() => "?")).slice(0, 90)}`));
 };
+// Without Google Fonts the app works with the phone's own font: "The app could not start" must not cover it (v27.1).
+const noFonts = async ({ newPhone }) => {
+  for (let i = 0; i < 6; i++) { // it depended on timing: 3 of 5 openings
+    const p = await newPhone({ fonts: false });
+    await p.start({ profile: profile(), days: {} });
+    await p.page.evaluate(async () => { await navigator.serviceWorker.register("sw.js"); await navigator.serviceWorker.ready; });
+    await p.open("#/");
+    check(!(await p.page.locator("#fix").count()), `"The app could not start" covers a working app (opening ${i + 1})`);
+  }
+};
+// ...but when the app's own code can't load, that screen with Repair must still appear.
+const brokenApp = async ({ newPhone }) => {
+  const p = await newPhone();
+  await p.start({ profile: profile(), days: {} });
+  await p.ctx.route(/\/js\/app\.js/, (r) => r.fulfill({ status: 404, body: "" }));
+  await p.page.goto(p.page.url().replace("?seed", "?broken"));
+  await p.page.locator("#fix").waitFor();
+};
 export const tests = {
+  "start: opens normally when Google Fonts can't be reached": noFonts,
+  "start: offers Repair when the app's own code can't load": brokenApp,
   "update: opens a version the phone already saved": update("saved"),
   "update: waits while the site is publishing, then opens it": update("publishing"),
 };

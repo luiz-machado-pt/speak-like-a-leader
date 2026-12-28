@@ -70,7 +70,10 @@
       Promise.all(p).then(done, done); setTimeout(done, 4000);
     };
   }
-  window.addEventListener("error", function (e) { if (!window.__appStarted) trouble(e.message || (e.target && e.target.src) || "error"); }, true);
+  window.addEventListener("error", function (e) {
+    var el = e.target; if (el && el.tagName === "LINK" && el.href && el.href.indexOf(location.origin) !== 0) return; // Google Fonts didn't load: the app works without it
+    if (!window.__appStarted) trouble(e.message || (e.target && e.target.src) || "error"); 
+  }, true);
   window.addEventListener("unhandledrejection", function (e) { if (!window.__appStarted) trouble(e.reason && (e.reason.message || e.reason)); });
   setTimeout(function () { var a = document.getElementById("app"); if (!window.__appStarted || !a || !a.children.length) trouble(T("The app did not load in time.", "O app não carregou a tempo.")); }, 8000);
 
