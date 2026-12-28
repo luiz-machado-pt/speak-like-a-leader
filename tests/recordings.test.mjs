@@ -64,6 +64,16 @@ export const tests = {
     check(await p.page.evaluate(() => document.documentElement.scrollWidth <= 390), "the page is wider than the phone");
   },
 
+  "progress: a take still waiting for its score says why there is no comparison yet": async ({ newPhone }) => {
+    const p = await newPhone(), days = doneDays(6);
+    days[5].steps = { 0: take("cold", 5, 0, 50), 5: { ...take("hot", 5, 5, 51), pending: true } };
+    await p.start({ profile: profile(), days });
+    await p.open("#/progress");
+    const pair = p.page.locator("[data-takes] .tpair");
+    check((await pair.innerText()).includes("The comparison appears once both takes are scored."), "the box doesn't say why it has no comparison");
+    same(await pair.locator(".takecmp").count(), 0, "tables");
+  },
+
   "progress: days after a Boss keep the learner's day number": async ({ newPhone }) => {
     const p = await newPhone(), days = doneDays(7);
     days[8] = { done: true, steps: { 0: take("cold", 8, 0, 3), 3: take("hot", 8, 3, 4) } };

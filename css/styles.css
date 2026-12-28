@@ -1066,7 +1066,7 @@ a.card.weekspeech { flex-direction: row; justify-content: space-between; }
 .tpair .tslim, .tpair .takecmp { border: 0; border-radius: 0; }
 .tpair .takecmp { border-top: 1px solid var(--line); }
 .tpair .tslim { border-top: 1px solid var(--line); }
-.tpairh + .tslim { margin-top: 12px; } /* no summary yet: a take is still being scored */
+.tsumwait { padding: 4px 16px 14px; } /* a take is still being scored */
 .toth { margin-top: 8px; }
 .tslim .gplayer.slim { border: 0; border-radius: 0; box-shadow: none; padding: 10px 14px; }
 .tslim .gplayer.slim + .gplayer.slim { border-top: 1px solid var(--line); }
