@@ -1,0 +1,61 @@
+import { check, same, profile, doneDays, take } from "./lib.mjs";
+
+// tap Say it, speak, tap again, and wait for the new row
+async function sayIt(p, id, rows) {
+  const b = p.page.locator(`[data-say="${id}"]:visible`);
+  await b.click(); await p.page.waitForTimeout(2500); await b.click();
+  await p.page.waitForFunction(([i, n]) => document.querySelectorAll(`[data-tries="${i}"] .try`).length === n, [id, rows]).catch(async () => { throw new Error(`after try ${rows}, ${await p.page.locator(`[data-tries="${id}"] .try`).count()} rows are on screen (scored but not shown was the v26.5 bug)`); });
+}
+const names = (box) => box.locator(".gplayer.slim b").allInnerTexts();
+
+export const tests = {
+  "tries: a tongue twister said in the Mouth Gym sheet shows its row": async ({ newPhone }) => {
+    const p = await newPhone({ heard: ["Red lorry, yellow lorry."] });
+    await p.start({ profile: profile(), days: doneDays(1) });
+    await p.open("#/day/2/1");
+    await p.page.click("[data-tw]");
+    await sayIt(p, "t0", 1);
+    same(await p.page.locator(".sheet .try .trscore").innerText(), "100%", "score");
+  },
+
+  "tries: three Leader Line tries show in the lesson and in Progress, and play": async ({ newPhone }) => {
+    const p = await newPhone({ heard: ["Let me clear.", "Let me be clear."] });
+    await p.start({ profile: profile(), days: doneDays(1) });
+    await p.open("#/day/2/6");
+    for (const n of [1, 2, 3]) await sayIt(p, "x0", n);
+    check(await p.page.locator("[data-collect]").isEnabled(), "Collect card is still locked after 3 tries");
+    await p.open("#/progress");
+    const box = p.page.locator("[data-takes]");
+    same(await names(box), ["Leader Line · try 1", "Leader Line · try 2", "Leader Line · try 3"], "rows in Progress");
+    same(await box.locator(".trscore").allInnerTexts(), ["75%", "100%", "100%"], "scores in Progress");
+    await box.locator("[data-pp]").first().click();
+    await p.page.waitForFunction(() => window.__sllPlaying && !window.__sllPlaying.paused && window.__sllPlaying.currentTime > 0.2);
+    check(await box.locator(".gplayer.slim.open .gseek").first().isVisible(), "the row didn't open into the full player");
+  },
+
+  "progress: summary, rows, table and details of a day": async ({ newPhone }) => {
+    const p = await newPhone(), days = doneDays(6);
+    days[5].steps = { 0: take("cold", 5, 0, 50), 5: take("hot", 5, 5, 51, { match: 99, wpm: 151, speakSeconds: 41, vm: { melody: 6.1, falling: 50, strongEnds: 80 } }) };
+    await p.start({ profile: profile(), days });
+    await p.open("#/progress");
+    const box = p.page.locator("[data-takes]");
+    same(await box.locator(".tsumh").innerText(), "Better on 4 of 8", "summary");
+    same(await names(box), ["First Take", "Hot Take"], "rows");
+    const table = await box.innerText();
+    for (const w of ["Clarity", "Pace", "Melody", "Pitch at the end", "Volume at the end", "Power language"]) check(table.includes(w), `"${w}" is missing from the table`);
+    await box.locator("[data-takedet]").first().click();
+    same(await p.page.locator(".sheet h2").innerText(), "First Take · Day 5", "details title");
+  },
+
+  "progress: days after a Boss keep the learner's day number": async ({ newPhone }) => {
+    const p = await newPhone(), days = doneDays(7);
+    days[8] = { done: true, steps: { 0: take("cold", 8, 0, 3), 3: take("hot", 8, 3, 4) } };
+    await p.start({ profile: profile(), days });
+    await p.open("#/progress");
+    const box = p.page.locator("[data-takes]");
+    same(await box.locator(".dst span").allInnerTexts(), ["Day 6", "Day 7", "Day 8", "Day 9", "Day 10", "Boss"], "track of Week 2");
+    check((await box.locator(".tdayh").innerText()).startsWith("Day 7"), "internal day 8 must read Day 7");
+    await box.locator("[data-takedet]").first().click();
+    same(await p.page.locator(".sheet h2").innerText(), "First Take · Day 7", "details title");
+  },
+};

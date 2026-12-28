@@ -10,33 +10,26 @@ it keeps checking (every 15 s, up to 10 min, `updWait`, also after the learner l
 installs as soon as the site serves it; a version installed while the learner is elsewhere opens on their next visit to Today or
 Settings (`updMaybeOpen`), never mid-lesson. The wait survives closing the app: `sll.updWait` {t0, target} is resumed at start (`resumeUpdWait`, if under 15 min old). If index.html's "Update ready" bar appears within 15 min of tapping Check (`sll.updWanted`), the app opens the new version itself (`updBarSeen`) instead of waiting for a tap; without a Check too, a version downloaded in the background opens at once in the first minute after the app opens (on Today, Course, Progress or Settings, no sheet or voice playing), else at the next visit to Today or Settings, never mid-lesson. Safety net (`updExpect` / `updVerify`, `sll.updExpect`): if the app starts again still on an older version than the one it opened, it unregisters the service worker and deletes the `sll-vN` app caches once (never progress, recordings, audio or the speech model) and reloads from the site. Update requests time out after 12 s (`fetchT`). `installVersion` counts it as installed when its cache exists and nothing is still
 installing, or when index.html's own updater already shows "Update ready" (that race left the button stuck on "Installing…").
-Before every release run `node tools/release-check.mjs`: it syntax-checks every js/*.js file as a module (`node --check` on a `.js` file is too lenient here)
+Release steps, in this order: 1) build on a local `rel` branch from `origin/main`; 2) bump both versions; 3) `node tools/release-check.mjs`;
+4) `node tests/run.mjs`; 5) `/code-review medium` on the changes since `origin/main`, and fix or report what it finds; 6) push the preview
+(`git push -f origin rel:leader-release`), show the owner screenshots and ask; 7) only after a clear yes, `git push origin rel:main`;
+8) bring the same commits into `next` (Traveler, never deployed) and run the tests there too.
+`tools/release-check.mjs` syntax-checks every js/*.js file as a module (`node --check` on a `.js` file is too lenient here)
 and fails on code hidden after a `//` comment on the same line (v26.5: a comment swallowed `tries = …; drawTries();`, so tries were scored but never shown).
 
-## Design rules (from the course owner's feedback)
+## Principles (read before changing the app)
 
-- **Text boxes**: any text the learner reads or hears sits in a box with a soft background
-  and a soft shadow (`.textcard`, `.card.accent`, `[data-readbox]`, `.guidecard`).
-- **Highlight while playing**: whenever the voice reads a text that is on screen, use
-  `speakHL(element, text, opts)` (never plain `speak()`), so the words light up (karaoke band
-  in the menu colour) and the surrounding box glows. Same effect everywhere.
-- **One player**: audio uses the standard player (`voicePlayerHTML` / `wireVoicePlayer`, or the
-  bar from `showPauseBar`) with play/pause, progress, −10s / +10s, speed and Stop. Don't add a
-  second player for the same text: reuse the one on screen (e.g. `vp-claim` for one sentence).
-- **Loading feedback**: anything that starts audio shows a loading state at once.
-- **Recording requirements must be explicit**: if a button stays locked until the learner
-  records, say so right above it (`.howto` note: what to do and how many times), show the count,
-  and always offer a way forward when they can't speak (offline, on a plane).
-- **No hidden content** behind expand/collapse for examples: show them directly.
-- **Screens stay short and calm**: spacing over density; long help text goes in a sheet or a
-  "more" link; labels must fit their box on a 390 px wide phone.
-- Menu colour (Settings → Appearance) themes the app via `--hl` / `--menu-bg`.
-- **American English** everywhere (owner): practice (never "practise"), analyze, color, center, canceled, license,
-  in the app, emails, notifications and course pages. Changing a spoken sentence means recording it again (Adam and Matilda).
-- **Comparisons are colour-coded** (owner): better in green, worse in red, the same in yellow (`trend(gain)` + `trendMark`,
-  classes `up` / `down` / `same`), in every before/after table.
-- **No long dashes (—)** anywhere in the app, its texts, emails or launch material (owner's rule). Use a colon,
-  a comma or a full stop instead. (En dashes in ranges like "15–20 min" are fine.)
+- `docs/PRODUCT.md`: who the learners are, what the product promises, and how the owner works and approves.
+- `docs/DESIGN.md`: the owner's design rules (text boxes, one player, highlight while playing, American English,
+  comparison colors, no long dashes, 390 px phone). Follow them on every screen.
+- `docs/SECURITY.md`: what must be protected, what is accepted on purpose, and what never to do.
+
+## Tests
+
+`node tests/run.mjs` (all, about 75 s) or `node tests/run.mjs tries sync` (names containing a word). Real app, 390 px phone,
+fake microphone, a stand-in for the speech model, and the real worker code with an in-memory database; the test browser
+can't reach the internet. How to use them and what they can't check: `.claude/skills/verify/SKILL.md`.
+A fixed bug gets a test that fails on the old code.
 
 ## Learner recordings (keep every detail)
 
