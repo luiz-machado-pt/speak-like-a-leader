@@ -3307,10 +3307,13 @@ function drawTakes(box) {
   const lastDone = inWeek.reduce((m, d, i) => (has.has(d.day) ? i : m), -1);
   const rows = t.pair && !t.pair.cold.pending && !t.pair.hot.pending ? takeRows(t.pair.cold.metrics, t.pair.hot.metrics) : [];
   const ups = rows.filter((r) => r[3] === "up"), downs = rows.filter((r) => r[3] === "down");
-  const summary = rows.length ? `<div class="tsum ${ups.length ? "" : "steady"}">
+  // clean white summary (owner): headline, one bar piece per measure (green = better), then a line per gain and one to work on
+  const change = (r) => `${esc(String(r[1]).replace(/ (wpm|st|s)$/, ""))} → ${esc(r[2])}`;
+  const summary = rows.length ? `<div class="tsum">
       <b class="tsumh">${ups.length ? L(`Better on ${ups.length} of ${rows.length}`, `Melhor em ${ups.length} de ${rows.length}`) : L("Holding steady", "Estável")}</b>
-      ${ups.length ? `<div class="tsumchips">${ups.slice(0, 3).map((r) => `<span>${esc(r[0])} ${esc(String(r[1]).replace(/ (wpm|st|s)$/, ""))} → ${esc(r[2])} ✓</span>`).join("")}</div>` : ""}
-      <span class="tsumwork">${downs.length ? L(`To work on: ${esc(downs[0][0])} went from ${esc(downs[0][1])} to ${esc(downs[0][2])}.`, `Para trabalhar: ${esc(downs[0][0])} foi de ${esc(downs[0][1])} para ${esc(downs[0][2])}.`) + (/wpm/.test(downs[0][1]) ? L(" Aim for about 140.", " O ideal é cerca de 140.") : "") : L("Nothing went down. Keep it up!", "Nada piorou. Continue assim!")}</span>
+      ${ups.length ? `<div class="tsumbar" aria-hidden="true">${rows.map((_, i) => `<i${i < ups.length ? ' class="on"' : ""}></i>`).join("")}</div>` : ""}
+      ${ups.slice(0, 3).map((r) => `<div class="tsumrow up"><span>${esc(r[0])}</span><b>${change(r)}</b></div>`).join("")}
+      ${downs.length ? `<div class="tsumrow work"><span>${L("To work on:", "Para trabalhar:")} ${esc(downs[0][0])}${/wpm/.test(downs[0][1]) ? `<small>${L("Aim for about 140.", "O ideal é cerca de 140.")}</small>` : ""}</span><b>${change(downs[0])}</b></div>` : `<span class="small muted">${L("Nothing went down. Keep it up!", "Nada piorou. Continue assim!")}</span>`}
     </div>` : "";
   // each recording can open its score details (the same numbers as right after recording)
   const dets = [t.pair ? { r: t.pair.cold, label: L("First Take", "Primeira tentativa"), idx: t.pair.coldIdx } : null, t.pair ? { r: t.pair.hot, label: L("Hot Take", "Improviso"), idx: t.pair.hotIdx } : null, ...t.rest];

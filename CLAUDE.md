@@ -100,7 +100,7 @@ Web Audio: on iPhone the silent switch mutes Web Audio, and files from the offli
 Progress → Overview → "Your recordings" (owner's rule, whole course): every day with saved recordings (`takesDays`, `drawTakes`),
 under a week stepper ("‹ Week N · its name ›", only weeks with recordings) and a progress track of that week's days (done ✓
 in green, the chosen day large in the menu colour, days without recordings greyed); then (owner's design C) one box, "First Take vs. Hot Take" (`.tpair`), with everything about that comparison: a summary
-("Better on X of N", the 3 best gains, one "To work on" line), the two slim recording rows (play · name · time · Details ›; a row
+("Better on X of N", a bar with one piece per measure, up to 3 gains, one "To work on" line; clean and white, no colored fill: owner), the two slim recording rows (play · name · time · Details ›; a row
 opens into the full player when it plays, so there is still one player) and the full comparison table (`cmpTable`/`takeRows`).
 The day's other recordings (Leader Line tries etc.) come after the box under "Other recordings from this day", never between the
 two takes and their table (owner).

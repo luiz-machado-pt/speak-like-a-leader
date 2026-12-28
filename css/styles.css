@@ -1051,20 +1051,22 @@ a.card.weekspeech { flex-direction: row; justify-content: space-between; }
 .dst.on b { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.15); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent); font-size: 15px; }
 .dst.on { color: var(--ink); } .dst:disabled { cursor: default; }
 .tdayh { font-family: var(--head); font-size: 18px; }
-.tsum { background: #E3F6EE; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-.tsum.steady { background: var(--surface); }
-.tsumh { font-family: var(--head); font-size: 20px; }
-.tsumchips { display: flex; flex-wrap: wrap; gap: 6px; } .tsumchips span { background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 13.5px; font-weight: 600; color: #0b6e4d; }
-.tsumwork { font-size: 14px; color: #B35F00; }
+.tsum { padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 10px; }
+.tsumh { font-family: var(--head); font-size: 22px; letter-spacing: -.01em; }
+.tsumbar { display: flex; gap: 4px; margin-bottom: 4px; } .tsumbar i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); } .tsumbar i.on { background: #0E9F6E; }
+.tsumrow { display: flex; align-items: baseline; gap: 8px; font-size: 14.5px; }
+.tsumrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #0E9F6E; flex: none; align-self: flex-start; margin-top: 6px; } .tsumrow.work::before { background: #E59A1C; }
+.tsumrow small { display: block; font-size: 13px; color: var(--muted); }
+.tsumrow b { margin-left: auto; font-weight: 600; white-space: nowrap; } .tsumrow.up b { color: var(--good); }
 .tslim { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
 .tslim:empty { display: none; }
 /* First Take vs. Hot Take: summary, the two rows and their table in one box; other recordings stay outside it */
 .tpair { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
-.tpairh { font-family: var(--head); font-size: 16px; padding: 12px 14px; }
-.tpair .tsum { border-radius: 0; padding: 14px; }
+.tpairh { font-size: 13px; font-weight: 600; color: var(--muted); padding: 16px 16px 0; }
 .tpair .tslim, .tpair .takecmp { border: 0; border-radius: 0; }
 .tpair .takecmp { border-top: 1px solid var(--line); }
-.tpairh + .tslim { border-top: 1px solid var(--line); } /* no summary yet: a take is still being scored */
+.tpair .tslim { border-top: 1px solid var(--line); }
+.tpairh + .tslim { margin-top: 12px; } /* no summary yet: a take is still being scored */
 .toth { margin-top: 8px; }
 .tslim .gplayer.slim { border: 0; border-radius: 0; box-shadow: none; padding: 10px 14px; }
 .tslim .gplayer.slim + .gplayer.slim { border-top: 1px solid var(--line); }
