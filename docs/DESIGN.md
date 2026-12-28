@@ -4,6 +4,13 @@ The course owner's rules for how the app looks, reads and behaves. They win over
 Show visual changes as phone screenshots (390 px wide) before building or deploying anything big; for a new look,
 offer three options with a recommendation.
 
+**Should feel:** calm, clear, encouraging.
+**Works on:** iPhone first (Safari and the Home Screen app), then Android (Chrome); designed at 390 px wide, never wider than the
+phone. Computers work but are not designed for.
+**Languages:** interface in English and Portuguese; everything spoken in English.
+**Accessibility:** no formal level is promised yet. Keep what is there: labels on icon buttons, and motion that
+stops when the phone asks for less motion.
+
 - **Text boxes**: any text the learner reads or hears sits in a box with a soft background
   and a soft shadow (`.textcard`, `.card.accent`, `[data-readbox]`, `.guidecard`).
 - **Highlight while playing**: whenever the voice reads a text that is on screen, use

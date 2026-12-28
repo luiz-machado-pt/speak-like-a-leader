@@ -29,6 +29,21 @@ export const tests = {
     await until(async () => (await p.saved()).days[8]?.steps?.[0]?.metrics, "LOST: the take is not in the saved progress");
   }, url),
 
+  // The test above can't see this alone: recording steps now also look the day up again when they save (a second defense).
+  "sync: a backup is applied to the progress on screen, never in its place (v26.0 bug)": ({ newPhone, url }) => backup(async (acct) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: {} }, { "sll.devserver": acct.at });
+    await p.open("#/terms");
+    const got = await p.page.evaluate(async ([sk, days, prof]) => {
+      const sync = await import("./js/sync.js?own"); // its own copy: the app's progress is not involved
+      const S = { profile: prof, xp: 100, days, account: { email: "ana@example.com", sk, rev: 0, marketing: false } };
+      const day = S.days[1], steps = day.steps;
+      sync.initSync(S); await sync.syncNow(); await sync.syncNow();
+      return { synced: S.account.rev > 0, sameDay: S.days[1] === day, sameSteps: S.days[1].steps === steps };
+    }, [acct.sk, doneDays(2), profile()]);
+    same(got, { synced: true, sameDay: true, sameSteps: true }, "after the backup");
+  }, url),
+
   "sync: a result lost by an old version comes back from its recording": async ({ newPhone, url }) => {
     const p = await newPhone({ heard: ["I learned a lot from one mistake."] });
     await p.start({ profile: profile(), days: doneDays(7) });

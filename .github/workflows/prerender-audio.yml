@@ -1,4 +1,5 @@
-# Pre-records all fixed lesson audio with the Kokoro natural voice and commits it to audio/.
+# Pre-records all fixed lesson audio with the Kokoro natural voice and leaves it on the audio-update branch
+# (never on main: a person merges it through a pull request).
 # Runs on GitHub's free runners; the app itself still has no server.
 name: Pre-record lesson audio
 on:
@@ -64,6 +65,6 @@ jobs:
           git add audio
           git diff --cached --quiet && exit 0
           git commit -m "Update pre-recorded lesson audio"
-          # main may have moved while this ran: rebase and try again instead of losing hours of audio
-          for i in 1 2 3 4 5; do git push origin HEAD:main && exit 0; git pull --rebase origin main; sleep 5; done
-          exit 1
+          # main only changes through a pull request that a person approves: leave the audio on its own branch
+          git push --force origin HEAD:audio-update
+          echo "New audio is on the audio-update branch. Open the pull request: https://github.com/${{ github.repository }}/compare/main...audio-update?expand=1" >> "$GITHUB_STEP_SUMMARY"

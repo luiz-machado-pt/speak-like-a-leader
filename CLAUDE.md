@@ -1,5 +1,46 @@
 # Speak Like a Leader: notes for future work
 
+For people who use English at work and want to speak like a leader: 24 short days of speaking aloud on the phone, hearing their own
+progress.
+
+## Working rules (the 12-step framework)
+
+**Commands.** Install: nothing in a Claude cloud session; on your own computer, see `README.md`. Start: `python3 -m http.server 8080`.
+Check: `node tools/release-check.mjs`. Test: `node tests/run.mjs`. Speed: `node tests/speed.mjs`.
+
+**Always ask the owner first, every time:**
+- merging or pushing to `main` (it is live within minutes) and changing the live server (Cloudflare) or its settings
+- deleting anything of a learner's, or changing what data leaves the phone or who can read it
+- spending money: recording voices (ElevenLabs credits), paid services, prices and offers
+- any message to learners or buyers (email, notification, post)
+
+**Pull requests.** `main` changes only through a pull request that the owner approves by merging it, or by a clear yes to that pull
+request. Claude never pushes to `main`. Fill in every part of the template, keep it green, and answer its comments. Reviews follow `REVIEW.md`.
+
+**Tasks** say the outcome, the evidence, the limits and the proof, not the steps. Ask for the whole feature, not a fragment. What Claude
+couldn't do goes in "Try again with the next model" in `BACKLOG.md`.
+
+**Done means** the verify skill ran and the pull request says what it showed, including what was not checked.
+
+**Where the facts are**
+
+| Facts | Where | Can Claude read it? |
+|---|---|---|
+| Code, checks, releases | GitHub | Yes |
+| Errors on learners' phones, usage numbers, learners, codes | Worker: `/admin/errors`, `/admin/stats`, `/leads/` | No: needs `ADMIN_KEY`. The owner pastes the result, without names or emails |
+| What happened on one phone | Settings → Help → Diagnostics for support | When the learner or owner sends it |
+| Sales, refunds, offers | Hotmart | No: ask the owner |
+| Server settings and secrets | Cloudflare | No: ask the owner |
+| Voice credits | ElevenLabs, only in the "speak-like-a-leader" cloud environment | Only to record, after a yes |
+
+After a wrong call, add the missing fact to this file.
+
+**Upkeep.** A weekly scheduled task on the owner's account keeps these docs true, runs the tests and the speed targets
+(`docs/TARGETS.md`), and opens a pull request when something needs fixing. It also opens the pull request for new audio left on the
+`audio-update` branch.
+
+## The app
+
 Static PWA (vanilla ES modules, no build step), hosted on GitHub Pages from `main` at https://speak.sharp-answers.com
 (custom domain via the `CNAME` file; DNS is a CNAME `speak` → `luiz-machado-pt.github.io` in AWS Route 53).
 Every release: bump `APP_VERSION` in `js/app.js` and `CACHE` in `sw.js`.
@@ -10,9 +51,10 @@ it keeps checking (every 15 s, up to 10 min, `updWait`, also after the learner l
 installs as soon as the site serves it; a version installed while the learner is elsewhere opens on their next visit to Today or
 Settings (`updMaybeOpen`), never mid-lesson. The wait survives closing the app: `sll.updWait` {t0, target} is resumed at start (`resumeUpdWait`, if under 15 min old). If index.html's "Update ready" bar appears within 15 min of tapping Check (`sll.updWanted`), the app opens the new version itself (`updBarSeen`) instead of waiting for a tap; without a Check too, a version downloaded in the background opens at once in the first minute after the app opens (on Today, Course, Progress or Settings, no sheet or voice playing), else at the next visit to Today or Settings, never mid-lesson. Safety net (`updExpect` / `updVerify`, `sll.updExpect`): if the app starts again still on an older version than the one it opened, it unregisters the service worker and deletes the `sll-vN` app caches once (never progress, recordings, audio or the speech model) and reloads from the site. Update requests time out after 12 s (`fetchT`). `installVersion` counts it as installed when its cache exists and nothing is still
 installing, or when index.html's own updater already shows "Update ready" (that race left the button stuck on "Installing…").
-Release steps, in this order: 1) build on a local `rel` branch from `origin/main`; 2) bump both versions; 3) `node tools/release-check.mjs`;
-4) `node tests/run.mjs`; 5) `/code-review medium` on the changes since `origin/main`, and fix or report what it finds; 6) push the preview
-(`git push -f origin rel:leader-release`), show the owner screenshots and ask; 7) only after a clear yes, `git push origin rel:main`;
+Release steps, in this order: 1) build on a branch from `origin/main`; 2) bump both versions; 3) `node tools/release-check.mjs`;
+4) `node tests/run.mjs`; 5) `/code-review medium` on the changes since `origin/main`, and fix or report what it finds; 6) open a pull request
+into `main` with screenshots, and ask the owner "Should I deploy vX?"; 7) only after a clear yes to that version, merge it: that publishes it.
+To undo a release, revert the pull request, bump both versions again (phones only move forward) and merge that the same way;
 8) bring the same commits into `next` (Traveler, never deployed) and run the tests there too.
 `tools/release-check.mjs` syntax-checks every js/*.js file as a module (`node --check` on a `.js` file is too lenient here)
 and fails on code hidden after a `//` comment on the same line (v26.5: a comment swallowed `tries = …; drawTries();`, so tries were scored but never shown).
@@ -22,7 +64,10 @@ and fails on code hidden after a `//` comment on the same line (v26.5: a comment
 - `docs/PRODUCT.md`: who the learners are, what the product promises, and how the owner works and approves.
 - `docs/DESIGN.md`: the owner's design rules (text boxes, one player, highlight while playing, American English,
   comparison colors, no long dashes, 390 px phone). Follow them on every screen.
-- `docs/SECURITY.md`: what must be protected, what is accepted on purpose, and what never to do.
+- `docs/SECURITY.md`: what must be protected, who might attack, what is accepted on purpose, and what never to do.
+- `docs/TARGETS.md`: the speed numbers we hold.
+
+A change that breaks one of these principles updates the file in the same pull request.
 
 ## Tests
 
@@ -108,7 +153,7 @@ and retries with other seeds (kept in `tools/eleven-seeds.json`). `--check` list
 them for re-recording. Re-recorded files keep their name, so add them to `REDONE` in `sw.js` (phones drop the cached copy).
 Listen mode builds its narration from titles, summaries and questions: before recording, serve the app on :8765 and run
 `node tools/episode-sentences.mjs` (writes tools/episode-sentences.json, read by tools/sentences.mjs). The Kokoro voices are still
-recorded by the GitHub workflow. Examples are fixed (learners can't edit them; `{name}` etc. use `PROFILE_EX`), so
+recorded by the GitHub workflow, which leaves them on the `audio-update` branch for a pull request. Examples are fixed (learners can't edit them; `{name}` etc. use `PROFILE_EX`), so
 everything that plays is pre-recorded in Adam: one voice, no voice engine on the phone (`live: false` in applyEngine).
 
 ## Industry examples
