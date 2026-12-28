@@ -91,8 +91,8 @@ const SR = 48000;
 async function decode48k(blob) {
   const AC = window.AudioContext || window.webkitAudioContext;
   const ctx = new AC();
-  const buf = await ctx.decodeAudioData(await blob.arrayBuffer());
-  try { await ctx.close(); } catch {}
+  let buf;
+  try { buf = await ctx.decodeAudioData(await blob.arrayBuffer()); } finally { ctx.close().catch(() => {}); } // also after a failure: phones allow only a few
   const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(buf.duration * SR)), SR);
   const src = off.createBufferSource(); src.buffer = buf;
   const hp = off.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 80; hp.Q.value = 0.7;
@@ -186,6 +186,14 @@ export async function polishedURL(blob, key) {
   try { url = URL.createObjectURL(wav(await polished(blob, k))); } catch { url = URL.createObjectURL(blob); }
   if (k) { urls.set(k, url); if (urls.size > 12) { const [ok, ou] = urls.entries().next().value; URL.revokeObjectURL(ou); urls.delete(ok); } }
   return url;
+}
+
+// How long a recording is, in seconds. Recorded files don't carry their length, so it comes from the decoded sound.
+const secs = new Map();
+export function clipSeconds(blob, key) { // null when the file can't be read; each file is decoded once
+  const k = key + ":" + blob.size;
+  if (!secs.has(k)) secs.set(k, (cache.get(k) || decode48k(blob)).then((y) => y.length / SR, () => null));
+  return secs.get(k);
 }
 
 // Decode any recorded blob to 16 kHz mono Float32Array (what Whisper expects).

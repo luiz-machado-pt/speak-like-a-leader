@@ -87,7 +87,8 @@ makes the copy the learner hears and the app analyses, in one pass after recordi
 Same volume for course audio and learner takes is an owner rule. iPhone: `audioSession.type` goes back to "playback" when a
 recording stops (else the first replay plays in muffled call mode). Never process live: the v21.0 live
 denoiser (ScriptProcessor + 480-sample frames) cut tiny silent gaps into the voice. Players use `polishedURL(blob, id)`;
-`warmClips` prepares it as soon as a player is on screen, because phones block sound that starts after a delay.
+`warmClips` prepares it as soon as a player is on screen, because phones block sound that starts after a delay,
+and shows the recording's real length (`clipSeconds`; empty until known or when the audio isn't on this phone, never 0:00: owner).
 
 ## Read-aloud check and takes
 
