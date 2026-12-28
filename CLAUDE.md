@@ -111,6 +111,10 @@ green (in the zone) and amber (outside). Calendar: the tapped day is ringed (`ca
 A day with a First Take and a Hot Take shows them side by side with what changed; otherwise its recordings are just listed to
 play, never a comparison or "no Hot Take yet".
 Speak Drill tries are temporary practice clips and are not listed.
+Drills with a line to say as written (pace, pause, ending, emphasis) are green only when the sound AND the words are right
+(owner, v27.4; `lineCheck` in `js/score.js`). A right sound on a wrong word shows in grey with a ✓, plus an amber "“B” sounded like
+“beer”". Fair to correct speech: same-sounding words are right ("B" = "be"), and starting again, a missed small word (a, the, and)
+or a name with accents ("São Paulo") never counts against the learner. An added "not" or "maybe", or "in" for "on", does.
 
 While a recording is checked, the recording box shows an overlay ("Listening to what you said…", `processBlob` wraps
 `processInner`), the same look as "Converting to audio…" on text boxes (`.gover`).

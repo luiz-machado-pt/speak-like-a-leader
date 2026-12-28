@@ -5,7 +5,7 @@ import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis, loadDenoiser, pol
 // the recording cleaner (RNNoise, ~3 MB, cached): fetched in the background a few seconds after start
 setTimeout(() => { if (navigator.onLine !== false) loadDenoiser(); }, 4000);
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
-import { readMetrics, freeMetrics, heardWord, align, words, powerLanguage, runChecks, swapCheck, checkLabel, catLabel } from "./score.js";
+import { readMetrics, freeMetrics, heardWord, align, lineCheck, words, powerLanguage, runChecks, swapCheck, checkLabel, catLabel } from "./score.js";
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { localExample } from "./examples.js";
 import { makeZip } from "./zip.js";
@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.3";
+export const APP_VERSION = "27.4";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2514,8 +2514,23 @@ function wireWordSay(root, script) {
     el.onclick = go; el.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), go());
   });
 }
+// ----- lines to say as written: the right sound only counts on the right words (owner: a wrong word is never green) -----
+const LINE_CHECKS = ["pace", "pause", "fall", "rise", "strong", "emphasis"];
+// null when there is nothing to compare: the learner's own words, or the speech model couldn't listen
+const wordsOf = (it, r) => (it.open || r.error || !LINE_CHECKS.includes(it.check?.type) ? null : lineCheck(it.text, r.text));
+const WORDS_UNCHECKED = () => `<span class="heardline">${L("Words not checked: the speech model isn't available right now.", "Palavras não verificadas: o modelo de fala não está disponível agora.")}</span>`;
+const lowCaps = (t) => t.replace(/\b[A-Z']{2,}\b/g, (w) => w.toLowerCase()); // "the BUDGET" (stress mark) is shown as "budget"
+function wordsNote(wc, text) { // which words were heard differently, and the sentence that was heard with them marked
+  const d = wc.diffs, q = (t) => `“${esc(lowCaps(t))}”`;
+  const many = d.length > 2 || d.some((x) => x.want.split(" ").length > 3); // naming them all would be longer than the line
+  const chip = many ? L("Several words sounded different. Say the line again.", "Várias palavras soaram diferentes. Diga a frase de novo.")
+    : d.map((x) => (!x.want ? L(`You added ${q(x.got)}`, `Você acrescentou ${q(x.got)}`) : x.got ? L(`${q(x.want)} sounded like ${q(x.got)}`, `${q(x.want)} soou como ${q(x.got)}`) : L(`${q(x.want)} wasn't heard`, `${q(x.want)} não foi ouvido`))).join(" · ");
+  let rest = text, out = "";
+  for (const { got } of d) { const k = got ? rest.indexOf(got) : -1; if (k < 0) continue; out += esc(rest.slice(0, k)) + `<mark>${esc(got)}</mark>`; rest = rest.slice(k + got.length); }
+  return { chip: `<span class="chip miss">${chip}</span>`, heard: `<span class="heardline">${L("Heard:", "Ouvido:")} “${out + esc(rest)}”</span>` };
+}
 // ----- emphasis: which word did you make the hero? -----
-function emphasisResult(target, r) {
+function emphasisResult(target, r, wc = null) {
   const toks = target.split(/\s+/).filter((w) => /[A-Za-z]/.test(w));
   const clean = toks.map((w) => w.replace(/[^A-Za-z']/g, ""));
   const wanted = clean.map((w, k) => (w.length > 1 && w === w.toUpperCase() ? k : -1)).filter((k) => k >= 0);
@@ -2527,11 +2542,12 @@ function emphasisResult(target, r) {
   const max = Math.max(...em.scores), min = Math.min(...em.scores);
   const bars = clean.map((w, k) => {
     const h = 8 + ((em.scores[k] - min) / ((max - min) || 1)) * 40, hero = (wanted.length > 1 ? em.top2 : [em.top]).includes(k);
-    return `<span class="emw"><i style="height:${h.toFixed(0)}px;background:${hero ? (wanted.includes(k) ? "var(--good)" : "#E08A00") : "#CDD1DA"}"></i><b style="${wanted.includes(k) ? "text-decoration:underline" : ""}">${esc(w.toLowerCase())}</b></span>`;
+    return `<span class="emw"><i style="height:${h.toFixed(0)}px;background:${hero ? (!wanted.includes(k) ? "#E08A00" : wc?.ok ? "var(--good)" : "var(--ink-2)") : "#CDD1DA"}"></i><b style="${wanted.includes(k) ? "text-decoration:underline" : ""}">${esc(w.toLowerCase())}</b></span>`;
   }).join("");
   const and = L("” and “", "” e “");
   const said = (wanted.length > 1 ? em.top2 : [em.top]).map((k) => clean[k].toLowerCase()).join(and), goal = wanted.map((k) => clean[k].toLowerCase()).join(and);
-  return { ok, html: `<span class="chip ${ok ? "on" : "miss"}">${ok ? L(`Hero word: “${esc(said)}”. Well placed.`, `Palavra heroína: “${esc(said)}”. Bem colocada.`) : L(`Your strongest word sounded like “${esc(said)}”. Target: “${esc(goal)}”.`, `Sua palavra mais forte pareceu ser “${esc(said)}”. Alvo: “${esc(goal)}”.`)}</span>
+  const note = wc && !wc.ok ? wordsNote(wc, r.text) : null;
+  return { ok: ok && !note, html: `<span class="resultstack"><span class="chip ${ok ? (wc?.ok ? "on" : "") : "miss"}">${ok && !wc?.ok ? "✓ " : ""}${ok ? L(`Hero word: “${esc(said)}”. Well placed.`, `Palavra heroína: “${esc(said)}”. Bem colocada.`) : L(`Your strongest word sounded like “${esc(said)}”. Target: “${esc(goal)}”.`, `Sua palavra mais forte pareceu ser “${esc(said)}”. Alvo: “${esc(goal)}”.`)}</span>${note ? note.chip + note.heard : ""}${wc ? "" : WORDS_UNCHECKED()}</span>
     <div class="emrow" role="img" aria-label="${L("Stress on each word, the tallest bar is the strongest", "Ênfase em cada palavra; a barra mais alta é a mais forte")}">${bars}</div>
     <span class="small muted">${sameWords ? L("Measured from your voice: pitch, loudness and length.", "Medido pela sua voz: tom, volume e duração.") : L("Estimated from your voice: pitch, loudness and length.", "Estimado pela sua voz: tom, volume e duração.")}</span>` };
 }
@@ -2587,15 +2603,17 @@ function stepDrill(day, idx, step) {
         addTalk(r.sound.speakSeconds); addXP(3, "drills");
         const id = `d${day}s${idx}i${i}`; await putClip(id, blob);
         if (isEmph) {
-          const e2 = emphasisResult(it.text, r);
+          const e2 = emphasisResult(it.text, r, wordsOf(it, r));
           res.innerHTML = e2.html;
           const ds = dayState(day); ds.items ||= {}; ds.items[`${idx}.${i}`] = { ok: e2.ok, text: r.text, at: Date.now() }; persist();
           app.querySelector(`[data-dp="${i}"]`).innerHTML = playerHTML(id, L("Your try", "Sua tentativa"));
           return wirePlayers(app.querySelector(`[data-dp="${i}"]`));
         }
-        const e = r.error && !["pace", "pause", "fall", "rise", "strong", "free"].includes(it.check?.type) ? { ok: true, msg: L("Saved (score needs the speech model).", "Salvo (a nota precisa do modelo de fala).") } : evaluate(it.check, r.text, r.sound, it.text);
-        res.innerHTML = `<span class="chip ${e.ok ? "on" : "miss"}">${esc(e.msg)}</span>${r.text ? ` <span class="muted">${L("Heard:", "Ouvido:")} “${esc(r.text)}”</span>` : ""}`;
-        const ds = dayState(day); ds.items ||= {}; ds.items[`${idx}.${i}`] = { ok: e.ok, text: r.text, at: Date.now() }; persist();
+        const e = r.error && !["pace", "pause", "fall", "rise", "strong", "free"].includes(it.check?.type) ? { ok: true, msg: L("Saved (score needs the speech model).", "Salvo (a nota precisa do modelo de fala).") } : evaluate(it.check, r.error ? it.text : r.text, r.sound, it.text); // no speech model: the speed is measured on the line itself
+        const wc = wordsOf(it, r), note = wc && !wc.ok ? wordsNote(wc, r.text) : null, unchecked = r.error && LINE_CHECKS.includes(it.check?.type);
+        if (note || unchecked) res.innerHTML = `<span class="resultstack"><span class="chip ${e.ok ? "" : "miss"}">${e.ok ? "✓ " : ""}${esc(e.msg)}</span>${note ? note.chip + note.heard : WORDS_UNCHECKED()}</span>`;
+        else res.innerHTML = `<span class="chip ${e.ok ? "on" : "miss"}">${esc(e.msg)}</span>${r.text ? ` <span class="muted">${L("Heard:", "Ouvido:")} “${esc(r.text)}”</span>` : ""}`;
+        const ds = dayState(day); ds.items ||= {}; ds.items[`${idx}.${i}`] = { ok: e.ok && !note, text: r.text, at: Date.now() }; persist();
         app.querySelector(`[data-dp="${i}"]`).innerHTML = playerHTML(id, L("Your try", "Sua tentativa"));
         wirePlayers(app.querySelector(`[data-dp="${i}"]`));
       }
