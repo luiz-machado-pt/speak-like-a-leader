@@ -74,6 +74,17 @@ export const tests = {
     same(await pair.locator(".takecmp").count(), 0, "tables");
   },
 
+  "progress: a take that couldn't be scored never promises a comparison, and links to try again": async ({ newPhone }) => {
+    const p = await newPhone(), days = doneDays(6);
+    days[5].steps = { 0: take("cold", 5, 0, 50), 5: { role: "hot", clipId: "d5s5", at: 51, transcript: "", metrics: { speakSeconds: 0 }, unscored: true } };
+    await p.start({ profile: profile(), days });
+    await p.open("#/progress");
+    const pair = p.page.locator("[data-takes] .tpair"), text = await pair.innerText();
+    check(text.includes("One take couldn't be scored") && !text.includes("once both takes are scored"), "the box promises a comparison that never comes");
+    await pair.locator(".tsumwait a").click();
+    await p.page.locator("[data-rescore]").waitFor();
+  },
+
   "progress: days after a Boss keep the learner's day number": async ({ newPhone }) => {
     const p = await newPhone(), days = doneDays(7);
     days[8] = { done: true, steps: { 0: take("cold", 8, 0, 3), 3: take("hot", 8, 3, 4) } };

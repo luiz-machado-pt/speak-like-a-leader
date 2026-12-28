@@ -3314,7 +3314,8 @@ function drawTakes(box) {
       ${ups.length ? `<div class="tsumbar" aria-hidden="true">${rows.map((_, i) => `<i${i < ups.length ? ' class="on"' : ""}></i>`).join("")}</div>` : ""}
       ${ups.slice(0, 3).map((r) => `<div class="tsumrow up"><span>${esc(r[0])}</span><b>${change(r)}</b></div>`).join("")}
       ${downs.length ? `<span class="tsumcap">${L("To work on", "Para trabalhar")}</span><div class="tsumrow work"><span>${esc(downs[0][0])}${/wpm/.test(downs[0][1]) ? `<small>${L("Aim for about 140.", "O ideal é cerca de 140.")}</small>` : ""}</span><b>${change(downs[0])}</b></div>` : `<span class="small muted">${L("Nothing went down. Keep it up!", "Nada piorou. Continue assim!")}</span>`}
-    </div>` : `<p class="small muted tsumwait">${L("The comparison appears once both takes are scored.", "A comparação aparece quando as duas gravações tiverem nota.")}</p>`;
+    </div>` : `<p class="small muted tsumwait">${!t.pair ? "" : t.pair.cold.pending || t.pair.hot.pending ? L("The comparison appears once both takes are scored.", "A comparação aparece quando as duas gravações tiverem nota.")
+      : `${L("One take couldn't be scored, so there is nothing to compare.", "Uma gravação não pôde ser avaliada, então não há o que comparar.")} <a href="#/day/${t.day}/${t.pair.cold.unscored ? t.pair.coldIdx : t.pair.hotIdx}">${L("Open it to try again", "Abrir para tentar de novo")} ›</a>`}</p>`;
   // each recording can open its score details (the same numbers as right after recording)
   const dets = [t.pair ? { r: t.pair.cold, label: L("First Take", "Primeira tentativa"), idx: t.pair.coldIdx } : null, t.pair ? { r: t.pair.hot, label: L("Hot Take", "Improviso"), idx: t.pair.hotIdx } : null, ...t.rest];
   const slim = (i) => { const x = dets[i]; if (!x?.r?.clipId) return ""; const canDet = x.r.metrics && !x.r.pending && !x.r.unscored && x.r.at;
