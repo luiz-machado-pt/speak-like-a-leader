@@ -16,6 +16,18 @@ This repository is public: everything in it can be read by anyone.
 - **Real access codes** and the owner's own code and email: never in the repo, tests or examples.
 - **Our sender name.** Email sending stays limited per address (`LINK_GAP_MS`, `LINKS_PER_DAY`), so nobody can use it to spam.
 
+## Who might attack, and how
+- **Someone who wants the course for free:** shares a code, or makes one from the public code. Accepted, see below.
+- **Someone after learners' data:** guesses codes or emailed links, or finds a leaked `ADMIN_KEY`. Device keys are long and
+  random, emailed links and codes work once and expire in 24 hours (5 wrong tries an hour), and an email address alone opens nothing.
+  Known gap: wrong access codes at `/acct/code` are not limited (see `BACKLOG.md`).
+- **Someone who sends false requests to the server:** a fake sale (stopped by `HOTTOK`), email spam in our name (limits above), or
+  huge uploads (`MAX_PROGRESS`, `MAX_CLIP`).
+- **Someone who gets hostile text into a page:** through a name, a ranking name or an error report. `esc()` everywhere.
+- **Someone who changes the live site:** through the GitHub or Cloudflare account, or a bad change to `main`. Both need two-step
+  sign-in, and every change to `main` goes through a pull request the owner approves.
+- **Our own mistakes:** a release that loses progress is the most likely harm of all. Tests, code review and backups are the defense.
+
 ## Accept, on purpose
 - Access codes are checked on the phone by a checksum, with no server, so the course opens offline. Someone technical can unlock it.
   Don't add checks that could lock out a paying learner to stop that person.
