@@ -188,6 +188,14 @@ export async function polishedURL(blob, key) {
   return url;
 }
 
+// How long a recording is, in seconds. Recorded files don't carry their length, so it comes from the decoded sound.
+const secs = new Map();
+export async function clipSeconds(blob, key) {
+  const k = key + ":" + blob.size;
+  if (!secs.has(k)) secs.set(k, (await (cache.get(k) || decode48k(blob))).length / SR);
+  return secs.get(k);
+}
+
 // Decode any recorded blob to 16 kHz mono Float32Array (what Whisper expects).
 export async function decodeTo16k(blob) {
   let buf;

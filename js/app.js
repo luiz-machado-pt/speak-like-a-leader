@@ -1,7 +1,7 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, TWISTER_SETS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, delClip, listClips, exportReport, deleteEverything } from "./store.js";
 import { speak, sayWord, seek as seekSpeech, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
-import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis, loadDenoiser, polishedURL } from "./audio.js";
+import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis, loadDenoiser, polishedURL, clipSeconds } from "./audio.js";
 // the recording cleaner (RNNoise, ~3 MB, cached): fetched in the background a few seconds after start
 setTimeout(() => { if (navigator.onLine !== false) loadDenoiser(); }, 4000);
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.2";
+export const APP_VERSION = "27.3";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -515,15 +515,24 @@ const SPEEDS = [1, 0.75, 1.25];
 function playerHTML(clipId, label) {
   return `<div class="gplayer clip" data-player="${esc(clipId)}">
     <button class="gplay" type="button" data-pp aria-label="${L("Play", "Tocar")} ${esc(label)}">${PLAY_SVG}</button>
-    <div class="gmeta"><div class="row between" style="gap:8px"><b>${esc(label)}</b><span class="small muted" data-pt>0:00</span></div>
+    <div class="gmeta"><div class="row between" style="gap:8px"><b>${esc(label)}</b><span class="small muted" data-pt></span></div>
       <input type="range" class="gseek" min="0" max="100" step="0.1" value="0" data-seek aria-label="${L("Position in", "Posição em")} ${esc(label)}">
       <div class="gchips"><button class="gchip" type="button" data-jump="-10">−10s</button><button class="gchip" type="button" data-jump="10">+10s</button><button class="gchip" type="button" data-speed aria-label="${L("Playback speed", "Velocidade")}">1×</button></div>
     </div></div>`;
 }
-// Prepare the polished copy of the recordings on screen, so a tap plays at once (phones block sound that starts late).
+// Prepare the polished copy of the recordings on screen (the first 6), so a tap plays at once (phones block sound that starts
+// late), and show how long each one is. The time stays empty until it is known, never 0:00.
 function warmClips(root) {
-  const ids = [...root.querySelectorAll("[data-player], [data-tryplay]")].map((e) => e.dataset.player || e.dataset.tryplay).slice(0, 6);
-  (async () => { for (const id of ids) { try { const b = await getClip(id); if (b && b.size) await polishedURL(b, id); } catch {} } })();
+  const ids = [...new Set([...root.querySelectorAll("[data-player], [data-tryplay]")].map((e) => e.dataset.player || e.dataset.tryplay))];
+  (async () => { for (const [i, id] of ids.entries()) { try {
+    const els = [...root.querySelectorAll("[data-player]")].filter((e) => e.dataset.player === id);
+    if (i >= 6 && !els.length) continue;
+    const b = await getClip(id); if (!b || !b.size) continue;
+    if (i < 6) await polishedURL(b, id);
+    if (!els.length) continue;
+    const s = await clipSeconds(b, id);
+    els.forEach((e) => { const pt = e.querySelector("[data-pt]"); if (pt && !pt.textContent) pt.textContent = fmtTime(s); });
+  } catch {} } })();
 }
 function wirePlayers(root) {
   warmClips(root);
@@ -3319,7 +3328,7 @@ function drawTakes(box) {
   // each recording can open its score details (the same numbers as right after recording)
   const dets = [t.pair ? { r: t.pair.cold, label: L("First Take", "Primeira tentativa"), idx: t.pair.coldIdx } : null, t.pair ? { r: t.pair.hot, label: L("Hot Take", "Improviso"), idx: t.pair.hotIdx } : null, ...t.rest];
   const slim = (i) => { const x = dets[i]; if (!x?.r?.clipId) return ""; const canDet = x.r.metrics && !x.r.pending && !x.r.unscored && x.r.at;
-    return playerHTML(x.r.clipId, x.label).replace('class="gplayer clip"', 'class="gplayer clip slim"').replace('<span class="small muted" data-pt>0:00</span>', `${x.score != null ? `<span class="trscore ${x.score >= 90 ? "good" : "fair"}">${x.score}%</span>` : ""}<span class="small muted" data-pt>0:00</span>${canDet ? `<button type="button" class="tdet" data-takedet="${i}">${L("Details", "Detalhes")} ›</button>` : ""}`); };
+    return playerHTML(x.r.clipId, x.label).replace('class="gplayer clip"', 'class="gplayer clip slim"').replace('<span class="small muted" data-pt></span>', `${x.score != null ? `<span class="trscore ${x.score >= 90 ? "good" : "fair"}">${x.score}%</span>` : ""}<span class="small muted" data-pt></span>${canDet ? `<button type="button" class="tdet" data-takedet="${i}">${L("Details", "Detalhes")} ›</button>` : ""}`); };
   const rest = t.rest.map((_, i) => slim(i + 2)).join("");
   const stepNum = (d) => (d.boss ? "★" : String(d.label || d.day).replace(/\D+/g, "") || d.day);
   box.innerHTML = `<span class="label">${L("Your recordings", "Suas gravações")}</span>

@@ -85,6 +85,29 @@ export const tests = {
     await p.page.locator("[data-rescore]").waitFor();
   },
 
+  "progress: every recording shows its real length before it is played": async ({ newPhone }) => {
+    const p = await newPhone(), days = doneDays(6), clips = { d5s0: 23, d5s5: 65, t1: 2, t2: 3, t3: 4, t4: 5, t5: 7 }; // more than the 6 prepared for playing
+    days[5].steps = { 0: take("cold", 5, 0, 50), 5: take("hot", 5, 5, 51) };
+    await p.start({ profile: profile(), days });
+    const line = await p.page.evaluate(async () => (await import("/js/content.js")).LEADER_LINES[5].replace(/\s*\[p\]\s*/g, " "));
+    await p.start({ profile: profile(), days, twTries: { [`x0:${line}`]: ["t1", "t2", "t3", "t4", "t5", "gone"].map((clip) => ({ clip, match: 100 })) } });
+    await p.page.evaluate(async (list) => { // silent recordings of known length; the clip "gone" is not on this phone
+      const { putClip } = await import("/js/store.js"), sr = 8000;
+      for (const [id, s] of Object.entries(list)) {
+        const n = s * sr, v = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, t) => [...t].forEach((c, k) => v.setUint8(o + k, c.charCodeAt(0)));
+        w(0, "RIFF"); v.setUint32(4, 36 + n * 2, true); w(8, "WAVEfmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
+        await putClip(id, new Blob([v.buffer], { type: "audio/wav" }));
+      }
+    }, clips);
+    await p.open("#/progress");
+    const times = p.page.locator("[data-takes] [data-pt]");
+    await p.page.waitForFunction(() => [...document.querySelectorAll("[data-takes] [data-pt]")].filter((e) => e.textContent).length === 7);
+    same(await times.allInnerTexts(), ["0:23", "1:05", "0:02", "0:03", "0:04", "0:05", "0:07", ""], "lengths");
+    await p.page.locator("[data-takes] [data-pp]").first().click();
+    await p.page.waitForFunction(() => / \/ 0:23$/.test(document.querySelector("[data-takes] [data-pt]").textContent));
+  },
+
   "progress: days after a Boss keep the learner's day number": async ({ newPhone }) => {
     const p = await newPhone(), days = doneDays(7);
     days[8] = { done: true, steps: { 0: take("cold", 8, 0, 3), 3: take("hot", 8, 3, 4) } };
