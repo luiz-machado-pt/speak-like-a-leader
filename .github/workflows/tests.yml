@@ -1,0 +1,33 @@
+# Runs on every pull request: the release check and all the tests, in the same phone-sized browser as on a computer.
+# Nothing here can reach the live site or the live server (tests/lib.mjs blocks it), and it needs no secrets.
+name: Tests
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Release check
+        run: node tools/release-check.mjs
+      - name: Install the test browser
+        run: |
+          npm install --no-save --no-package-lock playwright@1.63.0
+          npx playwright install --with-deps chromium
+      - name: Tests
+        # the parts don't depend on each other, so they run at the same time; every part's result is shown
+        run: |
+          pids=()
+          for f in tests/*.test.mjs; do part=$(basename "$f" .mjs); node tests/run.mjs "$part" > "$part.log" 2>&1 & pids+=($!); done
+          bad=0; for pid in "${pids[@]}"; do wait $pid || bad=1; done
+          cat *.log; exit $bad
