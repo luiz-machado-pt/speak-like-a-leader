@@ -47,6 +47,23 @@ export const tests = {
     same(await p.page.locator(".sheet h2").innerText(), "First Take · Day 5", "details title");
   },
 
+  "progress: the First Take, the Hot Take and their table stay together, other recordings after them": async ({ newPhone }) => {
+    const p = await newPhone(), days = doneDays(6);
+    days[5].steps = { 0: take("cold", 5, 0, 50), 5: take("hot", 5, 5, 51, { match: 99 }) };
+    await p.start({ profile: profile(), days });
+    await p.open("#/progress");
+    const line = await p.page.evaluate(async () => { const m = await import("/js/content.js"); return m.LEADER_LINES[5].replace(/\s*\[p\]\s*/g, " "); });
+    await p.start({ profile: profile(), days, twTries: { [`x0:${line}`]: [1, 2, 3].map((k) => ({ clip: `try:x0:${line}:${k}`, match: 100 })) } });
+    await p.open("#/progress");
+    const box = p.page.locator("[data-takes]"), pair = box.locator(".tpair");
+    same(await names(box), ["First Take", "Hot Take", "Leader Line · try 1", "Leader Line · try 2", "Leader Line · try 3"], "all rows");
+    same(await names(pair), ["First Take", "Hot Take"], "rows in the comparison box");
+    check(await pair.locator(".tsum").isVisible() && await pair.locator(".takecmp").isVisible(), "the summary or the table is outside the comparison box");
+    const table = await pair.locator(".takecmp").boundingBox(), other = await box.getByText("Other recordings from this day").boundingBox(), first = await box.locator(".gplayer.slim").nth(2).boundingBox();
+    check(table.y + table.height <= other.y && other.y < first.y, "other recordings must come after the table, under their label");
+    check(await p.page.evaluate(() => document.documentElement.scrollWidth <= 390), "the page is wider than the phone");
+  },
+
   "progress: days after a Boss keep the learner's day number": async ({ newPhone }) => {
     const p = await newPhone(), days = doneDays(7);
     days[8] = { done: true, steps: { 0: take("cold", 8, 0, 3), 3: take("hot", 8, 3, 4) } };

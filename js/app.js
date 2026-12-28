@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.1";
+export const APP_VERSION = "27.2";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -3299,7 +3299,8 @@ function drawTakes(box) {
   const list = takesDays(); if (!list.length) return;
   const t = list.find((x) => x.day === takesDay) || list[list.length - 1];
   // owner's design: a week stepper (‹ Week 1 · its name ›) over a progress track of its days (done ✓, the chosen one large),
-  // then a summary (better on X of N, the best gains, one thing to work on), slim recording rows and the full table
+  // then one box with everything about First Take vs. Hot Take: a summary (better on X of N, the best gains, one thing to
+  // work on), their two rows and the full table; the day's other recordings come after it, under their own label (owner)
   const has = new Set(list.map((x) => x.day)), weeksWith = [...new Set(list.map((x) => x.week))].sort((a, b) => a - b);
   const inWeek = ALL.filter((d) => d.week === t.week);
   const prevW = weeksWith.filter((w) => w < t.week).pop(), nextW = weeksWith.find((w) => w > t.week);
@@ -3315,6 +3316,7 @@ function drawTakes(box) {
   const dets = [t.pair ? { r: t.pair.cold, label: L("First Take", "Primeira tentativa"), idx: t.pair.coldIdx } : null, t.pair ? { r: t.pair.hot, label: L("Hot Take", "Improviso"), idx: t.pair.hotIdx } : null, ...t.rest];
   const slim = (i) => { const x = dets[i]; if (!x?.r?.clipId) return ""; const canDet = x.r.metrics && !x.r.pending && !x.r.unscored && x.r.at;
     return playerHTML(x.r.clipId, x.label).replace('class="gplayer clip"', 'class="gplayer clip slim"').replace('<span class="small muted" data-pt>0:00</span>', `${x.score != null ? `<span class="trscore ${x.score >= 90 ? "good" : "fair"}">${x.score}%</span>` : ""}<span class="small muted" data-pt>0:00</span>${canDet ? `<button type="button" class="tdet" data-takedet="${i}">${L("Details", "Detalhes")} ›</button>` : ""}`); };
+  const rest = t.rest.map((_, i) => slim(i + 2)).join("");
   const stepNum = (d) => (d.boss ? "★" : String(d.label || d.day).replace(/\D+/g, "") || d.day);
   box.innerHTML = `<span class="label">${L("Your recordings", "Suas gravações")}</span>
     <div class="wstep">
@@ -3326,9 +3328,11 @@ function drawTakes(box) {
       const on = d.day === t.day, ok = has.has(d.day);
       return `<button type="button" class="dst${on ? " on" : ok ? " ok" : " todo"}" data-takeday="${d.day}" ${ok ? "" : "disabled"} aria-pressed="${on}" aria-label="${esc(dayLabel(d))}"><b>${on ? stepNum(d) : ok ? "✓" : stepNum(d)}</b><span>${esc(dayLabel(d))}</span></button>`; }).join("")}</div>
     <b class="tdayh">${esc(dayWithTitle(dayDef(t.day)))}</b>
-    ${summary}
-    <div class="tslim">${(t.pair ? slim(0) + slim(1) : "") + t.rest.map((_, i) => slim(i + 2)).join("")}</div>
-    ${rows.length ? cmpTable(rows, L("First Take", "Primeira tentativa"), L("Hot Take", "Improviso")) : ""}`;
+    ${t.pair ? `<section class="tpair" aria-labelledby="tpairh"><b class="tpairh" id="tpairh">${L("First Take vs. Hot Take", "Primeira tentativa vs. Improviso")}</b>
+      ${summary}<div class="tslim">${slim(0) + slim(1)}</div>
+      ${rows.length ? cmpTable(rows, L("First Take", "Primeira tentativa"), L("Hot Take", "Improviso")) : ""}</section>` : ""}
+    ${t.pair && rest ? `<span class="label toth">${L("Other recordings from this day", "Outras gravações deste dia")}</span>` : ""}
+    <div class="tslim">${rest}</div>`;
   wirePlayers(box);
   // a slim row opens into the full player (progress, −10s / +10s, speed) when it plays
   box.querySelectorAll(".gplayer.slim [data-pp]").forEach((b) => b.addEventListener("click", () => b.closest(".gplayer").classList.add("open")));
