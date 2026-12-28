@@ -5,6 +5,9 @@ Ideas and release tasks that are agreed but not built yet. Newest first.
 ## Before the customer release
 - Turn on customer mode: `CUSTOMER_RELEASE = true` in `js/access.js`. It hides the tester tools for everyone. The full list of
   launch steps is `launch/CHECKLIST.md`.
+- Limit wrong access codes on the server: `POST /acct/code` takes unlimited tries, and a code that belongs to a buyer opens their
+  account. A guess is right about once in a billion per code sold, so it is unlikely today, but the limit should exist before sales grow.
+  Same idea as the 6-digit code (5 wrong tries an hour), but per address, and never blocking a learner who types a right code.
 - Done: seller details, online backup with restore, "Delete all my data" (phone and online copy), Privacy and Terms pages.
 
 ## Try again with the next model

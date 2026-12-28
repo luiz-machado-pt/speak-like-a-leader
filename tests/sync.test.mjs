@@ -3,13 +3,16 @@ import { check, same, profile, doneDays, ROOT } from "./lib.mjs";
 import { serve, makeEnv, stubEmail } from "../server/dev-server.mjs";
 process.env.QUIET = "1";
 
+// One database for the whole file, as in the live worker (it makes its tables once, on the first request); each test has its own learner.
+let env = null, learners = 0;
 async function backup(run, url) {
   const real = globalThis.fetch; stubEmail([]);
-  const server = await serve(makeEnv({ appUrl: `${url}/` }), 0), at = `http://localhost:${server.address().port}`;
+  const server = await serve(env ??= makeEnv({ appUrl: `${url}/` }), 0), at = `http://localhost:${server.address().port}`;
+  const email = `ana${++learners}@example.com`;
   try {
-    const r = await fetch(`${at}/acct/signup`, { method: "POST", headers: { "content-type": "application/json", origin: url }, body: JSON.stringify({ email: "ana@example.com", name: "Ana", lang: "en" }) });
+    const r = await fetch(`${at}/acct/signup`, { method: "POST", headers: { "content-type": "application/json", origin: url }, body: JSON.stringify({ email, name: "Ana", lang: "en" }) });
     const { sk } = await r.json(); check(sk, `signup gave no key (HTTP ${r.status})`);
-    await run({ at, sk });
+    await run({ at, sk, email });
   } finally { globalThis.fetch = real; server.closeAllConnections(); server.close(); }
 }
 const comeBack = (p) => p.page.evaluate(() => { Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
@@ -20,7 +23,7 @@ const until = async (f, what) => { for (let i = 0; i < 60; i++) { if (await f())
 export const tests = {
   "sync: a take recorded after switching apps is kept (v26.0 bug)": ({ newPhone, url }) => backup(async (acct) => {
     const p = await newPhone({ heard: ["I learned a lot from one mistake."] });
-    await p.start({ profile: profile(), xp: 100, days: doneDays(7), account: { email: "ana@example.com", sk: acct.sk, rev: 0, marketing: false } }, { "sll.devserver": acct.at });
+    await p.start({ profile: profile(), xp: 100, days: doneDays(7), account: { email: acct.email, sk: acct.sk, rev: 0, marketing: false } }, { "sll.devserver": acct.at });
     await p.open("#/day/8/0");
     await until(async () => (await onServer(acct))?.days?.[7], "progress never reached the backup");
     const pulled = p.page.waitForResponse((r) => r.url().includes("/acct/progress"));
@@ -34,13 +37,13 @@ export const tests = {
     const p = await newPhone();
     await p.start({ profile: profile(), days: {} }, { "sll.devserver": acct.at });
     await p.open("#/terms");
-    const got = await p.page.evaluate(async ([sk, days, prof]) => {
+    const got = await p.page.evaluate(async ([email, sk, days, prof]) => {
       const sync = await import("./js/sync.js?own"); // its own copy: the app's progress is not involved
-      const S = { profile: prof, xp: 100, days, account: { email: "ana@example.com", sk, rev: 0, marketing: false } };
+      const S = { profile: prof, xp: 100, days, account: { email, sk, rev: 0, marketing: false } };
       const day = S.days[1], steps = day.steps;
       sync.initSync(S); await sync.syncNow(); await sync.syncNow();
       return { synced: S.account.rev > 0, sameDay: S.days[1] === day, sameSteps: S.days[1].steps === steps };
-    }, [acct.sk, doneDays(2), profile()]);
+    }, [acct.email, acct.sk, doneDays(2), profile()]);
     same(got, { synced: true, sameDay: true, sameSteps: true }, "after the backup");
   }, url),
 

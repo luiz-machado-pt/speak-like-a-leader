@@ -37,7 +37,7 @@ After a wrong call, add the missing fact to this file.
 
 **Upkeep.** A weekly scheduled task on the owner's account keeps these docs true, runs the tests and the speed targets
 (`docs/TARGETS.md`), and opens a pull request when something needs fixing. It also opens the pull request for new audio left on the
-`audio-update` branch.
+`audio-update` branch (delete that branch once merged).
 
 ## The app
 

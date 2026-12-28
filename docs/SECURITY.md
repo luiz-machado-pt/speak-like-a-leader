@@ -18,8 +18,9 @@ This repository is public: everything in it can be read by anyone.
 
 ## Who might attack, and how
 - **Someone who wants the course for free:** shares a code, or makes one from the public code. Accepted, see below.
-- **Someone after learners' data:** guesses codes or emailed links, or finds a leaked `ADMIN_KEY`. The keys are long and random, links
-  work once and expire in 24 hours, and an email address alone opens nothing.
+- **Someone after learners' data:** guesses codes or emailed links, or finds a leaked `ADMIN_KEY`. Device keys are long and
+  random, emailed links and codes work once and expire in 24 hours (5 wrong tries an hour), and an email address alone opens nothing.
+  Known gap: wrong access codes at `/acct/code` are not limited (see `BACKLOG.md`).
 - **Someone who sends false requests to the server:** a fake sale (stopped by `HOTTOK`), email spam in our name (limits above), or
   huge uploads (`MAX_PROGRESS`, `MAX_CLIP`).
 - **Someone who gets hostile text into a page:** through a name, a ranking name or an error report. `esc()` everywhere.

@@ -29,6 +29,11 @@ jobs:
         run: |
           npm install --no-save kokoro-js@1.2.1 --onnxruntime-node-install-cuda=skip
           which ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Keep the audio already waiting on audio-update
+        run: |
+          git fetch --depth 1 origin audio-update || exit 0
+          mkdir -p waiting && git archive FETCH_HEAD "audio/${{ matrix.voice }}" | tar -x -C waiting || exit 0
+          mkdir -p "audio/${{ matrix.voice }}" && cp -n waiting/audio/${{ matrix.voice }}/*.mp3 "audio/${{ matrix.voice }}/" || true
       - name: Record ${{ matrix.voice }}
         env:
           BUDGET_MIN: "320"
@@ -56,6 +61,14 @@ jobs:
           path: audio-new
       - name: Merge new audio and rebuild the manifest
         run: |
+          # audio from earlier runs that nobody has merged yet stays, even if one voice failed this time
+          if git fetch --depth 1 origin audio-update; then
+            for v in af_heart am_michael bf_emma bm_george; do
+              mkdir -p waiting "audio/$v"
+              git archive FETCH_HEAD "audio/$v" | tar -x -C waiting && cp -n waiting/audio/$v/*.mp3 "audio/$v/" 2>/dev/null || true
+            done
+            rm -rf waiting
+          fi
           for d in audio-new/audio-*; do v="${d#audio-new/audio-}"; mkdir -p "audio/$v"; cp -n "$d"/*.mp3 "audio/$v/" 2>/dev/null || true; done
           node tools/prerender.mjs --manifest
       - name: Commit

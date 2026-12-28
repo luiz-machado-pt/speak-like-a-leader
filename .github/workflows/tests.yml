@@ -28,6 +28,6 @@ jobs:
         # the parts don't depend on each other, so they run at the same time; every part's result is shown
         run: |
           pids=()
-          for part in recordings screens sync update; do node tests/run.mjs $part.test > $part.log 2>&1 & pids+=($!); done
+          for f in tests/*.test.mjs; do part=$(basename "$f" .mjs); node tests/run.mjs "$part" > "$part.log" 2>&1 & pids+=($!); done
           bad=0; for pid in "${pids[@]}"; do wait $pid || bad=1; done
           cat *.log; exit $bad
