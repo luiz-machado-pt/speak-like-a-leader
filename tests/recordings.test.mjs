@@ -90,7 +90,7 @@ export const tests = {
     days[5].steps = { 0: take("cold", 5, 0, 50), 5: take("hot", 5, 5, 51) };
     await p.start({ profile: profile(), days });
     const line = await p.page.evaluate(async () => (await import("/js/content.js")).LEADER_LINES[5].replace(/\s*\[p\]\s*/g, " "));
-    await p.start({ profile: profile(), days, twTries: { [`x0:${line}`]: ["t1", "t2", "t3", "t4", "t5", "gone"].map((clip) => ({ clip, match: 100 })) } });
+    await p.start({ profile: profile(), days, twTries: { [`x0:${line}`]: ["t1", "t2", "bad", "t3", "t4", "t5", "gone"].map((clip) => ({ clip, match: 100 })) } });
     await p.page.evaluate(async (list) => { // silent recordings of known length; the clip "gone" is not on this phone
       const { putClip } = await import("/js/store.js"), sr = 8000;
       for (const [id, s] of Object.entries(list)) {
@@ -99,11 +99,12 @@ export const tests = {
         v.setUint32(24, sr, true); v.setUint32(28, sr * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, "data"); v.setUint32(40, n * 2, true);
         await putClip(id, new Blob([v.buffer], { type: "audio/wav" }));
       }
+      await putClip("bad", new Blob(["not a recording"], { type: "audio/mp4" }));
     }, clips);
     await p.open("#/progress");
     const times = p.page.locator("[data-takes] [data-pt]");
     await p.page.waitForFunction(() => [...document.querySelectorAll("[data-takes] [data-pt]")].filter((e) => e.textContent).length === 7);
-    same(await times.allInnerTexts(), ["0:23", "1:05", "0:02", "0:03", "0:04", "0:05", "0:07", ""], "lengths");
+    same(await times.allInnerTexts(), ["0:23", "1:05", "0:02", "0:03", "", "0:04", "0:05", "0:07", ""], "lengths");
     await p.page.locator("[data-takes] [data-pp]").first().click();
     await p.page.waitForFunction(() => / \/ 0:23$/.test(document.querySelector("[data-takes] [data-pt]").textContent));
   },

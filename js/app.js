@@ -531,7 +531,7 @@ function warmClips(root) {
     if (i < 6) await polishedURL(b, id);
     if (!els.length) continue;
     const s = await clipSeconds(b, id);
-    els.forEach((e) => { const pt = e.querySelector("[data-pt]"); if (pt && !pt.textContent) pt.textContent = fmtTime(s); });
+    if (s) els.forEach((e) => { const pt = e.querySelector("[data-pt]"); if (pt && !pt.textContent) pt.textContent = fmtTime(s); });
   } catch {} } })();
 }
 function wirePlayers(root) {
