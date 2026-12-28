@@ -793,7 +793,7 @@ main:has([data-rec] .sq) [data-readbox] { max-height: 52vh; }
 .resultcard .ptsbadge { flex: none; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--hl) 12%, #fff); color: var(--hl); font-size: 13px; font-weight: 700; animation: trpop .7s cubic-bezier(.2,1.6,.4,1) both; }
 @media (prefers-reduced-motion: reduce) { .resultcard .ptsbadge { animation: none; } }
 /* Progress: Your recordings (week tabs, then that week's day buttons) */
-[data-takes] { gap: 10px; }
+[data-takes] { gap: 16px; }
 .takedays { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 2px 0; } /* a week has 6 days: one line, all visible */
 .takedays .chip { justify-content: center; padding: 7px 0; min-width: 0; white-space: nowrap; cursor: pointer; font: inherit; font-size: 13px; }
 [data-takes] .gmeta b { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.25; } /* long round names wrap instead of being cut */
@@ -1050,20 +1050,32 @@ a.card.weekspeech { flex-direction: row; justify-content: space-between; }
 .dst.ok b { border-color: #0E9F6E; color: #0E9F6E; }
 .dst.on b { background: var(--accent); border-color: var(--accent); color: #fff; transform: scale(1.15); box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 16%, transparent); font-size: 15px; }
 .dst.on { color: var(--ink); } .dst:disabled { cursor: default; }
-.tdayh { font-family: var(--head); font-size: 18px; }
-.tsum { background: #E3F6EE; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-.tsum.steady { background: var(--surface); }
-.tsumh { font-family: var(--head); font-size: 20px; }
-.tsumchips { display: flex; flex-wrap: wrap; gap: 6px; } .tsumchips span { background: #fff; border-radius: 999px; padding: 5px 11px; font-size: 13.5px; font-weight: 600; color: #0b6e4d; }
-.tsumwork { font-size: 14px; color: #B35F00; }
+.tdayh { font-family: var(--head); font-size: 18px; margin-top: 12px; }
+.tsum { padding: 8px 18px 22px; display: flex; flex-direction: column; gap: 16px; } /* roomy (owner: lines looked cramped) */
+.tsumh { font-family: var(--head); font-size: 22px; letter-spacing: -.01em; }
+.tsumbar { display: flex; gap: 5px; margin-bottom: 6px; } .tsumbar i { flex: 1; height: 6px; border-radius: 3px; background: var(--line); } .tsumbar i.on { background: #0E9F6E; }
+.tsumrow { display: flex; align-items: baseline; gap: 12px; font-size: 15px; }
+.tsumcap { font-size: 13px; font-weight: 600; color: var(--muted); margin: 6px 0 -6px; }
+.tsumrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #0E9F6E; flex: none; align-self: flex-start; margin-top: 6px; } .tsumrow.work::before { background: #E59A1C; }
+.tsumrow small { display: block; margin-top: 4px; font-size: 13px; color: var(--muted); }
+.tsumrow b { margin-left: auto; font-weight: 600; white-space: nowrap; } .tsumrow.up b { color: var(--good); }
 .tslim { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
 .tslim:empty { display: none; }
-.tslim .gplayer.slim { border: 0; border-radius: 0; box-shadow: none; padding: 10px 14px; }
+/* First Take vs. Hot Take: summary, the two rows and their table in one box; other recordings stay outside it */
+.tpair { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 20px; overflow: hidden; }
+.tpairh { font-size: 13px; font-weight: 600; color: var(--muted); padding: 20px 18px 0; }
+.tpair .tslim, .tpair .takecmp { border: 0; border-radius: 0; }
+.tpair .takecmp { border-top: 1px solid var(--line); }
+.tpair .tslim { border-top: 1px solid var(--line); }
+.tsumwait { padding: 8px 18px 20px; } /* a take is still being scored */
+.toth { margin-top: 14px; }
+[data-takes] .takecmp .tch { padding: 12px 18px; } [data-takes] .takecmp .tcr { padding: 15px 18px; } [data-takes] .takecmp :is(.tch, .tcr) { grid-template-columns: minmax(0, 1fr) 80px 92px; }
+.tslim .gplayer.slim { border: 0; border-radius: 0; box-shadow: none; padding: 14px 18px; }
 .tslim .gplayer.slim + .gplayer.slim { border-top: 1px solid var(--line); }
 .gplayer.slim .gplay { width: 40px; height: 40px; }
 .gplayer.slim:not(.open) .gseek, .gplayer.slim:not(.open) .gchips { display: none; }
 .gplayer.slim .gmeta { justify-content: center; }
-.tdet { border: 0; background: none; color: var(--accent); font-weight: 700; font-size: 14px; padding: 0 0 0 10px; cursor: pointer; }
+.tdet { border: 0; background: none; color: var(--accent); font-weight: 700; font-size: 14px; padding: 0 0 0 10px; cursor: pointer; white-space: nowrap; }
 .tslim .gplayer.clip.slim { align-items: center; }
 /* progress track, lighter (owner: thinner lines, smooth) */
 .dtrack::before { height: 1.5px; top: 21px; background: linear-gradient(90deg, #7fd3b1 var(--done), #e6e8ee var(--done)); transition: background .3s ease; }
@@ -1072,4 +1084,4 @@ a.card.weekspeech { flex-direction: row; justify-content: space-between; }
 .dst.on b { border-width: 0; box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 12%, transparent), 0 6px 14px -6px color-mix(in srgb, var(--accent) 60%, transparent); }
 .dst:not(:disabled):active b { transform: scale(.94); }
 .tslim .gplayer.slim .trscore { font-size: 14px; margin-left: auto; }
-.tslim .gplayer.slim .gmeta > .row b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tslim .gplayer.slim .gmeta > .row b { min-width: 0; line-height: 1.25; } /* long names wrap, never cut ("Primeira tentativa") */
