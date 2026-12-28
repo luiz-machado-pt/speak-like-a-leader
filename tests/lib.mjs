@@ -16,6 +16,7 @@ export function same(got, want, what) {
   if (g !== w) throw new Error(`${what}: expected ${w}, got ${g}`);
 }
 
+// Listens on this computer only: it serves the whole project folder.
 export function serveApp() {
   const server = http.createServer((req, res) => {
     let file = path.join(ROOT, decodeURIComponent(new URL(req.url, "http://x").pathname));
@@ -25,7 +26,7 @@ export function serveApp() {
     res.writeHead(200, { "content-type": TYPES[path.extname(file)] || "application/octet-stream", "cache-control": "no-store" });
     fs.createReadStream(file).pipe(res);
   });
-  return new Promise((ok) => server.listen(0, () => ok({ url: `http://localhost:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } })));
+  return new Promise((ok) => server.listen(0, "localhost", () => ok({ url: `http://localhost:${server.address().port}`, close: () => { server.closeAllConnections(); server.close(); } })));
 }
 
 // The browser can't reach any address but this computer: requests sent while a page closes skip the routes below.
