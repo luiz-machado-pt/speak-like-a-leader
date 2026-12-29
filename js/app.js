@@ -3640,8 +3640,7 @@ function settings() {
   if (q("[data-unlock]")) q("[data-unlock]").onchange = (e) => { S.profile.unlockAll = e.target.checked; persist(); };
   const download = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); };
   const noKey = () => ({ ...S, account: undefined }); // the device key never goes into a file
-  const diagText = () => { let a = []; try { a = JSON.parse(localStorage.getItem(DIAG) || "[]"); } catch {} // saved as "12-29 20:10:05" (UTC), shown day first: "29 Dec 20:10:05"
-    return a.join("\n").replace(/^(\d\d)-(\d\d) /gm, (_, m, d) => `${+d} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m - 1]} `) || L("(empty)", "(vazio)"); };
+  const diagText = () => { let a = []; try { a = JSON.parse(localStorage.getItem(DIAG) || "[]"); } catch {} return a.join("\n") || L("(empty)", "(vazio)"); };
   if (q("[data-report]")) q("[data-report]").onclick = () => download(`speak-leader-report-${new Date().toISOString().slice(0, 10)}.md`, exportReport(noKey()) + "\n\n## Diagnostics\n\n```\n" + diagText() + "\n```\n", "text/markdown");
   if (q("[data-diag]")) q("[data-diag]").onclick = () => openSheet(L("Diagnostics", "Diagnóstico"), `<p class="small muted">${L("What happened to recordings, scoring and sync on this phone. Copy it and send it to support.", "O que aconteceu com gravações, avaliação e sincronização neste celular. Copie e envie ao suporte.")}</p>
     <pre class="diaglog">${esc(diagText())}</pre><button class="btn primary block" type="button" data-diagcopy>${L("Copy", "Copiar")}</button>`, (sh) => {

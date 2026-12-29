@@ -44,12 +44,14 @@ export const tests = {
     same(await p.page.locator("[data-dl]").count(), 1, "download buttons after choosing another model");
   },
 
-  "the diagnostics log shows dates day first": async ({ newPhone }) => {
+  "the test report's date is day first, the diagnostics log keeps its technical dates": async ({ newPhone }) => {
     const p = await newPhone();
     await p.start({ profile: profile({ lang: "en" }), days: doneDays(3) }, { "sll.diag": JSON.stringify(["12-05 20:10:05 v27.8 saved take"]) });
     await p.open("#/settings"); await p.page.locator("[data-diag]").click();
     const log = await p.page.locator(".diaglog").innerText();
-    check(log.includes("5 Dec 20:10:05 v27.8 saved take"), `the log says "${log.slice(0, 80)}"`);
+    check(log.includes("12-05 20:10:05 v27.8 saved take"), `the log says "${log.slice(0, 80)}"`);
+    const report = await p.page.evaluate(async () => (await import("/js/store.js")).exportReport({ xp: 0, talkSeconds: 0, days: {}, feedback: [] }));
+    check(/^Exported: \d{1,2} [A-Z][a-z]+ \d{4}, \d\d:\d\d UTC$/m.test(report), `the report says "${report.slice(0, 90)}"`);
   },
 
   "dates are day first and times use 24 hours, in English and Portuguese": async ({ newPhone }) => {
