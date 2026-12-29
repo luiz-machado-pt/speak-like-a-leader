@@ -100,19 +100,19 @@ Web Audio: on iPhone the silent switch mutes Web Audio, and files from the offli
 [w:ms]) are never words to say: `words()` drops them, and lines show them as a pause sign (`pauseHTML`).
 Progress → Overview → "Your recordings" (owner's rule, whole course): every day with saved recordings (`takesDays`, `drawTakes`),
 under a week stepper ("‹ Week N · its name ›", only weeks with recordings) and a progress track of that week's days (done ✓
-in green, the chosen day large in the menu colour, days without recordings greyed); then (owner's design C) one box, "First Take vs. Hot Take" (`.tpair`), with everything about that comparison: a summary
+in green, the chosen day large in the menu color, days without recordings grayed); then (owner's design C) one box, "First Take vs. Hot Take" (`.tpair`), with everything about that comparison: a summary
 ("Better on X of N", a bar with one piece per measure, up to 3 gains, one "To work on" line; clean and white, no colored fill: owner), the two slim recording rows (play · name · time · Details ›; a row
 opens into the full player when it plays, so there is still one player) and the full comparison table (`cmpTable`/`takeRows`).
 The day's other recordings (Leader Line tries etc.) come after the box under "Other recordings from this day", never between the
 two takes and their table (owner).
 The Day 1 tab is the starting line (`S.baseline.free` / `.read`: speaking freely, reading aloud); there is no separate card.
-Charts never colour meaning with the menu colour (`--accent`), which the learner can set to green: the Pace chart uses fixed
+Charts never color meaning with the menu color (`--accent`), which the learner can set to green: the Pace chart uses fixed
 green (in the zone) and amber (outside). Calendar: the tapped day is ringed (`calSel`, today by default) and its practice shown below, grouped (Course with Spoke/Listened tags, Leader Studio speeches and styles, Tongue twisters count; `practiceDays`).
 A day with a First Take and a Hot Take shows them side by side with what changed; otherwise its recordings are just listed to
 play, never a comparison or "no Hot Take yet".
 Speak Drill tries are temporary practice clips and are not listed.
 Drills with a line to say as written (pace, pause, ending, emphasis) are green only when the sound AND the words are right
-(owner, v27.6; `lineCheck` in `js/score.js`). A right sound on a wrong word shows in grey with a ✓, plus an amber "“B” sounded like
+(owner, v27.6; `lineCheck` in `js/score.js`). A right sound on a wrong word shows in gray with a ✓, plus an amber "“B” sounded like
 “beer”". Fair to correct speech: same-sounding words are right ("B" = "be"), and starting again, a missed small word (a, the, and)
 or a name with accents ("São Paulo") never counts against the learner. An added "not" or "maybe", or "in" for "on", does.
 

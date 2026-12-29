@@ -59,7 +59,7 @@ export const transcribeWords = async () => ({ text: '', chunks: [] }); export co
 const b = await chromium.launch({ args: ["--autoplay-policy=no-user-gesture-required", "--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream", ...(WAV ? [`--use-file-for-fake-audio-capture=${WAV}`] : [])] });
 for (const lang of LANGS) for (const [name, s] of Object.entries(SHOTS)) {
   if (ONLY && !ONLY.split(",").includes(name)) continue;
-  const c = await b.newContext({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: VIEW.scale, permissions: ["microphone"], locale: lang === "pt" ? "pt-BR" : "en-GB" });
+  const c = await b.newContext({ viewport: { width: VIEW.width, height: VIEW.height }, deviceScaleFactor: VIEW.scale, permissions: ["microphone"], locale: lang === "pt" ? "pt-BR" : "en-US" });
   await c.route(/workers\.dev|jsdelivr|huggingface/, (r) => r.abort());
   await c.route(/js\/asr\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: stub }));
   const p = await c.newPage(); const errs = []; p.on("pageerror", (e) => errs.push(e.message));

@@ -175,7 +175,7 @@ async function load() {
   const c = await get("/admin/codes").catch(() => ({ rows: [], missing: true })); codesMissing = !!c.missing;
   data = { learners: l.rows || [], waitlist: w.rows || [], optins: o.rows || [], codes: c.rows || [] };
   learnersMissing = !!l.missing;
-  $("[data-updated]").textContent = "Updated at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  $("[data-updated]").textContent = "Updated at " + new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
   const today = new Date().toISOString().slice(0, 10), week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   const real = data.learners.filter((r) => !r.tester);
   const recent = real.filter((r) => (r.created || "") >= week).length;
