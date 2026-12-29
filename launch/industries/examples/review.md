@@ -274,7 +274,7 @@ I want to share a quick win. For months, our **table booking** was failing every
 
 **3. A process you improved**
 
-I want to share a quick win. We redesigned our **stock ordering** process. It had **twelve** steps, and it took **two days** to finish. We mapped every step, removed **five** steps, and automated **the daily stock count**. We also trained **thirty** colleagues. The result: we now save **forty** hours every month, and errors dropped by **sixty** percent.
+I want to share a quick win. We redesigned our **inventory ordering** process. It had **twelve** steps, and it took **two days** to finish. We mapped every step, removed **five** steps, and automated **the daily inventory count**. We also trained **thirty** colleagues. The result: we now save **forty** hours every month, and errors dropped by **sixty** percent.
 
 ## Day 7
 
@@ -312,7 +312,7 @@ My recommendation is to hire one more **sous chef** next quarter. There are two 
 
 **2. Buy a new tool**
 
-My recommendation is to buy **a stock management tool**. Today, we spend about **ten** hours a week on **counting stock by hand**. With **this tool**, we can automate most of it. The cost is **five thousand euros** per year, and we save that in **six** months. I suggest a pilot with **the main kitchen** in **April**.
+My recommendation is to buy **an inventory management tool**. Today, we spend about **ten** hours a week on **counting inventory by hand**. With **this tool**, we can automate most of it. The cost is **five thousand euros** per year, and we save that in **six** months. I suggest a pilot with **the main kitchen** in **April**.
 
 **3. Change a process**
 
@@ -680,11 +680,11 @@ Here's where we are. Last week, we finished **the manager interviews** and deliv
 
 **2. A project milestone**
 
-Last week, we reached an important milestone. We launched **the new HR portal** for **eight thousand** colleagues in **Mexico**. Before the launch, we tested **every request form**, trained **forty** managers, and fixed **twelve** issues. The launch itself started at **eight in the morning** and finished **on time**. Since then, colleagues reported **only small problems**, and we improved **the holiday request page**. The numbers look good: **ninety percent of employees logged in on day one**. Next, we will **add online payslips** by **March**, and we will share a full report with the leadership team.
+Last week, we reached an important milestone. We launched **the new HR portal** for **eight thousand** colleagues in **Mexico**. Before the launch, we tested **every request form**, trained **forty** managers, and fixed **twelve** issues. The launch itself started at **eight in the morning** and finished **on time**. Since then, colleagues reported **only small problems**, and we improved **the vacation request page**. The numbers look good: **ninety percent of employees logged in on day one**. Next, we will **add online pay stubs** by **March**, and we will share a full report with the leadership team.
 
 **3. A problem you fixed**
 
-Last week, we had a problem with **the payroll system**. On Monday morning, colleagues reported **missing payslips**. We analyzed the cause, contacted **our payroll provider**, and found that **a tax table was out of date**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we check tax updates**, so it won't happen again. We also added **a monthly check of the tax tables**. In total, the problem affected **two thousand** employees for **half a day**. I want to thank **the payroll team** for their support. The next step is to **test the new check next month**.
+Last week, we had a problem with **the payroll system**. On Monday morning, colleagues reported **missing pay stubs**. We analyzed the cause, contacted **our payroll provider**, and found that **a tax table was out of date**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we check tax updates**, so it won't happen again. We also added **a monthly check of the tax tables**. In total, the problem affected **two thousand** employees for **half a day**. I want to thank **the payroll team** for their support. The next step is to **test the new check next month**.
 
 ## Day 6
 
@@ -732,7 +732,7 @@ Hi everyone, thanks for joining. This is our **monthly** review of **the onboard
 
 **1. Hire a new person**
 
-My recommendation is to hire one more **recruiter** next quarter. There are two reasons. First, our team is handling **forty** percent more requests than last year. Second, **the new graduate program** depends on skills we don't have today. If we hire in **March**, the person will be ready before **the graduate intake**. The next step is to approve the budget this month.
+My recommendation is to hire one more **recruiter** next quarter. There are two reasons. First, our team is handling **forty** percent more requests than last year. Second, **the new graduate program** depends on skills we don't have today. If we hire in **March**, the person will be ready before **the new graduates start**. The next step is to approve the budget this month.
 
 **2. Buy a new tool**
 
@@ -848,7 +848,7 @@ My recommendation is to invest in training for our new managers. Here's why: for
 
 **2. Change a supplier**
 
-My recommendation is to change our payroll provider. Today we pay **one hundred and fifty thousand euros** a year and we had **four** late payroll runs this quarter. We tested **PayOne** for a month with zero delays. So: let's move in **June**. What I need from you is a decision by **Friday**.
+My recommendation is to change our payroll provider. Today we pay **one hundred fifty thousand euros** a year and we had **four** late payroll runs this quarter. We tested **PayOne** for a month with zero delays. So: let's move in **June**. What I need from you is a decision by **Friday**.
 
 ---
 
@@ -1080,7 +1080,7 @@ Hi everyone, I'm Alex Morgan, and I'm joining the team as Operations Manager. Le
 
 **3. Introduce yourself at a networking event**
 
-Hi, nice to meet you. I'm Alex Morgan, and I work as Operations Manager at Brightline. In simple words, we help **online shops** to **deliver their orders**, so they can **grow without stress**. My part of the job is **route planning**, and I lead a team of **six** people. This year has been busy, but I'm proud of one thing in particular: we **opened our new warehouse**. It changed the way **our drivers** work every day. Next year, we want to focus on **making deliveries faster**. And you? What are you working on at the moment, and what is your biggest challenge this year?
+Hi, nice to meet you. I'm Alex Morgan, and I work as Operations Manager at Brightline. In simple words, we help **online stores** to **deliver their orders**, so they can **grow without stress**. My part of the job is **route planning**, and I lead a team of **six** people. This year has been busy, but I'm proud of one thing in particular: we **opened our new warehouse**. It changed the way **our drivers** work every day. Next year, we want to focus on **making deliveries faster**. And you? What are you working on at the moment, and what is your biggest challenge this year?
 
 ## Day 2
 
@@ -1090,7 +1090,7 @@ In simple words, my job is to keep **our warehouse** running, every day, without
 
 **2. Explain it to a client**
 
-Let me explain what I do for you. My job is to make sure your **delivery service** works every day. My team works with **our carriers** to find and fix problems before you see them. For example, last month we **stopped a stock error before it delayed your orders**. We also plan improvements: right now we are working on **live tracking for every delivery**. That matters because your teams can focus on their customers, not on technology. If something goes wrong, you call me, and I take ownership until it's solved.
+Let me explain what I do for you. My job is to make sure your **delivery service** works every day. My team works with **our carriers** to find and fix problems before you see them. For example, last month we **stopped an inventory error before it delayed your orders**. We also plan improvements: right now we are working on **live tracking for every delivery**. That matters because your teams can focus on their customers, not on technology. If something goes wrong, you call me, and I take ownership until it's solved.
 
 **3. Explain it to someone outside your industry**
 
@@ -1156,7 +1156,7 @@ Hi everyone, thanks for joining. This is our **monthly** review of **the warehou
 
 **1. Hire a new person**
 
-My recommendation is to hire one more **transport planner** next quarter. There are two reasons. First, our team is handling **thirty** percent more requests than last year. Second, **the new routing system** depends on skills we don't have today. If we hire in **March**, the person will be ready before **the peak season**. The next step is to approve the budget this month.
+My recommendation is to hire one more **transportation planner** next quarter. There are two reasons. First, our team is handling **thirty** percent more requests than last year. Second, **the new routing system** depends on skills we don't have today. If we hire in **March**, the person will be ready before **the peak season**. The next step is to approve the budget this month.
 
 **2. Buy a new tool**
 

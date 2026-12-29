@@ -28,8 +28,12 @@ stops when the phone asks for less motion.
   "more" link; labels must fit their box on a 390 px wide phone.
 - Menu color (Settings → Appearance) themes the app via `--hl` / `--menu-bg`.
 - **American English** everywhere (owner): practice (never "practise"), analyze, color, center, canceled, license,
-  in the app, emails, notifications and course pages. Also dates ("December 29, 2026"), times ("7:00 PM"), commas and periods
-  inside closing quotation marks, and American words: period (not "full stop"), agree on a plan (not "agree the plan"), kickoff.
+  in the app, emails, notifications and course pages. Also commas and periods
+  inside closing quotation marks, and American words: period (not "full stop"), agree on a plan (not "agree the plan"), kickoff,
+  resume (not "CV"), vacation (not "holiday" for time off), schedule (not "rota"). Text in other languages, exact quotes, tongue twisters
+  and official names stay as they are.
+- **Dates day first, 24-hour times, metric units** (owner): "29 December 2026", "29 Dec 2026", "Tuesday 29 December", never "December 29"; 3/4/2026 means
+  3 April, so write the month as a word. Written times: "19:00", never "7:00 PM"; spoken lines keep natural words ("by noon"). Kilos, not pounds; kilometers, meters, Celsius. Only dates, times and units are European: the English is American.
   `node tools/release-check.mjs` stops British spelling. Changing a spoken sentence means recording it again (Adam and Matilda),
   except when only the spelling changes and it sounds the same ("licences" → "licenses"): copy the recording to the new name.
 - **Comparisons are color-coded** (owner): better in green, worse in red, the same in yellow (`trend(gain)` + `trendMark`,

@@ -7,7 +7,7 @@
 // In a passage, "/" marks a short pause and "//" a long one.
 export const SPEECHES = [
   {
-    id: "obama-farewell", kind: "video", embed: "QDyjUIsD-wQ", clip: [3014, 3062], speaker: "Barack Obama", country: "United States", title: "Farewell Address", where: "Chicago", date: "January 10, 2017",
+    id: "obama-farewell", kind: "video", embed: "QDyjUIsD-wQ", clip: [3014, 3062], speaker: "Barack Obama", country: "United States", title: "Farewell Address", where: "Chicago", date: "10 January 2017",
     country_pt: "Estados Unidos", title_pt: "Discurso de despedida", date_pt: "10 de janeiro de 2017",
     url: "https://obamawhitehouse.archives.gov/photos-and-video/video/2017/01/10/farewell-address-american-people", linkLabel: "Watch the official video", source: "the Obama White House archives", linkLabel_pt: "Assistir ao vídeo oficial", source_pt: "o arquivo da Casa Branca de Obama",
     technique: "pause", focus: "The pause before the point", focus_pt: "A pausa antes do ponto principal",
@@ -24,7 +24,7 @@ export const SPEECHES = [
     passage: "I'm asking you to believe. // Not in my ability to bring about change // but in yours."
   },
   {
-    id: "mandela-inauguration", kind: "video", embed: "h6BNT25klgY", clip: [58, 83], speaker: "Nelson Mandela", country: "South Africa", title: "Inauguration as President", where: "Pretoria", date: "May 10, 1994",
+    id: "mandela-inauguration", kind: "video", embed: "h6BNT25klgY", clip: [58, 83], speaker: "Nelson Mandela", country: "South Africa", title: "Inauguration as President", where: "Pretoria", date: "10 May 1994",
     country_pt: "África do Sul", title_pt: "Posse como presidente", date_pt: "10 de maio de 1994",
     url: "https://www.gov.za/news/speeches/president-nelson-mandela-1994-presidential-inauguration-10-may-1994", linkLabel: "Read the official transcript", source: "the inauguration recording · official text on the South African Government website", linkLabel_pt: "Ler a transcrição oficial", source_pt: "a gravação da posse · texto oficial no site do governo da África do Sul",
     technique: "landing", focus: "Repeat the frame, land the ending", focus_pt: "Repita a estrutura, pouse o final",
@@ -41,7 +41,7 @@ export const SPEECHES = [
     passage: "Let there be justice / for all. // Let there be peace / for all."
   },
   {
-    id: "malala-un", kind: "video", embed: "3rNhZu3ttIU", clip: [975, 1010], speaker: "Malala Yousafzai", country: "Pakistan", title: "Address to the UN Youth Assembly", where: "United Nations, New York", date: "July 12, 2013",
+    id: "malala-un", kind: "video", embed: "3rNhZu3ttIU", clip: [975, 1010], speaker: "Malala Yousafzai", country: "Pakistan", title: "Address to the UN Youth Assembly", where: "United Nations, New York", date: "12 July 2013",
     country_pt: "Paquistão", title_pt: "Discurso na Assembleia da Juventude da ONU", where_pt: "Nações Unidas, Nova York", date_pt: "12 de julho de 2013",
     url: "https://media.un.org/unifeed/en/asset/u130/u130712b", linkLabel: "Watch the official UN video", source: "the United Nations", linkLabel_pt: "Assistir ao vídeo oficial da ONU", source_pt: "as Nações Unidas",
     technique: "three", focus: "The list that builds", focus_pt: "A lista que cresce",
@@ -58,7 +58,7 @@ export const SPEECHES = [
     passage: "One child, / one teacher, / one book / and one pen // can change the world."
   },
   {
-    id: "jobs-stanford", kind: "video", embed: "UF8uR6Z6KLc", clip: [20, 55], speaker: "Steve Jobs", country: "United States · Apple", title: "Stanford Commencement Address", where: "Stanford University, California", date: "June 12, 2005",
+    id: "jobs-stanford", kind: "video", embed: "UF8uR6Z6KLc", clip: [20, 55], speaker: "Steve Jobs", country: "United States · Apple", title: "Stanford Commencement Address", where: "Stanford University, California", date: "12 June 2005",
     country_pt: "Estados Unidos · Apple", title_pt: "Discurso de formatura em Stanford", where_pt: "Universidade Stanford, Califórnia", date_pt: "12 de junho de 2005",
     url: "https://news.stanford.edu/stories/2005/06/youve-got-find-love-jobs-says", linkLabel: "Read Stanford's official text", source: "Stanford University", linkLabel_pt: "Ler o texto oficial de Stanford", source_pt: "a Universidade Stanford",
     technique: "signpost", focus: "Tell them the plan, then keep it", focus_pt: "Anuncie o plano e cumpra",
@@ -75,7 +75,7 @@ export const SPEECHES = [
     passage: "Today I want to tell you three stories from my life. // That's it. / No big deal. // Just three stories."
   },
   {
-    id: "gates-harvard", kind: "video", embed: "zPx5N6Lh3sw", clip: [205, 229], speaker: "Bill Gates", country: "United States · Microsoft", title: "Harvard Commencement Address", where: "Harvard University, Massachusetts", date: "June 7, 2007",
+    id: "gates-harvard", kind: "video", embed: "zPx5N6Lh3sw", clip: [205, 229], speaker: "Bill Gates", country: "United States · Microsoft", title: "Harvard Commencement Address", where: "Harvard University, Massachusetts", date: "7 June 2007",
     country_pt: "Estados Unidos · Microsoft", title_pt: "Discurso de formatura em Harvard", where_pt: "Universidade Harvard, Massachusetts", date_pt: "7 de junho de 2007",
     url: "https://news.harvard.edu/gazette/story/2007/06/remarks-of-bill-gates-harvard-commencement-2007/", linkLabel: "Read Harvard's official text", source: "Harvard University", linkLabel_pt: "Ler o texto oficial de Harvard", source_pt: "a Universidade Harvard",
     technique: "opener", focus: "A light opener about yourself", focus_pt: "Uma abertura leve sobre si mesmo",
@@ -92,7 +92,7 @@ export const SPEECHES = [
     passage: "I've been waiting more than thirty years to say this: // Dad, / I always told you / I'd come back and get my degree."
   },
   {
-    id: "mobama-dnc", kind: "video", embed: "cBxTwFiF9QI", clip: [185, 215], speaker: "Michelle Obama", country: "United States", title: "Democratic National Convention speech", where: "Philadelphia", date: "July 25, 2016",
+    id: "mobama-dnc", kind: "video", embed: "cBxTwFiF9QI", clip: [185, 215], speaker: "Michelle Obama", country: "United States", title: "Democratic National Convention speech", where: "Philadelphia", date: "25 July 2016",
     country_pt: "Estados Unidos", title_pt: "Discurso na Convenção Nacional Democrata", date_pt: "25 de julho de 2016",
     url: "https://www.youtube.com/watch?v=cBxTwFiF9QI", linkLabel: "Watch the official video", source: "the Democratic National Convention", linkLabel_pt: "Assistir ao vídeo oficial", source_pt: "a Convenção Nacional Democrata",
     technique: "contrast", focus: "Two halves, one change", focus_pt: "Duas metades, uma mudança",
@@ -109,7 +109,7 @@ export const SPEECHES = [
     passage: "When they go low, // we go high."
   },
   {
-    id: "thunberg-un", kind: "video", embed: "KAJsdgTPJpU", clip: [35, 85], speaker: "Greta Thunberg", country: "Sweden", title: "UN Climate Action Summit", where: "United Nations, New York", date: "September 23, 2019",
+    id: "thunberg-un", kind: "video", embed: "KAJsdgTPJpU", clip: [35, 85], speaker: "Greta Thunberg", country: "Sweden", title: "UN Climate Action Summit", where: "United Nations, New York", date: "23 September 2019",
     country_pt: "Suécia", title_pt: "Cúpula de Ação Climática da ONU", where_pt: "Nações Unidas, Nova York", date_pt: "23 de setembro de 2019",
     url: "https://www.youtube.com/watch?v=KAJsdgTPJpU", linkLabel: "Watch the full speech (PBS NewsHour)", source: "PBS NewsHour", linkLabel_pt: "Assistir ao discurso completo (PBS NewsHour)", source_pt: "a PBS NewsHour",
     technique: "short", focus: "Short sentences, no apology", focus_pt: "Frases curtas, sem pedir desculpas",
@@ -132,7 +132,7 @@ export const SPEECHES = [
 export const TECHNIQUES = [
   {
     id: "pause", name: "The Pause", line: "Stop for two seconds before your key point.", name_pt: "A pausa", line_pt: "Pare por dois segundos antes do seu ponto principal.",
-    how: "Say the set-up. Stop. Count “one, two” in your head. Then say the point. Silence makes people listen.", how_pt: "Diga a preparação. Pare. Conte “um, dois” na cabeça. Depois diga o ponto principal. O silêncio faz as pessoas ouvirem.",
+    how: "Say the setup. Stop. Count “one, two” in your head. Then say the point. Silence makes people listen.", how_pt: "Diga a preparação. Pare. Conte “um, dois” na cabeça. Depois diga o ponto principal. O silêncio faz as pessoas ouvirem.",
     flat: "So basically what we need from this meeting is a decision.", styled: "We need one thing from this meeting. [w:1500] A decision.",
     frame: "We need one thing from ___. (pause) ___.", example: "We need one thing from this project. (pause) A clear owner.",
     check: "pause"
