@@ -155,7 +155,7 @@ const KEY = "sll.leads.key", $ = (s) => document.querySelector(s);
 let key = ""; try { key = localStorage.getItem(KEY) || ""; } catch {}
 let data = { learners: [], waitlist: [], optins: [], codes: [] }, tab = "learners", filter = "all";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const day = (iso) => { if (!iso) return ""; return new Date(iso.slice(0, 10) + "T12:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }); }; // "Dec 29, 2026"
+const day = (iso) => { if (!iso) return ""; return new Date(iso.slice(0, 10) + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }; // "29 Dec 2026"
 const toast = (t) => { const el = $("[data-toast]"); el.textContent = t; el.classList.add("in"); setTimeout(() => el.classList.remove("in"), 1800); };
 
 async function get(path) {

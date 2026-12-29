@@ -44,14 +44,14 @@ export const tests = {
     same(await p.page.locator("[data-dl]").count(), 1, "download buttons after choosing another model");
   },
 
-  "dates and times are American in English, unchanged in Portuguese": async ({ newPhone }) => {
-    const now = new Date(), us = now.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+  "dates are day first and times American in English, unchanged in Portuguese": async ({ newPhone }) => {
+    const now = new Date(), day = `${now.getDate()} ${now.toLocaleDateString("en-US", { month: "long" })}`;
     for (const lang of ["en", "pt"]) {
       const p = await newPhone(), en = lang === "en";
       await p.start({ profile: profile({ lang }), days: doneDays(3), account: { sk: "k", email: "a@example.com", id: "a" }, reminder: { on: true, time: "19:00", email: true } });
       await p.open("#/");
       const date = await p.page.locator(".hdate").innerText();
-      same(date.toLowerCase().includes(us.toLowerCase()), en, `"${us}" in the ${lang} date "${date}"`);
+      same(date.toLowerCase().includes(day.toLowerCase()), en, `"${day}" in the ${lang} date "${date}"`);
       await p.open("#/settings");
       const time = p.page.locator("[data-remtime]");
       same(await time.inputValue(), "19:00", "the saved reminder time");
@@ -59,9 +59,9 @@ export const tests = {
       same((await time.locator("option").first().innerText()).trim(), en ? "6:00 AM" : "06:00", `the first ${lang} time`);
       await p.open("#/calendar");
       const label = await p.page.locator(".cal .today").getAttribute("aria-label");
-      check(label.startsWith(en ? us : now.toLocaleDateString("pt-BR", { month: "long", day: "numeric" })), `the ${lang} calendar day label "${label}"`);
+      check(label.startsWith(en ? day : now.toLocaleDateString("pt-BR", { month: "long", day: "numeric" })), `the ${lang} calendar day label "${label}"`);
       await p.open("#/studio/s/jobs-stanford");
-      check((await p.page.locator("main").innerText()).includes(en ? "June 12, 2005" : "12 de junho de 2005"), `the ${lang} speech date`);
+      check((await p.page.locator("main").innerText()).includes(en ? "12 June 2005" : "12 de junho de 2005"), `the ${lang} speech date`);
     }
   },
 
