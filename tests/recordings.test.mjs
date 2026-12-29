@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { check, same, profile, doneDays, take } from "./lib.mjs";
 
 // tap Say it, speak, tap again, and wait for the new row
@@ -5,6 +6,13 @@ async function sayIt(p, id, rows) {
   const b = p.page.locator(`[data-say="${id}"]:visible`);
   await b.click(); await p.page.waitForTimeout(2500); await b.click();
   await p.page.waitForFunction(([i, n]) => document.querySelectorAll(`[data-tries="${i}"] .try`).length === n, [id, rows]).catch(async () => { throw new Error(`after try ${rows}, ${await p.page.locator(`[data-tries="${id}"] .try`).count()} rows are on screen (scored but not shown was the v26.5 bug)`); });
+}
+// the same for one line of a drill, until its result is on screen
+async function drill(p, i) {
+  const b = p.page.locator(`[data-ds="${i}"]`), out = p.page.locator(`[data-dr="${i}"]`);
+  await b.click(); await p.page.waitForTimeout(2500); await b.click();
+  await out.locator(".spinner").first().waitFor().catch(() => {});
+  await out.locator(".chip").first().waitFor();
 }
 const names = (box) => box.locator(".gplayer.slim b").allInnerTexts();
 
@@ -119,5 +127,68 @@ export const tests = {
     check((await box.locator(".tdayh").innerText()).startsWith("Day 7"), "internal day 8 must read Day 7");
     await box.locator("[data-takedet]").first().click();
     same(await p.page.locator(".sheet h2").innerText(), "First Take · Day 7", "details title");
+  },
+
+  "drills: a right melody on a wrong word is not green, and shows the word": async ({ newPhone }) => {
+    // Day 9 (internal 10), Down or up?: the owner's report, "option B" heard as "option beer" under a green "went down"
+    const p = await newPhone({ heard: ["I recommend option beer.", "I recommend option be."] });
+    const audio = (await fs.promises.readFile(new URL("../js/audio.js", import.meta.url), "utf8")).replace("export function voiceMeter(", "export const voiceMeter = (x) => ({ ...measured(x), lastDir: \"down\" });\nfunction measured(");
+    await p.ctx.route(/\/js\/audio\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: audio })); // every ending goes down
+    await p.start({ profile: profile(), days: doneDays(9) });
+    await p.open("#/day/10/2");
+    const line = p.page.locator('[data-dr="0"]');
+    await drill(p, 0);
+    check((await line.innerText()).includes("Your ending went ↘ down"), "the melody result is missing");
+    same(await line.locator(".chip.on").count(), 0, "green chips for a wrong word");
+    check((await line.innerText()).includes("“B” sounded like “beer”"), `the wrong word isn't named: ${await line.innerText()}`);
+    same(await line.locator("mark").allInnerTexts(), ["beer"], "marked words");
+    same((await p.saved()).days[10].items["2.0"].ok, false, "saved as right");
+    await drill(p, 0); // the letter said right, written "be" by the speech model
+    same(await line.locator(".chip.on").allInnerTexts(), ["Your ending went ↘ down"], "green chips when the melody and the words are right");
+  },
+
+  "drills: wrong words are never green for pace, pause, strong ending and emphasis either": async ({ newPhone }) => {
+    const p = await newPhone({ heard: ["Completely different words here."] });
+    await p.start({ profile: profile(), days: doneDays(6) });
+    for (const at of ["7/2", "8/2", "9/2", "11/2"]) {
+      await p.open(`#/day/${at}`);
+      await drill(p, 0);
+      const line = p.page.locator('[data-dr="0"]');
+      same(await line.locator(".chip.on").count(), 0, `green chips on day ${at}`);
+      check((await line.innerText()).includes("Several words sounded different"), `day ${at} doesn't say the words were different`);
+      check((await line.innerText()).includes("Heard:"), `day ${at} doesn't show what was heard`);
+    }
+  },
+
+  "drills: the words of a line are compared fairly": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: {} });
+    const diffs = (pairs) => p.page.evaluate(async (x) => { const { lineCheck } = await import("/js/score.js"); return x.map(([a, b]) => lineCheck(a, b).diffs.map((d) => `${d.want}>${d.got}`).join("|")); }, pairs);
+    same(await diffs([
+      ["I recommend option B.", "I recommend option B"], ["What's the timeline?", "What is the time line?"],
+      ["But São Paulo grew by eighteen percent.", "But South Baulu grew by 18%."], ["We need a decision today.", "Um, we need decision today."],
+      ["We're launching in March. / And we're ready.", "We are launching in March and were ready."],
+      ["I didn't say we cut the BUDGET.", "I did not say we cut the budget."],
+      ["Revenue grew by / twelve percent.", "Revenue grew by…12%."], ["speed, quality, and cost.", "speed—quality—in cost"],
+      ["Let's begin.", "Let's... let's begin."], ["Can we meet on Friday?", "Can we meet Friday?"],
+      ["I didn't SAY we cut the budget.", "I didn't say why we cut the budget."],
+    ]), Array(11).fill(""), "right words");
+    same(await diffs([
+      ["I recommend option B.", "I recommend option V."], ["But São Paulo grew by eighteen percent.", "But Sao Paulo grew by 80%."],
+      ["We need a decision today.", "We need a decision."], ["The deadline is Friday.", ""],
+      ["The deadline is Friday.", "The deadline is not Friday."], ["Can we meet on Friday?", "Can we meet in Friday?"],
+    ]), ["B>V", "eighteen>80%", "today>", "The deadline is Friday>", ">not", "on>in"], "wrong words");
+  },
+
+  "drills: without the speech model the speed is still measured, never green, and says the words weren't checked": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.ctx.route(/\/js\/asr\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: `const no = async () => { throw new Error("offline"); }; export function onProgress() {} export { no as warmUp, no as transcribe, no as transcribeWords };` }));
+    await p.start({ profile: profile({ modelReady: false }), days: doneDays(6) });
+    await p.open("#/day/7/2");
+    await drill(p, 0);
+    const line = p.page.locator('[data-dr="0"]'), text = await line.innerText();
+    check(+text.match(/(\d+) words per minute/)?.[1] > 0, `the speed is missing: ${text}`);
+    check(text.includes("Words not checked"), `it doesn't say the words weren't checked: ${text}`);
+    same(await line.locator(".chip.on").count(), 0, "green chips");
   },
 };

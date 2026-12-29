@@ -113,6 +113,10 @@ nav.tabs svg { width: 22px; height: 22px; }
 .item { display: flex; flex-direction: column; gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--line-soft); }
 .item .text { font-size: 17px; line-height: 1.45; font-weight: 500; }
 .result-line { font-size: 13px; }
+.resultstack { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
+.resultstack .chip { border-radius: 14px; line-height: 1.35; }
+.heardline { color: var(--muted); line-height: 1.5; }
+.heardline mark { background: var(--warn-soft, #FFF3DC); color: inherit; border-radius: 3px; padding: 0 2px; }
 .status { font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
 .spinner { width: 16px; height: 16px; border-radius: 999px; border: 2px solid var(--line); border-top-color: var(--accent); animation: spin .8s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
