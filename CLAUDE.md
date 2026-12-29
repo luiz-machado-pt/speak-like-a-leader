@@ -71,7 +71,7 @@ A change that breaks one of these principles updates the file in the same pull r
 
 ## Tests
 
-`node tests/run.mjs` (all, about 75 s) or `node tests/run.mjs tries sync` (names containing a word). Real app, 390 px phone,
+`node tests/run.mjs` (all, about 2 min) or `node tests/run.mjs tries sync` (names containing a word). Real app, 390 px phone,
 fake microphone, a stand-in for the speech model, and the real worker code with an in-memory database; the test browser
 can't reach the internet. How to use them and what they can't check: `.claude/skills/verify/SKILL.md`.
 A fixed bug gets a test that fails on the old code.
