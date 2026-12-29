@@ -213,7 +213,7 @@ EN = dict(
  no=["are starting English from zero (the course doesn't teach basic grammar);", "want live classes with a teacher;", "need an official level certificate, like TOEFL or IELTS."],
  faq_h2="Questions",
  faq=[
-  ("How much time a day?", "About 15–20 minutes, almost all of it speaking out loud. If you skip a day, you carry on where you stopped."),
+  ("How much time a day?", "About 15–20 minutes, almost all of it speaking out loud. If you skip a day, you pick up where you left off."),
   ("My trip is in two weeks. Is there time?", "You can do more than one day at a time. And the weeks follow the order of a trip: the airport first, then the hotel, restaurants and the unexpected."),
   ("Does anyone hear my recordings?", "No. Your voice is analyzed on your own phone, and the recordings stay on your device."),
   ("Does it work on iPhone and Android?", "Yes. It opens in the browser (Safari or Chrome), with nothing to download from an app store. You can add it to your Home Screen to open it like an app."),

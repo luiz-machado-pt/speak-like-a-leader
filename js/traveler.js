@@ -70,7 +70,7 @@ export const TR_WEEK1 = [
         "Hi, I'm Alex, and this is my family. Thanks for the tour today. We're here on vacation for two weeks, and we arrived in Washington yesterday. My kids love history, and my parents want to see the museums. My father walks slowly, so we may need a few short breaks. Is that okay?",
       ], [
         "Hi, nice to meet you. I'm Alex. I'm going to Boston to study English for three months. It's my first time living abroad, so I'm excited and a little nervous. I'm staying with a host family, and my classes start on Monday. I want to make friends and speak English every day. What about you? Do you live in Boston?",
-        "Hi, good evening. I'm Alex, and I'm a new student at the language school. I have a reservation under Morgan, for three nights, until my room at the student house is ready. Could you tell me how to get to the school from here? My first class is at nine on Monday morning.",
+        "Hi, good evening. I'm Alex, and I'm a new student at the language school. I have a reservation under Morgan, for three nights, until my dorm room is ready. Could you tell me how to get to the school from here? My first class is at nine on Monday morning.",
         "Hi, I'm Alex. Thanks for the welcome tour. I'm from Brazil, and I'm here for a six-month exchange program. I'm studying business, and I want to improve my English in real conversations. I love music and soccer, so I hope to join a club. If I speak too fast, please tell me to slow down.",
       ]),
     },
@@ -124,7 +124,7 @@ export const TR_WEEK1 = [
       { type: "gym", twisters: true },
       { type: "learn", title: "Letters people mix up", title_pt: "Letras que as pessoas confundem", cards: [
         "At the airport, people ask you to spell your name. Say each letter clearly, with a tiny pause between them.",
-        "Watch the letters that sound different in English: A sounds like “ay”, E like “ee”, I like “eye”. G sounds like “jee”, and J like “jay”.",
+        "Watch the letters that sound different in English: A sounds like “ay,” E like “ee,” I like “eye.” G sounds like “jee,” and J like “jay.”",
         "If they still don't get it, use a word: M as in Mike, N as in November."
       ], cards_pt: [
         "No aeroporto, vão pedir que você soletre seu nome. Diga cada letra com clareza, com uma pausa curtinha entre elas.",
@@ -223,7 +223,7 @@ export const TR_WEEK1 = [
       suggestions_pt: ["As perguntas do agente", "O agente pede mais detalhes", "Na alfândega, com as malas"],
       byPack: pk([
         "Good afternoon. I'm here on vacation for ten days. I'm staying at the Park Hotel, downtown. I booked it two months ago. This is my first time in the United States. I'm traveling alone, and I'm flying home on the twentieth. Here's my return ticket.",
-        "Yes, of course. I work as a nurse in São Paulo, and this is my vacation. I planned this trip for a year. I want to visit New York and Washington. I have my hotel booking and my return ticket here. I'm staying with friends for the last two nights.",
+        "Yes, of course. I work as a nurse in São Paulo, and this is my vacation. I planned this trip for a year. I want to visit New York and Washington. I have my hotel reservation and my return ticket here. I'm staying with friends for the last two nights.",
         "Good afternoon. No, I have nothing to declare. I only have clothes, my camera, and some gifts for friends. The gifts are chocolates from Brazil. Do I need to declare them? I don't have any fruit or meat. Thank you.",
       ], [
         "Good afternoon. I'm here on business. I'm attending a conference in Chicago. I'm staying for four days, at the Hilton, near the convention center. My company booked the hotel. Here's the invitation letter from the conference. I'm flying back on Friday.",
@@ -231,7 +231,7 @@ export const TR_WEEK1 = [
         "Good afternoon. No, I have nothing to declare. I have my laptop, some product samples, and my clothes. The samples are for a client meeting, and I'm taking them back home. I have a list of them here, if you need it. Thank you.",
       ], [
         "Good afternoon. We're here on vacation, with our two kids. We're staying for ten days, in a rented apartment near Orlando. We booked it four months ago. This is the kids' first time in the United States. We're flying home on the twentieth. Here are our return tickets.",
-        "Yes, of course. I work as an engineer, and my wife is a teacher. We're here to visit the theme parks with our kids. We planned this trip for two years. We have the apartment booking, the park tickets, and our return tickets here.",
+        "Yes, of course. I work as an engineer, and my wife is a teacher. We're here to visit the theme parks with our kids. We planned this trip for two years. We have the apartment reservation, the park tickets, and our return tickets here.",
         "Good afternoon. No, we have nothing to declare. We have clothes, toys, and some snacks for the kids. The snacks are cookies, in closed packages. We don't have any fruit or meat. Do we need to declare the cookies? Thank you.",
       ], [
         "Good afternoon. I'm here to study English. I'm staying for three months, with a host family in Boston. My course starts on Monday. Here's my student visa and the letter from the school. I'm flying back home in June.",
@@ -286,7 +286,7 @@ export const TR_WEEK1 = [
         "Hi, excuse me. My bag didn't arrive. I waited at carousel six for forty minutes. I was on flight two-fifteen from Lisbon. Here's my baggage tag. It's a big blue suitcase. I'm staying at the Park Hotel downtown for ten days. Can you send it there when you find it?",
         "Hi, excuse me. My first flight was late, and I missed my connection to Miami. What can I do now? Can you put me on the next flight? I don't need a hotel, if the next flight is tonight. And my bag, does it go automatically to the new flight? Thank you.",
       ], [
-        "Hi, excuse me. I just arrived, and I need to get to the convention center. What's the best way? Is a taxi faster than the train? I have a meeting at five, so I'm in a hurry. Can I pay by card in the taxi? And do I need a receipt? Thank you.",
+        "Hi, excuse me. I just arrived, and I need to get to the convention center. What's the best way? Is a taxi faster than the train? I have a meeting at five, so I'm in a hurry. Can I pay with a card in the taxi? And do I need a receipt? Thank you.",
         "Hi, excuse me. My bag didn't arrive. I waited at carousel six for forty minutes. I was on flight two-fifteen. Here's my baggage tag. It's a black suitcase with my suits for a conference. The conference starts tomorrow morning. Can you send it to the Hilton tonight?",
         "Hi, excuse me. My first flight was late, and I missed my connection to Chicago. I have an important meeting tomorrow at eight. Can you put me on the next flight? If there's nothing tonight, I need a hotel near the airport and a receipt for my company. Thank you.",
       ], [
