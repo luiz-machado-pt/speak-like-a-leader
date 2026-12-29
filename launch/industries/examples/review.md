@@ -680,11 +680,11 @@ Here's where we are. Last week, we finished **the manager interviews** and deliv
 
 **2. A project milestone**
 
-Last week, we reached an important milestone. We launched **the new HR portal** for **eight thousand** colleagues in **Mexico**. Before the launch, we tested **every request form**, trained **forty** managers, and fixed **twelve** issues. The launch itself started at **eight in the morning** and finished **on time**. Since then, colleagues reported **only small problems**, and we improved **the holiday request page**. The numbers look good: **ninety percent of employees logged in on day one**. Next, we will **add online payslips** by **March**, and we will share a full report with the leadership team.
+Last week, we reached an important milestone. We launched **the new HR portal** for **eight thousand** colleagues in **Mexico**. Before the launch, we tested **every request form**, trained **forty** managers, and fixed **twelve** issues. The launch itself started at **eight in the morning** and finished **on time**. Since then, colleagues reported **only small problems**, and we improved **the vacation request page**. The numbers look good: **ninety percent of employees logged in on day one**. Next, we will **add online pay stubs** by **March**, and we will share a full report with the leadership team.
 
 **3. A problem you fixed**
 
-Last week, we had a problem with **the payroll system**. On Monday morning, colleagues reported **missing payslips**. We analyzed the cause, contacted **our payroll provider**, and found that **a tax table was out of date**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we check tax updates**, so it won't happen again. We also added **a monthly check of the tax tables**. In total, the problem affected **two thousand** employees for **half a day**. I want to thank **the payroll team** for their support. The next step is to **test the new check next month**.
+Last week, we had a problem with **the payroll system**. On Monday morning, colleagues reported **missing pay stubs**. We analyzed the cause, contacted **our payroll provider**, and found that **a tax table was out of date**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we check tax updates**, so it won't happen again. We also added **a monthly check of the tax tables**. In total, the problem affected **two thousand** employees for **half a day**. I want to thank **the payroll team** for their support. The next step is to **test the new check next month**.
 
 ## Day 6
 
@@ -732,7 +732,7 @@ Hi everyone, thanks for joining. This is our **monthly** review of **the onboard
 
 **1. Hire a new person**
 
-My recommendation is to hire one more **recruiter** next quarter. There are two reasons. First, our team is handling **forty** percent more requests than last year. Second, **the new graduate program** depends on skills we don't have today. If we hire in **March**, the person will be ready before **the graduate intake**. The next step is to approve the budget this month.
+My recommendation is to hire one more **recruiter** next quarter. There are two reasons. First, our team is handling **forty** percent more requests than last year. Second, **the new graduate program** depends on skills we don't have today. If we hire in **March**, the person will be ready before **the new graduates start**. The next step is to approve the budget this month.
 
 **2. Buy a new tool**
 
@@ -848,7 +848,7 @@ My recommendation is to invest in training for our new managers. Here's why: for
 
 **2. Change a supplier**
 
-My recommendation is to change our payroll provider. Today we pay **one hundred and fifty thousand euros** a year and we had **four** late payroll runs this quarter. We tested **PayOne** for a month with zero delays. So: let's move in **June**. What I need from you is a decision by **Friday**.
+My recommendation is to change our payroll provider. Today we pay **one hundred fifty thousand euros** a year and we had **four** late payroll runs this quarter. We tested **PayOne** for a month with zero delays. So: let's move in **June**. What I need from you is a decision by **Friday**.
 
 ---
 
@@ -1156,7 +1156,7 @@ Hi everyone, thanks for joining. This is our **monthly** review of **the warehou
 
 **1. Hire a new person**
 
-My recommendation is to hire one more **transport planner** next quarter. There are two reasons. First, our team is handling **thirty** percent more requests than last year. Second, **the new routing system** depends on skills we don't have today. If we hire in **March**, the person will be ready before **the peak season**. The next step is to approve the budget this month.
+My recommendation is to hire one more **transportation planner** next quarter. There are two reasons. First, our team is handling **thirty** percent more requests than last year. Second, **the new routing system** depends on skills we don't have today. If we hire in **March**, the person will be ready before **the peak season**. The next step is to approve the budget this month.
 
 **2. Buy a new tool**
 
