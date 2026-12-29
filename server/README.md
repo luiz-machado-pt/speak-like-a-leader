@@ -75,7 +75,7 @@ activity for 24 months (progress, recordings, device keys) and expired links, as
 ## Daily practice reminders (once)
 Worker → Settings → Triggers → Cron Triggers → add a second one: `*/15 * * * *`. Every 15 minutes it sends the reminders
 whose time has come in each learner's time zone (a phone notification or an email, the learner's choice in Settings),
-only on days they haven't practised, at most one a day. Nothing else to set up: the push keys are made by the worker
+only on days they haven't practiced, at most one a day. Nothing else to set up: the push keys are made by the worker
 the first time (kept in D1, table `settings`), and emails use the same Resend key.
 
 ## Launch numbers

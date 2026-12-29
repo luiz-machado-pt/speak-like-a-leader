@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.6";
+export const APP_VERSION = "27.7";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -968,9 +968,9 @@ function infoPage(kind) {
       sec("Your data", P("The app saves everything on this phone first. To keep it safe and bring it back on another phone, it also keeps a copy online, linked to your email.")),
       sec("What is backed up online", P("Your email, first name, industry, progress, scores, the text of what you said (transcripts), your access code, and your two Day 1 recordings (so you can compare Day 1 with today on any phone). All your other recordings stay only on this phone. Tester notes are not uploaded.") + P("Where: Cloudflare (servers in the EU and the US). Why: backup and restore, nothing else. We don't sell or share it.")),
       sec("How long", P("Until you delete it. Accounts with no activity for 24 months are deleted.")),
-      sec("Emails", P("We email you what you ask for (a code to continue, your access code) and a short daily practice reminder, only on days you haven't practiced yet, at the time you choose. Turn the reminder off any time in Settings → Daily reminder or with the link in the email. Weekly English tips only if you ticked the box; turn it off any time in Settings → Account and backup.")),
+      sec("Emails", P("We email you what you ask for (a code to continue, your access code) and a short daily practice reminder, only on days you haven't practiced yet, at the time you choose. Turn the reminder off any time in Settings → Daily reminder or with the link in the email. Weekly English tips only if you checked the box; turn it off any time in Settings → Account and backup.")),
       sec("Phone notifications", P("Only if you turn them on in Settings → Daily reminder. Your phone gives us an anonymous address for the reminder (from Apple, Google or Mozilla); it is deleted when you turn the notification off or delete your data.")),
-      sec("Weekly ranking", P("Only if you join (it's off unless you tick it): other learners see your nickname with your points this week. Never your email. You can change the name or leave any time in Settings → Account and backup; leaving removes you from the list at once. The weekly numbers are deleted with your account.")),
+      sec("Weekly ranking", P("Only if you join (it's off unless you check it): other learners see your nickname with your points this week. Never your email. You can change the name or leave any time in Settings → Account and backup; leaving removes you from the list at once. The weekly numbers are deleted with your account.")),
       sec("Usage numbers", P("To improve the course, the app counts a few anonymous steps (for example: Day 1 started, Day 3 finished, Buy tapped). Only daily totals are kept, with no name, email, ID or IP address, and nothing that identifies you. If the app hits an error, it sends a short technical report (the error, the screen, the phone type and app version), also without personal data, so we can fix it.")),
     ] : [sec("Your data stays on your phone", P("There is no account and no server. Your profile, progress, scores, notes and voice recordings are stored only on this device, in the app's own storage. We can't see them."))]),
     sec("Your voice", P(`Recordings are turned into text on this device by a speech model that runs on the phone. ${cloud ? "Only your two Day 1 recordings are uploaded, for the backup." : "Your voice is never uploaded."}`)),
@@ -1250,7 +1250,7 @@ function home() {
   const stepNames = D.steps.map(stepLabel);
   shell(`
     <header class="hhead">
-      <span class="hdate">${new Date().toLocaleDateString(L("en-GB", "pt-BR"), { weekday: "long", day: "numeric", month: "long" })}</span>
+      <span class="hdate">${new Date().toLocaleDateString(L("en-US", "pt-BR"), { weekday: "long", day: "numeric", month: "long" })}</span>
       <div class="hrow"><h1 class="hhello">${L("Hello", "Olá")}${S.profile.name ? ", " + esc(S.profile.name) : ""}</h1>
       <div class="hpills">
         <button class="hpill" data-rowinfo aria-label="${L(`${S.streak} ${S.streak === 1 ? "day" : "days"} in a row`, `${S.streak} ${S.streak === 1 ? "dia seguido" : "dias seguidos"}`)}"><span class="hico">${I.flame}</span><b>${S.streak}</b></button>
@@ -1395,7 +1395,7 @@ function annotatedTranscript(text, m, opts = {}) {
   const todo = [];
   const nMiss = opts.missed?.size || 0;
   if (nMiss) todo.push(L(`${nMiss} word${nMiss > 1 ? "s" : ""} the machine didn't catch, marked: tap to hear how ${nMiss > 1 ? "they sound" : "it sounds"}`, `${nMiss} palavra${nMiss > 1 ? "s" : ""} que a máquina não entendeu, marcada${nMiss > 1 ? "s" : ""}: toque para ouvir como se fala`));
-  if (notDown) todo.push(L(`${notDown} sentence end${notDown > 1 ? "s" : ""} didn't fall (→ ↗): say the last word lower, like a full stop`, `${notDown} ${notDown > 1 ? "finais" : "final"} de frase não ca${notDown > 1 ? "íram" : "iu"} (→ ↗): diga a última palavra mais grave, como um ponto final`));
+  if (notDown) todo.push(L(`${notDown} sentence end${notDown > 1 ? "s" : ""} didn't fall (→ ↗): say the last word lower, like a period`, `${notDown} ${notDown > 1 ? "finais" : "final"} de frase não ca${notDown > 1 ? "íram" : "iu"} (→ ↗): diga a última palavra mais grave, como um ponto final`));
   if (faded) todo.push(L(`${faded} sentence${faded > 1 ? "s" : ""} faded at the end: keep the volume up to the last word`, `${faded} frase${faded > 1 ? "s" : ""} sumi${faded > 1 ? "ram" : "u"} no final: mantenha o volume até a última palavra`));
   if (nFill) todo.push(L(`${nFill} filler${nFill > 1 ? "s" : ""}: pause in silence instead`, `${nFill} vício${nFill > 1 ? "s" : ""} de linguagem: faça uma pausa em silêncio`));
   if (nWeak) todo.push(L(`Weak words, marked in orange: say it directly`, `Palavras fracas, marcadas em laranja: diga de forma direta`));
@@ -1641,7 +1641,7 @@ function studioTechnique(id, fromId) {
     }
     if (t.check === "contrast") { const ok = /\b(not|isn't|aren't|don't|won't)\b[^.?!]*[.?!,;]?\s*(but|it's|it is|we|this is|they)\b/.test(tx); return ok ? { ok, msg: L("Clear contrast: what it is not, then what it is.", "Contraste claro: o que não é, depois o que é.") } : { ok, msg: L("Use the frame: “This is not ___. It's ___.”", "Use a estrutura: “This is not ___. It's ___.”") }; }
     const vm = sound.vm; const ok = !!vm && vm.falling >= 60;
-    return ok ? { ok, msg: L(`Your sentences ended down (${vm.falling}%). You sound sure.`, `Suas frases terminaram para baixo (${vm.falling}%). Você soa seguro.`) } : { ok, msg: L("Let your voice fall on the last word, like a full stop you can hear.", "Deixe a voz descer na última palavra, como um ponto final que dá para ouvir.") };
+    return ok ? { ok, msg: L(`Your sentences ended down (${vm.falling}%). You sound sure.`, `Suas frases terminaram para baixo (${vm.falling}%). Você soa seguro.`) } : { ok, msg: L("Let your voice fall on the last word, like a period you can hear.", "Deixe a voz descer na última palavra, como um ponto final que dá para ouvir.") };
   };
   const show = (r, pts = 0) => {
     q("[data-out]").innerHTML = `<div class="resultcard"><div class="pointsrow"><span class="label">${r.ok ? L("You've got it", "Conseguiu") : L("Almost", "Quase")}</span>${pts ? `<span class="ptsbadge">+${pts} ★ ${L("points", "pontos")}</span>` : ""}</div>
@@ -1757,7 +1757,7 @@ function calendar(view) {
   shell(`<div class="pagehead"><h1 style="font-size:28px;padding-top:6px">${calView === "month" ? L("Calendar", "Calendário") : L("Course map", "Mapa do curso")}</h1></div>
     <div class="seg2"><button class="${calView === "course" ? "on" : ""}" data-view="course">${L("Course map", "Mapa do curso")}</button><button class="${calView === "month" ? "on" : ""}" data-view="month">${L("Calendar", "Calendário")}</button></div>
     ${calView === "month" ? `
-      <div class="row between"><button class="icon-btn" data-mprev aria-label="${L("Previous month", "Mês anterior")}">${I.back}</button><b>${calMonth.toLocaleDateString(L("en-GB", "pt-BR"), { month: "long", year: "numeric" })}</b><button class="icon-btn" data-mnext aria-label="${L("Next month", "Próximo mês")}" style="transform:rotate(180deg)">${I.back}</button></div>
+      <div class="row between"><button class="icon-btn" data-mprev aria-label="${L("Previous month", "Mês anterior")}">${I.back}</button><b>${calMonth.toLocaleDateString(L("en-US", "pt-BR"), { month: "long", year: "numeric" })}</b><button class="icon-btn" data-mnext aria-label="${L("Next month", "Próximo mês")}" style="transform:rotate(180deg)">${I.back}</button></div>
       <div class="cal">${(isPT() ? ["S", "T", "Q", "Q", "S", "S", "D"] : ["M", "T", "W", "T", "F", "S", "S"]).map((x) => `<span class="dow">${x}</span>`).join("")}${cells.join("")}</div>
       <div class="callegend small muted"><span><i class="sw did"></i>${L("Spoke out loud", "Falou em voz alta")}</span><span><i class="sw listened"></i>${L("Only listened", "Só ouviu")}</span><span><i class="sw today"></i>${L("Today", "Hoje")}</span></div>
       <p class="small muted" style="margin:0">${L(`${monthCount} practice day${monthCount === 1 ? "" : "s"} this month. Tap a day to see what you did.`, `${monthCount} ${monthCount === 1 ? "dia" : "dias"} de prática este mês. Toque num dia para ver o que você fez.`)}</p>
@@ -1772,7 +1772,7 @@ function calendar(view) {
     app.querySelector("[data-mprev]").onclick = () => { calMonth = new Date(y, mo - 1, 1); calendar(); };
     app.querySelector("[data-mnext]").onclick = () => { calMonth = new Date(y, mo + 1, 1); calendar(); };
     const showDay = (k) => {
-      const e = map[k], when = new Date(k).toLocaleDateString(L("en-GB", "pt-BR"), { weekday: "long", day: "numeric", month: "long" });
+      const e = map[k], when = new Date(k).toLocaleDateString(L("en-US", "pt-BR"), { weekday: "long", day: "numeric", month: "long" });
       // grouped by kind, one clean row per item (owner: the "Spoke: … / Listened: …" list was hard to read)
       const tag = (on, t) => (on ? `<span class="caltag">${t}</span>` : "");
       const sec = (title, rows) => (rows ? `<div class="calsec"><span class="calsech">${title}</span>${rows}</div>` : "");
@@ -2428,7 +2428,7 @@ function stepRecord(day, idx, step) {
     const pt = S.pendingTake, box = document.createElement("div");
     box.className = "card accent pendingtake";
     box.innerHTML = `<b>${L("Your last recording wasn't checked yet", "Sua última gravação ainda não foi verificada")}</b>
-      <span class="small">${L(`Recorded at ${new Date(pt.at).toLocaleTimeString(L("en-GB", "pt-BR"), { hour: "2-digit", minute: "2-digit" })}${pt.secs ? ` · ${fmtTime(pt.secs)}` : ""}. The phone closed the screen before the check finished.`, `Gravada às ${new Date(pt.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}${pt.secs ? ` · ${fmtTime(pt.secs)}` : ""}. O celular fechou a tela antes de terminar a verificação.`)}</span>
+      <span class="small">${L(`Recorded at ${new Date(pt.at).toLocaleTimeString(L("en-US", "pt-BR"), { hour: "2-digit", minute: "2-digit" })}${pt.secs ? ` · ${fmtTime(pt.secs)}` : ""}. The phone closed the screen before the check finished.`, `Gravada às ${new Date(pt.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}${pt.secs ? ` · ${fmtTime(pt.secs)}` : ""}. O celular fechou a tela antes de terminar a verificação.`)}</span>
       <div class="btnrow"><button class="btn primary" data-ptgo>${L("Check it now", "Verificar agora")}</button><button class="btn ghost" data-ptno style="background:#fff">${L("Discard", "Descartar")}</button></div>`;
     q("[data-recbox]").before(box);
     box.querySelector("[data-ptno]").onclick = () => { delete S.pendingTake; persist(); delClip("pending-take"); box.remove(); };
@@ -2754,7 +2754,7 @@ function certificate() {
       <p class="muted">${L("This certifies that", "Certificamos que")}</p><h2 style="font-size:30px">${esc(name)}</h2>
       <p>${TRV ? L("completed 4 weeks of English-for-travel speaking practice: getting there, settling in, eating and shopping, and handling problems on the road.", "concluiu 4 semanas de prática de inglês para viagem: chegar, se instalar, comer e comprar, e resolver problemas no caminho.") : L("completed 4 weeks of leadership speaking practice: clear articulation, vocal variety, leader language and commanding the room.", "concluiu 4 semanas de prática de comunicação para líderes: articulação clara, variedade vocal, linguagem de líder e domínio da sala.")}</p>
       <div class="cmp" style="width:100%;text-align:left">${Object.keys(now).map((k) => `<div><span>${dimName(k)}</span><span><s>${day1[k]}</s><b class="${trend(now[k] - day1[k])}">${now[k]} / 5${trendMark(trend(now[k] - day1[k]))}</b></span></div>`).join("")}</div>
-      <p class="small muted">${L(`${Math.round(S.talkSeconds / 60)} minutes of speaking out loud`, `${Math.round(S.talkSeconds / 60)} minutos falando em voz alta`)} · ${L("Rank", "Nível")}: ${esc(rankNow())} · ${new Date().toLocaleDateString(L("en-GB", "pt-BR"), { day: "numeric", month: "long", year: "numeric" })}</p>
+      <p class="small muted">${L(`${Math.round(S.talkSeconds / 60)} minutes of speaking out loud`, `${Math.round(S.talkSeconds / 60)} minutos falando em voz alta`)} · ${L("Rank", "Nível")}: ${esc(rankNow())} · ${new Date().toLocaleDateString(L("en-US", "pt-BR"), { day: "numeric", month: "long", year: "numeric" })}</p>
     </div>
     <button class="btn primary block" data-print>${L("Print or save as PDF", "Imprimir ou salvar em PDF")}</button>
     <a class="btn ghost block" href="#/progress">${L("Back to progress", "Voltar para o progresso")}</a>`, { tab: "progress" });
@@ -3314,8 +3314,8 @@ function pastHTML(me) {
 }
 // Tap a medal: the weeks it was won (Monday to Sunday), with the points; the other medals are listed below.
 function openMedals(medals, first) {
-  const range = (w) => { const a = new Date(w + "T12:00:00"), b = new Date(a); b.setDate(a.getDate() + 6); const f = (d, o) => d.toLocaleDateString(L("en-GB", "pt-BR"), o);
-    return a.getMonth() === b.getMonth() ? `${f(a, { day: "numeric" })}–${f(b, { day: "numeric", month: "short", year: "numeric" })}` : `${f(a, { day: "numeric", month: "short" })} – ${f(b, { day: "numeric", month: "short", year: "numeric" })}`; };
+  const range = (w) => { const a = new Date(w + "T12:00:00"), b = new Date(a); b.setDate(a.getDate() + 6); const f = (d, o) => d.toLocaleDateString(L("en-US", "pt-BR"), o);
+    return a.getMonth() === b.getMonth() ? (isPT() ? `${f(a, { day: "numeric" })}–${f(b, { day: "numeric", month: "short", year: "numeric" })}` : `${f(a, { day: "numeric", month: "short" })}–${b.getDate()}, ${b.getFullYear()}`) : `${f(a, { day: "numeric", month: "short" })} – ${f(b, { day: "numeric", month: "short", year: "numeric" })}`; };
   const ord = [first, ...[1, 2, 3].filter((r) => r !== first)];
   const rows = ord.flatMap((r) => medals.filter((m) => m.rank === r).sort((x, y) => y.week.localeCompare(x.week)));
   openSheet(L("Your medals", "Suas medalhas"), rows.length
@@ -3476,7 +3476,7 @@ function takeDetails(day, r, label, idx) {
   const missed = script ? [] : [...new Set(m.missed || [])];
   const metric = (name, val, unit) => `<div class="metric"><span>${name}</span><b>${val}</b><span>${unit}</span></div>`;
   openSheet(`${label} · ${dayLabel(dayDef(day))}`, `
-    <div><b style="font-family:var(--head);font-size:26px">${esc(headline)}</b>${r.at ? `<span class="small muted" style="display:block">${new Date(r.at).toLocaleDateString(L("en-GB", "pt-BR"), { day: "numeric", month: "long" })}</span>` : ""}</div>
+    <div><b style="font-family:var(--head);font-size:26px">${esc(headline)}</b>${r.at ? `<span class="small muted" style="display:block">${new Date(r.at).toLocaleDateString(L("en-US", "pt-BR"), { day: "numeric", month: "long" })}</span>` : ""}</div>
     <div class="metrics">${metric(L("Pace", "Ritmo"), m.wpm || "–", L("words per minute", "palavras por minuto"))}${metric(L("Fillers", "Vícios de linguagem"), m.fillersPerMin != null ? num(m.fillersPerMin) : "–", L("per minute", "por minuto"))}${metric(L("Speaking", "Falando"), m.speakSeconds ? Math.round(m.speakSeconds) + " s" : "–", L("time", "tempo"))}</div>
     ${vm || m.power != null ? `<div class="metrics">${vm ? metric(L("Melody", "Melodia"), vm.melody, L("semitones", "semitons")) + metric(L("Pitch at the end", "Tom no final"), vm.falling + "%", L("of sentences went down", "das frases desceram")) : ""}${m.power != null ? metric(L("Power language", "Linguagem de poder"), m.power, L("score", "nota")) : ""}</div>` : ""}
     <div class="card outline"><p class="small" style="margin:0"><b>${L("Well done:", "Muito bem:")}</b> ${esc(c.strength)}</p><p class="small" style="margin:6px 0 0"><b>${L("One fix:", "Um ajuste:")}</b> ${esc(c.fix)}</p></div>
@@ -3655,7 +3655,7 @@ function settings() {
       <button class="srow slink" type="button" data-faq><span class="st">${L("Questions and answers", "Perguntas frequentes")}</span><span class="chev" aria-hidden="true">›</span></button>
       <button class="srow slink" type="button" data-diag><span class="stxt"><span class="st">${L("Diagnostics for support", "Diagnóstico para o suporte")}</span><span class="ss">${L("If something went wrong, copy it and send it to us", "Se algo deu errado, copie e envie para nós")}</span></span><span class="chev" aria-hidden="true">›</span></button>
       <a class="srow slink" href="mailto:${esc(SELLER.email)}?subject=${encodeURIComponent("Speak Like a Leader")}"><span class="stxt"><span class="st">${L("Write to us", "Fale conosco")}</span><span class="ss">${esc(SELLER.email)}</span></span><span class="chev" aria-hidden="true">›</span></a>`,
-      `<p class="sfoot">${L("We usually answer within one working day.", "Costumamos responder em até um dia útil.")}</p>`)}
+      `<p class="sfoot">${L("We usually answer within one business day.", "Costumamos responder em até um dia útil.")}</p>`)}
     ${group(L("About", "Sobre"), `
       <a class="srow slink" href="#/privacy"><span class="st">${L("Privacy and AI voices", "Privacidade e vozes de IA")}</span><span class="chev" aria-hidden="true">›</span></a>
       <a class="srow slink" href="#/terms"><span class="st">${L("Terms of sale", "Termos de venda")}</span><span class="chev" aria-hidden="true">›</span></a>`)}`, { tab: "settings" });
@@ -3806,6 +3806,7 @@ function rankGroup(group, row, sw) {
 const pushCan = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const pushOK = () => pushCan() && !(isIOS() && !isInstalled()); // iPhone: only from the Home Screen app
 const REM_TIMES = Array.from({ length: 34 }, (_, i) => { const m = 6 * 60 + i * 30; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`; }); // 06:00 … 22:30
+const clock = (t) => { if (isPT()) return t; const [h, m] = t.split(":"); return `${h % 12 || 12}:${m} ${h < 12 ? "AM" : "PM"}`; }; // "19:00" → "7:00 PM" in English
 const accountOK = () => !!S.account?.sk && !S.account?.lost && syncOn();
 // earlier versions kept one channel ("push" or "email")
 function remNow() {
@@ -3829,7 +3830,7 @@ function remNote() {
   const r = S.reminder;
   if (!r?.auto || S.remNoted || !accountOK() || !r.on) return "";
   return `<div class="card reminvite"><div class="remhead"><span class="remico">${I.bell}</span><div class="stack" style="gap:2px"><b>${L("Daily reminder is on", "Lembrete diário ligado")}</b>
-    <span class="small muted"><span data-remnotetxt>${L(`We'll email you at ${r.time} on days you haven't practiced yet.`, `Enviamos um e-mail às ${r.time} nos dias em que você ainda não treinou.`)}</span> <a href="#/settings" data-remgo>${L("Change", "Mudar")}</a></span></div></div>
+    <span class="small muted"><span data-remnotetxt>${L(`We'll email you at ${clock(r.time)} on days you haven't practiced yet.`, `Enviamos um e-mail às ${r.time} nos dias em que você ainda não treinou.`)}</span> <a href="#/settings" data-remgo>${L("Change", "Mudar")}</a></span></div></div>
     <div class="row" style="gap:8px">${pushOK() && !r.push ? `<button class="btn primary small" type="button" data-remphone>${I.bell} ${L("Also on this phone", "Também neste celular")}</button>` : ""}
     <button class="btn ghost small" type="button" data-remok>OK</button></div></div>`;
 }
@@ -3843,7 +3844,7 @@ function wireRemNote(root) {
     ph.disabled = true; ph.innerHTML = `<span class="spinner"></span> ${L("Turning on…", "Ligando…")}`;
     const r = await remSave({ ...remNow(), on: true, push: true });
     const t = card.querySelector("[data-remnotetxt]");
-    if (r.ok) { done(); ph.remove(); t.textContent = L(`Done: a notification on this phone and an email at ${remNow().time}.`, `Pronto: uma notificação neste celular e um e-mail às ${remNow().time}.`); }
+    if (r.ok) { done(); ph.remove(); t.textContent = L(`Done: a notification on this phone and an email at ${clock(remNow().time)}.`, `Pronto: uma notificação neste celular e um e-mail às ${remNow().time}.`); }
     else { ph.disabled = false; ph.innerHTML = `${I.bell} ${L("Also on this phone", "Também neste celular")}`; t.textContent = REM_ERR()[r.error] || REM_ERR().server; }
   };
 }
@@ -3876,7 +3877,7 @@ function reminderGroup(group, row, sw) {
   return `<span id="reminder"></span>` + group(L("Daily reminder", "Lembrete diário"), `
     ${row(L("Remind me to practice", "Me lembrar de treinar"), L("Only on days you haven't practiced yet", "Só nos dias em que você ainda não treinou"), sw("data-remon", r.on, L("Remind me to practice", "Me lembrar de treinar")))}
     <div data-remrows ${r.on ? "" : "hidden"}>
-      <label class="srow sfield"><span class="stxt"><span class="st">${L("Time", "Horário")}</span><span class="ss">${esc(tzLabel())}</span></span><select data-remtime>${REM_TIMES.map((t) => `<option ${t === r.time ? "selected" : ""}>${t}</option>`).join("")}</select></label>
+      <label class="srow sfield"><span class="stxt"><span class="st">${L("Time", "Horário")}</span><span class="ss">${esc(tzLabel())}</span></span><select data-remtime>${REM_TIMES.map((t) => `<option value="${t}" ${t === r.time ? "selected" : ""}>${clock(t)}</option>`).join("")}</select></label>
       ${row(L("On this phone", "Neste celular"), pushSub, pushOK() ? sw("data-rempush", r.push, L("On this phone", "Neste celular")) : "")}
       ${row(L("By email", "Por e-mail"), esc(S.account?.email || ""), sw("data-rememail", r.email, L("By email", "Por e-mail")))}
       <button class="srow sbtn" type="button" data-remtest>${L("Send a test now", "Enviar um teste agora")}</button>
@@ -3936,7 +3937,7 @@ function wireReminder(q) {
     if (r.error) { if (r.error === "denied") blocked(); else say(REM_ERR()[r.error] || REM_ERR().server, true); sync(); return; }
     S.remNoted ||= Date.now();
     sync();
-    say(next.on ? okText || L(`Reminder set for ${next.time}.`, `Lembrete marcado para ${next.time}.`) : L("Reminder off.", "Lembrete desligado."));
+    say(next.on ? okText || L(`Reminder set for ${clock(next.time)}.`, `Lembrete marcado para ${next.time}.`) : L("Reminder off.", "Lembrete desligado."));
   }
   on.onchange = () => { const r = remNow(); go({ ...r, on: on.checked, email: on.checked && !r.push ? true : r.email }); };
   time.onchange = () => go({ ...remNow(), on: true, time: time.value });
@@ -3949,7 +3950,7 @@ function wireReminder(q) {
     const j = await reminderLast(); const p = j?.push;
     if (!p || Date.parse(p.at) < lastTest - 2000) return; // not sent yet
     lastTest = 0;
-    const at = new Date(p.at).toLocaleTimeString(isPT() ? "pt-BR" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const at = new Date(p.at).toLocaleTimeString(isPT() ? "pt-BR" : "en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     if (p.ok) return say(L(`Phone notification handed to ${/apple/.test(p.host || "") ? "Apple" : "the phone's push service"} at ${at}. Didn't see it? Check Notification Center (swipe down from the top) and that no Focus is on. Still nothing? <button type="button" class="linkbtn" data-remfresh>Set up this phone again ›</button>`, `Notificação entregue ${/apple/.test(p.host || "") ? "à Apple" : "ao serviço do celular"} às ${at}. Não viu? Confira a Central de Notificações (deslize do topo para baixo) e se não há um Foco ligado. Ainda nada? <button type="button" class="linkbtn" data-remfresh>Configurar este celular de novo ›</button>`)), wireFresh();
     say(L(`The phone notification was refused (${esc(String(p.status || ""))} ${esc(p.detail || "")}). <button type="button" class="linkbtn" data-remfresh>Set up this phone again ›</button>`, `A notificação foi recusada (${esc(String(p.status || ""))} ${esc(p.detail || "")}). <button type="button" class="linkbtn" data-remfresh>Configurar este celular de novo ›</button>`), true);
     wireFresh();

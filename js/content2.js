@@ -15,7 +15,7 @@ export const TEXTS = {
 export const DECKS = {
   BUZZER: ["Your team's biggest challenge", "A tool you use every day", "Your last project", "The best manager you've had", "A mistake you learned from", "How to improve meetings", "Your city for a visitor", "A trend in your industry", "Your goal this year"],
   PREP: ["Should we work from home on Fridays?", "Should we raise our prices?", "What's the best tool your team uses?", "What's the most important skill for your job?", "Should meetings have no laptops?", "What should your company stop doing?", "Should we hire or outsource?", "Is AI good or bad for your team?"],
-  OPENER: ["Weekly team meeting: decide holiday coverage, 20 minutes", "Client kick-off: agree the project scope, 45 minutes", "Monthly review: approve the budget, 30 minutes", "Project retro: choose two improvements, 25 minutes"],
+  OPENER: ["Weekly team meeting: decide holiday coverage, 20 minutes", "Client kickoff: agree the project scope, 45 minutes", "Monthly review: approve the budget, 30 minutes", "Project retro: choose two improvements, 25 minutes"],
   HOTSEAT: ["Why is your project two weeks late?", "Why should we approve your budget request?", "I'm not convinced by your numbers.", "What's the biggest risk in your plan?", "A client complained about your team. What happened?", "What would you do differently next time?", "Give me one reason not to cancel this project.", "Can you give me an exact date?", "Your team seems tired. Is everything okay?"],
   SAYNO: ["Can you take on the new client project too? We need it by Friday.", "Can you join every steering meeting from now on?", "Can your team deliver the report two weeks earlier?"],
   QA: ["How much will this cost?", "What happens if we do nothing?", "Who will own this?", "Why now, and not next year?"],
@@ -72,7 +72,7 @@ export const WEEKS234 = [
       { type: "learn", title: "Two kinds of pause", title_pt: "Dois tipos de pausa", cards: [
         "A hesitation pause happens in the middle of a phrase, while you search for a word: “We need to… uh… improve the…”. It sounds unsure.",
         "A power pause happens on purpose, before or after something important: “We need one thing. [pause] Speed.” It sounds confident, and your listener uses it to think.",
-        "Many professionals carry the fillers of their first language into English, like “né”, “pues” or “euh”. Fillers feel like they hide the silence. They don't: they show it. Silence is your microphone.",
+        "Many professionals carry the fillers of their first language into English, like “né,” “pues” or “euh.” Fillers feel like they hide the silence. They don't: they show it. Silence is your microphone.",
         "When you need time, use a Thinking Chunk instead of a filler: “Good question. Here's how I see it.” · “Let me think about that for a second.” · “There are two parts to this.”"
       ], cards_pt: [
         "A pausa de hesitação acontece no meio de uma frase, enquanto você procura uma palavra: “We need to… uh… improve the…”. Soa inseguro.",
@@ -93,10 +93,10 @@ export const WEEKS234 = [
     summary: "Loud enough to be followed. Strong to the last word.", summary_pt: "Alto o bastante para ser acompanhado. Forte até a última palavra.",
     prompt: { text: "Open a meeting: welcome people, say the purpose, list the topics, and start. Aim for about 60 seconds.", text_pt: "Abra uma reunião: dê as boas-vindas, diga o objetivo, liste os tópicos e comece. Tente falar cerca de 60 segundos.", starter: "Good morning, everyone. Let's begin.",
       frame: ["Welcome", "Purpose", "Topics and time"], frame_pt: ["Boas-vindas", "Objetivo", "Tópicos e tempo"],
-      suggestions: ["Weekly team meeting", "Client kick-off meeting", "Project review"], suggestions_pt: ["Reunião semanal da equipe", "Reunião de kick-off com o cliente", "Revisão de projeto"],
+      suggestions: ["Weekly team meeting", "Client kickoff meeting", "Project review"], suggestions_pt: ["Reunião semanal da equipe", "Reunião de kick-off com o cliente", "Revisão de projeto"],
       examples: ex(
         "Good morning, everyone, and thanks for being here. The purpose of today's meeting is to [purpose|choose our new supplier]. We have [number|three] topics and [number|thirty] minutes. First, [topic one|the costs]. Second, [topic two|the risks]. And finally, [topic three|the timeline]. At the end, I want us to leave with [decision or outcome|one clear decision]. Let's begin.",
-        "Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on [scope|the project scope], meet the team, and plan the next [number|six] weeks. We have one hour. I'll start with the goals, then [name|Maria] will present the timeline, and we'll finish with questions. Let's begin.",
+        "Good afternoon, and welcome. Thank you for joining this kickoff. Today, we want to agree on [scope|the project scope], meet the team, and plan the next [number|six] weeks. We have one hour. I'll start with the goals, then [name|Maria] will present the timeline, and we'll finish with questions. Let's begin.",
         "Hi everyone, thanks for joining. This is our [monthly|monthly] review of [project|the website project]. Three topics today: results, risks and next steps. We have thirty minutes, so I'll keep my part short. The key decision today is [decision|the launch date]. Let's begin.") },
     steps: [
       { type: "record", role: "cold", mode: "free", seconds: 120, target: 60, title: "First Take", title_pt: "Primeira tentativa (sem ensaio)" },
@@ -207,7 +207,7 @@ export const WEEKS234 = [
   // ======================= WEEK 3 · LEADER LANGUAGE =======================
   { day: 13, week: 3, label: "Day 11", title: "Thanks, Not Sorry", focus: "sorry", minutes: 17, title_pt: "Agradeça, não peça desculpas",
     summary: "Replace shrinking apologies with gratitude. Apologize properly when it's real.", summary_pt: "Troque os pedidos de desculpa que diminuem você por gratidão. Peça desculpas de verdade quando o erro for real.",
-    prompt: { text: "You arrive 5 minutes late to a client meeting. Open the meeting without a shrinking “sorry”. Aim for about 45–60 seconds.", text_pt: "Você chega 5 minutos atrasado a uma reunião com um cliente. Abra a reunião sem um “sorry” que diminui você. Tente falar de 45 a 60 segundos.", starter: "Thanks for waiting, everyone.",
+    prompt: { text: "You arrive 5 minutes late to a client meeting. Open the meeting without a shrinking “sorry.” Aim for about 45–60 seconds.", text_pt: "Você chega 5 minutos atrasado a uma reunião com um cliente. Abra a reunião sem um “sorry” que diminui você. Tente falar de 45 a 60 segundos.", starter: "Thanks for waiting, everyone.",
       frame: ["Thanks", "Purpose", "First topic"], frame_pt: ["Agradecimento", "Objetivo", "Primeiro tópico"],
       suggestions: ["Traffic, 5 minutes late", "Your previous meeting ran over", "Tech problem on a video call"], suggestions_pt: ["Trânsito, 5 minutos de atraso", "Sua reunião anterior atrasou", "Problema técnico numa videochamada"],
       examples: ex(
@@ -305,7 +305,7 @@ export const WEEKS234 = [
     prompt: { text: "Answer the question on your card with PREP: Point, Reason, Example, Point. 15 seconds to think, then about 60 seconds.", text_pt: "Responda à pergunta do seu cartão com PREP: Ponto, Motivo, Exemplo, Ponto. 15 segundos para pensar, depois cerca de 60 segundos.", starter: "My view is ___, because ___.",
       frame: ["Point", "Reason · Example", "Point again"], frame_pt: ["Ponto", "Motivo · Exemplo", "Ponto de novo"], suggestions: [], cards: "PREP" },
     steps: [
-      { type: "learn", title: "Three frames to memorise", title_pt: "Três estruturas para memorizar", cards: [
+      { type: "learn", title: "Three frames to memorize", title_pt: "Três estruturas para memorizar", cards: [
         "Why do people get lost? Usually not your English: the order. In business English, the point comes first.",
         "BLUF (Bottom Line Up Front): conclusion, then detail. “The short answer is… Here's the detail.”",
         "PREP: Point, Reason, Example, Point. “My view is… because… For example… So…”",

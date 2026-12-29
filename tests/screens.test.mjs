@@ -43,4 +43,30 @@ export const tests = {
     await p.page.selectOption("[data-model]", { index: 0 }); await p.page.waitForTimeout(400);
     same(await p.page.locator("[data-dl]").count(), 1, "download buttons after choosing another model");
   },
+
+  "dates and times are American in English, unchanged in Portuguese": async ({ newPhone }) => {
+    const now = new Date(), us = now.toLocaleDateString("en-US", { month: "long", day: "numeric" });
+    for (const lang of ["en", "pt"]) {
+      const p = await newPhone(), en = lang === "en";
+      await p.start({ profile: profile({ lang }), days: doneDays(3), account: { sk: "k", email: "a@example.com", id: "a" }, reminder: { on: true, time: "19:00", email: true } });
+      await p.open("#/");
+      const date = await p.page.locator(".hdate").innerText();
+      same(date.toLowerCase().includes(us.toLowerCase()), en, `"${us}" in the ${lang} date "${date}"`);
+      await p.open("#/settings");
+      const time = p.page.locator("[data-remtime]");
+      same(await time.inputValue(), "19:00", "the saved reminder time");
+      same((await time.locator("option:checked").innerText()).trim(), en ? "7:00 PM" : "19:00", `the ${lang} reminder time`);
+      same((await time.locator("option").first().innerText()).trim(), en ? "6:00 AM" : "06:00", `the first ${lang} time`);
+      await p.open("#/studio/s/jobs-stanford");
+      check((await p.page.locator("main").innerText()).includes(en ? "June 12, 2005" : "12 de junho de 2005"), `the ${lang} speech date`);
+    }
+  },
+
+  "a reading counts kickoff however the speech model writes it": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: {} });
+    const r = await p.page.evaluate(async () => { const { align, catLabel } = await import("/js/score.js");
+      return [align("Thank you for joining this kickoff.", "Thank you for joining this kick-off.").match, align("the kickoff", "the kickoff").match, catLabel("Minimiser")]; });
+    same(r, [100, 100, "Minimizer"], "kickoff scores and the old label");
+  },
 };
