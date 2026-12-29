@@ -1725,7 +1725,7 @@ function calendar(view) {
   for (let d = 1; d <= days; d++) {
     const k = new Date(y, mo, d).toDateString(), e = map[k];
     const cls = [e?.spoke.length ? "did" : e?.listened.length ? "listened" : "", k === now.toDateString() ? "today" : "", k === calSel ? "sel" : ""].join(" ");
-    cells.push(`<button class="${cls}" data-date="${k}" aria-label="${L(k, new Date(y, mo, d).toLocaleDateString("pt-BR", { day: "numeric", month: "long" }))}${e ? L(": practiced", ": praticou") : ""}">${d}</button>`);
+    cells.push(`<button class="${cls}" data-date="${k}" aria-label="${new Date(y, mo, d).toLocaleDateString(L("en-US", "pt-BR"), { day: "numeric", month: "long" })}${e ? L(": practiced", ": praticou") : ""}">${d}</button>`);
   }
   const monthCount = Object.keys(map).filter((k) => { const t = new Date(k); return t.getFullYear() === y && t.getMonth() === mo; }).length;
   shell(`<div class="pagehead"><h1 style="font-size:28px;padding-top:6px">${calView === "month" ? L("Calendar", "Calendário") : L("Course map", "Mapa do curso")}</h1></div>

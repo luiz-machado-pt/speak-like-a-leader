@@ -29,7 +29,9 @@ stops when the phone asks for less motion.
 - Menu color (Settings → Appearance) themes the app via `--hl` / `--menu-bg`.
 - **American English** everywhere (owner): practice (never "practise"), analyze, color, center, canceled, license,
   in the app, emails, notifications and course pages. Also dates ("December 29, 2026"), times ("7:00 PM"), commas and periods
-  inside closing quotation marks, and American words: period (not "full stop"), agree on a plan (not "agree the plan"), kickoff.
+  inside closing quotation marks, and American words: period (not "full stop"), agree on a plan (not "agree the plan"), kickoff,
+  resume (not "CV"), vacation (not "holiday" for time off), schedule (not "rota"). Text in other languages, exact quotes, tongue twisters
+  and official names stay as they are.
   `node tools/release-check.mjs` stops British spelling. Changing a spoken sentence means recording it again (Adam and Matilda),
   except when only the spelling changes and it sounds the same ("licences" → "licenses"): copy the recording to the new name.
 - **Comparisons are color-coded** (owner): better in green, worse in red, the same in yellow (`trend(gain)` + `trendMark`,

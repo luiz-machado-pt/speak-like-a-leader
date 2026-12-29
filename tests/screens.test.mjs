@@ -57,6 +57,9 @@ export const tests = {
       same(await time.inputValue(), "19:00", "the saved reminder time");
       same((await time.locator("option:checked").innerText()).trim(), en ? "7:00 PM" : "19:00", `the ${lang} reminder time`);
       same((await time.locator("option").first().innerText()).trim(), en ? "6:00 AM" : "06:00", `the first ${lang} time`);
+      await p.open("#/calendar");
+      const label = await p.page.locator(".cal .today").getAttribute("aria-label");
+      check(label.startsWith(en ? us : now.toLocaleDateString("pt-BR", { month: "long", day: "numeric" })), `the ${lang} calendar day label "${label}"`);
       await p.open("#/studio/s/jobs-stanford");
       check((await p.page.locator("main").innerText()).includes(en ? "June 12, 2005" : "12 de junho de 2005"), `the ${lang} speech date`);
     }

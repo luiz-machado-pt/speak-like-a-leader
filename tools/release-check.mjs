@@ -30,6 +30,7 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".js"))) {
 const BRITISH = new RegExp("\\b(" + ["(?:colo|favo|hono|labo|neighbo|humo|flavo|behavio)ur\\w*", "(?:cent|theat|fib)res?", "programmes?", "practis\\w+", "licences?", "defence",
   "(?:analy|paraly)s(?:e|ed|ing)", "(?:organ|reorgan|real|recogn|memor|minim|maxim|summar|priorit|apolog|emphas|personal|final|util|optim|custom|special)is(?:e|ed|es|er|ing|ation)",
   "(?:travel|cancel|label|model)l(?:ed|ing|er)", "enrolment", "fulfil", "skilful", "cheques?", "whilst", "amongst", "learnt", "spelt", "fortnight", "kick-off", "full stops?",
+  "CVs?", "rotas?", "payslips?", "board packs?", "set-up", "agree the",
   "\\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December)"].join("|") + ")\\b", "i");
 const texts = [];
 const walk = (v, k = "") => { // Portuguese fields end in _pt
