@@ -313,11 +313,11 @@ export const EXAMPLE_FILLS = {
      "forty"
     ],
     [
-     "stock ordering",
+     "inventory ordering",
      "twelve",
      "two days",
      "five",
-     "the daily stock count",
+     "the daily inventory count",
      "thirty",
      "forty",
      "sixty"
@@ -365,9 +365,9 @@ export const EXAMPLE_FILLS = {
      "the summer season"
     ],
     [
-     "a stock management tool",
+     "an inventory management tool",
      "ten",
-     "counting stock by hand",
+     "counting inventory by hand",
      "this tool",
      "five thousand euros",
      "six",
@@ -1197,7 +1197,7 @@ export const EXAMPLE_FILLS = {
      "the way we plan our routes"
     ],
     [
-     "online shops",
+     "online stores",
      "deliver their orders",
      "grow without stress",
      "route planning",
@@ -1221,7 +1221,7 @@ export const EXAMPLE_FILLS = {
     [
      "delivery service",
      "our carriers",
-     "stopped a stock error before it delayed your orders",
+     "stopped an inventory error before it delayed your orders",
      "live tracking for every delivery"
     ],
     [

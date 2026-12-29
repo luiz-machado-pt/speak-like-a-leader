@@ -274,7 +274,7 @@ I want to share a quick win. For months, our **table booking** was failing every
 
 **3. A process you improved**
 
-I want to share a quick win. We redesigned our **stock ordering** process. It had **twelve** steps, and it took **two days** to finish. We mapped every step, removed **five** steps, and automated **the daily stock count**. We also trained **thirty** colleagues. The result: we now save **forty** hours every month, and errors dropped by **sixty** percent.
+I want to share a quick win. We redesigned our **inventory ordering** process. It had **twelve** steps, and it took **two days** to finish. We mapped every step, removed **five** steps, and automated **the daily inventory count**. We also trained **thirty** colleagues. The result: we now save **forty** hours every month, and errors dropped by **sixty** percent.
 
 ## Day 7
 
@@ -312,7 +312,7 @@ My recommendation is to hire one more **sous chef** next quarter. There are two 
 
 **2. Buy a new tool**
 
-My recommendation is to buy **a stock management tool**. Today, we spend about **ten** hours a week on **counting stock by hand**. With **this tool**, we can automate most of it. The cost is **five thousand euros** per year, and we save that in **six** months. I suggest a pilot with **the main kitchen** in **April**.
+My recommendation is to buy **an inventory management tool**. Today, we spend about **ten** hours a week on **counting inventory by hand**. With **this tool**, we can automate most of it. The cost is **five thousand euros** per year, and we save that in **six** months. I suggest a pilot with **the main kitchen** in **April**.
 
 **3. Change a process**
 
@@ -1080,7 +1080,7 @@ Hi everyone, I'm Alex Morgan, and I'm joining the team as Operations Manager. Le
 
 **3. Introduce yourself at a networking event**
 
-Hi, nice to meet you. I'm Alex Morgan, and I work as Operations Manager at Brightline. In simple words, we help **online shops** to **deliver their orders**, so they can **grow without stress**. My part of the job is **route planning**, and I lead a team of **six** people. This year has been busy, but I'm proud of one thing in particular: we **opened our new warehouse**. It changed the way **our drivers** work every day. Next year, we want to focus on **making deliveries faster**. And you? What are you working on at the moment, and what is your biggest challenge this year?
+Hi, nice to meet you. I'm Alex Morgan, and I work as Operations Manager at Brightline. In simple words, we help **online stores** to **deliver their orders**, so they can **grow without stress**. My part of the job is **route planning**, and I lead a team of **six** people. This year has been busy, but I'm proud of one thing in particular: we **opened our new warehouse**. It changed the way **our drivers** work every day. Next year, we want to focus on **making deliveries faster**. And you? What are you working on at the moment, and what is your biggest challenge this year?
 
 ## Day 2
 
@@ -1090,7 +1090,7 @@ In simple words, my job is to keep **our warehouse** running, every day, without
 
 **2. Explain it to a client**
 
-Let me explain what I do for you. My job is to make sure your **delivery service** works every day. My team works with **our carriers** to find and fix problems before you see them. For example, last month we **stopped a stock error before it delayed your orders**. We also plan improvements: right now we are working on **live tracking for every delivery**. That matters because your teams can focus on their customers, not on technology. If something goes wrong, you call me, and I take ownership until it's solved.
+Let me explain what I do for you. My job is to make sure your **delivery service** works every day. My team works with **our carriers** to find and fix problems before you see them. For example, last month we **stopped an inventory error before it delayed your orders**. We also plan improvements: right now we are working on **live tracking for every delivery**. That matters because your teams can focus on their customers, not on technology. If something goes wrong, you call me, and I take ownership until it's solved.
 
 **3. Explain it to someone outside your industry**
 
