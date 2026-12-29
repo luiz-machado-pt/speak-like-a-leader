@@ -39,13 +39,13 @@ const walk = (v, k = "") => { // Portuguese fields end in _pt
 const root = new URL("../", import.meta.url);
 for (const f of ["content", "content2", "studio", "industries", "examples"]) walk({ ...(await import(new URL(`js/${f}.js`, root))) });
 texts.push(...(await import("./sentences.mjs")).allSentences());
-for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".js"))) for (const m of fs.readFileSync(path.join(dir, f), "utf8").matchAll(/\bL\(\s*("(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)/g)) texts.push(m[1]);
+for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".js"))) for (const m of fs.readFileSync(path.join(dir, f), "utf8").matchAll(/\bL\(\s*("(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)/g)) texts.push(m[1].slice(1, -1).replace(/\\(["'`\\])/g, "$1")); // the text as shown: no quotes around it, no escapes
 texts.push(...fs.readFileSync(new URL("leader/en/index.html", root), "utf8").replace(/<(style|script)[\s\S]*?<\/\1>/g, " ").split(/<[^>]*>/));
 // A justified exception (owner), such as a lesson that teaches how a 12-hour time sounds: the exact text and the reason, in the JSON file.
 const EXCEPTIONS = JSON.parse(fs.readFileSync(new URL("tools/language-exceptions.json", root), "utf8"));
 for (const x of EXCEPTIONS) if (!x.text?.trim() || !x.reason?.trim()) { bad++; console.log(`LANGUAGE EXCEPTION without a text or a reason: ${JSON.stringify(x)}`); }
 const okTexts = new Set(EXCEPTIONS.filter((x) => x.reason?.trim()).map((x) => x.text?.trim()));
-const allowed = (t) => okTexts.has(t.trim().replace(/^["`]|["`]$/g, "")); // L() texts still carry their quotes
+const allowed = (t) => okTexts.has(t.trim());
 for (const t of new Set(texts)) { const m = !allowed(t) && BRITISH.exec(t); if (m) { bad++; console.log(`BRITISH ENGLISH "${m[0]}": ${t.trim().slice(0, 120)}`); } }
 // Dates go day first ("29 December 2026"), times use 24 hours ("19:00") and units are metric (owner); "by March" or "May 2026" are fine.
 const DATES = /\b(?:January|February|March|April|May|June|July|August|September|October|November|December|(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?) \d{1,2}(?:st|nd|rd|th)?\b(?!:)|\b\d+ ?(?:lbs?|pounds|miles|mph|inches|ounces|gallons)\b|°F\b|\b20\d\d-\d\d-\d\d\b|\b\d{1,2}(?::\d{2})? ?(?:[AP]M|[ap]m|[ap]\.m\.)/;
