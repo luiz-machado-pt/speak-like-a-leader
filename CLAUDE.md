@@ -279,7 +279,9 @@ Same app, chosen per phone (`js/course.js`: `localStorage["sll.course"]`, `?cour
   "student ID", "dorm", "subway", "to go"; in English text, commas and periods go inside the closing quotation mark (“fifty-four dollars.”).
   The Portuguese text keeps Portuguese punctuation. Dates go day first ("29 Dec 2026") and measurements are metric ("twenty-five kilos", not pounds): owner.
   Written times use the 24-hour clock ("21:00", not "9:00 PM"): owner. It doesn't cover recorded audio or times spelled out to be said ("at four forty").
-  Exception: the Day 3 card "Numbers that change your gate" keeps "four forty is 4:40", because it teaches how to say a time.
+  Dates people see are never year first: "29 Dec 2026", not "2026-12-29" (owner). Dates in code, data and file names stay year first.
+  Exceptions to the language, date, time and unit rules are allowed when justified (owner); note the reason here. So far one:
+  the Day 3 card "Numbers that change your gate" keeps "four forty is 4:40", because it teaches how to say a time.
 - New step types: `roleplay` (the other person speaks in the second voice `el_sarah`, ElevenLabs default voice "Sarah";
   the learner answers once per question, scored against the example answer; a turn may name its own `who` and be a `surprise`)
   and `checkpoint` (Leader's Boss result; Round 2 is the read on Day 6 and a role-play on Days 12 and 18; `ear` sets the day's ear-review line).
