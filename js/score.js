@@ -62,6 +62,57 @@ export function align(scriptText, heardText) {
   return { match: n ? Math.round((dp[0][0] / n) * 100) : 0, missed, missedAt, scriptWords: a, heard };
 }
 
+// Were the words of a short drill line the right ones? (Melody, pace, pause, ending and emphasis drills: a right sound on a
+// wrong word is not a success, owner.) Fair to correct speech: the model writes what it hears, so a letter or word with the
+// same sound counts ("B" = "be"), and small unstressed words it often drops never count against the learner.
+const SOUNDS_SAME = [["b", "be", "bee"], ["our", "hour", "are"], ["one", "won"], ["two", "to", "too"], ["buy", "by", "bye"], ["meet", "meat"], ["them", "em"]];
+const CANON = Object.fromEntries(SOUNDS_SAME.flatMap((g) => g.map((w) => [w, g[0]])));
+const SMALL = new Set(["a", "an", "the", "of", "to", "in", "on", "at", "by", "and", "it"]);
+const PLACE = new Set(["of", "to", "in", "on", "at", "by"]); // small, but one said for another ("in Friday") is a mistake
+// added words that change the message. Others don't count: a stressed "say we" is often written "say why we"
+const TURNS = new Set(["not", "no", "never", "dont", "doesnt", "didnt", "wont", "cant", "cannot", "sorry", "maybe", "just", "probably"]);
+const SHORT_FORMS = { weare: "were", whatis: "whats", letus: "lets", itis: "its", didnot: "didnt", isnot: "isnt" }; // apostrophes are dropped below
+function lineWords(text) { // [{ w: how it compares, t: as written, small }]
+  let name = false; // inside a name the English model can't spell ("São Paulo"): never held against the learner
+  return String(text || "").replace(/[–—…]|\.{2,}/g, " ").split(/\s+/).flatMap((t) => {
+    const shown = t.replace(/^[^\p{L}\p{N}$€£]+|[^\p{L}\p{N}%]+$/gu, "");
+    if (/[^a-z\P{L}]/iu.test(shown)) return (name = true), [{ w: shown.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase(), t: shown, small: true }];
+    name = name && /^[A-Z]/.test(shown);
+    return words(t).map((w) => ({ w: w.replace(/'/g, ""), t: shown, small: name || SMALL.has(w) }));
+  });
+}
+function joinSplit(list, other) { // "time line" = "timeline", "we are" = "we're"
+  const has = new Set(other.map((x) => x.w)), out = [];
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i], b = list[i + 1], both = b && a.w + b.w, w = both && (has.has(both) ? both : has.has(SHORT_FORMS[both]) ? SHORT_FORMS[both] : null);
+    if (w) { out.push({ w, t: `${a.t} ${b.t}`, small: false }); i++; } else out.push(a);
+  }
+  return out;
+}
+export function lineCheck(target, heardText) {
+  const t0 = lineWords(target), h0 = lineWords(heardText), a = joinSplit(t0, h0), b = joinSplit(h0, t0);
+  const eq = (x, y) => (CANON[x.w] || x.w) === (CANON[y.w] || y.w), n = a.length, m = b.length;
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = eq(a[i], b[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  const diffs = []; // [{ want: the word on screen ("" = an added word), got: what was heard in its place ("" = nothing) }]
+  const text = (list) => list.map((x) => x.t).filter((t, k, all) => t !== all[k - 1]).join(" "); // "18%" is two words, written once
+  const gap = (want, got) => {
+    got = got.filter((x) => !FILLERS.includes(x.w));
+    if (!want.length) { const extra = got.filter((x) => TURNS.has(x.w) && !a.some((y) => eq(x, y)));
+      return extra.length ? diffs.push({ want: "", got: text(extra) }) : 0;
+    }
+    if (want.length === got.length) return want.forEach((x, k) => { if (!x.small || (PLACE.has(x.w) && PLACE.has(got[k].w) && !eq(x, got[k]))) diffs.push({ want: x.t, got: got[k].t }); });
+    if (want.some((x) => !x.small)) diffs.push({ want: text(want), got: text(got) });
+  };
+  let i = 0, j = 0, i0 = 0, j0 = 0;
+  while (i < n && j < m) {
+    if (eq(a[i], b[j])) { gap(a.slice(i0, i), b.slice(j0, j)); i0 = ++i; j0 = ++j; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
+  }
+  gap(a.slice(i0), b.slice(j0));
+  return { ok: !diffs.length, diffs };
+}
+
 const FILLERS = ["um", "uh", "erm", "er", "ah", "hmm", "ne", "né", "tipo", "entao", "então", "assim"];
 const FILLER_PHRASES = ["you know", "i mean", "kind of", "sort of"];
 const HEDGES = ["sorry", "just", "maybe", "i think", "kind of", "sort of", "i guess", "probably", "right?"];
