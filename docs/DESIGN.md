@@ -34,6 +34,9 @@ stops when the phone asks for less motion.
   and official names stay as they are.
 - **Dates day first, 24-hour times, metric units** (owner): "29 December 2026", "29 Dec 2026", "Tuesday 29 December", never "December 29"; 3/4/2026 means
   3 April, so write the month as a word. Written times: "19:00", never "7:00 PM"; spoken lines keep natural words ("by noon"). Kilos, not pounds; kilometers, meters, Celsius. Only dates, times and units are European: the English is American.
+  Also no year-first dates on screen ("2026-12-29"); code, data and file names keep them.
+- **Exceptions to the language, date, time and unit rules** (owner): allowed when there is a reason, for example a lesson that teaches how
+  "four forty" is written, 4:40. If the release check stops the text, add it to `tools/language-exceptions.json` as `{ "text", "reason" }`.
   `node tools/release-check.mjs` stops British spelling. Changing a spoken sentence means recording it again (Adam and Matilda),
   except when only the spelling changes and it sounds the same ("licences" → "licenses"): copy the recording to the new name.
 - **Comparisons are color-coded** (owner): better in green, worse in red, the same in yellow (`trend(gain)` + `trendMark`,

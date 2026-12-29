@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.8";
+export const APP_VERSION = "27.9";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -3640,7 +3640,8 @@ function settings() {
   if (q("[data-unlock]")) q("[data-unlock]").onchange = (e) => { S.profile.unlockAll = e.target.checked; persist(); };
   const download = (name, text, type) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); };
   const noKey = () => ({ ...S, account: undefined }); // the device key never goes into a file
-  const diagText = () => { let a = []; try { a = JSON.parse(localStorage.getItem(DIAG) || "[]"); } catch {} return a.join("\n") || L("(empty)", "(vazio)"); };
+  const diagText = () => { let a = []; try { a = JSON.parse(localStorage.getItem(DIAG) || "[]"); } catch {} // saved as "12-29 20:10:05" (UTC), shown day first: "29 Dec 20:10:05"
+    return a.join("\n").replace(/^(\d\d)-(\d\d) /gm, (_, m, d) => `${+d} ${"Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ")[m - 1]} `) || L("(empty)", "(vazio)"); };
   if (q("[data-report]")) q("[data-report]").onclick = () => download(`speak-leader-report-${new Date().toISOString().slice(0, 10)}.md`, exportReport(noKey()) + "\n\n## Diagnostics\n\n```\n" + diagText() + "\n```\n", "text/markdown");
   if (q("[data-diag]")) q("[data-diag]").onclick = () => openSheet(L("Diagnostics", "Diagnóstico"), `<p class="small muted">${L("What happened to recordings, scoring and sync on this phone. Copy it and send it to support.", "O que aconteceu com gravações, avaliação e sincronização neste celular. Copie e envie ao suporte.")}</p>
     <pre class="diaglog">${esc(diagText())}</pre><button class="btn primary block" type="button" data-diagcopy>${L("Copy", "Copiar")}</button>`, (sh) => {

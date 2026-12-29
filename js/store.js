@@ -57,7 +57,7 @@ export async function getClip(id) {
 
 export function exportReport(state) {
   const lines = [];
-  lines.push(`# Speak Like a Leader: test report`, ``, `Exported: ${new Date().toISOString()}`, `XP: ${state.xp} · Talk time: ${Math.round(state.talkSeconds / 60)} min`, ``);
+  lines.push(`# Speak Like a Leader: test report`, ``, `Exported: ${new Date().toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "UTC" })} UTC`, `XP: ${state.xp} · Talk time: ${Math.round(state.talkSeconds / 60)} min`, ``);
   lines.push(`## Results by day`);
   for (const [day, d] of Object.entries(state.days)) {
     lines.push(``, `### Day ${day}${d.done ? " (done)" : ""}`);
