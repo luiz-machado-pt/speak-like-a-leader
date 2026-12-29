@@ -36,7 +36,3 @@ Addresses: one landing page per course folder: speak.sharp-answers.com/leader (l
 American spelling). Each new folder goes into `LANDINGS` in sw.js. Also needed then: access codes tied to a course,
 one Hotmart product per course in the code service (today one `PRODUCT_ID`), and a landing button that opens the app
 on that course (e.g. `/?course=traveler#/start`). The main address can then show a small page listing the courses.
-
-## Matilda (Leader's female voice): one clip to listen to
-- All 2,633 of Leader's sentences are recorded. `tools/noisy-review.json` still lists one, "on time": the owner
-  listens to it, and it is recorded again only if it sounds wrong. The check often flags her clean vowel starts.
