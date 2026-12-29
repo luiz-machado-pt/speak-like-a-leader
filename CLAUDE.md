@@ -271,6 +271,9 @@ Same app, chosen per phone (`js/course.js`: `localStorage["sll.course"]`, `?cour
 - Content: `js/traveler.js` (Week 1 = Days 1–5 + Day 6 Checkpoint) and `js/traveler2.js` (Weeks 2–4, Checkpoints on Days 12 and 18,
   Day 24 Final Checkpoint: Mirror, Clean Read, the Travel Day role-play, then Leader's `final` result without Power). `TR_ALL` is the whole course. Trip packs (vacation, business, family, study) are
   Leader's industry packs: kept in `profile.trip` (Leader's `profile.industry` stays), examples in `prompt.byPack`.
+- Wording is American (owner), in vocabulary and punctuation too: "reservation" (never "booking" as a noun; "book a table" is fine), "pay with a card",
+  "student ID", "dorm", "subway", "to go"; in English text, commas and periods go inside the closing quotation mark (“fifty-four dollars.”).
+  The Portuguese text keeps Portuguese punctuation.
 - New step types: `roleplay` (the other person speaks in the second voice `el_sarah`, ElevenLabs default voice "Sarah";
   the learner answers once per question, scored against the example answer; a turn may name its own `who` and be a `surprise`)
   and `checkpoint` (Leader's Boss result; Round 2 is the read on Day 6 and a role-play on Days 12 and 18; `ear` sets the day's ear-review line).

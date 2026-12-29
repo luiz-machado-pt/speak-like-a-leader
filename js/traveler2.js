@@ -8,7 +8,7 @@ const pk = (vacation, business, family, study) => ({ vacation, business, family,
 export const TR_TEXTS2 = {
   TR_DAY7: "Good evening. I have a reservation under Morgan, / for five nights. / Could I get a room on a high floor, / away from the elevator? / What time is breakfast, / and is it included? / Can I leave my bag here tomorrow after checkout? / Thank you. That's very kind of you.",
   TR_DAY10: "Could you take me to two-fifty Market Street, please? / That's two, five, zero. / It's near the corner of Market and Third. / How much will it be, more or less? / Could you stop here for a minute? / I need to pick up a friend. / Keep the change. Thanks for the ride.",
-  TR_DAY13: "Hi! Could I get a large iced latte to go, / with oat milk, please? / And one of those blueberry muffins. / No, that's all, thanks. / Can I pay by card? / Oh, and could I get a little more ice? / Thank you. Have a good one!",
+  TR_DAY13: "Hi! Could I get a large iced latte to go, / with oat milk, please? / And one of those blueberry muffins. / No, that's all, thanks. / Can I pay with a card? / Oh, and could I get a little more ice? / Thank you. Have a good one!",
   TR_DAY15: "Excuse me, could we get the check, please? / I think there's a mistake. / We had two pastas and one salad, / but there are three pastas here. / The total should be fifty-four dollars, / not seventy-two. / Could we split it in two, please? / Thanks so much. Dinner was great.",
   TR_DAY20: "Hi, I'd like to book a table for two, / at eight o'clock on Friday. / The name is Morgan: / M, O, R, G, A, N. / My number is five, five, five, / two, one, eight, / four, six, nine, zero. / Could we sit outside, if possible? / So that's Friday at eight, for two. / Perfect. Thank you.",
   TR_DAY22: "Hi, I need something for a headache, please. / It started this morning, / and it's getting worse. / I also have a sore throat / and a little fever. / I'm not allergic to anything. / How many should I take, / and how often? / Can I take it with food? / Thank you for your help.",
@@ -63,7 +63,7 @@ export const TR_WEEKS234 = [
         "Hi, good afternoon. We have a reservation under Morgan, but we arrived early, and the kids are very tired. Is our room ready? If not, can we leave our bags here? Is there a place where the kids can rest, or play a little? Thank you for your help.",
         "Hi, excuse me. We're in room four-twelve. Could we get a crib for the baby, please? And I'd like two extra blankets. Can I also ask for a late checkout on Sunday? Our flight is in the evening, and the kids need a nap. Thank you so much.",
       ], [
-        "Hi, good evening. I'm Alex. I have a room at the student residence, for three months. My school sent me this letter. Here's my passport. Could I get the Wi-Fi password, please? I'd like to know where the kitchen is. And what time does the front door close at night?",
+        "Hi, good evening. I'm Alex. I have a room in the dorm, for three months. My school sent me this letter. Here's my passport. Could I get the Wi-Fi password, please? I'd like to know where the kitchen is. And what time does the front door close at night?",
         "Hi, good afternoon. I have a reservation under Morgan, at the hostel, for three nights. I arrived early. Is my bed ready? If not, can I leave my backpack in a locker? I'd like to see the city a little. What time can I check in? Thanks a lot.",
         "Hi, excuse me. I'm in room four-twelve. Could I get a key for the laundry room, please? I'd also like to know where I can buy a bus pass. And can I get mail here? My family wants to send me a package. Thank you.",
       ]),
@@ -112,7 +112,7 @@ export const TR_WEEKS234 = [
       suggestions_pt: ["O ar-condicionado e o barulho", "O quarto não é o que você reservou", "Nada mudou depois da primeira ligação"],
       byPack: pk([
         "Hi, this is room four-twelve. Excuse me, the AC in my room isn't working. It's very hot, and I can't sleep. Also, the room next to us is very noisy. Could someone check the AC tonight? Or could we move to another room? A quiet one, please. Thank you.",
-        "Hi, excuse me. I booked a room with an ocean view, but my room looks at the parking lot. Here's my booking confirmation. Could I change to a room with a view, please? If that's not possible today, could I change tomorrow? Thank you for checking.",
+        "Hi, excuse me. I booked a room with an ocean view, but my room looks at the parking lot. Here's my reservation confirmation. Could I change to a room with a view, please? If that's not possible today, could I change tomorrow? Thank you for checking.",
         "Hi, this is room four-twelve again. I called an hour ago about the AC. It's still not working, and nobody came. I understand you're busy, but it's very hot. Could you send someone now, or give us another room? Thank you.",
       ], [
         "Hi, this is room four-twelve. Excuse me, the AC in my room isn't working, and the Wi-Fi is very slow. I have a video call with a client in thirty minutes. Could someone fix the Wi-Fi quickly? Or is there a quiet room downstairs where I can work? Thank you.",
@@ -120,11 +120,11 @@ export const TR_WEEKS234 = [
         "Hi, this is room four-twelve again. I called an hour ago about the Wi-Fi. It's still not working, and my client is waiting. Could you send someone now? If it's not possible, I'd like to talk to the manager, please. Thank you.",
       ], [
         "Hi, this is room four-twelve. Excuse me, the AC in our room isn't working, and the kids can't sleep. It's very hot. Also, the shower has no hot water. Could someone come and check it tonight? Or could we move to another family room? Thank you.",
-        "Hi, excuse me. We booked a family room with two beds, but this room has only one bed. We're four people. Here's our booking confirmation. Could we change to the right room, please? If not, could you bring an extra bed for the kids?",
+        "Hi, excuse me. We booked a family room with two beds, but this room has only one bed. We're four people. Here's our reservation confirmation. Could we change to the right room, please? If not, could you bring an extra bed for the kids?",
         "Hi, this is room four-twelve again. I called an hour ago about the AC. It's still not working, and my baby is crying. I know it's late. Could you send someone now, or give us another room? Thank you for understanding.",
       ], [
         "Hi, this is room four-twelve. Excuse me, the heater in my room isn't working, and it's very cold tonight. Also, the window doesn't close. Could someone come and check it? I have class early tomorrow, so I need to sleep. Thank you.",
-        "Hi, excuse me. I booked a single room at the residence, but my key opens a shared room with two other beds. Here's my booking. Could you check it, please? If there's a mistake, could I get the single room tomorrow?",
+        "Hi, excuse me. I booked a single room in the dorm, but my key opens a shared room with two other beds. Here's my reservation. Could you check it, please? If there's a mistake, could I get the single room tomorrow?",
         "Hi, this is room four-twelve again. I called this morning about the heater. It's still not working, and nobody came. It's very cold. Could you send someone today? If not, could I get an extra blanket, please? Thank you.",
       ]),
     },
@@ -133,7 +133,7 @@ export const TR_WEEKS234 = [
       { type: "gym" },
       { type: "learn", title: "Excuse me, problem, request", title_pt: "Com licença, problema, pedido", cards: [
         "A good complaint has three parts: Excuse me + the problem + what you need. “Excuse me, the AC isn't working. Could someone check it?”",
-        "Don't start with “Sorry to bother you”. You're not bothering anyone: you're a guest, and they want to help.",
+        "Don't start with “Sorry to bother you.” You're not bothering anyone: you're a guest, and they want to help.",
         "Keep your voice calm and friendly. Calm and clear gets things fixed faster than angry and long."
       ], cards_pt: [
         "Uma boa reclamação tem três partes: Excuse me + o problema + o que você precisa. “Excuse me, the AC isn't working. Could someone check it?”",
@@ -172,7 +172,7 @@ export const TR_WEEKS234 = [
       byPack: pk([
         "Excuse me, how do I get to the art museum? Is it walking distance? Okay, so I go straight for two blocks, then turn left at the church, and it's on the right, across from the park. Is that right? Great. Thank you so much.",
         "Excuse me, sorry. I think I'm lost, and my phone is dead. I'm looking for the Park Hotel, on Fifth Avenue. Is it far from here? So, back to the corner, turn right, and walk three blocks. Is that right? Thank you, you're very kind.",
-        "Hi, excuse me. Could you tell me how to get to the beach? Is it walking distance, or should I take a bus? Okay, ten minutes on foot. Straight down this street, past the bank, and then left at the lights. Thank you very much.",
+        "Hi, excuse me. Could you tell me how to get to the beach? Is it walking distance, or should I take a bus? Okay, ten minutes on foot. Straight down this street, past the bank, and then left at the light. Thank you very much.",
       ], [
         "Excuse me, how do I get to the convention center? Is it walking distance? Okay, so I go straight for two blocks, then turn left at the bank, and it's the big glass building on the right. Is that right? Perfect. Thank you.",
         "Excuse me, sorry. I think I'm lost, and my phone is dead. I have a meeting at two on Lake Street, number three-fifteen. Is it far from here? So, back to the corner, turn right, and walk three blocks. Is that right? Thank you so much.",
@@ -180,7 +180,7 @@ export const TR_WEEKS234 = [
       ], [
         "Excuse me, how do we get to the children's museum? Is it walking distance with a stroller? Okay, so we go straight for two blocks, then turn left at the church, and it's on the right, next to the park. Is that right? Thank you so much.",
         "Excuse me, sorry. We're a little lost, and my phone is dead. We're looking for the Sunset Inn, on Ocean Drive. Is it far from here? So, back to the corner, turn right, and walk three blocks. Is that right? Thank you, you're very kind.",
-        "Hi, excuse me. Could you tell me where the nearest playground is? My kids need to run a little. Okay, straight down this street, past the bank, and left at the lights. Five minutes. Perfect. Thank you very much.",
+        "Hi, excuse me. Could you tell me where the nearest playground is? My kids need to run a little. Okay, straight down this street, past the bank, and left at the light. Five minutes. Perfect. Thank you very much.",
       ], [
         "Excuse me, how do I get to the university library? Is it walking distance? Okay, so I go straight for two blocks, then turn left at the church, and it's the brick building on the right. Is that right? Great. Thank you so much.",
         "Excuse me, sorry. I think I'm lost, and my phone is dead. I'm looking for Elm Street. My host family lives there, at number twenty-two. Is it far from here? So, back to the corner, turn right, and walk three blocks. Is that right? Thank you.",
@@ -230,11 +230,11 @@ export const TR_WEEKS234 = [
       suggestions: ["In a taxi from the airport", "Your rideshare driver can't find you", "The driver takes the wrong way"],
       suggestions_pt: ["Num táxi saindo do aeroporto", "O motorista do aplicativo não encontra você", "O motorista pega o caminho errado"],
       byPack: pk([
-        "Hi. Could you take me to the Park Hotel, please? It's at two-fifty Fifth Avenue. That's two, five, zero. How much will it be, more or less? Okay, about forty dollars. Can I pay by card? And could you stop at a pharmacy on the way? Just two minutes.",
+        "Hi. Could you take me to the Park Hotel, please? It's at two-fifty Fifth Avenue. That's two, five, zero. How much will it be, more or less? Okay, about forty dollars. Can I pay with a card? And could you stop at a pharmacy on the way? Just two minutes.",
         "Hi, it's Alex, your passenger. I can't see your car. I'm at Door four, Arrivals, next to the coffee shop. I'm wearing a red jacket, and I have a big blue suitcase. Your car is a white Toyota, right? Okay, I'll wait here. Thank you.",
         "Excuse me, I think this is the wrong way. My hotel is downtown, and the map says we're going north. Could you check the address again? It's two-fifty Fifth Avenue. Okay, no problem. Thank you for checking.",
       ], [
-        "Hi. Could you take me to the convention center, please? The entrance on Lake Street, number three-fifteen. How long will it take? I have a meeting at nine. And how much will it be, more or less? Can I pay by card and get a receipt? Thank you.",
+        "Hi. Could you take me to the convention center, please? The entrance on Lake Street, number three-fifteen. How long will it take? I have a meeting at nine. And how much will it be, more or less? Can I pay with a card and get a receipt? Thank you.",
         "Hi, it's Alex, your passenger. I can't see your car. I'm in front of the Hilton, at the main entrance, next to the flags. I'm wearing a dark suit, and I have a laptop bag. Your car is a black Honda, right? Okay, I'll wait here. Thanks.",
         "Excuse me, I think this is the wrong way. The convention center is south, and the map says we're going north. Could you check the address again? It's three-fifteen Lake Street. I'm in a hurry. Thank you.",
       ], [
@@ -242,7 +242,7 @@ export const TR_WEEKS234 = [
         "Hi, it's Alex, your passenger. We can't see your car. We're at Door four, Arrivals, next to the coffee shop. We're a family of four, with a stroller and four bags. Your car is a gray minivan, right? Okay, we'll wait here. Thank you.",
         "Excuse me, I think this is the wrong way. Our hotel is near the beach, and the map says we're going away from it. Could you check the address again? It's fifteen Ocean Drive. Okay, no problem. Thank you for checking.",
       ], [
-        "Hi. Could you take me to this address, please? Twenty-two Elm Street, in Cambridge. That's two, two. How much will it be, more or less? Okay, about thirty dollars. Can I pay by card? And could you stop at an ATM on the way? Just one minute.",
+        "Hi. Could you take me to this address, please? Twenty-two Elm Street, in Cambridge. That's two, two. How much will it be, more or less? Okay, about thirty dollars. Can I pay with a card? And could you stop at an ATM on the way? Just one minute.",
         "Hi, it's Alex, your passenger. I can't see your car. I'm in front of the school, next to the bus stop. I'm wearing a green backpack and a gray hoodie. Your car is a blue Nissan, right? Okay, I'll wait here. Thanks a lot.",
         "Excuse me, I think this is the wrong way. Elm Street is in Cambridge, and the map says we're going to the airport. Could you check the address again? It's twenty-two Elm Street. Okay, no problem. Thank you for checking.",
       ]),
@@ -252,7 +252,7 @@ export const TR_WEEKS234 = [
       cold,
       { type: "gym", twisters: true },
       { type: "learn", title: "Numbers the driver gets", title_pt: "Números que o motorista entende", cards: [
-        "Street numbers are said in pairs or digits: 250 is “two-fifty”, 1520 is “fifteen-twenty”. If it's not clear, say the digits: two, five, zero.",
+        "Street numbers are said in pairs or digits: 250 is “two-fifty,” and 1520 is “fifteen-twenty.” If it's not clear, say the digits: two, five, zero.",
         "Say the street name with its star syllable, then pause: “Two-fifty / FIFTH Avenue.” The pause helps the driver write it.",
         "Ask the price before you go: “How much will it be, more or less?” And say where to stop: “Could you stop here, please?”"
       ], cards_pt: [
@@ -264,13 +264,13 @@ export const TR_WEEKS234 = [
         { cue: "Hotel. This. (shows phone)", text: "Could you take me to this address, please?" },
         { cue: "Money?", text: "How much will it be, more or less?" },
         { cue: "Stop!", text: "Could you stop here, please?" },
-        { cue: "Card OK?", text: "Can I pay by card?" }
+        { cue: "Card OK?", text: "Can I pay with a card?" }
       ] },
       { type: "roleplay", who: "Taxi driver", who_pt: "Motorista de táxi", title: "In the taxi", title_pt: "No táxi", turns: [
         { ask: "Hi there. Where to?", ask_pt: "Oi. Para onde?", answer: pk("Two-fifty Fifth Avenue, please. The Park Hotel.", "Three-fifteen Lake Street, please. The convention center.", "Fifteen Ocean Drive, please. The Sunset Inn.", "Twenty-two Elm Street, in Cambridge, please.") },
         { ask: "Sorry, was that fifteen or fifty?", ask_pt: "Desculpe, era quinze ou cinquenta?", answer: pk("Two-fifty. Two, five, zero.", "Three-fifteen. Three, one, five.", "Fifteen. One, five.", "Twenty-two. Two, two.") },
         { ask: "Got it. Should be about twenty-five minutes with this traffic.", ask_pt: "Entendi. Deve dar uns vinte e cinco minutos com esse trânsito.", answer: "Okay. How much will it be, more or less?" },
-        { ask: "Around forty, forty-five dollars.", ask_pt: "Uns quarenta, quarenta e cinco dólares.", answer: "Okay. Can I pay by card?" },
+        { ask: "Around forty, forty-five dollars.", ask_pt: "Uns quarenta, quarenta e cinco dólares.", answer: "Okay. Can I pay with a card?" },
         { ask: "Sure, no problem. Here we are!", ask_pt: "Claro, sem problema. Chegamos!", answer: "Could you stop here, please? Thank you." }
       ] },
       read("TR_DAY10", "Daily Read: numbers the driver gets", "Leitura do dia: números que o motorista entende"),
@@ -279,7 +279,7 @@ export const TR_WEEKS234 = [
     ]
   },
   {
-    day: 11, title: "Metro, Train, Bus", title_pt: "Metrô, trem, ônibus", focus: "melody", minutes: 17,
+    day: 11, title: "Subway, Train, Bus", title_pt: "Metrô, trem, ônibus", focus: "melody", minutes: 17,
     summary: "Yes/no questions go up at the end. That's how people know you're asking.",
     summary_pt: "Perguntas de sim ou não sobem no final. É assim que sabem que você está perguntando.",
     prompt: {
@@ -303,7 +303,7 @@ export const TR_WEEKS234 = [
         "Excuse me, is this the right train for the zoo? It is? Great. Do we need to change trains? No? Okay. How many stops is it? Five stops. Is there space for a stroller in this car? Perfect. Thank you.",
         "Hi. Does this bus go to the aquarium? It does? Great. Can I pay for four people with one card? Okay. Could you tell us when we get there? The kids are very excited. Thank you, that's very kind.",
       ], [
-        "Hi. I'd like a monthly pass, please. I'm a student. Is there a student discount? Here's my student card. Great. Does the pass work on buses too? Okay. And which line goes to Cambridge? The red line. Perfect. Thank you.",
+        "Hi. I'd like a monthly pass, please. I'm a student. Is there a student discount? Here's my student ID. Great. Does the pass work on buses too? Okay. And which line goes to Cambridge? The red line. Perfect. Thank you.",
         "Excuse me, is this the right train for Harvard Square? It is? Great. Do I need to change trains? No? Okay. How many stops is it? Four stops. Is this the red line? Perfect. Thank you so much.",
         "Hi. Does this bus go to Elm Street? It does? Great. Can I use my student pass? Okay. Could you tell me when we get to Elm Street? It's my first week here. Thank you, that's very kind.",
       ]),
@@ -355,7 +355,7 @@ export const TR_WEEKS234 = [
         { ask: "One way or round trip?", ask_pt: "Só ida ou ida e volta?", answer: "Round trip, please." },
         { ask: "That's nine dollars. Anything else?", ask_pt: "São nove dólares. Mais alguma coisa?", answer: "Yes. Which platform does it leave from?" },
         { ask: "Platform four. The next train is at two fifteen.", ask_pt: "Plataforma quatro. O próximo trem é às duas e quinze.", answer: "Platform four, at two fifteen. Is it direct?" },
-        { ask: "Yes, no changes. Have a good one!", ask_pt: "Sim, sem baldeação. Tenha um bom dia!", answer: "Thank you. You too!" }
+        { ask: "Yes, no transfers. Have a good one!", ask_pt: "Sim, sem baldeação. Tenha um bom dia!", answer: "Thank you. You too!" }
       ] },
       { type: "checkpoint", ear: "Ear review: my yes/no questions went up, and every request had please or could", ear_pt: "Revisão de ouvido: minhas perguntas de sim ou não subiram, e todo pedido teve please ou could" }
     ]
@@ -374,7 +374,7 @@ export const TR_WEEKS234 = [
       suggestions: ["At a busy coffee shop", "They got your order wrong", "Ordering for a group"],
       suggestions_pt: ["Num café movimentado", "Erraram o seu pedido", "Pedindo para um grupo"],
       byPack: pk([
-        "Hi! Could I get a large iced latte, with oat milk, please? And one of those blueberry muffins. To go, please. No, that's all, thanks. Can I pay by card? Oh, and could I get a little more ice? It's so hot today. Thank you. Have a good one!",
+        "Hi! Could I get a large iced latte, with oat milk, please? And one of those blueberry muffins. To go, please. No, that's all, thanks. Can I pay with a card? Oh, and could I get a little more ice? It's so hot today. Thank you. Have a good one!",
         "Hi, excuse me. I think this isn't my order. I asked for an iced latte with oat milk, and this one is hot. Could you make it again, please? No problem, I can wait. Thank you so much. Oh, and it was a large, not a medium.",
         "Hi! Could I get two cappuccinos and one hot chocolate, please? All medium. For here. And three croissants. Do you have any with chocolate? Great, then two plain and one chocolate. Can I pay for everything together? Thank you!",
       ], [
@@ -382,11 +382,11 @@ export const TR_WEEKS234 = [
         "Hi, excuse me. I think this isn't my order. I asked for a black coffee, and this one has milk. Could you make it again, please? I'm in a bit of a hurry, I have a meeting in ten minutes. Thank you so much. I appreciate it.",
         "Hi! I'd like to order for my team. Could I get four coffees, two lattes, and two black? All large, to go. And six muffins, any flavor. Could you put it all in a box? And one receipt for everything, please. Thank you!",
       ], [
-        "Hi! Could I get a medium latte for me, and two small hot chocolates for the kids, please? Not too hot, if possible. And three cookies. For here. Do you have high chairs? Great. Can I pay by card? Thank you so much!",
+        "Hi! Could I get a medium latte for me, and two small hot chocolates for the kids, please? Not too hot, if possible. And three cookies. For here. Do you have high chairs? Great. Can I pay with a card? Thank you so much!",
         "Hi, excuse me. I think this isn't our order. I asked for two hot chocolates without cream, and these have cream. My son doesn't like it. Could you make one again, please? Just one is fine. Thank you so much.",
         "Hi! Could I get two lattes, one tea, and two orange juices, please? For here. And four croissants. Do you have anything without sugar for my father? A muffin? Great, one of those too. Can I pay for everything together? Thank you!",
       ], [
-        "Hi! Could I get a small iced coffee, please? And one of those bagels, with cream cheese. To go, please. No, that's all, thanks. Is there a student discount? Here's my student card. Great. Do you have Wi-Fi here? Thank you!",
+        "Hi! Could I get a small iced coffee, please? And one of those bagels, with cream cheese. To go, please. No, that's all, thanks. Is there a student discount? Here's my student ID. Great. Do you have Wi-Fi here? Thank you!",
         "Hi, excuse me. I think this isn't my order. I asked for an iced coffee, and this one is hot. Could you make it again, please? No problem, I can wait. Thank you so much. Oh, and it was a small, not a medium.",
         "Hi! Could I get three iced coffees and two teas, please? We're a study group. All small. To go. And five bagels. Can we pay separately? Okay, I'll pay for everything, and they'll pay me back. Thank you!",
       ]),
@@ -395,7 +395,7 @@ export const TR_WEEKS234 = [
       cold,
       { type: "gym", twisters: true },
       { type: "learn", title: "Fast English, decoded", title_pt: "Inglês rápido, decifrado", cards: [
-        "Real people don't say “Do you want…”. They say “D'you want…” or “Wanna…”. “For here or to go?” becomes one long word: “forhereortogo?”",
+        "Real people don't say “Do you want…?” They say “D'you want…?” or “Wanna…?” “For here or to go?” becomes one long word: “forhereortogo?”",
         "You don't need to speak like that. You only need to recognize it. Listen for the key words: size, here or to go, anything else.",
         "When you order, say it all in one sentence: “Could I get a large latte to go, please?” One breath, no stops."
       ], cards_pt: [
@@ -496,7 +496,7 @@ export const TR_WEEKS234 = [
       byPack: pk([
         "Excuse me, could we get the check, please? Thanks. Hmm, I think there's a mistake. We had two pastas and one salad, but there are three pastas here. So the total should be fifty-four dollars, not seventy-two. Could you check it, please? And could we split it in two?",
         "Excuse me, sorry. I think you charged my card twice. Here, on my phone: two payments of sixty-two dollars, at nine fifteen. Could you check it, please? Could you cancel one of them? Thank you. Can I get a receipt for that?",
-        "Excuse me, a quick question. Is the tip included in the check? It's not? Okay. What's normal here, eighteen percent? Thank you. Then I'll add twenty percent. The service was great. Can I pay it all by card?",
+        "Excuse me, a quick question. Is the tip included in the check? It's not? Okay. What's normal here, eighteen percent? Thank you. Then I'll add twenty percent. The service was great. Can I pay it all with a card?",
       ], [
         "Excuse me, could we get the check, please? Thanks. Hmm, I think there's a mistake. We had three main courses, but there are four here. So the total should be one-twenty, not one-sixty. Could you check it, please? And one check, with a receipt for my company.",
         "Excuse me, sorry. I think you charged my company card twice. Here, on my phone: two payments of one hundred and twenty dollars. Could you check it, please? Could you cancel one of them? And I need an itemized receipt. Thank you.",
@@ -504,7 +504,7 @@ export const TR_WEEKS234 = [
       ], [
         "Excuse me, could we get the check, please? Thanks. Hmm, I think there's a mistake. We had two kids' meals and two main courses, but there are three main courses here. So the total should be sixty-eight, not ninety. Could you check it, please?",
         "Excuse me, sorry. I think you charged my card twice. Here, on my phone: two payments of sixty-eight dollars. Could you check it, please? Could you cancel one of them? Thank you so much. The kids loved the food, by the way.",
-        "Excuse me, a quick question. Is the tip included in the check? It says “gratuity” here. Is that the tip? It is? Okay, eighteen percent for groups of four. Thank you. Then that's fine. Can I pay by card?",
+        "Excuse me, a quick question. Is the tip included in the check? It says “gratuity” here. Is that the tip? It is? Okay, eighteen percent for groups of four. Thank you. Then that's fine. Can I pay with a card?",
       ], [
         "Excuse me, could we get the check, please? Thanks. Hmm, I think there's a mistake. We had three burgers and two sodas, but there are three sodas here. So the total should be forty-five, not forty-eight. Could you check it, please? And could we split it in three?",
         "Excuse me, sorry. I think you charged my card twice. Here, on my phone: two payments of fifteen dollars. Could you check it, please? Could you cancel one of them? I'm a student, so every dollar counts. Thank you so much.",
@@ -516,8 +516,8 @@ export const TR_WEEKS234 = [
       cold,
       { type: "gym", twisters: true },
       { type: "learn", title: "Money, out loud", title_pt: "Dinheiro, em voz alta", cards: [
-        "Prices: $54 is “fifty-four dollars”. $12.50 is “twelve fifty”. You can skip “dollars and cents”: people do.",
-        "In the US, the tip is usually not on the check: 18 to 20% is normal. If you see “gratuity” or “service charge”, it's already there.",
+        "Prices: $54 is “fifty-four dollars.” $12.50 is “twelve fifty.” You can skip “dollars and cents”: people do.",
+        "In the US, the tip is usually not on the check: 18 to 20% is normal. If you see “gratuity” or “service charge,” it's already there.",
         "A mistake? Be precise and calm: what's wrong + what it should be. “There are three pastas here, but we had two.”"
       ], cards_pt: [
         "Preços: US$ 54 é “fifty-four dollars”. US$ 12,50 é “twelve fifty”. Pode pular “dollars and cents”: as pessoas pulam.",
@@ -627,7 +627,7 @@ export const TR_WEEKS234 = [
         "Excuse me, the kids loved that! Can we ask you a question? Is it true that dinosaurs lived here? Really? Wow. My son wants to know how big they were. That's amazing. What else do you recommend for kids in the city? Thank you so much.",
         "Hi, excuse me. We're here with our kids, for one day. What do you recommend? The zoo, or the science museum? Oh, really? Why? That sounds great. Is there a place for lunch near there, with a kids' menu? Perfect. Thank you!",
       ], [
-        "Hi! One student ticket for the walking tour at three, please. Here's my student card. How long is it? Two hours? Great. Is the tour free for students on Sundays? Oh, really? That's good to know. And what do you recommend for young people at night?",
+        "Hi! One student ticket for the walking tour at three, please. Here's my student ID. How long is it? Two hours? Great. Is the tour free for students on Sundays? Oh, really? That's good to know. And what do you recommend for young people at night?",
         "Excuse me, that was so interesting! Can I ask you a question? When was the university founded? Really? Wow. And is it true that eight presidents studied here? That's amazing. What else do you recommend I see this weekend? Thank you so much.",
         "Hi, excuse me. I'm new in the city, and I want to meet people. What do you recommend? A club, or a volunteer group? Oh, really? Why? That sounds great. Is it free for students? Perfect. Thank you!",
       ]),
@@ -746,32 +746,32 @@ export const TR_WEEKS234 = [
     ]
   },
   {
-    day: 20, title: "Phone Calls and Bookings", title_pt: "Ligações e reservas", focus: "phone", minutes: 17,
+    day: 20, title: "Phone Calls and Reservations", title_pt: "Ligações e reservas", focus: "phone", minutes: 17,
     summary: "No face to help you. Spell it, confirm it, repeat it back.",
     summary_pt: "Sem rosto para ajudar. Soletre, confirme, repita.",
     prompt: {
-      text: "Call a restaurant: book a table, then call again to change the booking.",
+      text: "Call a restaurant: book a table, then call again to change the reservation.",
       text_pt: "Ligue para um restaurante: reserve uma mesa e depois ligue de novo para mudar a reserva.",
       starter: "Hi, I'd like to book a table for ___.",
-      frame: ["The booking", "My name, spelled", "Repeat it back"],
+      frame: ["The reservation", "My name, spelled", "Repeat it back"],
       frame_pt: ["A reserva", "Meu nome, soletrado", "Repetir para confirmar"],
-      suggestions: ["Booking a table", "Changing your booking", "Calling to book a tour or a car"],
+      suggestions: ["Booking a table", "Changing your reservation", "Calling to book a tour or a car"],
       suggestions_pt: ["Reservando uma mesa", "Mudando a reserva", "Ligando para reservar um passeio ou um carro"],
       byPack: pk([
         "Hi, I'd like to book a table for two at eight o'clock on Friday. The name is Morgan: M, O, R, G, A, N. Could we sit outside, if possible? My number is five, five, five, two, one, eight, four, six, nine, zero. So that's Friday at eight, for two. Perfect. Thank you.",
-        "Hi, I have a booking for Friday at eight, under Morgan. I'd like to change it, please. Could we come at seven thirty instead? And we're three people now, not two. Is that okay? Great. So, Friday at seven thirty, for three. Thank you so much.",
+        "Hi, I have a reservation for Friday at eight, under Morgan. I'd like to change it, please. Could we come at seven thirty instead? And we're three people now, not two. Is that okay? Great. So, Friday at seven thirty, for three. Thank you so much.",
         "Hi, I'd like to book the sunset boat tour for two people, on Saturday. Do you have any spots left? Great. The name is Morgan, M, O, R, G, A, N. Where do we meet, and what time? Pier thirteen, at five fifteen. Thirteen, one three? Perfect. Thank you.",
       ], [
         "Hi, I'd like to book a table for four at eight o'clock on Thursday. It's a business dinner. The name is Morgan: M, O, R, G, A, N. Could we have a quiet table, please? My number is five, five, five, two, one, eight, four, six, nine, zero. So that's Thursday at eight, for four. Thank you.",
-        "Hi, I have a booking for Thursday at eight, under Morgan. I'd like to change it, please. Our meeting is running late. Could we come at eight thirty instead? And we're five people now. Is that okay? Great. So, Thursday at eight thirty, for five. Thank you.",
+        "Hi, I have a reservation for Thursday at eight, under Morgan. I'd like to change it, please. Our meeting is running late. Could we come at eight thirty instead? And we're five people now. Is that okay? Great. So, Thursday at eight thirty, for five. Thank you.",
         "Hi, I'd like to book a car to the airport for Friday morning. The name is Morgan, M, O, R, G, A, N. I'm at the Hilton on Lake Street. My flight is at ten, so could you pick me up at seven fifteen? Seven fifteen, yes. Perfect. Thank you.",
       ], [
         "Hi, I'd like to book a table for four at six o'clock on Saturday. Two adults and two kids. The name is Morgan: M, O, R, G, A, N. Could we get a high chair, please? My number is five, five, five, two, one, eight, four, six, nine, zero. So that's Saturday at six, for four. Thank you.",
-        "Hi, I have a booking for Saturday at six, under Morgan. I'd like to change it, please. The kids are very tired today. Could we come tomorrow at six instead? Same number of people, four. Is that okay? Great. So, Sunday at six, for four. Thank you so much.",
+        "Hi, I have a reservation for Saturday at six, under Morgan. I'd like to change it, please. The kids are very tired today. Could we come tomorrow at six instead? Same number of people, four. Is that okay? Great. So, Sunday at six, for four. Thank you so much.",
         "Hi, I'd like to book a family ticket for the dolphin show on Sunday. Two adults and two kids. The name is Morgan, M, O, R, G, A, N. What time does it start? Eleven fifteen? And should we arrive early? Thirty minutes before. Perfect. Thank you.",
       ], [
         "Hi, I'd like to book a table for six at eight o'clock on Friday. It's a birthday dinner for a friend. The name is Morgan: M, O, R, G, A, N. Could you put a candle on the dessert? My number is five, five, five, two, one, eight, four, six, nine, zero. So that's Friday at eight, for six. Thank you.",
-        "Hi, I have a booking for Friday at eight, under Morgan. I'd like to change it, please. Could we come at nine instead? And we're eight people now, not six. Is that okay? Great. So, Friday at nine, for eight. Thank you so much.",
+        "Hi, I have a reservation for Friday at eight, under Morgan. I'd like to change it, please. Could we come at nine instead? And we're eight people now, not six. Is that okay? Great. So, Friday at nine, for eight. Thank you so much.",
         "Hi, I'd like to book an appointment to open a bank account. I'm a student, from Brazil. The name is Morgan, M, O, R, G, A, N. Do you have anything on Tuesday afternoon? Two fifteen? Perfect. What documents should I bring? Thank you.",
       ]),
     },
@@ -789,8 +789,8 @@ export const TR_WEEKS234 = [
       ], repeat: ["I'd like to book a table for two at eight.", "The name is Morgan: M, O, R, G, A, N.", "So that's Friday at eight, for two."] },
       { type: "repeat", title: "Tourist → traveler", title_pt: "Turista → viajante", items: [
         { cue: "Table. Two. Eight.", text: "I'd like to book a table for two at eight." },
-        { cue: "Hello? Hello?", text: "Sorry, the line is bad. Could you repeat that?" },
-        { cue: "Change.", text: "I'd like to change my booking, please." },
+        { cue: "Hello? Hello?", text: "Sorry, the connection is bad. Could you repeat that?" },
+        { cue: "Change.", text: "I'd like to change my reservation, please." },
         { cue: "(hangs up without checking)", text: "So that's Friday at eight, for two. Is that right?" }
       ] },
       { type: "roleplay", who: "Restaurant (on the phone)", who_pt: "Restaurante (ao telefone)", title: "Booking by phone", title_pt: "Reservando por telefone", turns: [
@@ -820,7 +820,7 @@ export const TR_WEEKS234 = [
       byPack: pk([
         "Hi. My flight to Miami was canceled, and I need to get there today. I have a hotel booked for tonight. Could you put me on the next flight? If there's nothing today, I need a hotel near the airport and a meal voucher. Thank you.",
         "Hi. My bag didn't arrive. I was on flight two-eighteen from Chicago. Here's my baggage tag. It's a big blue suitcase. I need my clothes and my medicine, so I need it by tomorrow morning. Can you send it to my hotel? And who can I call to check?",
-        "Hi, this is Alex Morgan. I have a reservation for tonight. My flight was canceled, so I'll arrive tomorrow morning, not tonight. Could you keep my room, please? I don't want to lose the booking. Thank you so much.",
+        "Hi, this is Alex Morgan. I have a reservation for tonight. My flight was canceled, so I'll arrive tomorrow morning, not tonight. Could you keep my room, please? I don't want to lose the reservation. Thank you so much.",
       ], [
         "Hi. My flight to Chicago was canceled, and I have a meeting there at nine tomorrow morning. I need to arrive tonight. Could you put me on the next flight, or another airline? If it's not possible, I need a hotel and a receipt for my company.",
         "Hi. My bag didn't arrive. I was on flight two-eighteen. Here's my baggage tag. It's a black suitcase with my suits and my presentation materials. I need it by seven tomorrow morning. Can you send it to the Hilton? Could you give me a reference number?",
@@ -1005,7 +1005,7 @@ export const TR_WEEKS234 = [
         { who: "Hotel receptionist", who_pt: "Recepcionista do hotel", ask: "Welcome! I'm sorry, but your room isn't ready yet. It'll be about two hours.", ask_pt: "Bem-vindo! Desculpe, mas seu quarto ainda não está pronto. Vai levar umas duas horas.", answer: "No problem. Could I leave my bags here, please?" },
         { who: "Hotel receptionist", who_pt: "Recepcionista do hotel", ask: "Of course. Is there anything else I can do for you?", ask_pt: "Claro. Posso fazer mais alguma coisa por você?", answer: "Yes. What do you recommend for dinner near here?" },
         { who: "Waiter", who_pt: "Garçom", ask: "Hi, folks! Ready to order?", ask_pt: "Oi, pessoal! Prontos para pedir?", answer: "Yes. Before we order, I'm allergic to nuts. Is the chicken okay?" },
-        { who: "Waiter", who_pt: "Garçom", ask: "Here's your check. Oh, and the card machine is down tonight. Cash only, I'm afraid.", ask_pt: "Aqui está a conta. Ah, e a maquininha está fora do ar hoje. Só dinheiro, infelizmente.", surprise: true, answer: "Oh, I see. Is there an ATM near here? I'll be right back." }
+        { who: "Waiter", who_pt: "Garçom", ask: "Here's your check. Oh, and the card reader is down tonight. Cash only, sorry.", ask_pt: "Aqui está a conta. Ah, e a maquininha está fora do ar hoje. Só dinheiro, infelizmente.", surprise: true, answer: "Oh, I see. Is there an ATM near here? I'll be right back." }
       ] },
       { type: "final" }
     ]
