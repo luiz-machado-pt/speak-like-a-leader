@@ -42,9 +42,9 @@ texts.push(...(await import("./sentences.mjs")).allSentences());
 for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".js"))) for (const m of fs.readFileSync(path.join(dir, f), "utf8").matchAll(/\bL\(\s*("(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)/g)) texts.push(m[1]);
 texts.push(...fs.readFileSync(new URL("leader/en/index.html", root), "utf8").replace(/<(style|script)[\s\S]*?<\/\1>/g, " ").split(/<[^>]*>/));
 for (const t of new Set(texts)) { const m = BRITISH.exec(t); if (m) { bad++; console.log(`BRITISH ENGLISH "${m[0]}": ${t.trim().slice(0, 120)}`); } }
-// Dates go day first ("29 December 2026") and units are metric (owner); "by March" or "May 2026" are fine.
-const DATES = /\b(?:January|February|March|April|May|June|July|August|September|October|November|December|(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?) \d{1,2}(?:st|nd|rd|th)?\b(?!:)|\b\d+ ?(?:lbs?|pounds|miles|mph|inches|ounces|gallons)\b|°F\b/;
-for (const t of new Set(texts)) { const m = DATES.exec(t); if (m) { bad++; console.log(`DATE OR UNIT "${m[0]}" (day first, metric): ${t.trim().slice(0, 120)}`); } }
-for (const f of ["js/app.js", "leads/index.html"]) if (/toLocaleDateString\((?:L\()?"en-US"/.test(fs.readFileSync(new URL(f, root), "utf8"))) { bad++; console.log(`MONTH-FIRST DATES: ${f} formats dates as en-US`); }
+// Dates go day first ("29 December 2026"), times use 24 hours ("19:00") and units are metric (owner); "by March" or "May 2026" are fine.
+const DATES = /\b(?:January|February|March|April|May|June|July|August|September|October|November|December|(?:Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sept?|Oct|Nov|Dec)\.?) \d{1,2}(?:st|nd|rd|th)?\b(?!:)|\b\d+ ?(?:lbs?|pounds|miles|mph|inches|ounces|gallons)\b|°F\b|\b\d{1,2}(?::\d{2})? ?(?:[AP]M|[ap]m|[ap]\.m\.)/;
+for (const t of new Set(texts)) { const m = DATES.exec(t); if (m) { bad++; console.log(`DATE, TIME OR UNIT "${m[0]}" (day first, 24-hour, metric): ${t.trim().slice(0, 120)}`); } }
+for (const f of ["js/app.js", "leads/index.html"]) if (/toLocale(?:Date|Time)String\([^{)]*"en-US"/.test(fs.readFileSync(new URL(f, root), "utf8"))) { bad++; console.log(`AMERICAN DATES OR TIMES: ${f} formats them as en-US`); }
 console.log(bad ? `${bad} problem(s): fix before releasing.` : "release check: OK");
 process.exit(bad ? 1 : 0);

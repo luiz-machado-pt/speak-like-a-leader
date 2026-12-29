@@ -44,7 +44,7 @@ export const tests = {
     same(await p.page.locator("[data-dl]").count(), 1, "download buttons after choosing another model");
   },
 
-  "dates are day first and times American in English, unchanged in Portuguese": async ({ newPhone }) => {
+  "dates are day first and times use 24 hours, in English and Portuguese": async ({ newPhone }) => {
     const now = new Date(), day = `${now.getDate()} ${now.toLocaleDateString("en-US", { month: "long" })}`;
     for (const lang of ["en", "pt"]) {
       const p = await newPhone(), en = lang === "en";
@@ -55,8 +55,8 @@ export const tests = {
       await p.open("#/settings");
       const time = p.page.locator("[data-remtime]");
       same(await time.inputValue(), "19:00", "the saved reminder time");
-      same((await time.locator("option:checked").innerText()).trim(), en ? "7:00 PM" : "19:00", `the ${lang} reminder time`);
-      same((await time.locator("option").first().innerText()).trim(), en ? "6:00 AM" : "06:00", `the first ${lang} time`);
+      same((await time.locator("option:checked").innerText()).trim(), "19:00", `the ${lang} reminder time`);
+      same((await time.locator("option").first().innerText()).trim(), "06:00", `the first ${lang} time`);
       await p.open("#/calendar");
       const label = await p.page.locator(".cal .today").getAttribute("aria-label");
       check(label.startsWith(en ? day : now.toLocaleDateString("pt-BR", { month: "long", day: "numeric" })), `the ${lang} calendar day label "${label}"`);

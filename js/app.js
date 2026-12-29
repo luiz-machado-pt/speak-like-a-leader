@@ -2402,7 +2402,7 @@ function stepRecord(day, idx, step) {
     const pt = S.pendingTake, box = document.createElement("div");
     box.className = "card accent pendingtake";
     box.innerHTML = `<b>${L("Your last recording wasn't checked yet", "Sua última gravação ainda não foi verificada")}</b>
-      <span class="small">${L(`Recorded at ${new Date(pt.at).toLocaleTimeString(L("en-US", "pt-BR"), { hour: "2-digit", minute: "2-digit" })}${pt.secs ? ` · ${fmtTime(pt.secs)}` : ""}. The phone closed the screen before the check finished.`, `Gravada às ${new Date(pt.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}${pt.secs ? ` · ${fmtTime(pt.secs)}` : ""}. O celular fechou a tela antes de terminar a verificação.`)}</span>
+      <span class="small">${L(`Recorded at ${new Date(pt.at).toLocaleTimeString(L("en-GB", "pt-BR"), { hour: "2-digit", minute: "2-digit" })}${pt.secs ? ` · ${fmtTime(pt.secs)}` : ""}. The phone closed the screen before the check finished.`, `Gravada às ${new Date(pt.at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}${pt.secs ? ` · ${fmtTime(pt.secs)}` : ""}. O celular fechou a tela antes de terminar a verificação.`)}</span>
       <div class="btnrow"><button class="btn primary" data-ptgo>${L("Check it now", "Verificar agora")}</button><button class="btn ghost" data-ptno style="background:#fff">${L("Discard", "Descartar")}</button></div>`;
     q("[data-recbox]").before(box);
     box.querySelector("[data-ptno]").onclick = () => { delete S.pendingTake; persist(); delClip("pending-take"); box.remove(); };
@@ -3717,7 +3717,6 @@ function rankGroup(group, row, sw) {
 const pushCan = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 const pushOK = () => pushCan() && !(isIOS() && !isInstalled()); // iPhone: only from the Home Screen app
 const REM_TIMES = Array.from({ length: 34 }, (_, i) => { const m = 6 * 60 + i * 30; return `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`; }); // 06:00 … 22:30
-const clock = (t) => { if (isPT()) return t; const [h, m] = t.split(":"); return `${h % 12 || 12}:${m} ${h < 12 ? "AM" : "PM"}`; }; // "19:00" → "7:00 PM" in English
 const accountOK = () => !!S.account?.sk && !S.account?.lost && syncOn();
 // earlier versions kept one channel ("push" or "email")
 function remNow() {
@@ -3741,7 +3740,7 @@ function remNote() {
   const r = S.reminder;
   if (!r?.auto || S.remNoted || !accountOK() || !r.on) return "";
   return `<div class="card reminvite"><div class="remhead"><span class="remico">${I.bell}</span><div class="stack" style="gap:2px"><b>${L("Daily reminder is on", "Lembrete diário ligado")}</b>
-    <span class="small muted"><span data-remnotetxt>${L(`We'll email you at ${clock(r.time)} on days you haven't practiced yet.`, `Enviamos um e-mail às ${r.time} nos dias em que você ainda não treinou.`)}</span> <a href="#/settings" data-remgo>${L("Change", "Mudar")}</a></span></div></div>
+    <span class="small muted"><span data-remnotetxt>${L(`We'll email you at ${r.time} on days you haven't practiced yet.`, `Enviamos um e-mail às ${r.time} nos dias em que você ainda não treinou.`)}</span> <a href="#/settings" data-remgo>${L("Change", "Mudar")}</a></span></div></div>
     <div class="row" style="gap:8px">${pushOK() && !r.push ? `<button class="btn primary small" type="button" data-remphone>${I.bell} ${L("Also on this phone", "Também neste celular")}</button>` : ""}
     <button class="btn ghost small" type="button" data-remok>OK</button></div></div>`;
 }
@@ -3755,7 +3754,7 @@ function wireRemNote(root) {
     ph.disabled = true; ph.innerHTML = `<span class="spinner"></span> ${L("Turning on…", "Ligando…")}`;
     const r = await remSave({ ...remNow(), on: true, push: true });
     const t = card.querySelector("[data-remnotetxt]");
-    if (r.ok) { done(); ph.remove(); t.textContent = L(`Done: a notification on this phone and an email at ${clock(remNow().time)}.`, `Pronto: uma notificação neste celular e um e-mail às ${remNow().time}.`); }
+    if (r.ok) { done(); ph.remove(); t.textContent = L(`Done: a notification on this phone and an email at ${remNow().time}.`, `Pronto: uma notificação neste celular e um e-mail às ${remNow().time}.`); }
     else { ph.disabled = false; ph.innerHTML = `${I.bell} ${L("Also on this phone", "Também neste celular")}`; t.textContent = REM_ERR()[r.error] || REM_ERR().server; }
   };
 }
@@ -3788,7 +3787,7 @@ function reminderGroup(group, row, sw) {
   return `<span id="reminder"></span>` + group(L("Daily reminder", "Lembrete diário"), `
     ${row(L("Remind me to practice", "Me lembrar de treinar"), L("Only on days you haven't practiced yet", "Só nos dias em que você ainda não treinou"), sw("data-remon", r.on, L("Remind me to practice", "Me lembrar de treinar")))}
     <div data-remrows ${r.on ? "" : "hidden"}>
-      <label class="srow sfield"><span class="stxt"><span class="st">${L("Time", "Horário")}</span><span class="ss">${esc(tzLabel())}</span></span><select data-remtime>${REM_TIMES.map((t) => `<option value="${t}" ${t === r.time ? "selected" : ""}>${clock(t)}</option>`).join("")}</select></label>
+      <label class="srow sfield"><span class="stxt"><span class="st">${L("Time", "Horário")}</span><span class="ss">${esc(tzLabel())}</span></span><select data-remtime>${REM_TIMES.map((t) => `<option value="${t}" ${t === r.time ? "selected" : ""}>${t}</option>`).join("")}</select></label>
       ${row(L("On this phone", "Neste celular"), pushSub, pushOK() ? sw("data-rempush", r.push, L("On this phone", "Neste celular")) : "")}
       ${row(L("By email", "Por e-mail"), esc(S.account?.email || ""), sw("data-rememail", r.email, L("By email", "Por e-mail")))}
       <button class="srow sbtn" type="button" data-remtest>${L("Send a test now", "Enviar um teste agora")}</button>
@@ -3848,7 +3847,7 @@ function wireReminder(q) {
     if (r.error) { if (r.error === "denied") blocked(); else say(REM_ERR()[r.error] || REM_ERR().server, true); sync(); return; }
     S.remNoted ||= Date.now();
     sync();
-    say(next.on ? okText || L(`Reminder set for ${clock(next.time)}.`, `Lembrete marcado para ${next.time}.`) : L("Reminder off.", "Lembrete desligado."));
+    say(next.on ? okText || L(`Reminder set for ${next.time}.`, `Lembrete marcado para ${next.time}.`) : L("Reminder off.", "Lembrete desligado."));
   }
   on.onchange = () => { const r = remNow(); go({ ...r, on: on.checked, email: on.checked && !r.push ? true : r.email }); };
   time.onchange = () => go({ ...remNow(), on: true, time: time.value });
@@ -3861,7 +3860,7 @@ function wireReminder(q) {
     const j = await reminderLast(); const p = j?.push;
     if (!p || Date.parse(p.at) < lastTest - 2000) return; // not sent yet
     lastTest = 0;
-    const at = new Date(p.at).toLocaleTimeString(isPT() ? "pt-BR" : "en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const at = new Date(p.at).toLocaleTimeString(isPT() ? "pt-BR" : "en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
     if (p.ok) return say(L(`Phone notification handed to ${/apple/.test(p.host || "") ? "Apple" : "the phone's push service"} at ${at}. Didn't see it? Check Notification Center (swipe down from the top) and that no Focus is on. Still nothing? <button type="button" class="linkbtn" data-remfresh>Set up this phone again ›</button>`, `Notificação entregue ${/apple/.test(p.host || "") ? "à Apple" : "ao serviço do celular"} às ${at}. Não viu? Confira a Central de Notificações (deslize do topo para baixo) e se não há um Foco ligado. Ainda nada? <button type="button" class="linkbtn" data-remfresh>Configurar este celular de novo ›</button>`)), wireFresh();
     say(L(`The phone notification was refused (${esc(String(p.status || ""))} ${esc(p.detail || "")}). <button type="button" class="linkbtn" data-remfresh>Set up this phone again ›</button>`, `A notificação foi recusada (${esc(String(p.status || ""))} ${esc(p.detail || "")}). <button type="button" class="linkbtn" data-remfresh>Configurar este celular de novo ›</button>`), true);
     wireFresh();
