@@ -159,7 +159,7 @@ export default {
         const csv = ["email,lang,signed_up", ...rows.map((r) => [r.email, r.lang || "pt", (r.created || "").slice(0, 10)].join(","))].join("\n") + "\n";
         return new Response(csv, { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="lista-de-espera-${course}.csv"`, "cache-control": "no-store" } });
       }
-      if (path === "/admin/optins") { // learners who ticked "dicas semanais": CSV for a Resend audience (?format=json for JSON)
+      if (path === "/admin/optins") { // learners who checked "dicas semanais": CSV for a Resend audience (?format=json for JSON)
         if (!env.DB) return json({ error: "no DB" }, 503);
         await ready(env);
         const rows = (await env.DB.prepare("SELECT email, name, lang, created FROM accounts WHERE marketing = 1 ORDER BY created").all()).results || [];

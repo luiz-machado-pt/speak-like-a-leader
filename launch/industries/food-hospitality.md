@@ -81,6 +81,6 @@ why we should cut the menu by a third
 ## Meeting openers
 
 - Pre-service briefing: today's specials, allergies and VIP tables, 10 minutes
-- New menu kickoff: agree the dishes and prices, 45 minutes
+- New menu kickoff: agree on the dishes and prices, 45 minutes
 - Monthly cost review: approve the supplier plan, 30 minutes
 - Complaint review: choose two service improvements, 25 minutes

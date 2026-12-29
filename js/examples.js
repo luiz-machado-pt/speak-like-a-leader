@@ -313,11 +313,11 @@ export const EXAMPLE_FILLS = {
      "forty"
     ],
     [
-     "stock ordering",
+     "inventory ordering",
      "twelve",
      "two days",
      "five",
-     "the daily stock count",
+     "the daily inventory count",
      "thirty",
      "forty",
      "sixty"
@@ -365,9 +365,9 @@ export const EXAMPLE_FILLS = {
      "the summer season"
     ],
     [
-     "a stock management tool",
+     "an inventory management tool",
      "ten",
-     "counting stock by hand",
+     "counting inventory by hand",
      "this tool",
      "five thousand euros",
      "six",
@@ -772,8 +772,8 @@ export const EXAMPLE_FILLS = {
      "launch to all new hires",
      "the end of the month"
     ],
-    "Last week, we reached an important milestone. We launched [what|the new HR portal] for [number|eight thousand] colleagues in [where|Mexico]. Before the launch, we tested [what|every request form], trained [number|forty] managers, and fixed [number|twelve] issues. The launch itself started at [time|eight in the morning] and finished [on time or early|on time]. Since then, colleagues reported [feedback|only small problems], and we improved [what|the holiday request page]. The numbers look good: [a key number|ninety percent of employees logged in on day one]. Next, we will [next step|add online payslips] by [date|March], and we will share a full report with the leadership team.",
-    "Last week, we had a problem with [system|the payroll system]. On Monday morning, colleagues reported [symptom|missing payslips]. We analyzed the cause, contacted [who|our payroll provider], and found that [cause|a tax table was out of date]. We fixed it in [number|three] hours and informed all the affected teams. After that, we reviewed the process and changed [process|the way we check tax updates], so it won't happen again. We also added [new check or alert|a monthly check of the tax tables]. In total, the problem affected [number|two thousand] employees for [time|half a day]. I want to thank [who|the payroll team] for their support. The next step is to [next step|test the new check next month]."
+    "Last week, we reached an important milestone. We launched [what|the new HR portal] for [number|eight thousand] colleagues in [where|Mexico]. Before the launch, we tested [what|every request form], trained [number|forty] managers, and fixed [number|twelve] issues. The launch itself started at [time|eight in the morning] and finished [on time or early|on time]. Since then, colleagues reported [feedback|only small problems], and we improved [what|the vacation request page]. The numbers look good: [a key number|ninety percent of employees logged in on day one]. Next, we will [next step|add online pay stubs] by [date|March], and we will share a full report with the leadership team.",
+    "Last week, we had a problem with [system|the payroll system]. On Monday morning, colleagues reported [symptom|missing pay stubs]. We analyzed the cause, contacted [who|our payroll provider], and found that [cause|a tax table was out of date]. We fixed it in [number|three] hours and informed all the affected teams. After that, we reviewed the process and changed [process|the way we check tax updates], so it won't happen again. We also added [new check or alert|a monthly check of the tax tables]. In total, the problem affected [number|two thousand] employees for [time|half a day]. I want to thank [who|the payroll team] for their support. The next step is to [next step|test the new check next month]."
    ],
    "6": [
     "I want to share a quick win. Last month, we signed a partnership with [partner|Lisbon Tech], one of the best universities in [field|engineering]. It started when our managers asked for [need|more junior engineers]. We listened carefully, visited their campus, and adapted our offer to [what you adapted|their students' calendar]. We sent the final proposal in [number|five] days, faster than other employers. The result: [value|forty] new graduates a year, and a three-year agreement. This shows that when we listen first, we win.",
@@ -834,7 +834,7 @@ export const EXAMPLE_FILLS = {
      "forty",
      "the new graduate program",
      "March",
-     "the graduate intake"
+     "the new graduates start"
     ],
     [
      "a recruiting tool",
@@ -937,7 +937,7 @@ export const EXAMPLE_FILLS = {
    ],
    "23": [
     "My recommendation is to invest in training for our new managers. Here's why: forty percent of our resignations come from teams with a new manager. Last year, the new managers in Lisbon trained for two days, and resignations in their teams dropped by a third. So my recommendation is clear: two days of training for every new manager. Here's what I need from you: approval of the budget this week.",
-    "My recommendation is to change our payroll provider. Today we pay [amount|one hundred and fifty thousand euros] a year and we had [number|four] late payroll runs this quarter. We tested [new supplier|PayOne] for a month with zero delays. So: let's move in [month|June]. What I need from you is a decision by [date|Friday]."
+    "My recommendation is to change our payroll provider. Today we pay [amount|one hundred fifty thousand euros] a year and we had [number|four] late payroll runs this quarter. We tested [new supplier|PayOne] for a month with zero delays. So: let's move in [month|June]. What I need from you is a decision by [date|Friday]."
    ]
   }
  },
@@ -1197,7 +1197,7 @@ export const EXAMPLE_FILLS = {
      "the way we plan our routes"
     ],
     [
-     "online shops",
+     "online stores",
      "deliver their orders",
      "grow without stress",
      "route planning",
@@ -1221,7 +1221,7 @@ export const EXAMPLE_FILLS = {
     [
      "delivery service",
      "our carriers",
-     "stopped a stock error before it delayed your orders",
+     "stopped an inventory error before it delayed your orders",
      "live tracking for every delivery"
     ],
     [
@@ -1312,7 +1312,7 @@ export const EXAMPLE_FILLS = {
    ],
    "10": [
     [
-     "transport planner",
+     "transportation planner",
      "thirty",
      "the new routing system",
      "March",

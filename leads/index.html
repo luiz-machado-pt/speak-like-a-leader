@@ -155,7 +155,7 @@ const KEY = "sll.leads.key", $ = (s) => document.querySelector(s);
 let key = ""; try { key = localStorage.getItem(KEY) || ""; } catch {}
 let data = { learners: [], waitlist: [], optins: [], codes: [] }, tab = "learners", filter = "all";
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
-const day = (iso) => { if (!iso) return ""; const [y, m, d] = iso.slice(0, 10).split("-"); return `${d}/${m}/${y}`; };
+const day = (iso) => { if (!iso) return ""; return new Date(iso.slice(0, 10) + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); }; // "29 Dec 2026"
 const toast = (t) => { const el = $("[data-toast]"); el.textContent = t; el.classList.add("in"); setTimeout(() => el.classList.remove("in"), 1800); };
 
 async function get(path) {
@@ -175,7 +175,7 @@ async function load() {
   const c = await get("/admin/codes").catch(() => ({ rows: [], missing: true })); codesMissing = !!c.missing;
   data = { learners: l.rows || [], waitlist: w.rows || [], optins: o.rows || [], codes: c.rows || [] };
   learnersMissing = !!l.missing;
-  $("[data-updated]").textContent = "Updated at " + new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" });
+  $("[data-updated]").textContent = "Updated at " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const today = new Date().toISOString().slice(0, 10), week = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
   const real = data.learners.filter((r) => !r.tester);
   const recent = real.filter((r) => (r.created || "") >= week).length;
