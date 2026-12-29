@@ -37,9 +37,6 @@ American spelling). Each new folder goes into `LANDINGS` in sw.js. Also needed t
 one Hotmart product per course in the code service (today one `PRODUCT_ID`), and a landing button that opens the app
 on that course (e.g. `/?course=traveler#/start`). The main address can then show a small page listing the courses.
 
-## Matilda (Leader's female voice): finish recording next month
-- 1,520 of Leader's 2,634 sentences are recorded (December 2026 credits used up). When the ElevenLabs credits renew:
-  `NODE_USE_ENV_PROXY=1 node tools/prerender-eleven.mjs el_matilda`, then `node tools/prerender.mjs --manifest`, commit.
-  About 1,114 sentences / 63,000 characters left. At most 2 seeds per sentence; anything still flagged is listed in
-  `tools/noisy-review.json` for the owner to listen to.
-- Until then the app plays Adam for any sentence Matilda hasn't recorded (Settings → Voice shows how much is ready).
+## Matilda (Leader's female voice): one clip to listen to
+- All 2,633 of Leader's sentences are recorded. `tools/noisy-review.json` still lists one, "on time": the owner
+  listens to it, and it is recorded again only if it sounds wrong. The check often flags her clean vowel starts.

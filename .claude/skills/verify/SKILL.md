@@ -8,8 +8,8 @@ description: Check a change to the Speak Like a Leader app by running it on a ph
 Run from the repo root.
 
 1. `node tools/release-check.mjs`: must say OK.
-2. `node tests/run.mjs`: all tests, about 75 s. Faster, about 30 s: run its parts at the same time, as separate commands:
-   `recordings`, `screens`, `sync` and `update` (for example `node tests/run.mjs sync`). While working, run a part: `node tests/run.mjs tries sync`.
+2. `node tests/run.mjs`: all tests, about 2 min. Faster, about 70 s: run its parts at the same time, as separate commands:
+   `recordings`, `screens`, `sync`, `update` and `voice` (for example `node tests/run.mjs sync`). While working, run a part: `node tests/run.mjs tries sync`.
    A failure is a bug until proven otherwise. Find the cause before changing the test.
 3. Try the change itself, not only the suite. Write a short test that uses it the way a learner would, then try to break it:
    - Portuguese and English
