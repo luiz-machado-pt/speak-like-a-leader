@@ -89,7 +89,7 @@ emails and codes are masked). `curl -H "x-admin-key: $ADMIN_KEY" "https://…/ad
 
 ## Weekly tips list
 
-`GET /admin/optins` (header `x-admin-key`, or `?key=` in a browser) downloads a CSV of everyone who ticked
+`GET /admin/optins` (header `x-admin-key`, or `?key=` in a browser) downloads a CSV of everyone who checked
 "dicas semanais" and hasn't turned it off: `email, first_name, lang, signed_up`. `?format=json` returns JSON.
 Import it into a Resend audience; the emails are in `launch/dicas-semanais.md`.
 

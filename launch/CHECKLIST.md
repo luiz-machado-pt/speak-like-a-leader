@@ -11,7 +11,7 @@ Work through it in order. Each step says who does it.
 
 ## B. After the DNS record exists (Claude)
 6. Check that `speak.sharp-answers.com` points to GitHub, then merge the `domain-speak` branch. The old github.io link redirects by itself.
-7. **Owner, one click:** GitHub → repository Settings → Pages → tick **Enforce HTTPS** as soon as it's offered.
+7. **Owner, one click:** GitHub → repository Settings → Pages → check **Enforce HTTPS** as soon as it's offered.
 8. Open https://speak.sharp-answers.com on your iPhone, then do Ajustes → "Apagar todos os meus dados" and start as a new learner.
 
 ## C. Code service (owner and Claude together, about 15 minutes)
@@ -26,7 +26,7 @@ Work through it in order. Each step says who does it.
 15. Create two offers:
     - **Lançamento:** R$ 397. If Hotmart allows it, limit it to 50 sales. Otherwise close it by hand when the app shows "restam 0".
     - **Regular:** R$ 497.
-16. Webhook: Tools → Webhook → URL `https://<worker>/hotmart`, version 2.0.0. Tick the events Purchase approved, Purchase complete, Refunded, Chargeback, Canceled and Dispute. Copy the hottok into `HOTTOK`.
+16. Webhook: Tools → Webhook → URL `https://<worker>/hotmart`, version 2.0.0. Select the events Purchase approved, Purchase complete, Refunded, Chargeback, Canceled and Dispute. Copy the hottok into `HOTTOK`.
 16b. In the same product, create two more offers priced in euros (VAT included): **Launch EUR: €119** and **Regular EUR: €149**. English-speaking buyers see these.
 17. Send Claude all four offer links (R$ 397, R$ 497, €119, €149). Claude sets `CHECKOUT_URL_PROMO` (R$ 397) and `CHECKOUT_URL` (R$ 497), which turns on the Comprar button.
 
