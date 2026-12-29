@@ -15,7 +15,7 @@ stops when the phone asks for less motion.
   and a soft shadow (`.textcard`, `.card.accent`, `[data-readbox]`, `.guidecard`).
 - **Highlight while playing**: whenever the voice reads a text that is on screen, use
   `speakHL(element, text, opts)` (never plain `speak()`), so the words light up (karaoke band
-  in the menu colour) and the surrounding box glows. Same effect everywhere.
+  in the menu color) and the surrounding box glows. Same effect everywhere.
 - **One player**: audio uses the standard player (`voicePlayerHTML` / `wireVoicePlayer`, or the
   bar from `showPauseBar`) with play/pause, progress, −10s / +10s, speed and Stop. Don't add a
   second player for the same text: reuse the one on screen (e.g. `vp-claim` for one sentence).
@@ -26,10 +26,13 @@ stops when the phone asks for less motion.
 - **No hidden content** behind expand/collapse for examples: show them directly.
 - **Screens stay short and calm**: spacing over density; long help text goes in a sheet or a
   "more" link; labels must fit their box on a 390 px wide phone.
-- Menu colour (Settings → Appearance) themes the app via `--hl` / `--menu-bg`.
+- Menu color (Settings → Appearance) themes the app via `--hl` / `--menu-bg`.
 - **American English** everywhere (owner): practice (never "practise"), analyze, color, center, canceled, license,
-  in the app, emails, notifications and course pages. Changing a spoken sentence means recording it again (Adam and Matilda).
-- **Comparisons are colour-coded** (owner): better in green, worse in red, the same in yellow (`trend(gain)` + `trendMark`,
+  in the app, emails, notifications and course pages. Also dates ("December 29, 2026"), times ("7:00 PM"), commas and periods
+  inside closing quotation marks, and American words: period (not "full stop"), agree on a plan (not "agree the plan"), kickoff.
+  `node tools/release-check.mjs` stops British spelling. Changing a spoken sentence means recording it again (Adam and Matilda),
+  except when only the spelling changes and it sounds the same ("licences" → "licenses"): copy the recording to the new name.
+- **Comparisons are color-coded** (owner): better in green, worse in red, the same in yellow (`trend(gain)` + `trendMark`,
   classes `up` / `down` / `same`), in every before/after table.
 - **No long dashes (—)** anywhere in the app, its texts, emails or launch material (owner's rule). Use a colon,
-  a comma or a full stop instead. (En dashes in ranges like "15–20 min" are fine.)
+  a comma or a period instead. (En dashes in ranges like "15–20 min" are fine.)

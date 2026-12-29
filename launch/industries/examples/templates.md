@@ -42,7 +42,7 @@ Last week, we reached an important milestone. We launched [1: what | the new mob
 
 ### Example 3: A problem you fixed
 
-Last week, we had a problem with [1: system | the payment system]. On Monday morning, users reported [2: symptom | slow payments]. We analysed the cause, contacted [3: who | our supplier], and found that [4: cause | a server was full]. We fixed it in [5: number | three] hours and informed all the affected teams. After that, we reviewed the process and changed [6: process | the way we monitor our servers], so it won't happen again. We also added [7: new check or alert | an alert for full servers]. In total, the problem affected [8: number | two thousand] users for [9: time | half a day]. I want to thank [10: who | the support team] for their support. The next step is to [11: next step | test the new alert next week].
+Last week, we had a problem with [1: system | the payment system]. On Monday morning, users reported [2: symptom | slow payments]. We analyzed the cause, contacted [3: who | our supplier], and found that [4: cause | a server was full]. We fixed it in [5: number | three] hours and informed all the affected teams. After that, we reviewed the process and changed [6: process | the way we monitor our servers], so it won't happen again. We also added [7: new check or alert | an alert for full servers]. In total, the problem affected [8: number | two thousand] users for [9: time | half a day]. I want to thank [10: who | the support team] for their support. The next step is to [11: next step | test the new alert next week].
 
 ## Day 6
 
@@ -78,9 +78,9 @@ Here's a number that matters for our deadline: [1: number | ten] days. That's ho
 
 Good morning, everyone, and thanks for being here. The purpose of today's meeting is to [1: purpose | choose our new supplier]. We have [2: number | three] topics and [3: number | thirty] minutes. First, [4: topic one | the costs]. Second, [5: topic two | the risks]. And finally, [6: topic three | the timeline]. At the end, I want us to leave with [7: decision or outcome | one clear decision]. Let's begin.
 
-### Example 2: Client kick-off meeting
+### Example 2: Client kickoff meeting
 
-Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on [1: scope | the project scope], meet the team, and plan the next [2: number | six] weeks. We have one hour. I'll start with the goals, then [3: name | Maria] will present the timeline, and we'll finish with questions. Let's begin.
+Good afternoon, and welcome. Thank you for joining this kickoff. Today, we want to agree on [1: scope | the project scope], meet the team, and plan the next [2: number | six] weeks. We have one hour. I'll start with the goals, then [3: name | Maria] will present the timeline, and we'll finish with questions. Let's begin.
 
 ### Example 3: Project review
 

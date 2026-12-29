@@ -60,7 +60,7 @@ export const INDUSTRIES = {
       HOTSEAT: ["Why did the go-live slip by two weeks?", "Why should we approve your cloud budget?", "I'm not convinced by your availability numbers.", "What's the biggest security risk in your plan?", "The business complained about the last outage. What happened?", "What would you do differently on the next upgrade?", "Give me one reason not to cancel this project.", "Can you give me an exact go-live date?", "Your team seems tired after the migration. Is everything okay?"],
       SAYNO: ["Can your team also support the new acquisition's systems from Monday?", "Can you move the go-live two weeks earlier?", "Can you join every change board meeting from now on?"],
       QA: ["How much downtime will the migration cause?", "What happens if we do nothing?", "Who will own the system after go-live?", "Why now, and not next year?"],
-      OPENER: ["Weekly IT operations meeting: decide the on-call rota, 20 minutes", "Project kick-off: agree the migration scope, 45 minutes", "Change board: approve the release, 30 minutes", "Incident review: choose two improvements, 25 minutes"]
+      OPENER: ["Weekly IT operations meeting: decide the on-call rota, 20 minutes", "Project kickoff: agree the migration scope, 45 minutes", "Change board: approve the release, 30 minutes", "Incident review: choose two improvements, 25 minutes"]
     }
   }),
 
@@ -68,7 +68,7 @@ export const INDUSTRIES = {
     baseline: { what: "campaigns", who: "customers", w1: "faster answers", w2: "support", sched: "account", reduce: "churn", visit: "clients", org: "company" },
     boss1: { launch: "the new pricing", where: "markets", who: "biggest customers", v1: "the simpler contracts", v2: "the faster onboarding", m1: "Churn", m2: "sales", change: "the competition is changing", tight: "the targets are too high", review: "the discount policy", staff: "customer success", exec: "executive team" },
     day2: { review: "business review", r1: "We reached one hundred and eight percent of our sales target", r2: "Customer satisfaction is at eighty-seven percent, and renewals are up", team: "onboarding", reqs: "new customers", tool: "CRM", who: "customers", hire: "two customer success managers", every: "customer at risk with the account owner" },
-    day3: { finished: "the negotiation with our biggest prospect", a1: "presented the final proposal", a2: "answered thirty questions", deliv: "the contract", asked: "the client", liked: "the price", prob: "the pilot and the support terms", changed: "the terms", approver: "their board", approved: "the deal", signed: "two renewals with existing customers", started: "the onboarding plan", overall: "the quarter", n1: "prepare the kick-off", n2: "assign the account team" },
+    day3: { finished: "the negotiation with our biggest prospect", a1: "presented the final proposal", a2: "answered thirty questions", deliv: "the contract", asked: "the client", liked: "the price", prob: "the pilot and the support terms", changed: "the terms", approver: "their board", approved: "the deal", signed: "two renewals with existing customers", started: "the onboarding plan", overall: "the quarter", n1: "prepare the kickoff", n2: "assign the account team" },
     speedmap: { nums: "sales numbers", units: "regions", key: "São Paulo grew by eighteen percent", changed: "changed the follow-up process", noticed: "the customers", rec: "we invest more in São Paulo" },
     boring: { area: "sales", r1: "Revenue was 4.2 million, which is 12 percent above target", complaints: "Customer complaints", problem: "churn", avg: "On average, we lose nine customers a month.", comp: "Our best competitor loses five.", risk: "we will miss next year's target", invest: "a dedicated customer success team" },
     thought: { lost: "we lost two big customers", reason: "slow support", changing: "the process", every: "every key account", will: "have a named manager" },
@@ -79,7 +79,7 @@ export const INDUSTRIES = {
       HOTSEAT: ["Why are you two deals behind target?", "Why should we approve more discount for this client?", "I'm not convinced by your pipeline numbers.", "What's the biggest risk in your forecast?", "A key customer complained about your team. What happened?", "What would you do differently with this account?", "Give me one reason not to drop this customer.", "Can you give me an exact closing date?", "Your team seems tired at the end of the quarter. Is everything okay?"],
       SAYNO: ["Can you give this client a 25 percent discount today?", "Can your team also cover the northern region from Monday?", "Can you deliver the proposal two days earlier?"],
       QA: ["How much will this cost the customer?", "What happens if we lose this account?", "Who will own the relationship?", "Why now, and not next year?"],
-      OPENER: ["Weekly pipeline meeting: decide the top five deals, 20 minutes", "Client kick-off: agree the success plan, 45 minutes", "Quarterly business review: approve next quarter's plan, 30 minutes", "Lost-deal review: choose two improvements, 25 minutes"]
+      OPENER: ["Weekly pipeline meeting: decide the top five deals, 20 minutes", "Client kickoff: agree the success plan, 45 minutes", "Quarterly business review: approve next quarter's plan, 30 minutes", "Lost-deal review: choose two improvements, 25 minutes"]
     }
   }),
 
@@ -98,7 +98,7 @@ export const INDUSTRIES = {
       HOTSEAT: ["Why did the close take two days longer this month?", "Why should we approve your budget request?", "I'm not convinced by your forecast.", "What's the biggest risk in these numbers?", "A business unit complained about your team. What happened?", "What would you do differently in the next budget cycle?", "Give me one reason not to cut this cost.", "Can you give me an exact number by Friday?", "Your team seems tired after the year-end close. Is everything okay?"],
       SAYNO: ["Can you approve this extra spending today, without the business case?", "Can your team prepare the board pack two days earlier?", "Can you also take over the tax reporting from Monday?"],
       QA: ["What's the return on this investment?", "What happens if we do nothing?", "Who will own this budget?", "Why now, and not next year?"],
-      OPENER: ["Monthly close meeting: decide the open adjustments, 20 minutes", "Budget kick-off: agree the planning calendar, 45 minutes", "Investment committee: approve the project, 30 minutes", "Audit follow-up: choose two improvements, 25 minutes"]
+      OPENER: ["Monthly close meeting: decide the open adjustments, 20 minutes", "Budget kickoff: agree the planning calendar, 45 minutes", "Investment committee: approve the project, 30 minutes", "Audit follow-up: choose two improvements, 25 minutes"]
     }
   }),
 
@@ -114,10 +114,10 @@ export const INDUSTRIES = {
     meeting: { budget: "the leadership program", send: "the provider comparison", book: "the session with the regional managers", start: "with the new managers", prepare: "the program outline" },
     hook: "why we need a leadership program for new managers",
     decks: {
-      HOTSEAT: ["Why are thirty positions still open?", "Why should we approve your training budget?", "I'm not convinced by your engagement numbers.", "What's the biggest risk in your hiring plan?", "A manager complained about your team. What happened?", "What would you do differently in the next reorganisation?", "Give me one reason not to cancel this program.", "Can you give me an exact start date for the new hires?", "Your team seems tired after the performance cycle. Is everything okay?"],
+      HOTSEAT: ["Why are thirty positions still open?", "Why should we approve your training budget?", "I'm not convinced by your engagement numbers.", "What's the biggest risk in your hiring plan?", "A manager complained about your team. What happened?", "What would you do differently in the next reorganization?", "Give me one reason not to cancel this program.", "Can you give me an exact start date for the new hires?", "Your team seems tired after the performance cycle. Is everything okay?"],
       SAYNO: ["Can you fill these ten positions by Friday?", "Can your team also run the company event next month?", "Can you skip the consultation process to save time?"],
       QA: ["How much will this program cost?", "What happens if we do nothing?", "Who will own this process?", "Why now, and not next year?"],
-      OPENER: ["Weekly recruiting meeting: decide the priority roles, 20 minutes", "Program kick-off: agree the training scope, 45 minutes", "Leadership review: approve the salary budget, 30 minutes", "Exit-interview review: choose two improvements, 25 minutes"]
+      OPENER: ["Weekly recruiting meeting: decide the priority roles, 20 minutes", "Program kickoff: agree the training scope, 45 minutes", "Leadership review: approve the salary budget, 30 minutes", "Exit-interview review: choose two improvements, 25 minutes"]
     }
   }),
 
@@ -136,7 +136,7 @@ export const INDUSTRIES = {
       HOTSEAT: ["Why did the campaign miss its lead target?", "Why should we approve your media budget?", "I'm not convinced by your brand awareness numbers.", "What's the biggest risk in your launch plan?", "Sales complained about the quality of your leads. What happened?", "What would you do differently in the next campaign?", "Give me one reason not to cut the marketing budget.", "Can you show me the exact return on this campaign?", "Your team seems tired after the launch. Is everything okay?"],
       SAYNO: ["Can you launch the campaign one week earlier?", "Can your team also create all the sales presentations from Monday?", "Can you double the leads next month with the same budget?"],
       QA: ["How much will this campaign cost?", "What happens if we do nothing?", "Who will own the results?", "Why now, and not next year?"],
-      OPENER: ["Weekly marketing meeting: decide the campaign priorities, 20 minutes", "Campaign kick-off: agree the message and the channels, 45 minutes", "Brand committee: approve the new visuals, 30 minutes", "Campaign review: choose two improvements, 25 minutes"]
+      OPENER: ["Weekly marketing meeting: decide the campaign priorities, 20 minutes", "Campaign kickoff: agree the message and the channels, 45 minutes", "Brand committee: approve the new visuals, 30 minutes", "Campaign review: choose two improvements, 25 minutes"]
     }
   }),
 
@@ -152,7 +152,7 @@ export const INDUSTRIES = {
       HOTSEAT: ["Why are deliveries two days late this month?", "Why should we approve your budget for new trucks?", "I'm not convinced by your on-time numbers.", "What's the biggest risk in your peak season plan?", "A client complained about a lost shipment. What happened?", "What would you do differently next peak season?", "Give me one reason not to outsource the warehouse.", "Can you give me an exact date for the new routes?", "Your team seems tired after the peak. Is everything okay?"],
       SAYNO: ["Can you deliver this order tomorrow, without extra cost?", "Can your team also run the night shift from Monday?", "Can you cut the delivery time in half next month?"],
       QA: ["How much will the new routes cost?", "What happens if we do nothing?", "Who will own the warehouse project?", "Why now, and not next year?"],
-      OPENER: ["Daily operations meeting: decide today's priorities, 15 minutes", "Project kick-off: agree the warehouse move plan, 45 minutes", "Monthly review: approve the peak season plan, 30 minutes", "Incident review: choose two safety improvements, 25 minutes"]
+      OPENER: ["Daily operations meeting: decide today's priorities, 15 minutes", "Project kickoff: agree the warehouse move plan, 45 minutes", "Monthly review: approve the peak season plan, 30 minutes", "Incident review: choose two safety improvements, 25 minutes"]
     }
   }),
 
@@ -171,7 +171,7 @@ export const INDUSTRIES = {
       HOTSEAT: ["Why are waiting times up this month?", "Why should we approve your request for more staff?", "I'm not convinced by your patient satisfaction numbers.", "What's the biggest risk in your plan?", "A patient's family complained about your team. What happened?", "What would you do differently next winter?", "Give me one reason not to close this clinic.", "Can you give me an exact date for the new system?", "Your team seems exhausted after the winter peak. Is everything okay?"],
       SAYNO: ["Can your team cover two extra night shifts this week?", "Can you open the new clinic a month earlier?", "Can you skip the training to save time?"],
       QA: ["How much will this cost?", "What happens to patients if we do nothing?", "Who will own this project?", "Why now, and not next year?"],
-      OPENER: ["Daily huddle: decide today's priorities, 15 minutes", "Project kick-off: agree the new clinic plan, 45 minutes", "Monthly quality review: approve the action plan, 30 minutes", "Incident review: choose two safety improvements, 25 minutes"]
+      OPENER: ["Daily huddle: decide today's priorities, 15 minutes", "Project kickoff: agree the new clinic plan, 45 minutes", "Monthly quality review: approve the action plan, 30 minutes", "Incident review: choose two safety improvements, 25 minutes"]
     }
   }),
   food: pack("Food & hospitality", {
@@ -189,7 +189,7 @@ export const INDUSTRIES = {
       HOTSEAT: ["Why are food costs up eight percent this month?", "Why should we approve your request for two more cooks?", "I'm not convinced by your guest satisfaction numbers.", "What's the biggest risk in the new menu?", "We got two bad reviews about slow service. What happened?", "What would you do differently next summer?", "Give me one reason not to close the terrace in winter.", "Can you give me an exact date for the new kitchen?", "Your team seems exhausted after the Christmas season. Is everything okay?"],
       SAYNO: ["Can the kitchen add a tasting menu for Saturday's private event?", "Can you open the new restaurant a month earlier?", "Can you skip the allergy training to save time?"],
       QA: ["How long until the new menu pays back?", "What happens if the supplier is late again?", "Who will own the food safety plan?", "Why change the menu now, before the summer?"],
-      OPENER: ["Pre-service briefing: today's specials, allergies and VIP tables, 10 minutes", "New menu kick-off: agree the dishes and prices, 45 minutes", "Monthly cost review: approve the supplier plan, 30 minutes", "Complaint review: choose two service improvements, 25 minutes"]
+      OPENER: ["Pre-service briefing: today's specials, allergies and VIP tables, 10 minutes", "New menu kickoff: agree the dishes and prices, 45 minutes", "Monthly cost review: approve the supplier plan, 30 minutes", "Complaint review: choose two service improvements, 25 minutes"]
     }
   })
 };

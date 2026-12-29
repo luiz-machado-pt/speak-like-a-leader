@@ -48,7 +48,7 @@ Last week, we reached an important milestone. We launched **the new expense app*
 
 **3. A problem you fixed**
 
-Last week, we had a problem with **the supplier payment run**. On Monday morning, suppliers reported **late payments**. We analysed the cause, contacted **our bank**, and found that **a payment file was rejected**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we check payment files**, so it won't happen again. We also added **an alert for rejected files**. In total, the problem affected **two hundred** suppliers for **one day**. I want to thank **the treasury team** for their support. The next step is to **test the new alert next week**.
+Last week, we had a problem with **the supplier payment run**. On Monday morning, suppliers reported **late payments**. We analyzed the cause, contacted **our bank**, and found that **a payment file was rejected**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we check payment files**, so it won't happen again. We also added **an alert for rejected files**. In total, the problem affected **two hundred** suppliers for **one day**. I want to thank **the treasury team** for their support. The next step is to **test the new alert next week**.
 
 ## Day 6
 
@@ -84,9 +84,9 @@ Here's a number that matters for our deadline: **ten** days. That's how long it 
 
 Good morning, everyone, and thanks for being here. The purpose of today's meeting is to **agree on next year's budget**. We have **three** topics and **thirty** minutes. First, **the revenue forecast**. Second, **the costs**. And finally, **the investments**. At the end, I want us to leave with **one clear decision**. Let's begin.
 
-**2. Client kick-off meeting**
+**2. Client kickoff meeting**
 
-Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on **the audit scope**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
+Good afternoon, and welcome. Thank you for joining this kickoff. Today, we want to agree on **the audit scope**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
 
 **3. Project review**
 
@@ -260,7 +260,7 @@ Last week, we reached an important milestone. We launched **the new ordering app
 
 **3. A problem you fixed**
 
-Last week, we had a problem with **the kitchen display system**. On Friday evening, the waiters reported **orders not reaching the kitchen**. We analysed the cause, contacted **our supplier**, and found that **a network cable was damaged**. We fixed it in **two** hours and informed all the affected restaurants. After that, we reviewed the process and changed **the way we check our equipment**, so it won't happen again. We also added **an alert for lost orders**. In total, the problem affected **three hundred** guests for **most of the dinner service**. I want to thank **the waiters** for their support. The next step is to **test the new alert next week**.
+Last week, we had a problem with **the kitchen display system**. On Friday evening, the waiters reported **orders not reaching the kitchen**. We analyzed the cause, contacted **our supplier**, and found that **a network cable was damaged**. We fixed it in **two** hours and informed all the affected restaurants. After that, we reviewed the process and changed **the way we check our equipment**, so it won't happen again. We also added **an alert for lost orders**. In total, the problem affected **three hundred** guests for **most of the dinner service**. I want to thank **the waiters** for their support. The next step is to **test the new alert next week**.
 
 ## Day 6
 
@@ -296,9 +296,9 @@ Here's a number that matters for our deadline: **ten** days. That's how long it 
 
 Good morning, everyone, and thanks for being here. The purpose of today's meeting is to **plan the summer menu**. We have **three** topics and **thirty** minutes. First, **the costs**. Second, **the suppliers**. And finally, **the timeline**. At the end, I want us to leave with **one clear decision**. Let's begin.
 
-**2. Client kick-off meeting**
+**2. Client kickoff meeting**
 
-Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on **the event plan**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
+Good afternoon, and welcome. Thank you for joining this kickoff. Today, we want to agree on **the event plan**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
 
 **3. Project review**
 
@@ -472,7 +472,7 @@ Last week, we reached an important milestone. We launched **online appointment b
 
 **3. A problem you fixed**
 
-Last week, we had a problem with **the appointment system**. On Monday morning, patients reported **double bookings**. We analysed the cause, contacted **our software supplier**, and found that **an update had changed the calendar settings**. We fixed it in **three** hours and informed all the affected clinics. After that, we reviewed the process and changed **the way we test updates**, so it won't happen again. We also added **a daily check for double bookings**. In total, the problem affected **two hundred** patients for **half a day**. I want to thank **the reception teams** for their support. The next step is to **test the new check next week**.
+Last week, we had a problem with **the appointment system**. On Monday morning, patients reported **double bookings**. We analyzed the cause, contacted **our software supplier**, and found that **an update had changed the calendar settings**. We fixed it in **three** hours and informed all the affected clinics. After that, we reviewed the process and changed **the way we test updates**, so it won't happen again. We also added **a daily check for double bookings**. In total, the problem affected **two hundred** patients for **half a day**. I want to thank **the reception teams** for their support. The next step is to **test the new check next week**.
 
 ## Day 6
 
@@ -508,9 +508,9 @@ Here's a number that matters for our deadline: **ten** days. That's how long it 
 
 Good morning, everyone, and thanks for being here. The purpose of today's meeting is to **agree on the winter staff plan**. We have **three** topics and **thirty** minutes. First, **the patient numbers**. Second, **the staff needs**. And finally, **the timeline**. At the end, I want us to leave with **one clear plan**. Let's begin.
 
-**2. Client kick-off meeting**
+**2. Client kickoff meeting**
 
-Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on **the scope of the new clinic**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
+Good afternoon, and welcome. Thank you for joining this kickoff. Today, we want to agree on **the scope of the new clinic**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
 
 **3. Project review**
 
@@ -684,7 +684,7 @@ Last week, we reached an important milestone. We launched **the new HR portal** 
 
 **3. A problem you fixed**
 
-Last week, we had a problem with **the payroll system**. On Monday morning, colleagues reported **missing payslips**. We analysed the cause, contacted **our payroll provider**, and found that **a tax table was out of date**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we check tax updates**, so it won't happen again. We also added **a monthly check of the tax tables**. In total, the problem affected **two thousand** employees for **half a day**. I want to thank **the payroll team** for their support. The next step is to **test the new check next month**.
+Last week, we had a problem with **the payroll system**. On Monday morning, colleagues reported **missing payslips**. We analyzed the cause, contacted **our payroll provider**, and found that **a tax table was out of date**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we check tax updates**, so it won't happen again. We also added **a monthly check of the tax tables**. In total, the problem affected **two thousand** employees for **half a day**. I want to thank **the payroll team** for their support. The next step is to **test the new check next month**.
 
 ## Day 6
 
@@ -720,9 +720,9 @@ Here's a number that matters for our deadline: **forty-five** days. That's how l
 
 Good morning, everyone, and thanks for being here. The purpose of today's meeting is to **choose our new training provider**. We have **three** topics and **thirty** minutes. First, **the costs**. Second, **the quality**. And finally, **the timeline**. At the end, I want us to leave with **one clear decision**. Let's begin.
 
-**2. Client kick-off meeting**
+**2. Client kickoff meeting**
 
-Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on **the program scope**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
+Good afternoon, and welcome. Thank you for joining this kickoff. Today, we want to agree on **the program scope**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
 
 **3. Project review**
 
@@ -896,7 +896,7 @@ Last week, we reached an important milestone. We launched **our new loyalty prog
 
 **3. A problem you fixed**
 
-Last week, we had a problem with **our email platform**. On Monday morning, subscribers reported **getting the same email twice**. We analysed the cause, contacted **the platform provider**, and found that **a contact list was uploaded twice**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we upload contact lists**, so it won't happen again. We also added **a check for duplicate contacts**. In total, the problem affected **two thousand** subscribers for **half a day**. I want to thank **the CRM team** for their support. The next step is to **test the new check next week**.
+Last week, we had a problem with **our email platform**. On Monday morning, subscribers reported **getting the same email twice**. We analyzed the cause, contacted **the platform provider**, and found that **a contact list was uploaded twice**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we upload contact lists**, so it won't happen again. We also added **a check for duplicate contacts**. In total, the problem affected **two thousand** subscribers for **half a day**. I want to thank **the CRM team** for their support. The next step is to **test the new check next week**.
 
 ## Day 6
 
@@ -932,9 +932,9 @@ Here's a number that matters for our deadline: **ten** days. That's how long it 
 
 Good morning, everyone, and thanks for being here. The purpose of today's meeting is to **choose our new agency**. We have **three** topics and **thirty** minutes. First, **the costs**. Second, **the creative ideas**. And finally, **the timeline**. At the end, I want us to leave with **one clear decision**. Let's begin.
 
-**2. Client kick-off meeting**
+**2. Client kickoff meeting**
 
-Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on **the campaign brief**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
+Good afternoon, and welcome. Thank you for joining this kickoff. Today, we want to agree on **the campaign brief**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
 
 **3. Project review**
 
@@ -1108,7 +1108,7 @@ Last week, we reached an important milestone. We launched **the new tracking app
 
 **3. A problem you fixed**
 
-Last week, we had a problem with **the warehouse system**. On Monday morning, operators reported **slow scanners**. We analysed the cause, contacted **our supplier**, and found that **a server was full**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we monitor our servers**, so it won't happen again. We also added **an alert for full servers**. In total, the problem delayed **two thousand** orders by **half a day**. I want to thank **the night shift** for their support. The next step is to **test the new alert next week**.
+Last week, we had a problem with **the warehouse system**. On Monday morning, operators reported **slow scanners**. We analyzed the cause, contacted **our supplier**, and found that **a server was full**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we monitor our servers**, so it won't happen again. We also added **an alert for full servers**. In total, the problem delayed **two thousand** orders by **half a day**. I want to thank **the night shift** for their support. The next step is to **test the new alert next week**.
 
 ## Day 6
 
@@ -1144,9 +1144,9 @@ Here's a number that matters for our deadline: **ten** days. That's how long it 
 
 Good morning, everyone, and thanks for being here. The purpose of today's meeting is to **choose our new carrier**. We have **three** topics and **thirty** minutes. First, **the costs**. Second, **the risks**. And finally, **the delivery times**. At the end, I want us to leave with **one clear decision**. Let's begin.
 
-**2. Client kick-off meeting**
+**2. Client kickoff meeting**
 
-Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on **the project scope**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
+Good afternoon, and welcome. Thank you for joining this kickoff. Today, we want to agree on **the project scope**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
 
 **3. Project review**
 
@@ -1356,9 +1356,9 @@ Here's a number that matters for our deadline: **ten** days. That's how long it 
 
 Good morning, everyone, and thanks for being here. The purpose of today's meeting is to **choose our top deals for the quarter**. We have **three** topics and **thirty** minutes. First, **the pipeline**. Second, **the risks**. And finally, **the discounts**. At the end, I want us to leave with **one clear plan**. Let's begin.
 
-**2. Client kick-off meeting**
+**2. Client kickoff meeting**
 
-Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on **the success plan**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
+Good afternoon, and welcome. Thank you for joining this kickoff. Today, we want to agree on **the success plan**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
 
 **3. Project review**
 
@@ -1524,7 +1524,7 @@ Imagine a company is a big machine with many parts. My job is to keep one import
 
 **1. Weekly update to your manager**
 
-Here's where we are. Last week, we finished **the user tests** and delivered **the first version** to **the key users**. We also asked **our pilot users** for feedback, and they suggested **a simpler login**, so we changed **the start screen**. On Wednesday, we tested **the data migration** and fixed **five** issues. One risk remains: **the vendor may deliver the licences late**. To reduce it, we decided to **order the licences this week**. Overall, we moved **faster** than planned, because **the team worked very well together**. The next steps are clear: first, **finish the training**; second, **update the user guide**; and finally, **roll out to all users** by **the end of the month**. Let me know if you need more details.
+Here's where we are. Last week, we finished **the user tests** and delivered **the first version** to **the key users**. We also asked **our pilot users** for feedback, and they suggested **a simpler login**, so we changed **the start screen**. On Wednesday, we tested **the data migration** and fixed **five** issues. One risk remains: **the vendor may deliver the licenses late**. To reduce it, we decided to **order the licenses this week**. Overall, we moved **faster** than planned, because **the team worked very well together**. The next steps are clear: first, **finish the training**; second, **update the user guide**; and finally, **roll out to all users** by **the end of the month**. Let me know if you need more details.
 
 **2. A project milestone**
 
@@ -1532,7 +1532,7 @@ Last week, we reached an important milestone. We moved **our email system** to t
 
 **3. A problem you fixed**
 
-Last week, we had a problem with **the email system**. On Monday morning, users reported **missing emails**. We analysed the logs, contacted **our cloud provider**, and found that **a storage server was full**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we monitor our storage**, so it won't happen again. We also added **an alert at eighty percent capacity**. In total, the problem affected **two thousand** users for **half a day**. I want to thank **the network team** for their support. The next step is to **test the new alert next week**.
+Last week, we had a problem with **the email system**. On Monday morning, users reported **missing emails**. We analyzed the logs, contacted **our cloud provider**, and found that **a storage server was full**. We fixed it in **three** hours and informed all the affected teams. After that, we reviewed the process and changed **the way we monitor our storage**, so it won't happen again. We also added **an alert at eighty percent capacity**. In total, the problem affected **two thousand** users for **half a day**. I want to thank **the network team** for their support. The next step is to **test the new alert next week**.
 
 ## Day 6
 
@@ -1568,9 +1568,9 @@ Here's a number that matters for our deadline: **ten** days. That's how long it 
 
 Good morning, everyone, and thanks for being here. The purpose of today's meeting is to **choose our new cloud provider**. We have **three** topics and **thirty** minutes. First, **the costs**. Second, **the security risks**. And finally, **the migration timeline**. At the end, I want us to leave with **one clear decision**. Let's begin.
 
-**2. Client kick-off meeting**
+**2. Client kickoff meeting**
 
-Good afternoon, and welcome. Thank you for joining this kick-off. Today, we want to agree on **the migration scope**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
+Good afternoon, and welcome. Thank you for joining this kickoff. Today, we want to agree on **the migration scope**, meet the team, and plan the next **six** weeks. We have one hour. I'll start with the goals, then **Maria** will present the timeline, and we'll finish with questions. Let's begin.
 
 **3. Project review**
 
@@ -1636,7 +1636,7 @@ On hiring versus outsourcing, my honest answer is: I don't know yet. I'll compar
 
 **1. Your manager asks for a report**
 
-Yes, I'll send you the report by Thursday at three. It will include **the costs and the main security risks**. To finish it, I need **the licence numbers** from **the procurement team** by Wednesday. If anything changes, I'll tell you on Wednesday morning. What questions do you have?
+Yes, I'll send you the report by Thursday at three. It will include **the costs and the main security risks**. To finish it, I need **the license numbers** from **the procurement team** by Wednesday. If anything changes, I'll tell you on Wednesday morning. What questions do you have?
 
 **2. A client asks for a proposal**
 

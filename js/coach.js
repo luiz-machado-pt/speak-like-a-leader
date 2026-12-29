@@ -10,10 +10,10 @@ export function coach(focus, m, prev) {
   if (m.match != null) {
     if (better("match")) s.push(L(`The machine understood more than before: ${prev.match}% → ${m.match}%.`, `A máquina entendeu mais do que antes: ${prev.match}% → ${m.match}%.`));
     else if (m.match >= 92) s.push(L(`The machine understood ${m.match}% of your words. Very clear.`, `A máquina entendeu ${m.match}% das suas palavras. Muito claro.`));
-    if (m.missed?.length) f.push(L(`Listen again to “${m.missed.slice(0, 2).join("”, “")}”. Say ${m.missed.length > 1 ? "them" : "it"} slowly, with a bigger mouth, three times.`, `Ouça de novo “${m.missed.slice(0, 2).join("”, “")}”. Diga ${m.missed.length > 1 ? "essas palavras" : "essa palavra"} devagar, abrindo mais a boca, três vezes.`));
+    if (m.missed?.length) f.push(L(`Listen again to “${m.missed.slice(0, 2).join(",” “")}.” Say ${m.missed.length > 1 ? "them" : "it"} slowly, with a bigger mouth, three times.`, `Ouça de novo “${m.missed.slice(0, 2).join("”, “")}”. Diga ${m.missed.length > 1 ? "essas palavras" : "essa palavra"} devagar, abrindo mais a boca, três vezes.`));
   }
   if (focus === "endings" && m.pastVerbs) {
-    if (m.pastVerbs.length >= 5) s.push(L(`${m.pastVerbs.length} past verbs were heard as past. Your listener hears “done”, not “plan”.`, `${m.pastVerbs.length} verbos foram ouvidos no passado. Quem ouve entende “feito”, não “plano”.`));
+    if (m.pastVerbs.length >= 5) s.push(L(`${m.pastVerbs.length} past verbs were heard as past. Your listener hears “done,” not “plan.”`, `${m.pastVerbs.length} verbos foram ouvidos no passado. Quem ouve entende “feito”, não “plano”.`));
     else f.push(L(`Only ${m.pastVerbs.length} past verb${m.pastVerbs.length === 1 ? " was" : "s were"} heard. Finish the -ed: asked, launched, finished.`, `Só ${m.pastVerbs.length} ${m.pastVerbs.length === 1 ? "verbo no passado foi ouvido" : "verbos no passado foram ouvidos"}. Termine o -ed: asked, launched, finished.`));
   }
   if (m.wpm) {
@@ -43,7 +43,7 @@ export function coach(focus, m, prev) {
   }
   if (m.power != null && ["sorry", "hedge", "commit", "structure", "disagree", "boss3", "final"].includes(focus)) {
     if (m.power >= 90) s.unshift(L(`Power Language ${m.power}/100: warm and clear.`, `Power Language ${m.power}/100: acolhedor e claro.`));
-    else if (m.powerFlags?.length) f.unshift(L(`Cut “${m.powerFlags[0].phrase}” (${m.powerFlags[0].cat.toLowerCase()}). Power Language: ${m.power}/100.`, `Corte “${m.powerFlags[0].phrase}” (${catLabel(m.powerFlags[0].cat)}). Power Language: ${m.power}/100.`));
+    else if (m.powerFlags?.length) f.unshift(L(`Cut “${m.powerFlags[0].phrase}” (${catLabel(m.powerFlags[0].cat).toLowerCase()}). Power Language: ${m.power}/100.`, `Corte “${m.powerFlags[0].phrase}” (${catLabel(m.powerFlags[0].cat)}). Power Language: ${m.power}/100.`));
   }
   if (m.checks?.length) {
     const miss = m.checks.filter((c) => !c.ok);

@@ -1,7 +1,8 @@
 // Run before every release: node tools/release-check.mjs
 // 1) every js/*.js file parses as an ES module (node --check on a .js file is too lenient here);
 // 2) no code hides after a "//" comment on the same line (v26.5: a comment swallowed `tries = …; drawTries();`, so
-//    every repeat/twister/Leader Line try was scored but never shown).
+//    every repeat/twister/Leader Line try was scored but never shown);
+// 3) no British spelling, words or dates in what learners read or hear (owner's rule: American English, v27.7).
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -24,5 +25,23 @@ for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".js"))) {
     }
   });
 }
+// Text only: lesson content, spoken sentences, on-screen English (the first text of L()) and the English course page.
+// Code names (analyse) and comments don't count.
+const BRITISH = new RegExp("\\b(" + ["(?:colo|favo|hono|labo|neighbo|humo|flavo|behavio)ur\\w*", "(?:cent|theat|fib)res?", "programmes?", "practis\\w+", "licences?", "defence",
+  "(?:analy|paraly)s(?:e|ed|ing)", "(?:organ|reorgan|real|recogn|memor|minim|maxim|summar|priorit|apolog|emphas|personal|final|util|optim|custom|special)is(?:e|ed|es|er|ing|ation)",
+  "(?:travel|cancel|label|model)l(?:ed|ing|er)", "enrolment", "fulfil", "skilful", "cheques?", "whilst", "amongst", "learnt", "spelt", "fortnight", "kick-off", "full stops?",
+  "\\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|November|December)"].join("|") + ")\\b", "i");
+const texts = [];
+const walk = (v, k = "") => { // Portuguese fields end in _pt
+  if (/_pt$/.test(k)) return;
+  if (typeof v === "string") texts.push(v); else if (v && typeof v === "object") for (const q of Object.keys(v)) walk(v[q], Array.isArray(v) ? k : q);
+};
+const root = new URL("../", import.meta.url);
+for (const f of ["content", "content2", "studio", "industries", "examples"]) walk({ ...(await import(new URL(`js/${f}.js`, root))) });
+texts.push(...(await import("./sentences.mjs")).allSentences());
+for (const f of fs.readdirSync(dir).filter((x) => x.endsWith(".js"))) for (const m of fs.readFileSync(path.join(dir, f), "utf8").matchAll(/\bL\(\s*("(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`)/g)) texts.push(m[1]);
+texts.push(...fs.readFileSync(new URL("leader/en/index.html", root), "utf8").replace(/<(style|script)[\s\S]*?<\/\1>/g, " ").split(/<[^>]*>/));
+for (const t of new Set(texts)) { const m = BRITISH.exec(t); if (m) { bad++; console.log(`BRITISH ENGLISH "${m[0]}": ${t.trim().slice(0, 120)}`); } }
+if (/"en-GB"/.test(fs.readFileSync(path.join(dir, "app.js"), "utf8"))) { bad++; console.log("BRITISH DATES: app.js formats dates as en-GB"); }
 console.log(bad ? `${bad} problem(s): fix before releasing.` : "release check: OK");
 process.exit(bad ? 1 : 0);

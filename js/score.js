@@ -38,6 +38,7 @@ export function words(text) {
     .replace(/[’‘]/g, "'")
     .replace(/%/g, " percent")
     .replace(/&/g, " and ")
+    .replace(/\bkick[- ]off\b/g, "kickoff") // the model may write either
     .replace(/[^a-z0-9' ]+/g, " ")
     .split(/\s+/)
     .filter(Boolean)
@@ -153,7 +154,7 @@ export function heardWord(target, text) {
 const POWER_RULES = [
   { re: /\bsorry (to bother|to interrupt|for asking|for my english|i'?m late|for the delay|for the long)\b|\bsorry,? (but|i)\b/g, cat: "Shrinking sorry", pts: 5 },
   { re: /\b(maybe|kind of|sort of|a little bit|i guess|probably|perhaps)\b/g, cat: "Hedge", pts: 3 },
-  { re: /\bjust\b/g, cat: "Minimiser", pts: 2 },
+  { re: /\bjust\b/g, cat: "Minimizer", pts: 2 },
   { re: /,? (right|okay|ok|né)\?/g, cat: "Tag question", pts: 3 },
   { re: /\b(i'?ll try|i will try|do my best|hopefully)\b/g, cat: "Weak commitment", pts: 5 },
   { re: /\b(does (that|it) make sense|is (that|it) okay)\b/g, cat: "Weak check", pts: 3 }
@@ -242,6 +243,7 @@ const CHECK_PT = {
   "Hook (number, question or story)": "Gancho (número, pergunta ou história)", "Call to action": "Chamada para ação",
   "No shrinking sorry": "Sem “sorry” que diminui", "Gratitude": "Gratidão", "No hedges": "Sem rodeios", "Clear view": "Opinião clara"
 };
-const CAT_PT = { "Shrinking sorry": "“sorry” que diminui", "Hedge": "rodeio", "Minimiser": "minimizador", "Tag question": "pergunta de confirmação", "Weak commitment": "compromisso fraco", "Weak check": "checagem fraca" };
+const CAT_PT = { "Shrinking sorry": "“sorry” que diminui", "Hedge": "rodeio", "Minimizer": "minimizador", "Tag question": "pergunta de confirmação", "Weak commitment": "compromisso fraco", "Weak check": "checagem fraca" };
 export const checkLabel = (label) => L(label, CHECK_PT[label]);
-export const catLabel = (cat) => L(cat, CAT_PT[cat]);
+// results saved before v27.7 say "Minimiser"
+export const catLabel = (cat) => { const c = cat === "Minimiser" ? "Minimizer" : cat; return L(c, CAT_PT[c]); };
