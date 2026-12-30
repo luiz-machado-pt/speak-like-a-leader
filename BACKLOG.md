@@ -2,11 +2,11 @@
 
 Ideas and release tasks that are agreed but not built yet. Newest first.
 
-## Ear games in the course voice (needs the owner's yes: ElevenLabs credits)
-Found in v27.10: 54 short sentences and words of the ear games were never recorded, so they play in the phone's own voice (Days 3, 4,
-6 and 9), and one Day 7 game ("We need to… uh… improve the… process.") has no sound yet. About 750 characters per voice, Adam and Matilda.
-Cause: `__epTexts` in js/app.js collects the texts to record but never looks inside a quiz's `questions`, and a quiz shows a random 8.
-Fix both before recording, then add `play` to the Day 7 game.
+## Stressed words in the lesson cards (needs the owner's yes: ElevenLabs credits)
+Four card lines may have the same problem as the drill lines fixed in v27.11 (the voice mostly ignores capitals). Day 10:
+"I didn't say we cut the BUDGET means we cut something else.", "I didn't say WE cut the budget means another team cut it." and
+"Contrast: The problem isn't the PRICE." Day 3: "An extra syllable ONLY after t or d: started, needed, decided."
+About 220 characters per voice. Add them to `tools/eleven-stress.json`, then record.
 
 ## Before the customer release
 - Turn on customer mode: `CUSTOMER_RELEASE = true` in `js/access.js`. It hides the tester tools for everyone. The full list of

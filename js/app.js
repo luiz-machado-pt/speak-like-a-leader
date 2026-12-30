@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.10";
+export const APP_VERSION = "27.11";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -4011,7 +4011,7 @@ const shadow = (text, slow = false) => ({ text, slow, shadow: true });
 const sayable = (t) => String(t || "").replace(/\s*→\s*/g, " to ").replace(/\s*=\s*/g, " equals ").replace(/\s*\+\s*/g, " and ")
   .replace(/\s*·\s*/g, ". ").replace(/[“”]/g, "").replace(/\s*…\s*/g, " ").replace(/\s*:\s*$/, "").replace(/([?!.])\s*$/, "$1").trim();
 const sayEnd = (t) => { t = sayable(t); return /[.?!]$/.test(t) ? t : t + "."; };
-function buildEpisode(D) {
+function buildEpisode(D, all = false) {
   const seg = [];
   const intro = D.boss
     ? `Boss Preview. ${sayEnd(D.title.replace(/^(Final )?Boss: /, ""))} Boss Challenges are spoken, so today you'll hear the challenge and practice it quietly in your head. Speak it out loud next time.`
@@ -4055,7 +4055,7 @@ function buildEpisode(D) {
       if (D.focus === "pace") quiz.push({ prompt: L("Which version sounds like the key point?", "Qual versão soa como o ponto principal?"), play: [{ label: "A", text: "Sales grew by eighteen percent.", rate: "fast" }, { label: "B", text: "Sales grew by eighteen percent.", slow: true }], options: [L("A (faster)", "A (mais rápida)"), L("B (slower)", "B (mais lenta)")], answer: 1, explain: L("Slow says: listen, this matters.", "Devagar diz: preste atenção, isto importa.") });
       const PAUSE_Q = L("Hesitation pause or power pause?", "Pausa de hesitação ou pausa de poder?"), PAUSE_O = [L("Hesitation", "Hesitação"), L("Power pause", "Pausa de poder")];
       if (D.focus === "pause") quiz.push({ prompt: PAUSE_Q, show: "We need one thing. [pause] Speed.", play: hear("We need one thing. [P] Speed."), options: PAUSE_O, answer: 1, explain: L("A power pause comes on purpose, before or after the key word.", "A pausa de poder é feita de propósito, antes ou depois da palavra-chave.") },
-        { prompt: PAUSE_Q, show: "We need to… uh… improve the… process.", options: PAUSE_O, answer: 0, explain: L("A pause in the middle of a phrase, while searching for words, sounds unsure.", "Uma pausa no meio da frase, enquanto você procura as palavras, soa insegura.") });
+        { prompt: PAUSE_Q, show: "We need to… uh… improve the… process.", play: hear("We need to… uh… improve the… process."), options: PAUSE_O, answer: 0, explain: L("A pause in the middle of a phrase, while searching for words, sounds unsure.", "Uma pausa no meio da frase, enquanto você procura as palavras, soa insegura.") });
     } else if (st.type === "record") {
       if (st.mode === "read") {
         const text = scriptFor(st.script);
@@ -4096,7 +4096,7 @@ function buildEpisode(D) {
     const q = Math.random() < 0.5;
     quiz.push({ prompt: L("Statement or question? Listen to the end of the sentence.", "Afirmação ou pergunta? Ouça o final da frase."), play: [{ label: L("Play", "Tocar"), text: t + (q ? "?" : ".") }], options: [L("Statement ↘", "Afirmação ↘"), L("Question ↗", "Pergunta ↗")], answer: q ? 1 : 0, explain: q ? L("It went up: a yes/no question.", "Subiu: uma pergunta de sim ou não.") : L("It went down: a statement.", "Desceu: uma afirmação.") });
   });
-  if (quiz.length) seg.splice(Math.min(seg.length, 3), 0, { kind: "quiz", title: "Ear games", title_pt: "Jogos de ouvido", questions: shuffle(quiz).slice(0, 8) });
+  if (quiz.length) seg.splice(Math.min(seg.length, 3), 0, { kind: "quiz", title: "Ear games", title_pt: "Jogos de ouvido", questions: all ? quiz : shuffle(quiz).slice(0, 8) });
   const line = lineFor(D.day).replace(/\s*\[p\]\s*/g, " ");
   if (!D.boss) seg.push({ kind: "audio", title: "Leader Line flash", title_pt: "Leader Line rápida", lines: [{ text: "Your Leader Line." }, shadow(line), { text: "Once more: warm, clear, ending down." }, shadow(line)] });
   seg.push({ kind: "audio", title: "Wrap-up", title_pt: "Encerramento", lines: [{ text: D.boss ? "That's the preview. The Boss Challenge is waiting for you in Speak mode." : `That's today's episode. Your speaking parts are saved in Speak Later. Next time you can speak out loud, start with them.` }] });
@@ -4340,4 +4340,7 @@ async function recoverLostTakes() {
 }
 setTimeout(() => recoverLostTakes().catch(() => {}), 4000);
 // Every text Listen mode can speak (all days, one industry); tools/episode-sentences.mjs uses it to make sure all of it is recorded.
-window.__epTexts = (ind) => { if (ind) S.profile.industry = ind; const keep = S.sounds; S.sounds = Object.keys(SOUND_PATTERNS); const out = []; for (const D of ALL) { const ep = buildEpisode(D); const walk = (x) => { if (!x) return; if (Array.isArray(x)) return x.forEach(walk); if (typeof x === "object") { if (typeof x.text === "string") out.push(x.text); for (const k of ["seg", "lines", "play", "quiz", "segments"]) if (x[k]) walk(x[k]); } }; walk(ep); } S.sounds = keep; return out; };
+// the texts of every ear game, one list per game (tests/voice.test.mjs checks that all of them are recorded)
+window.__epGames = () => { const keep = S.sounds; S.sounds = Object.keys(SOUND_PATTERNS); const out = ALL.flatMap((D) => buildEpisode(D, true).filter((x) => x.kind === "quiz").flatMap((x) => x.questions.map((q) => (q.play || []).map((y) => y.text)))); S.sounds = keep; return out; };
+window.__epTexts = (ind) => { if (ind) S.profile.industry = ind; const keep = S.sounds; S.sounds = Object.keys(SOUND_PATTERNS); const out = []; for (const D of ALL) { const ep = buildEpisode(D, true); // every ear game, not a draw of 8
+    const walk = (x) => { if (!x) return; if (Array.isArray(x)) return x.forEach(walk); if (typeof x === "object") { if (typeof x.text === "string") out.push(x.text); for (const k of ["seg", "lines", "play", "quiz", "segments", "questions"]) if (x[k]) walk(x[k]); } }; walk(ep); } S.sounds = keep; return out; };

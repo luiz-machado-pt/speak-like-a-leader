@@ -1,5 +1,8 @@
 // The course voice: recordings without the electronic beep the voice service sometimes adds (v27.5).
-import { check, same, profile } from "./lib.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { ROOT, check, same, profile } from "./lib.mjs";
+import { hashKey, splitForSpeech, COURSE_VOICES } from "../js/speechkey.js";
 import { findBeep, BEEP_RATE } from "../tools/beep.mjs";
 
 const HAD_BEEP = ["el_adam/0ba2e123", "el_adam/e280d0fc", "el_adam/eeb238bd", "el_adam/f266ed89", "el_matilda/ce38b360"];
@@ -30,5 +33,34 @@ export const tests = {
       return (await c.keys()).map((r) => new URL(r.url).pathname);
     }, HAD_BEEP);
     same(left, ["/audio/el_adam/keepthis.mp3"], "recordings still saved on the phone");
+  },
+  "voice: the word in capitals is the strongest one, by the app's own check (v27.11)": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: {} });
+    const lines = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/eleven-stress.json"), "utf8"));
+    const wrong = [];
+    for (const v of COURSE_VOICES) {
+      const times = JSON.parse(fs.readFileSync(path.join(ROOT, "audio", v, "words.json"), "utf8"));
+      for (const s of lines) {
+        const h = hashKey(v, s), words = s.split(" ");
+        same(times[h]?.length, words.length, `word times of "${s}" (${v})`);
+        const top = await p.page.evaluate(async ([url, words, t]) => {
+          const { emphasis } = await import("/js/audio.js");
+          const a = (await new OfflineAudioContext(1, 1, 16000).decodeAudioData(await (await fetch(url)).arrayBuffer())).getChannelData(0);
+          return emphasis(a, words, t.map(([start, end]) => ({ start, end }))).top;
+        }, [`audio/${v}/${h}.mp3`, words, times[h]]);
+        if (!/[A-Z]{2}/.test(words[top])) wrong.push(`${v} "${s}": ${words[top]}`);
+      }
+    }
+    same(wrong, [], "lines where another word is stronger");
+  },
+  "voice: every ear game sentence is recorded in both course voices (v27.11)": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: {} });
+    await p.open("#/");
+    const texts = await p.page.evaluate(() => window.__epGames());
+    check(texts.length > 70 && texts.every((g) => g.length), `every ear game has something to hear (${texts.length} games)`);
+    const missing = COURSE_VOICES.flatMap((v) => [...new Set(texts.flat())].flatMap((t) => splitForSpeech(t)).filter((x) => x.text && !fs.existsSync(path.join(ROOT, "audio", v, `${hashKey(v, x.text)}.mp3`))).map((x) => `${v}: ${x.text}`));
+    same(missing, [], "ear game sentences without a recording");
   },
 };

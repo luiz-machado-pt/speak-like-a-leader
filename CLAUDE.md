@@ -160,6 +160,9 @@ and retries with other seeds (kept in `tools/eleven-seeds.json`). It can also pu
 pause (v27.5: "recommendations: [beep] down"); `tools/beep.mjs` finds it. In the 5 clips that had it (4 Adam, 1 Matilda), the beep was silenced in the file
 itself, free and with the same word timings. `--check` lists noisy starts and beeps, `--check --fix` removes
 them for re-recording. Re-recorded files keep their name, so add them to `REDONE` in `sw.js` (phones drop the cached copy).
+The voice mostly ignores words in capitals: a sentence whose capitals must sound stressed goes in `tools/eleven-stress.json`, which adds an
+[emphasized] tag (never spoken) and corrects that word's start time (the API gives it up to 0.5 s late). A test runs the app's own emphasis
+check on those clips; if another word is stronger, try other seeds.
 Listen mode builds its narration from titles, summaries and questions: before recording, serve the app on :8765 and run
 `node tools/episode-sentences.mjs` (writes tools/episode-sentences.json, read by tools/sentences.mjs). The Kokoro voices are still
 recorded by the GitHub workflow, which leaves them on the `audio-update` branch for a pull request. Examples are fixed (learners can't edit them; `{name}` etc. use `PROFILE_EX`), so
@@ -170,8 +173,8 @@ everything that plays is pre-recorded in Adam: one voice, no voice engine on the
 `listenEpisode` (js/app.js) has one set of controls: ‹ · play/pause · › and −10s / +10s / speed. The episode speaks through `say()`, so the
 tapped button never gets the voice bar (`showPauseBar`) or the playing mark. Nothing moves on by itself (owner, v27.10): a part ends on
 "Part N of M done" and waits for play (‹ repeats it), and an ear game waits for "Next ear game" after the answer. Lines inside a part
-still follow one another. Pause holds the voice in place. Every ear game has a sentence to hear (`play`); some of those sentences are
-not recorded yet and use the phone's voice (`BACKLOG.md`).
+still follow one another. Pause holds the voice in place. Every ear game has a sentence to hear (`play`), recorded in
+both course voices (a test checks it through `__epGames`).
 
 ## Industry examples
 

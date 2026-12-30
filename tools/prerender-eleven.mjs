@@ -41,10 +41,32 @@ const limit = flags.includes("--sample") ? 12 : Infinity;
 // Silence added before each sentence: phones swallow the first ~0.1 s when a new clip starts, and the
 // studio voice starts speaking right away. Word times are shifted by the same amount.
 const LEAD = 0.2;
+// Sentences whose word in CAPITALS must sound stressed (tools/eleven-stress.json). The voice mostly ignores capitals, so
+// the word gets an [emphasized] tag (never spoken) and stability 0 (v27.11, Day 10: every version had the same stressed word).
+const STRESS = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "tools/eleven-stress.json"), "utf8")));
+const CAPS = /\b[A-Z][A-Z']+\b/g;
+const asked = (s) => (STRESS.has(s) ? { text: s.replace(CAPS, "[emphasized] $&"), voice_settings: { ...conf.settings, stability: 0 } } : { text: s, ...(conf.settings ? { voice_settings: conf.settings } : {}) });
+// The API reports a tagged word up to 0.5 s late (the tag "uses" that time): its real start is the first sound after the
+// quietest moment between the word before it and the reported start. file: the take without the added silence.
+function realStarts(s, times, file) {
+  if (!STRESS.has(s)) return times;
+  const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], { maxBuffer: 1 << 28 });
+  const x = new Float32Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~3)));
+  const db = (t) => { let e = 0; const i = Math.round(t * 16000); for (let j = i; j < i + 240; j++) e += (x[j] || 0) ** 2; return 10 * Math.log10(e / 240 + 1e-12); };
+  s.split(" ").forEach((w, k) => {
+    if (!w.match(CAPS)) return;
+    const at = []; for (let t = Math.max(0, (k ? times[k - 1][1] : 0) - 0.03); t < times[k][0] + 0.02; t += 0.01) at.push([t, db(t)]);
+    const low = at.reduce((m, a, i) => (a[1] < at[m][1] ? i : m), 0), on = at.slice(low).find((a) => a[1] > Math.max(-36, at[low][1] + 8));
+    if (on) times[k][0] = Math.round(on[0] * 100) / 100;
+  });
+  return times;
+}
 // Character times from the API → one [start, end] per word (words = runs of non-space characters).
 function wordTimes(al) {
-  const out = []; let cur = null;
+  const out = []; let cur = null, tag = false;
   al.characters.forEach((c, i) => {
+    if (c === "[") tag = true; // a tag for the voice is not a word
+    if (tag) { if (c === "]") tag = false; return; }
     if (/\s/.test(c)) { if (cur) out.push(cur); cur = null; return; }
     const s = al.character_start_times_seconds[i], e = al.character_end_times_seconds[i];
     cur ? (cur[1] = e) : (cur = [s, e]);
@@ -111,7 +133,7 @@ async function one(s) {
   throw new Error("noisy start or beep with every seed");
 }
 async function take(s, seed) {
-  const body = { text: s, model_id: conf.model, seed, ...(conf.settings ? { voice_settings: conf.settings } : {}) };
+  const body = { ...asked(s), model_id: conf.model, seed };
   for (let attempt = 1; attempt <= 5; attempt++) {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${conf.id}/with-timestamps?output_format=mp3_44100_128`, {
       method: "POST", headers: { "xi-api-key": KEY, "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -120,10 +142,11 @@ async function take(s, seed) {
       const d = await r.json();
       const h = hashKey(voice, s), tmp = path.join(os.tmpdir(), `el-${h}.mp3`);
       fs.writeFileSync(tmp, Buffer.from(d.audio_base64, "base64"));
+      const times = realStarts(s, wordTimes(d.normalized_alignment || d.alignment), tmp);
       // same loudness for every sentence (-16 LUFS, the usual level for speech on phones), mono
       execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", tmp, "-af", `loudnorm=I=-16:TP=-1.5:LRA=11,adelay=${LEAD * 1000}:all=1,apad=pad_dur=0.15`, "-ac", "1", "-ar", "44100", "-b:a", "64k", path.join(dir, `${h}.mp3`)]);
       fs.unlinkSync(tmp);
-      words[h] = wordTimes(d.normalized_alignment || d.alignment).map(([a, b]) => [+(a + LEAD).toFixed(2), +(b + LEAD).toFixed(2)]);
+      words[h] = times.map(([a, b]) => [+(a + LEAD).toFixed(2), +(b + LEAD).toFixed(2)]);
       return;
     }
     const msg = await r.text();
