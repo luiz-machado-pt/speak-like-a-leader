@@ -5,7 +5,7 @@ import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis, loadDenoiser, pol
 // the recording cleaner (RNNoise, ~3 MB, cached): fetched in the background a few seconds after start
 setTimeout(() => { if (navigator.onLine !== false) loadDenoiser(); }, 4000);
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
-import { readMetrics, freeMetrics, heardWord, align, lineCheck, words, powerLanguage, runChecks, swapCheck, checkLabel, catLabel } from "./score.js";
+import { readMetrics, freeMetrics, heardWord, align, unheard, lineCheck, words, powerLanguage, runChecks, swapCheck, checkLabel, catLabel } from "./score.js";
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { localExample } from "./examples.js";
 import { makeZip } from "./zip.js";
@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.10";
+export const APP_VERSION = "27.12";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1360,7 +1360,7 @@ function annotatedTranscript(text, m, opts = {}) {
     if (!/\S/.test(t)) return t;
     const k = words.indexOf(i), c = cls[i];
     const miss = opts.missed?.has(k);
-    const w = miss ? `<span class="miss" role="button" tabindex="0" data-wsay="${k}" aria-label="${L(`Hear "${esc(t)}"`, `Ouvir "${esc(t)}"`)}">${esc(t)}</span>`
+    const w = miss ? `<span class="miss" role="button" tabindex="0" data-wsay="${k}" aria-label="${L(`Hear “${esc(t)}”`, `Ouvir “${esc(t)}”`)}">${esc(t)}</span>`
       : c ? `<span class="${[...new Set(c)].join(" ")}">${esc(t)}</span>` : esc(t);
     return w + (ends[k] ? mark(ends[k]) : "");
   }).join("");
@@ -1527,6 +1527,15 @@ function wireClip(wrap, sp, replay) {
   window.addEventListener("message", onMsg);
   wrap.querySelector("[data-vreplay]").onclick = replay;
 }
+// Under Clarity: the line with the words that were not understood marked (tap to hear them), and what was heard instead
+function notUnderstood(plain, r) {
+  if (r.match == null || r.match >= 100) return "";
+  if (!r.text) return `<p class="small muted" style="margin:0">${L("Record the line again to see which words were not understood.", "Grave a frase de novo para ver quais palavras não foram entendidas.")}</p>`; // saved before v27.12
+  const { miss, got } = unheard(plain, r.text), toks = (t) => t.split(/\s+/).filter(Boolean);
+  const said = toks(plain).map((t, k) => (miss.has(k) ? `<span class="miss" role="button" tabindex="0" data-wsay="${k}" aria-label="${L(`Hear “${esc(t)}”`, `Ouvir “${esc(t)}”`)}">${esc(t)}</span>` : esc(t))).join(" ");
+  return `<div class="ownwords notheard"><span class="label">${L("Not understood: tap to hear", "Não entendido: toque para ouvir")}</span><p class="script">${said}</p>
+    <span class="small heardline">${L("Heard:", "Ouvido:")} “${toks(r.text).map((t, k) => (got.has(k) ? `<mark>${esc(t)}</mark>` : esc(t))).join(" ")}”</span></div>`;
+}
 function studioSpeech(id) {
   const sp = SPEECHES.find((x) => x.id === id); if (!sp) return (location.hash = "#/studio");
   const st = studioState(), tech = TECHNIQUES.find((t) => t.id === sp.technique);
@@ -1561,12 +1570,12 @@ function studioSpeech(id) {
     const paceOk = r.wpm <= 125, pauseOk = r.pauses >= Math.ceil(marks / 2);
     q("[data-out]").innerHTML = `<div class="resultcard"><div class="pointsrow"><span class="label">${L("Your delivery", "Sua entrega")}</span>${pts ? `<span class="ptsbadge">+${pts} ★ ${L("points", "pontos")}</span>` : ""}</div>
       <div class="cmp">
-        ${r.match != null ? `<div><span>${L("Clarity", "Clareza")}</span><span><b class="${r.match >= 85 ? "up" : ""}">${L(`${r.match}% understood`, `${r.match}% entendido`)}</b></span></div>` : ""}
+        ${r.match != null ? `<div><span>${L("Clarity", "Clareza")}</span><span><b class="${r.match >= 85 ? "up" : ""}">${L(`${r.match}% understood`, `${r.match}% entendido`)}</b></span></div>${notUnderstood(plain, r)}` : ""}
         <div><span>${L("Pace", "Ritmo")}</span><span><b class="${paceOk ? "up" : ""}">${r.wpm || "–"} wpm</b> <span class="small muted">${paceOk ? L("slow and sure", "devagar e seguro") : L("slower: aim under 125", "mais devagar: abaixo de 125")}</span></span></div>
         <div><span>${L("Pauses", "Pausas")}</span><span><b class="${pauseOk ? "up" : ""}">${L(`${r.pauses} of ${marks}`, `${r.pauses} de ${marks}`)}</b> <span class="small muted">${pauseOk ? L("they heard the silence", "o silêncio foi ouvido") : L("hold each pause longer", "segure mais cada pausa")}</span></span></div></div>
       <p class="small">${paceOk && pauseOk ? L("<b>That's the rhythm.</b> Now use it in your own sentence.", "<b>Esse é o ritmo.</b> Agora use-o numa frase sua.") : L("<b>One more time:</b> take a breath at every mark, and wait a little longer than feels natural.", "<b>Mais uma vez:</b> respire em cada marca e espere um pouco mais do que parece natural.")}</p>
       ${playerHTML("studio-" + sp.id, L("Your recording", "Sua gravação"))}</div>`;
-    wirePlayers(q("[data-out]"));
+    wirePlayers(q("[data-out]")); wireWordSay(q("[data-out]"), sp.passage);
   };
   if (st[id]?.last) show(st[id].last);
   mountRecorder(q("[data-recbox]"), { max: 40, label: L("Tap and say the line", "Toque e diga a frase"), onBlob: async (blob) => {
@@ -1576,7 +1585,7 @@ function studioSpeech(id) {
     if (noVoice(r)) return (q("[data-out]").innerHTML = NO_VOICE);
     const m = readMetrics(plain, r.text, r.sound);
     await putClip("studio-" + sp.id, blob);
-    const last = { match: r.error ? null : m.match, wpm: r.error ? Math.round(words(plain).length / (Math.max(r.sound.speakSeconds, 1) / 60)) : m.wpm, pauses: r.sound.pauses, at: Date.now() };
+    const last = { match: r.error ? null : m.match, wpm: r.error ? Math.round(words(plain).length / (Math.max(r.sound.speakSeconds, 1) / 60)) : m.wpm, pauses: r.sound.pauses, text: r.error ? "" : r.text || "", at: Date.now() };
     const first = !st[id]?.done;
     // points every time: 15 the first time, then 3 per extra try (5 when it's clear)
     const pts = first ? 15 : !earnTry("studio:" + id) ? 0 : (last.match == null || last.match >= 85 ? 5 : 3);
@@ -2483,7 +2492,7 @@ function stepRecord(day, idx, step) {
       // only the places that were missed (older results only know which words, so every copy of them is marked)
       const isMiss = (t) => { const w = words(t), hit = at ? w.some((_, j) => at.has(k + j)) : missed.has(w[0]); k += w.length; return hit; };
       const missedSet = new Set(); // word positions (in the text on screen) the machine didn't catch
-      const marked = script ? script.split(/(\s+)/).map((t) => { if (/\S/.test(t)) wi++; return /\S/.test(t) && isMiss(t) && missedSet.add(wi) ? `<span class="miss" role="button" tabindex="0" data-wsay="${wi}" aria-label="${L(`Hear "${esc(t)}"`, `Ouvir "${esc(t)}"`)}">${esc(t)}</span>` : esc(t); }).join("") : "";
+      const marked = script ? script.split(/(\s+)/).map((t) => { if (/\S/.test(t)) wi++; return /\S/.test(t) && isMiss(t) && missedSet.add(wi) ? `<span class="miss" role="button" tabindex="0" data-wsay="${wi}" aria-label="${L(`Hear “${esc(t)}”`, `Ouvir “${esc(t)}”`)}">${esc(t)}</span>` : esc(t); }).join("") : "";
       openSheet(L("Details", "Detalhes"), `
         ${m.checks?.length ? `<div class="card outline"><span class="label">${L("Structure check", "Checagem de estrutura")}</span>${m.checks.map((k) => `<div class="row"><span class="chip ${k.ok ? "on" : "miss"}">${k.ok ? "✓" : "–"}</span><span>${esc(checkLabel(k.label))}</span></div>`).join("")}</div>` : ""}
         <div class="metrics"><div class="metric"><span>${L("Pace", "Ritmo")}</span><b>${m.wpm || "–"}</b><span>${L("words per minute", "palavras por minuto")}</span></div><div class="metric"><span>${L("Fillers", "Vícios de linguagem")}</span><b>${num(m.fillersPerMin)}</b><span>${L("per minute", "por minuto")}</span></div><div class="metric"><span>${L("Speaking", "Fala")}</span><b>${Math.round(m.speakSeconds)}s</b><span>${L("out loud", "em voz alta")}</span></div></div>

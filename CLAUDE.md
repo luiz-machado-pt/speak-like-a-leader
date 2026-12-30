@@ -137,6 +137,9 @@ and the Speak Later card on Today (a Leader Line still to say) open a step with 
 The end of every day shows "Leader Studio · speech of Week N" (`weekSpeechCard`): Week N suggests `SPEECHES[N-1]`; once it's
 done, the next speech not done yet as a bonus; nothing when all are done or the speech is locked (free trial).
 
+"Your delivery" shows which words were not understood right under Clarity (owner, `notUnderstood`, `unheard` in `js/score.js`): the line
+with them marked (tap to hear) and what was heard instead. It uses the same matching as the percentage, so any score under 100% shows at least one word.
+
 ## Practice points limit
 
 Leader Studio and tongue twisters can be repeated any time, but extra tries earn points only 3 times a day per item
