@@ -165,6 +165,14 @@ Listen mode builds its narration from titles, summaries and questions: before re
 recorded by the GitHub workflow, which leaves them on the `audio-update` branch for a pull request. Examples are fixed (learners can't edit them; `{name}` etc. use `PROFILE_EX`), so
 everything that plays is pre-recorded in Adam: one voice, no voice engine on the phone (`live: false` in applyEngine).
 
+## Listen mode
+
+`listenEpisode` (js/app.js) has one set of controls: ‹ · play/pause · › and −10s / +10s / speed. The episode speaks through `say()`, so the
+tapped button never gets the voice bar (`showPauseBar`) or the playing mark. Nothing moves on by itself (owner, v27.10): a part ends on
+"Part N of M done" and waits for play (‹ repeats it), and an ear game waits for "Next ear game" after the answer. Lines inside a part
+still follow one another. Pause holds the voice in place. Every ear game has a sentence to hear (`play`); some of those sentences are
+not recorded yet and use the phone's voice (`BACKLOG.md`).
+
 ## Industry examples
 
 The 44 First Take / Hot Take examples follow the learner's industry: `launch/industries/examples/<industry>.json` holds,

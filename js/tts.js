@@ -159,7 +159,7 @@ const player = typeof Audio !== "undefined" ? new Audio() : null;
 // iPhone only counts a finished tap (touchend / click) as permission to play sound, not the touch-down.
 let unlocked = false, synthUnlocked = false;
 function unlock() {
-  if (player && !unlocked && player.paused) {
+  if (player && !unlocked && player.paused && player.dataset.live !== "1") { // never while a voice is paused: the silent clip replaced it, and Continue jumped to the next line (v27.10)
     player.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=";
     player.play().then(() => { unlocked = true; player.pause(); }).catch(() => {});
   }
