@@ -63,6 +63,24 @@ export function align(scriptText, heardText) {
   return { match: n ? Math.round((dp[0][0] / n) * 100) : 0, missed, missedAt, scriptWords: a, heard };
 }
 
+// Which words on screen were not heard, and what was heard in their place (Leader Studio). Same matching as the
+// percentage, so whenever it is under 100% there is a word to show, small words included.
+// { miss: Set of positions in the script, got: Set of positions in what was heard } (positions = words split at spaces)
+export function unheard(scriptText, heardText) {
+  const owners = (text) => String(text || "").split(/\s+/).filter(Boolean).flatMap((t, at) => words(t).map((w) => ({ w, at })));
+  const a = owners(scriptText), b = owners(heardText), miss = new Set(), got = new Set();
+  const { heard } = align(scriptText, heardText);
+  let j = 0, from = 0, gap = false; // heard words since the last match, and whether a word on screen is missing there
+  const close = (to) => { if (gap) for (let k = from; k < to; k++) if (!FILLERS.includes(b[k].w)) got.add(b[k].at); gap = false; };
+  a.forEach((x, i) => {
+    if (!heard[i]) { miss.add(x.at); gap = true; return; }
+    while (j < b.length && b[j].w !== x.w) j++;
+    close(j); from = ++j;
+  });
+  close(b.length);
+  return { miss, got };
+}
+
 // Were the words of a short drill line the right ones? (Melody, pace, pause, ending and emphasis drills: a right sound on a
 // wrong word is not a success, owner.) Fair to correct speech: the model writes what it hears, so a letter or word with the
 // same sound counts ("B" = "be"), and small unstressed words it often drops never count against the learner.

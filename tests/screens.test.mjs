@@ -82,4 +82,55 @@ export const tests = {
       return [align("Thank you for joining this kickoff.", "Thank you for joining this kick-off.").match, align("the kickoff", "the kickoff").match, catLabel("Minimiser")]; });
     same(r, [100, 100, "Minimizer"], "kickoff scores and the old label");
   },
+
+  "studio: the words that were not understood are shown, small ones too": async ({ newPhone }) => {
+    // the owner's report: "95% understood", with nothing saying which word
+    const p = await newPhone({ heard: ["Today I want to tell you three stories from the life. That's it. No big deal. Just three stories.", "Today I want to tell you three stories from my life. That's it. No big deal. Just three stories."] });
+    const say = async () => { await p.page.click("[data-recbox] button"); await p.page.waitForTimeout(2500); await p.page.click("[data-recbox] button"); await p.page.locator("[data-out] .resultcard").waitFor(); };
+    await p.start({ profile: profile(), days: doneDays(1), studio: { "jobs-stanford": { done: true, last: { match: 95, wpm: 120, pauses: 4, at: Date.now() } } } });
+    await p.open("#/studio/s/jobs-stanford");
+    check((await p.page.locator("[data-out]").innerText()).includes("Record the line again"), "an older result doesn't say how to see the words");
+    await p.page.evaluate(() => (document.querySelector("[data-out]").innerHTML = ""));
+    await say();
+    const box = p.page.locator("[data-out] .notheard");
+    check((await p.page.locator("[data-out]").innerText()).includes("95% understood"), "the score");
+    same(await box.locator(".miss").allInnerTexts(), ["my"], "words not understood");
+    same(await box.locator("mark").allInnerTexts(), ["the"], "what was heard in their place");
+    await p.open("#/studio/s/jobs-stanford"); // still there on the next visit
+    same(await box.locator(".miss").allInnerTexts(), ["my"], "words not understood, after coming back");
+    same(await box.locator(".miss").getAttribute("aria-label"), "Hear “my”", "what a screen reader says");
+  },
+
+  "studio: a tapped word and the voice player never cut each other off": async ({ newPhone }) => {
+    const p = await newPhone(), text = "Today I want to tell you three stories from the life. That's it. No big deal. Just three stories.";
+    await p.page.addInitScript(() => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__el = this; return play.call(this); }; });
+    await p.start({ profile: profile(), days: doneDays(1), studio: { "jobs-stanford": { done: true, last: { match: 95, wpm: 120, pauses: 4, text, at: Date.now() } } } });
+    const word = p.page.locator("[data-out] .miss"), hear = p.page.locator("[data-vp] button").first(), at = () => p.page.evaluate(() => ({ paused: __el.paused, t: __el.currentTime }));
+    await p.open("#/studio/s/jobs-stanford");
+    await hear.click(); await p.page.waitForTimeout(1500);
+    await word.click(); await p.page.waitForTimeout(700); // the word, while the voice plays
+    check(!(await at()).paused, "the voice cut the word off");
+    await p.open("#/studio/s/jobs-stanford");
+    await word.click(); await p.page.waitForTimeout(500);
+    await hear.click(); // the voice, while the word plays: it must go on past the place where the word ends (2.7 s)
+    await p.page.waitForFunction(() => !__el.paused && __el.currentTime > 3.3, null, { timeout: 10000 }).catch(async () => { const v = await at(); throw new Error(`the word cut the voice off at ${v.t} s (paused: ${v.paused})`); });
+  },
+
+  "studio: a score under 100% always has a word to show": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: {} });
+    const bad = await p.page.evaluate(async () => {
+      const { align, unheard } = await import("/js/score.js"), { SPEECHES } = await import("/js/studio.js"), out = [];
+      for (const s of SPEECHES) {
+        const plain = s.passage.replace(/\s*\/+\s*/g, " "), toks = plain.split(/\s+/);
+        if (align(plain, plain).match !== 100 || unheard(plain, plain).miss.size) out.push(`${s.id}: right words`);
+        toks.forEach((_, k) => { for (const w of [[], ["banana"]]) { // each word dropped, then replaced
+          const heard = [...toks.slice(0, k), ...w, ...toks.slice(k + 1)].join(" "), u = unheard(plain, heard);
+          if (align(plain, heard).match >= 100 || u.miss.size !== 1 || u.got.size !== w.length) out.push(`${s.id} ${k} ${w}: ${[...u.miss]} / ${[...u.got]}`);
+        } });
+      }
+      return out;
+    });
+    same(bad, [], "lines without a word to show");
+  },
 };
