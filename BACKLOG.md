@@ -2,12 +2,6 @@
 
 Ideas and release tasks that are agreed but not built yet. Newest first.
 
-## Stressed words in the lesson cards (needs the owner's yes: ElevenLabs credits)
-Four card lines may have the same problem as the drill lines fixed in v27.11 (the voice mostly ignores capitals). Day 10:
-"I didn't say we cut the BUDGET means we cut something else.", "I didn't say WE cut the budget means another team cut it." and
-"Contrast: The problem isn't the PRICE." Day 3: "An extra syllable ONLY after t or d: started, needed, decided."
-About 220 characters per voice. Add them to `tools/eleven-stress.json`, then record.
-
 ## Listen to one Adam clip
 "I'm Alex Morgan, Finance Manager at Brightline." is the only older clip of Adam's that the stricter noise check flags (v27.11). It may just be a
 bright "I": the owner decides by ear before `--check --fix` removes it.
