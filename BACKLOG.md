@@ -8,6 +8,10 @@ Four card lines may have the same problem as the drill lines fixed in v27.11 (th
 "Contrast: The problem isn't the PRICE." Day 3: "An extra syllable ONLY after t or d: started, needed, decided."
 About 220 characters per voice. Add them to `tools/eleven-stress.json`, then record.
 
+## Listen to one Adam clip
+"I'm Alex Morgan, Finance Manager at Brightline." is the only older clip of Adam's that the stricter noise check flags (v27.11). It may just be a
+bright "I": the owner decides by ear before `--check --fix` removes it.
+
 ## Before the customer release
 - Turn on customer mode: `CUSTOMER_RELEASE = true` in `js/access.js`. It hides the tester tools for everyone. The full list of
   launch steps is `launch/CHECKLIST.md`.

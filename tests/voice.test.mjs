@@ -72,7 +72,9 @@ export const tests = {
     const p = await newPhone();
     await p.start({ profile: profile(), days: {} });
     await p.open("#/");
-    const texts = [...(await p.page.evaluate(() => window.__epGames())).flat(), ...JSON.parse(fs.readFileSync(path.join(ROOT, "tools/eleven-stress.json"), "utf8"))];
+    // the pitch game draws "?" or "." at random: check both, always
+    const pitch = ["We should launch in March", "The budget is approved", "You can join on Friday"].flatMap((t) => [t + "?", t + "."]);
+    const texts = [...pitch, ...(await p.page.evaluate(() => window.__epGames())).flat(), ...JSON.parse(fs.readFileSync(path.join(ROOT, "tools/eleven-stress.json"), "utf8"))];
     const bad = [];
     // Adam only: the check also flags Matilda's clean vowel starts (the owner listened)
     for (const s of new Set(texts.flatMap((t) => splitForSpeech(t)).filter((x) => x.text).map((x) => x.text))) {

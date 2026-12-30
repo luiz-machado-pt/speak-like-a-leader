@@ -14,9 +14,10 @@ function noisyFrom(a, from) {
   if (on < 0) return false;
   const buzz = (loud, low) => win.slice(on, on + 4).filter(([db, z, i]) => db >= loud && z >= low && z <= 100 && flatness(a, i, w) < 0.15).length;
   // The second rule (v27.11: "The budget is approved." passed the first): a slightly softer buzz that is there at once and lasts.
+  // One window must buzz clearly (48+), which a clean "I" doesn't.
   // It is measured from 4 starting points 5 ms apart, so it doesn't depend on where a window happens to fall; the first rule
   // isn't, because it then flags Adam's clean "I".
-  return (from === 0 && buzz(68, 35) >= 2) || (win[on][0] >= 66 && buzz(66, 30) >= 3);
+  return (from === 0 && buzz(68, 35) >= 2) || (win[on][0] >= 66 && buzz(66, 30) >= 3 && buzz(66, 48) >= 1);
 }
 // Spectral flatness of one window (geometric / arithmetic mean of the magnitude spectrum): ~0 tonal, ~1 noise-like.
 function flatness(a, i0, w) {
