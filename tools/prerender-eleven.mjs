@@ -13,6 +13,7 @@ import { execFileSync } from "node:child_process";
 import { allSentences } from "./sentences.mjs";
 import { hashKey } from "../js/speechkey.js";
 import { findBeep, BEEP_RATE } from "./beep.mjs";
+import { startsNoisy, NOISE_RATE } from "./noise.mjs";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const CONF = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/eleven-voices.json"), "utf8"));
@@ -82,31 +83,10 @@ function wordTimes(al) {
 const seedsFile = path.join(ROOT, "tools/eleven-seeds.json");
 const seeds = fs.existsSync(seedsFile) ? JSON.parse(fs.readFileSync(seedsFile, "utf8")) : {};
 const SEED_TRIES = [conf.seed ?? 7, 11, 23, 31, 42, 57, 64, 77, 88, 99];
-// true when the first 80 ms of speech are loud (>= 68 dB) and noisy (many zero crossings) in 2+ of 4 windows
-function noisyStart(file) {
-  const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-t", "0.8", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"]);
-  const a = new Int16Array(pcm.buffer, pcm.byteOffset, Math.floor(pcm.length / 2)), w = 320, win = [];
-  for (let i = 0; i + w < a.length; i += w) {
-    let e = 0, z = 0;
-    for (let j = 0; j < w; j++) { e += a[i + j] * a[i + j]; if (j && (a[i + j - 1] < 0) !== (a[i + j] < 0)) z++; }
-    win.push([20 * Math.log10(Math.max(1, Math.sqrt(e / w))), z, i]);
-  }
-  const on = win.findIndex(([db]) => db > 30);
-  // The burst is loud, buzzing (35–100 zero crossings per 20 ms) and tonal (spectral flatness under 0.15).
-  // Breaths and consonants like "t", "s", "f" (common at the start of the female voice) are loud too, but flat (0.2–0.8): they pass.
-  return on >= 0 && win.slice(on, on + 4).filter(([db, z, i]) => db >= 68 && z >= 35 && z <= 100 && flatness(a, i, w) < 0.15).length >= 2;
-}
-// Spectral flatness of one window (geometric / arithmetic mean of the magnitude spectrum): ~0 tonal, ~1 noise-like.
-function flatness(a, i0, w) {
-  const x = Array.from({ length: w }, (_, n) => a[i0 + n] * (0.5 - 0.5 * Math.cos((2 * Math.PI * n) / (w - 1))));
-  let lg = 0, ar = 0; const K = w / 2;
-  for (let k = 1; k <= K; k++) {
-    let re = 0, im = 0;
-    for (let n = 0; n < w; n++) { const t = (2 * Math.PI * k * n) / w; re += x[n] * Math.cos(t); im -= x[n] * Math.sin(t); }
-    const m = Math.sqrt(re * re + im * im) + 1e-9; lg += Math.log(m); ar += m;
-  }
-  return Math.exp(lg / K) / (ar / K);
-}
+const noisyStart = (file) => {
+  const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-t", "0.8", "-ac", "1", "-ar", String(NOISE_RATE), "-f", "f32le", "-"]);
+  return startsNoisy(new Float32Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~3))));
+};
 // what is wrong with a recording ("noisy start", "beep at 2.52 s"), or null when it is clean
 function fault(file) {
   if (noisyStart(file)) return "noisy start";

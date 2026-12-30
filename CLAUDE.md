@@ -159,7 +159,8 @@ The voice sometimes starts a sentence with a loud burst of noise (it depends on 
 and retries with other seeds (kept in `tools/eleven-seeds.json`). It can also put a short 660 Hz beep before a word that follows a
 pause (v27.5: "recommendations: [beep] down"); `tools/beep.mjs` finds it. In the 5 clips that had it (4 Adam, 1 Matilda), the beep was silenced in the file
 itself, free and with the same word timings. `--check` lists noisy starts and beeps, `--check --fix` removes
-them for re-recording. Re-recorded files keep their name, so add them to `REDONE` in `sw.js` (phones drop the cached copy).
+them for re-recording. A clip put in by hand skips that check: test it with `startsNoisy` (`tools/noise.mjs`) and `findBeep`
+first (v27.11: the owner heard a robotic sound in one). Re-recorded files keep their name, so add them to `REDONE` in `sw.js` (phones drop the cached copy).
 The voice mostly ignores words in capitals: a sentence whose capitals must sound stressed goes in `tools/eleven-stress.json`, which adds an
 [emphasized] tag (never spoken) and corrects that word's start time (the API gives it up to 0.5 s late). A test runs the app's own emphasis
 check on those clips; if another word is stronger, try other seeds.
