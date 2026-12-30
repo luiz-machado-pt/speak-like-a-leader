@@ -19,6 +19,8 @@ About 220 characters per voice. Add them to `tools/eleven-stress.json`, then rec
 ## Try again with the next model
 What Claude couldn't do. Retry each one when a new model comes out, and remove it when it works.
 - Test on a real iPhone: sound with the silent switch on, sound right after recording, Bluetooth, notifications, the Home Screen app.
+- Record "We need more TIME, not more PEOPLE." with both words in capitals clearly strongest: after 8 takes in each voice, Adam stresses
+  PEOPLE most and Matilda TIME (v27.11).
 - Judge how natural a recorded voice sounds: the owner still listens to anything `tools/noisy-review.json` flags.
 
 ## Portuguese wording review (course owner)
