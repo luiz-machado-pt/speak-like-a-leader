@@ -18,7 +18,8 @@ for (const ind of INDUSTRY_ORDER)
     (await p.evaluate((i) => window.__epTexts(i), ind)).forEach((t) => all.add(t));
   }
 await b.close();
-const out = new Set();
+// lines drawn at random keep their place: a list that lost one would make --manifest delete its paid recording
+const file = new URL("./episode-sentences.json", import.meta.url), out = new Set(JSON.parse(fs.readFileSync(file, "utf8")));
 for (const t of all) for (const it of splitForSpeech(t)) if (it.text) out.add(it.text);
-fs.writeFileSync(new URL("./episode-sentences.json", import.meta.url), JSON.stringify([...out].sort(), null, 1) + "\n");
+fs.writeFileSync(file, JSON.stringify([...out].sort(), null, 1) + "\n");
 console.log("episode sentences:", out.size);

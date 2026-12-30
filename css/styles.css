@@ -393,6 +393,8 @@ html[data-menu="green"] .timebar[data-phase=""] i, html[data-menu="red"] .timeba
 /* v6: own words, you-vs-start, keywords, celebration, update bar */
 .ownwords { background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; }
 .ownwords p { margin: 0; font-size: 15px; line-height: 1.45; }
+.cmp .notheard { display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; gap: 6px; margin: 12px 0; padding: 12px 14px; border-bottom: 0; }
+.cmp .notheard p { line-height: 1.75; }
 .ownwords mark { background: #FFE9B8; color: #5A3A00; border-radius: 4px; padding: 0 3px; font-weight: 600; }
 a.card.vs { text-decoration: none; color: inherit; gap: 4px; background: var(--accent-soft); }
 .vsrow { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }

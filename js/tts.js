@@ -177,12 +177,13 @@ const wordsOf = (t) => normalize(t).split(/\s+/).filter(Boolean);
 // A tapped word plays from inside its sentence's recording (word timings in words.json), through the same shared <audio>
 // element as every course voice (`player`, unlocked by the app's tap handler, plays with the silent switch on): Web Audio
 // is muted by the iPhone's silent switch, and a second element was not reliable there (v24.9). The file is a blob, so it seeks.
-let wordStop = null;
+let wordStop = null, wordSeq = 0; // wordSeq: only the last thing tapped plays (a word, or any other voice: halt)
 export async function sayWord(text, n, voiceName = "") {
   if (!player) return "no player";
   try { if (navigator.audioSession && navigator.audioSession.type !== "playback") navigator.audioSession.type = "playback"; } catch {}
   unlock();
   wordStop?.();
+  let my = ++wordSeq;
   const items = splitForSpeech(text).filter((x) => x.text);
   let it = null, k = n;
   for (const x of items) { const c = wordsOf(x.text).length; if (k < c) { it = x; break; } k -= c; }
@@ -196,18 +197,21 @@ export async function sayWord(text, n, voiceName = "") {
     const [r, w] = await Promise.all([fetch(audioUrl(voice, h)), wordTimes(voice)]);
     if (!r.ok) return `file ${r.status}`; const t = w[h]?.[k]; if (!t) return "no timing";
     const blob = await r.blob();
-    stop(); // whatever the course voice was saying
+    if (my !== wordSeq) return true; // something else was tapped while the file loaded
+    stop(); my = wordSeq; // whatever the course voice was saying
     // start about 1.2 s before the word (the words around it, from the start of the sentence at most): phones swallow the
     // first moments of a clip, and the word is easier to hear in context; end just after it
     const a = Math.max(0, t[0] - 1.2), z = t[1] + 0.2;
     if (lastUrl) URL.revokeObjectURL(lastUrl);
-    lastUrl = URL.createObjectURL(blob);
+    const url = (lastUrl = URL.createObjectURL(blob));
     player.onended = player.onerror = player.onplaying = null;
     player.dataset.live = ""; player.playbackRate = 1;
     player.src = lastUrl;
     await new Promise((res) => { const ok = () => res(); player.addEventListener("loadedmetadata", ok, { once: true }); player.load(); setTimeout(ok, 4000); });
+    if (my !== wordSeq) return true;
     try { player.currentTime = a; } catch {}
     await player.play();
+    if (my !== wordSeq) { if (player.src === url) player.pause(); return true; } // another tap took over while this one started
     if (player.currentTime < a - 0.3) try { player.currentTime = a; } catch {} // some phones only seek once playing
     return await new Promise((res) => {
       let done = false;
@@ -216,7 +220,7 @@ export async function sayWord(text, n, voiceName = "") {
       const to = setTimeout(() => end(true), (z - a) * 1000 + 2500);
       wordStop = () => end(true);
     });
-  } catch (e) { return `play: ${e?.name || e}`; }
+  } catch (e) { return my !== wordSeq || `play: ${e?.name || e}`; }
 }
 export const spokenWords = (text) => splitForSpeech(text).filter((x) => x.text).flatMap((x) => wordsOf(x.text));
 // Where the speech really starts and ends inside a clip (clips begin and end with silence),
@@ -264,19 +268,19 @@ function playBlob(blob, my, rate = 1, track = null, from = 0, whole = false) {
   return new Promise((res) => {
     if (my !== token || !player) return res(true);
     if (lastUrl) URL.revokeObjectURL(lastUrl);
-    lastUrl = URL.createObjectURL(blob);
+    const url = lastUrl = URL.createObjectURL(blob), mine = () => player.src === url; // a tapped word may have taken the player over
     player.src = lastUrl;
     player.dataset.base = rate;
     player.playbackRate = rate * speedMul; // slow version / chosen speed (pitch is preserved)
     player.dataset.live = "1";
     let played = false;
-    const fin = () => { clearInterval(iv); player.dataset.live = ""; player.onended = player.onerror = null; res(played); };
+    const fin = () => { clearInterval(iv); if (mine()) { player.dataset.live = ""; player.onended = player.onerror = null; } res(played); };
     player.onplaying = () => { played = true; if (my === token) setState("playing"); };
     player.onended = fin; player.onerror = fin;
     if (from > 0) player.addEventListener("loadedmetadata", () => { try { player.currentTime = Math.min(from * rate, (player.duration || 1) - 0.05); } catch {} }, { once: true });
     player.play().then(() => { played = true; if (paused) player.pause(); }).catch(fin);
     const iv = setInterval(() => {
-      if (my !== token) { player.pause(); fin(); return; }
+      if (my !== token) { if (mine()) player.pause(); fin(); return; }
       if (seekReq && isFinite(player.duration)) {
         const r = player.playbackRate || 1, now = player.currentTime / r, to = now + seekReq, len = player.duration / r;
         if (whole) { player.currentTime = Math.max(0, Math.min(len - 0.1, to)) * r; seekReq = 0; } // one track for the whole text: stay inside it
@@ -312,7 +316,8 @@ let token = 0, current = null;
 // Only cancel when something is actually playing: in Chrome (especially with online
 // "Google" voices) a late cancel can cut off the next sentence.
 function halt() {
-  token++;
+  token++; wordSeq++;
+  try { wordStop?.(); } catch {}
   try { activeSay?.end(); } catch {}
   try { if (player && !player.paused) player.pause(); } catch {}
   try { if (speechSynthesis.speaking || speechSynthesis.pending) { speechSynthesis.cancel(); return true; } } catch {}
