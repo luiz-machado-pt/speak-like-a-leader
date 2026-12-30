@@ -163,7 +163,7 @@ them for re-recording. A clip put in by hand skips that check: test it with `sta
 first (v27.11: the owner heard a robotic sound in one). Re-recorded files keep their name, so add them to `REDONE` in `sw.js` (phones drop the cached copy).
 The voice mostly ignores words in capitals: a sentence whose capitals must sound stressed goes in `tools/eleven-stress.json`, which adds an
 [emphasized] tag (never spoken) and corrects that word's start time (the API gives it up to 0.5 s late). A test runs the app's own emphasis
-check on those clips; if another word is stronger, try other seeds. "Contrast: The problem isn't the PRICE." (v27.12) is joined by hand from
+check on those clips; if another word is stronger, try other seeds. "Contrast: The problem isn't the PRICE." (v27.13) is joined by hand from
 "Contrast:" and the recording of "The problem isn't the PRICE.", because 4 seeds in each voice stressed "problem": recording it again would lose that.
 Listen mode builds its narration from titles, summaries and questions: before recording, serve the app on :8765 and run
 `node tools/episode-sentences.mjs` (writes tools/episode-sentences.json, read by tools/sentences.mjs). The Kokoro voices are still
