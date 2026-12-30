@@ -2513,6 +2513,7 @@ function stepRecord(day, idx, step) {
 function wireWordSay(root, script) {
   root.querySelectorAll("[data-wsay]").forEach((el) => {
     const go = async () => {
+      if (app.querySelector(".recdot")) return toast(L("Finish your recording first", "Termine sua gravação primeiro")); // the voice would end up in the learner's take
       if (window.__sllPlaying && !window.__sllPlaying.paused) window.__sllPlaying.pause();
       root.querySelectorAll(".miss.saying").forEach((x) => x.classList.remove("saying", "loading"));
       el.classList.add("saying", "loading");

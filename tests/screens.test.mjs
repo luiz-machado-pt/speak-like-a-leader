@@ -116,6 +116,25 @@ export const tests = {
     await p.page.waitForFunction(() => !__el.paused && __el.currentTime > 3.3, null, { timeout: 10000 }).catch(async () => { const v = await at(); throw new Error(`the word cut the voice off at ${v.t} s (paused: ${v.paused})`); });
   },
 
+  "studio: a tapped word stays silent while the learner records, and never plays past its end (v27.13)": async ({ newPhone }) => {
+    const p = await newPhone(), text = "Today I want to tell you three stories from the life. That's it. No big deal. Just three stories.";
+    await p.page.addInitScript(() => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { window.__el = this; if (/^blob:/.test(this.src)) window.__plays = (window.__plays || 0) + 1; const r = play.call(this); return window.__slow ? r.then(() => new Promise((ok) => setTimeout(ok, window.__slow))) : r; }; });
+    await p.start({ profile: profile(), days: doneDays(1), studio: { "jobs-stanford": { done: true, last: { match: 95, wpm: 120, pauses: 4, text, at: Date.now() } } } });
+    await p.open("#/studio/s/jobs-stanford");
+    await p.page.click("[data-recbox] button"); await p.page.locator(".recdot").waitFor();
+    const before = await p.page.evaluate(() => window.__plays || 0);
+    await p.page.locator("[data-out] .miss").click(); await p.page.waitForTimeout(1200);
+    same(await p.page.evaluate(() => window.__plays || 0), before, "voices started while recording");
+    await p.page.click("[data-reccancel]");
+    // a second word tapped before the first one has started: the first must not play on to the end of its sentence
+    const left = await p.page.evaluate(async () => {
+      const { sayWord } = await import("/js/tts.js"), line = "Today I want to tell you three stories from my life."; window.__slow = 400; const n0 = window.__plays || 0;
+      const first = sayWord(line, 8); while ((window.__plays || 0) === n0) await new Promise((ok) => setTimeout(ok, 10));
+      await sayWord(line, 999); await first; return !window.__el.paused;
+    });
+    same(left, false, "the first word still playing");
+  },
+
   "studio: a score under 100% always has a word to show": async ({ newPhone }) => {
     const p = await newPhone();
     await p.start({ profile: profile(), days: {} });

@@ -203,7 +203,7 @@ export async function sayWord(text, n, voiceName = "") {
     // first moments of a clip, and the word is easier to hear in context; end just after it
     const a = Math.max(0, t[0] - 1.2), z = t[1] + 0.2;
     if (lastUrl) URL.revokeObjectURL(lastUrl);
-    lastUrl = URL.createObjectURL(blob);
+    const url = (lastUrl = URL.createObjectURL(blob));
     player.onended = player.onerror = player.onplaying = null;
     player.dataset.live = ""; player.playbackRate = 1;
     player.src = lastUrl;
@@ -211,7 +211,7 @@ export async function sayWord(text, n, voiceName = "") {
     if (my !== wordSeq) return true;
     try { player.currentTime = a; } catch {}
     await player.play();
-    if (my !== wordSeq) return true;
+    if (my !== wordSeq) { if (player.src === url) player.pause(); return true; } // another tap took over while this one started
     if (player.currentTime < a - 0.3) try { player.currentTime = a; } catch {} // some phones only seek once playing
     return await new Promise((res) => {
       let done = false;
