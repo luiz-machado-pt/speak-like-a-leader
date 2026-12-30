@@ -4150,9 +4150,9 @@ function listenEpisode(day) {
     app.querySelector("[data-epbar]").style.width = Math.min(100, (doneUnits / total) * 100) + "%";
   };
   // waits `ms`, not counting the time the episode is paused
-  const wait = (ms, my) => new Promise((r) => { let t0 = Date.now(); const iv = setInterval(() => { if (held) t0 += 100; if (my !== epToken || (!held && Date.now() - t0 >= ms)) { clearInterval(iv); r(); } }, 100); });
+  const wait = (ms, my) => new Promise((r) => { let t0 = Date.now(), seen = t0; const iv = setInterval(() => { const now = Date.now(); if (held) t0 += now - seen; seen = now; if (my !== epToken || (!held && now - t0 >= ms)) { clearInterval(iv); r(); } }, 100); });
   // the episode speaks by itself, not the button that was tapped last: no second player or playing mark on Next, Back, a part…
-  const say = (go) => { lastTap = spkOwner = null; return go(); };
+  const say = (go) => { clearSpk(); removePauseBar(); lastTap = spkOwner = null; return go(); };
 
   async function runAudio(s, my, from) {
     for (let i = from; i < s.lines.length; i++) {
@@ -4174,14 +4174,13 @@ function listenEpisode(day) {
   }
   function runQuiz(s, my) {
     return new Promise((resolve) => {
-      let qi = 0;
-      score = answered = 0; // played again: counted again from zero
+      let qi = 0, right = 0, tries = 0; // this round; it replaces the score only when it is finished
       // the ear games wait for a tap: nothing to pause, or to skip back or forward in
       gameControls(true);
       const done = (v) => { if (my === epToken) gameControls(false); resolve(v); };
       const show = () => {
         if (my !== epToken) return done(false);
-        if (qi >= s.questions.length) return done(true);
+        if (qi >= s.questions.length) { score = right; answered = tries; return done(true); }
         const q = s.questions[qi], at = qi, last = qi === s.questions.length - 1;
         stage.innerHTML = `<span class="label">${L(`Ear game ${qi + 1} of ${s.questions.length}`, `Jogo de ouvido ${qi + 1} de ${s.questions.length}`)}</span><b style="font-size:18px">${esc(q.prompt)}</b>
           ${q.show ? `<p class="leaderline" style="font-size:20px">${esc(q.show)}</p>` : ""}
@@ -4194,7 +4193,8 @@ function listenEpisode(day) {
         stage.querySelectorAll("[data-qp]").forEach((b) => (b.onclick = () => { const p = q.play[+b.dataset.qp]; speak(p.text, { slow: !!p.slow, voiceName: S.profile.voice }); }));
         if (q.play) playAll();
         stage.querySelectorAll("[data-qa]").forEach((b) => (b.onclick = () => {
-          const ok = +b.dataset.qa === q.answer; answered++; if (ok) score++;
+          if (b.classList.contains("locked")) return;
+          const ok = +b.dataset.qa === q.answer; tries++; if (ok) right++;
           stage.querySelectorAll("[data-qa]").forEach((x) => { x.classList.add("locked"); if (+x.dataset.qa === q.answer) x.classList.add("right"); else if (x === b) x.classList.add("wrong"); });
           stage.querySelector("[data-qx]").innerHTML = `<b style="color:${ok ? "var(--good)" : "#B42318"}">${ok ? L("Correct.", "Certo.") : L("Not quite.", "Não exatamente.")}</b> ${esc(q.explain || "")}`;
           doneUnits++; mark();

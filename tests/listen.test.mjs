@@ -84,6 +84,7 @@ export const tests = {
     check((await plays()) >= 1, "the first game's sentence should play at once, in the recorded voice");
     const before = await plays(); await p.page.click("[data-qp]"); await p.page.waitForTimeout(1500);
     check((await plays()) > before, "Play should play it again");
+    let points = 0;
     for (const round of [1, 2]) { // the second time counts from zero again
       const total = +(await p.page.locator("[data-stage] .label").innerText()).match(/of (\d+)/i)[1];
       for (let k = 1; k <= total; k++) {
@@ -91,6 +92,7 @@ export const tests = {
         check(!(await p.page.locator("[data-qnext]").isVisible()), "no Next before an answer");
         check(await p.page.locator("[data-qp]").count() >= 1, `ear game ${k} has nothing to hear`);
         await p.page.locator("[data-qa]").first().click();
+        await p.page.evaluate(() => document.querySelector("[data-qa]").click()); // a second answer (keyboard) never counts
         const y = await p.page.locator("[data-qnext]").evaluate((b) => [b.getBoundingClientRect().top, innerHeight - b.getBoundingClientRect().bottom]);
         check(y[0] > 0 && y[1] > 80, `the Next button should be in view, above the menu: ${y}`);
         if (k === 1) { await p.page.waitForTimeout(3500); await part(p, /ear game 1 of/i); }
@@ -99,8 +101,14 @@ export const tests = {
       const t = await p.page.locator("[data-stage]").innerText();
       check(new RegExp(`\\d/${total} correct`).test(t) && /part \d of 8 done/i.test(t), `result card, round ${round}: ${t}`);
       check(await p.page.locator("[data-pp]").isVisible(), "the round button is back after the games");
+      points = 25 + 2 * +t.match(/(\d)\/\d correct/)[1];
       if (round === 1) await p.page.click("[data-prev]");
     }
+    // opened again and left without answering: the finished round still counts
+    await open(); await part(p, /ear game 1 of/i);
+    await p.page.click("[data-parts]"); await p.page.locator("[data-seg]").last().click();
+    await p.page.getByText("Episode complete").waitFor({ timeout: 40000 });
+    same((await p.saved()).xp, points, "points with the finished round");
   },
   "listen: the last part finishes the episode once": async ({ newPhone }) => {
     const p = await newPhone();
