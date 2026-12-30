@@ -2,6 +2,12 @@
 
 Ideas and release tasks that are agreed but not built yet. Newest first.
 
+## Ear games in the course voice (needs the owner's yes: ElevenLabs credits)
+Found in v27.10: 54 short sentences and words of the ear games were never recorded, so they play in the phone's own voice (Days 3, 4,
+6 and 9), and one Day 7 game ("We need to… uh… improve the… process.") has no sound yet. About 750 characters per voice, Adam and Matilda.
+Cause: `__epTexts` in js/app.js collects the texts to record but never looks inside a quiz's `questions`, and a quiz shows a random 8.
+Fix both before recording, then add `play` to the Day 7 game.
+
 ## Before the customer release
 - Turn on customer mode: `CUSTOMER_RELEASE = true` in `js/access.js`. It hides the tester tools for everyone. The full list of
   launch steps is `launch/CHECKLIST.md`.

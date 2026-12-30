@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.9";
+export const APP_VERSION = "27.10";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -4018,6 +4018,8 @@ function buildEpisode(D) {
     : `Listen mode. ${D.label}: ${sayEnd(D.title)} ${sayEnd(D.summary)} Find a comfortable position. Nobody will hear you: you'll practice in your head and with silent mouth movements.`;
   seg.push({ kind: "audio", title: "Welcome", title_pt: "Boas-vindas", lines: [{ text: intro }] });
   const quiz = [];
+  // an ear game always has something to hear: the sentence it shows, in the course voice (already recorded for the drills)
+  const hear = (text) => [{ label: L("Play", "Tocar"), text }];
   for (const st of D.steps) {
     if (st.type === "learn") {
       seg.push({ kind: "audio", title: st.title || "Listen & Learn", title_pt: st.title_pt || "Ouça e aprenda", lines: [...st.cards.map((c) => ({ text: c })), ...(st.repeat?.length ? [{ text: "Now repeat after me, in your head." }, ...st.repeat.map((r) => shadow(typeof r === "string" ? r : r.text))] : [])] });
@@ -4043,16 +4045,16 @@ function buildEpisode(D) {
         quiz.push({ prompt: L("Which one sounds like a leader?", "Qual soa como um líder?"), play: opts.map((o, i) => ({ label: i ? "B" : "A", text: o.t })), options: ["A", "B"], answer: opts.findIndex((o) => o.ok), explain: `${L("Leader version", "Versão de líder")}: “${it.text}”` });
       });
       items.filter((it) => it?.check?.type === "fall" || it?.check?.type === "rise").slice(0, 3).forEach((it) => {
-        quiz.push({ prompt: L("Should this end down ↘ or up ↗?", "Esta frase termina descendo ↘ ou subindo ↗?"), show: it.text, options: [L("↘ Down", "↘ Desce"), L("↗ Up", "↗ Sobe")], answer: it.check.type === "fall" ? 0 : 1, explain: it.check.type === "fall" ? L("Statements, recommendations and wh-questions go down.", "Afirmações, recomendações e perguntas com what, when, why descem.") : L("Yes/no questions go up.", "Perguntas de sim ou não sobem.") });
+        quiz.push({ prompt: L("Does this end down ↘ or up ↗?", "Esta frase termina descendo ↘ ou subindo ↗?"), show: it.text, play: hear(it.text.replace(/\s*\/\/?\s*/g, ", ")), options: [L("↘ Down", "↘ Desce"), L("↗ Up", "↗ Sobe")], answer: it.check.type === "fall" ? 0 : 1, explain: it.check.type === "fall" ? L("Statements, recommendations and wh-questions go down.", "Afirmações, recomendações e perguntas com what, when, why descem.") : L("Yes/no questions go up.", "Perguntas de sim ou não sobem.") });
       });
       if (D.focus === "emphasis") items.filter((it) => /[A-Z]{3,}/.test(it.text) && it.tag).slice(0, 4).forEach((it) => {
         const tag = T(it, "tag"), all = items.filter((x) => x.tag && /[A-Z]{3,}/.test(x.text)).map((x) => T(x, "tag"));
         const opts = shuffle([...new Set([tag, ...shuffle(all.filter((t) => t !== tag)).slice(0, 2)])]);
-        quiz.push({ prompt: L("The word in capitals is the hero. What does the sentence mean?", "A palavra em maiúsculas é a heroína. O que a frase quer dizer?"), show: it.text, options: opts, answer: opts.indexOf(tag), explain: `“${it.text}” → ${tag}` });
+        quiz.push({ prompt: L("The word in capitals is the hero. What does the sentence mean?", "A palavra em maiúsculas é a heroína. O que a frase quer dizer?"), show: it.text, play: hear(it.text.replace(/\s*\/\/?\s*/g, ", ")), options: opts, answer: opts.indexOf(tag), explain: `“${it.text}” → ${tag}` });
       });
       if (D.focus === "pace") quiz.push({ prompt: L("Which version sounds like the key point?", "Qual versão soa como o ponto principal?"), play: [{ label: "A", text: "Sales grew by eighteen percent.", rate: "fast" }, { label: "B", text: "Sales grew by eighteen percent.", slow: true }], options: [L("A (faster)", "A (mais rápida)"), L("B (slower)", "B (mais lenta)")], answer: 1, explain: L("Slow says: listen, this matters.", "Devagar diz: preste atenção, isto importa.") });
       const PAUSE_Q = L("Hesitation pause or power pause?", "Pausa de hesitação ou pausa de poder?"), PAUSE_O = [L("Hesitation", "Hesitação"), L("Power pause", "Pausa de poder")];
-      if (D.focus === "pause") quiz.push({ prompt: PAUSE_Q, show: "We need one thing. [pause] Speed.", options: PAUSE_O, answer: 1, explain: L("A power pause comes on purpose, before or after the key word.", "A pausa de poder é feita de propósito, antes ou depois da palavra-chave.") },
+      if (D.focus === "pause") quiz.push({ prompt: PAUSE_Q, show: "We need one thing. [pause] Speed.", play: hear("We need one thing. [P] Speed."), options: PAUSE_O, answer: 1, explain: L("A power pause comes on purpose, before or after the key word.", "A pausa de poder é feita de propósito, antes ou depois da palavra-chave.") },
         { prompt: PAUSE_Q, show: "We need to… uh… improve the… process.", options: PAUSE_O, answer: 0, explain: L("A pause in the middle of a phrase, while searching for words, sounds unsure.", "Uma pausa no meio da frase, enquanto você procura as palavras, soa insegura.") });
     } else if (st.type === "record") {
       if (st.mode === "read") {
@@ -4123,8 +4125,10 @@ function listenEpisode(day) {
   const D = dayDef(day);
   if (!D) return (location.hash = "#/");
   const segs = buildEpisode(D);
-  let cur = 0, playing = false, score = 0, answered = 0;
-  const total = segs.reduce((a, s) => a + (s.kind === "audio" ? s.lines.length : s.questions.length), 0);
+  // One set of controls, and nothing moves on by itself (owner, v27.10): each part ends on a "done" card and each ear game
+  // waits for a tap. line: the line being played in part `cur`; held: paused in place; waiting: part `cur` is done.
+  let cur = 0, line = 0, playing = false, held = false, waiting = false, score = 0, answered = 0;
+  const units = (list) => list.reduce((a, s) => a + (s.kind === "audio" ? s.lines.length : s.questions.length), 0), total = units(segs);
   let doneUnits = 0;
   shell(`<div class="topbar"><a class="icon-btn" href="#/" aria-label="${L("Close episode", "Fechar o episódio")}">${I.close}</a>
       <div class="bar" style="flex:1"><i data-epbar style="width:0%"></i></div><span class="small muted" data-epn>1/${segs.length}</span></div>
@@ -4132,7 +4136,7 @@ function listenEpisode(day) {
     <h1 style="font-size:28px">${esc(T(D, "title"))}</h1>
     <p class="small muted">${L("Works offline. Keep the screen on. After each model line, say it <b>in your head</b>.", "Funciona offline. Mantenha a tela ligada. Depois de cada frase modelo, repita <b>em pensamento</b>.")}</p>
     <button class="btn small ghost" style="align-self:flex-start" data-parts>${L("All parts", "Todas as partes")} (${segs.length})</button>
-    <div class="card" data-stage style="min-height:120px"></div>
+    <div class="card" data-stage data-nopause style="min-height:120px"></div>
     <div class="row" style="justify-content:center;gap:18px">
       <button class="icon-btn" data-prev aria-label="${L("Previous part", "Parte anterior")}">${I.back}</button>
       <button class="recbtn" style="width:72px;height:72px" data-pp data-nopause data-selfui aria-label="${L("Play", "Tocar")}">${I.play.replace("<svg", '<svg style="color:#fff;width:26px;height:26px"')}</button>
@@ -4145,14 +4149,18 @@ function listenEpisode(day) {
     app.querySelector("[data-epn]").textContent = `${cur + 1}/${segs.length}`;
     app.querySelector("[data-epbar]").style.width = Math.min(100, (doneUnits / total) * 100) + "%";
   };
-  const wait = (ms, my) => new Promise((r) => { const t0 = Date.now(); const iv = setInterval(() => { if (my !== epToken || Date.now() - t0 >= ms) { clearInterval(iv); r(); } }, 100); });
+  // waits `ms`, not counting the time the episode is paused
+  const wait = (ms, my) => new Promise((r) => { let t0 = Date.now(), seen = t0; const iv = setInterval(() => { const now = Date.now(); if (held) t0 += now - seen; seen = now; if (my !== epToken || (!held && now - t0 >= ms)) { clearInterval(iv); r(); } }, 100); });
+  // the episode speaks by itself, not the button that was tapped last: no second player or playing mark on Next, Back, a part…
+  const say = (go) => { clearSpk(); removePauseBar(); lastTap = spkOwner = null; return go(); };
 
-  async function runAudio(s, my) {
-    for (let i = 0; i < s.lines.length; i++) {
+  async function runAudio(s, my, from) {
+    for (let i = from; i < s.lines.length; i++) {
       if (my !== epToken) return false;
+      line = i;
       const l = s.lines[i];
       stage.innerHTML = `<span class="label">${esc(T(s, "title"))}</span><p class="${l.shadow ? "leaderline" : ""}" style="${l.shadow ? "font-size:22px" : ""}" data-stext>${esc(gymText(l.text))}</p>`;
-      await speakHL(stage.querySelector("[data-stext]"), l.text, { slow: !!l.slow, voiceName: S.profile.voice });
+      await say(() => speakHL(stage.querySelector("[data-stext]"), l.text, { slow: !!l.slow, voiceName: S.profile.voice }));
       if (my !== epToken) return false;
       if (l.shadow) {
         const ms = Math.max(1800, l.text.split(/\s+/).length * 480);
@@ -4166,40 +4174,50 @@ function listenEpisode(day) {
   }
   function runQuiz(s, my) {
     return new Promise((resolve) => {
-      let qi = 0;
-      // the ear games wait for a tap: nothing to skip back or forward in
-      app.querySelectorAll("[data-epjump]").forEach((x) => (x.hidden = true));
-      const done = (v) => { app.querySelectorAll("[data-epjump]").forEach((x) => (x.hidden = false)); resolve(v); };
+      let qi = 0, right = 0, tries = 0; // this round; it replaces the score only when it is finished
+      // the ear games wait for a tap: nothing to pause, or to skip back or forward in
+      gameControls(true);
+      const done = (v) => { if (my === epToken) gameControls(false); resolve(v); };
       const show = () => {
         if (my !== epToken) return done(false);
-        if (qi >= s.questions.length) { stage.innerHTML = `<span class="label">${L("Ear games", "Jogos de ouvido")}</span><p class="leaderline" style="font-size:24px">${score}/${answered} ${L("correct", "certas")}</p>`; return setTimeout(() => done(true), 1500); }
-        const q = s.questions[qi];
+        if (qi >= s.questions.length) { score = right; answered = tries; return done(true); }
+        const q = s.questions[qi], at = qi, last = qi === s.questions.length - 1;
         stage.innerHTML = `<span class="label">${L(`Ear game ${qi + 1} of ${s.questions.length}`, `Jogo de ouvido ${qi + 1} de ${s.questions.length}`)}</span><b style="font-size:18px">${esc(q.prompt)}</b>
           ${q.show ? `<p class="leaderline" style="font-size:20px">${esc(q.show)}</p>` : ""}
           ${q.play ? `<div class="row" style="flex-wrap:wrap">${q.play.map((p, i) => `<button class="btn small ghost" style="background:#fff" data-qp="${i}">${I.speaker} ${esc(p.label)}</button>`).join("")}</div>` : ""}
-          <div class="stack">${q.options.map((o, i) => `<button class="btn ghost block" data-qa="${i}">${esc(o)}</button>`).join("")}</div><p class="small" data-qx></p>`;
-        const playAll = async () => { for (const p of q.play || []) { await speak(p.text, { slow: !!p.slow, voiceName: S.profile.voice }); await wait(400, my); } };
+          <div class="stack">${q.options.map((o, i) => `<button class="btn ghost block" data-qa="${i}">${esc(o)}</button>`).join("")}</div><p class="small" data-qx></p>
+          <button class="btn primary block" data-qnext hidden>${last ? L("See your result", "Ver o resultado") : L("Next ear game", "Próximo jogo")}</button>`;
+        const playAll = async () => { for (const p of q.play || []) { if (my !== epToken || qi !== at) return; await say(() => speak(p.text, { slow: !!p.slow, voiceName: S.profile.voice })); await wait(400, my); } };
+        stage.querySelector("[data-qnext]").onclick = () => { qi++; stopSpeech(); show(); };
+        if (stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ block: "center" });
         stage.querySelectorAll("[data-qp]").forEach((b) => (b.onclick = () => { const p = q.play[+b.dataset.qp]; speak(p.text, { slow: !!p.slow, voiceName: S.profile.voice }); }));
         if (q.play) playAll();
         stage.querySelectorAll("[data-qa]").forEach((b) => (b.onclick = () => {
-          const ok = +b.dataset.qa === q.answer; answered++; if (ok) score++;
+          if (b.classList.contains("locked")) return;
+          const ok = +b.dataset.qa === q.answer; tries++; if (ok) right++;
           stage.querySelectorAll("[data-qa]").forEach((x) => { x.classList.add("locked"); if (+x.dataset.qa === q.answer) x.classList.add("right"); else if (x === b) x.classList.add("wrong"); });
           stage.querySelector("[data-qx]").innerHTML = `<b style="color:${ok ? "var(--good)" : "#B42318"}">${ok ? L("Correct.", "Certo.") : L("Not quite.", "Não exatamente.")}</b> ${esc(q.explain || "")}`;
-          doneUnits++; mark(); qi++;
-          setTimeout(show, 2200);
+          doneUnits++; mark();
+          const next = stage.querySelector("[data-qnext]"); next.hidden = false;
+          if (next.getBoundingClientRect().bottom > innerHeight - 110) next.scrollIntoView({ block: "center" }); // never under the menu on a short phone
         }));
       };
       show();
     });
   }
-  async function playFrom(i) {
-    const my = ++epToken; stopSpeech(); setPP(true); app.querySelectorAll("[data-epjump]").forEach((x) => (x.hidden = false));
-    for (cur = i; cur < segs.length; cur++) {
-      mark();
-      const ok = segs[cur].kind === "quiz" ? await runQuiz(segs[cur], my) : await runAudio(segs[cur], my);
-      if (!ok || my !== epToken) return;
-    }
-    setPP(false); finish();
+  const gameControls = (on) => { pp.style.visibility = on ? "hidden" : ""; app.querySelectorAll("[data-epjump]").forEach((x) => (x.hidden = on)); };
+  async function playFrom(i, from = 0) {
+    const my = ++epToken; stopSpeech(); held = waiting = false; gameControls(false); setPP(true);
+    cur = i; line = from; doneUnits = units(segs.slice(0, i)) + from; mark();
+    const s = segs[i], ok = s.kind === "quiz" ? await runQuiz(s, my) : await runAudio(s, my, from);
+    if (!ok || my !== epToken) return;
+    line = 0; setPP(false);
+    if (i === segs.length - 1) return finish();
+    waiting = true;
+    stage.innerHTML = `<span class="label" style="color:var(--good)">${L(`Part ${i + 1} of ${segs.length} done`, `Parte ${i + 1} de ${segs.length} concluída`)}</span>
+      ${s.kind === "quiz" ? `<p class="leaderline" style="font-size:24px">${score}/${answered} ${L("correct", "certas")}</p>` : ""}
+      <b style="font-size:18px">${L("Next", "A seguir")}: ${esc(T(segs[i + 1], "title"))}</b>
+      <p class="small muted">${L("Tap play when you're ready, or ‹ to repeat this part.", "Toque no play quando quiser continuar, ou em ‹ para repetir esta parte.")}</p>`;
   }
   function finish() {
     const ds = dayState(day);
@@ -4217,10 +4235,17 @@ function listenEpisode(day) {
       <a class="btn primary block" href="#/">${L("Back to Today", "Voltar para Hoje")}</a>`;
     mark(); app.querySelector("[data-epbar]").style.width = "100%";
   }
-  pp.onclick = () => (playing ? (epToken++, stopSpeech(), setPP(false)) : playFrom(cur));
-  app.querySelector("[data-prev]").onclick = () => playFrom(Math.max(0, cur - 1));
+  pp.onclick = () => {
+    if (playing) { held = true; pauseSpeech(); setPP(false); }
+    else if (held) { held = false; resumeSpeech(); setPP(true); }
+    else if (waiting) playFrom(cur + 1);
+    else playFrom(cur, line);
+  };
+  app.querySelector("[data-prev]").onclick = () => playFrom(waiting ? cur : Math.max(0, cur - 1));
   app.querySelector("[data-nextseg]").onclick = () => playFrom(Math.min(segs.length - 1, cur + 1));
-  app.querySelector("[data-parts]").onclick = () => openSheet(L("Episode parts", "Partes do episódio"), `<div class="stack" style="gap:6px">${segs.map((x, i) => `<button class="seg ${i === cur ? "on" : ""}" data-seg="${i}"><span class="n">${i + 1}</span><span style="flex:1;text-align:left">${esc(T(x, "title"))}</span><span class="small muted">${x.kind === "quiz" ? L(`${x.questions.length} questions`, `${x.questions.length} perguntas`) : L(`${x.lines.length} part${x.lines.length > 1 ? "s" : ""}`, `${x.lines.length} ${x.lines.length > 1 ? "partes" : "parte"}`)}</span></button>`).join("")}</div>`,
+  // opening the list stops the voice: the episode stops too (it went on to the next line behind the list), and play repeats that line
+  const stopEpisode = () => { if ((playing || held) && segs[cur].kind === "audio") { epToken++; held = false; setPP(false); } };
+  app.querySelector("[data-parts]").onclick = () => (stopEpisode(), openSheet)(L("Episode parts", "Partes do episódio"), `<div class="stack" style="gap:6px">${segs.map((x, i) => `<button class="seg ${i === cur ? "on" : ""}" data-seg="${i}"><span class="n">${i + 1}</span><span style="flex:1;text-align:left">${esc(T(x, "title"))}</span><span class="small muted">${x.kind === "quiz" ? L(`${x.questions.length} questions`, `${x.questions.length} perguntas`) : L(`${x.lines.length} part${x.lines.length > 1 ? "s" : ""}`, `${x.lines.length} ${x.lines.length > 1 ? "partes" : "parte"}`)}</span></button>`).join("")}</div>`,
     (sh, close) => sh.querySelectorAll("[data-seg]").forEach((b) => (b.onclick = () => { close(); playFrom(+b.dataset.seg); })));
   stage.innerHTML = `<span class="label">${L("Ready", "Pronto")}</span><p>${L(`Tap play to start. About ${episodeMinutes(D)} minutes. You can jump to any part.`, `Toque no play para começar. Cerca de ${episodeMinutes(D)} minutos. Você pode pular para qualquer parte.`)}</p>`;
   mark();

@@ -19,6 +19,8 @@ stops when the phone asks for less motion.
 - **One player**: audio uses the standard player (`voicePlayerHTML` / `wireVoicePlayer`, or the
   bar from `showPauseBar`) with play/pause, progress, −10s / +10s, speed and Stop. Don't add a
   second player for the same text: reuse the one on screen (e.g. `vp-claim` for one sentence).
+- **Listen mode waits for the learner** (owner): one set of controls, and nothing moves on by itself. Each part, and each ear game,
+  waits for a tap before the next one.
 - **Loading feedback**: anything that starts audio shows a loading state at once.
 - **Recording requirements must be explicit**: if a button stays locked until the learner
   records, say so right above it (`.howto` note: what to do and how many times), show the count,
