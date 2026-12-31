@@ -28,8 +28,9 @@ const clean = (x) => normalize(x.replace(/["“”]/g, "")).replace(/^[,;:\s]+/,
 export const normalize = (t) => String(t).replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/\s+/g, " ").trim();
 
 // FNV-1a 32-bit, as 8 hex characters. Same result in the browser and in Node.
-export function hashKey(voice, sentence) {
-  const s = `${voice}|${normalize(sentence)}`;
+// tone: the same sentence recorded with another intention (Week 2 Boss, Round 3) is another file.
+export function hashKey(voice, sentence, tone = "") {
+  const s = `${voice}|${tone ? `<${tone}> ` : ""}${normalize(sentence)}`;
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
   return h.toString(16).padStart(8, "0");

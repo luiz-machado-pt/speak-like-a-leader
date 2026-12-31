@@ -7,8 +7,8 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
-import { allSentences, roleSentences, leaderSentences } from "./sentences.mjs";
-import { hashKey, PRERECORDED_VOICES } from "../js/speechkey.js";
+import { allSentences, roleSentences, leaderSentences, tonedSentences } from "./sentences.mjs";
+import { hashKey, PRERECORDED_VOICES, COURSE_VOICES } from "../js/speechkey.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 const AUDIO = path.join(ROOT, "audio");
@@ -20,6 +20,7 @@ function writeManifest() {
     const dir = path.join(AUDIO, v);
     if (!fs.existsSync(dir)) continue;
     const wanted = new Set((v === "el_sarah" ? roleSentences() : v === "el_matilda" ? leaderSentences() : sentences).map((s) => hashKey(v, s))); // the role-play voice has only its own lines
+    if (COURSE_VOICES.includes(v)) tonedSentences().forEach((x) => wanted.add(hashKey(v, x.text, x.tone)));
     const have = [];
     for (const f of fs.readdirSync(dir)) {
       if (!f.endsWith(".mp3")) continue; // words.json (word timings) stays
@@ -32,7 +33,7 @@ function writeManifest() {
   }
   fs.mkdirSync(AUDIO, { recursive: true });
   fs.writeFileSync(path.join(AUDIO, "manifest.json"), JSON.stringify({ v: 1, format: "mp3", voices }));
-  console.log("manifest:", Object.entries(voices).map(([v, a]) => `${v} ${a.length}/${sentences.length}`).join(", "));
+  console.log("manifest:", Object.entries(voices).map(([v, a]) => `${v} ${a.length}/${sentences.length + (COURSE_VOICES.includes(v) ? tonedSentences().length : 0)}`).join(", "));
 }
 
 async function record(voices) {

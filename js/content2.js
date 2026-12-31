@@ -191,9 +191,9 @@ export const WEEKS234 = [
       { type: "listen", title: "Coach listen", note: "Listen once. Notice the slow zones, the pauses, and the falling endings.", title_pt: "Ouça o coach", note_pt: "Ouça uma vez. Repare nas partes lentas, nas pausas e nos finais que descem.", script: "BORING", slow: true },
       { type: "record", role: "boss-hot", mode: "read", script: "BORING", seconds: 120, title: "Round 2 · Hot Delivery: use all five tools", title_pt: "Rodada 2 · Entrega final: use as cinco ferramentas" },
       { type: "drill", title: "Round 3 · Three intentions", intro: "Same words, three intentions. Listen back: do they sound different?", title_pt: "Rodada 3 · Três intenções", intro_pt: "Mesmas palavras, três intenções. Ouça de novo: elas soam diferentes?", reps: 1, items: [
-        { text: "{{BORING_END}}", tag: "Celebrate: like great news", tag_pt: "Comemore: como uma ótima notícia", check: { type: "free" } },
-        { text: "{{BORING_END}}", tag: "Warn: serious, slower, lower", tag_pt: "Alerte: sério, mais devagar, mais grave", check: { type: "free" } },
-        { text: "{{BORING_END}}", tag: "Reassure: calm, warm, steady", tag_pt: "Tranquilize: calmo, acolhedor, firme", check: { type: "free" } }
+        { text: "{{BORING_END}}", tone: "celebrate", tag: "Celebrate: like great news", tag_pt: "Comemore: como uma ótima notícia", check: { type: "free" } },
+        { text: "{{BORING_END}}", tone: "warn", tag: "Warn: serious, slower, lower", tag_pt: "Alerte: sério, mais devagar, mais grave", check: { type: "free" } },
+        { text: "{{BORING_END}}", tone: "reassure", tag: "Reassure: calm, warm, steady", tag_pt: "Tranquilize: calmo, acolhedor, firme", check: { type: "free" } }
       ] },
       { type: "summary", title: "Your stars", rank: "Voice", title_pt: "Suas estrelas", rules: [
         { label: "Pace 120–150 words per minute", label_pt: "Ritmo: 120–150 palavras por minuto", role: "boss-hot", test: (m) => m.wpm >= 120 && m.wpm <= 150, show: (m) => `${m.wpm} wpm` },

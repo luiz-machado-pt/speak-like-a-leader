@@ -96,14 +96,16 @@ async function cacheGet(k) { try { const d = await tdb(); return await new Promi
 async function cachePut(k, v) { try { const d = await tdb(); d.transaction("audio", "readwrite").objectStore("audio").put(v, k); } catch {} }
 // Returns { blob, rate } or null when no natural audio is available for this sentence.
 // `patient`: in the middle of a text, wait for the engine instead of switching to the device voice.
-async function naturalAudio(text, voice, speed, patient = false) {
+async function naturalAudio(text, voice, speed, patient = false, tone = "") {
   const pre = await prerecorded();
   // a course voice still being recorded (Matilda): any sentence she hasn't recorded yet plays in Adam's voice
-  if (voice !== DEFAULT_VOICE && voice.startsWith("el_") && !pre[voice]?.has(hashKey(voice, text)) && pre[DEFAULT_VOICE]?.has(hashKey(DEFAULT_VOICE, text))) voice = DEFAULT_VOICE;
-  const h = hashKey(voice, text);
+  if (voice !== DEFAULT_VOICE && voice.startsWith("el_") && !pre[voice]?.has(hashKey(voice, text, tone)) && pre[DEFAULT_VOICE]?.has(hashKey(DEFAULT_VOICE, text, tone))) voice = DEFAULT_VOICE;
+  const h = hashKey(voice, text, tone);
   if (pre[voice]?.has(h)) {
     try { const [r, times] = await Promise.all([fetch(audioUrl(voice, h)), wordTimes(voice).then((w) => w[h] || null)]); if (r.ok) return { blob: await r.blob(), rate: speed, times }; } catch {}
   }
+  // offline, with only the plain lesson audio saved on the phone: the course voice without the intention beats the robotic one
+  if (tone) { const a = await naturalAudio(text, voice, speed, patient); return a && { ...a, plain: true }; }
   if (!cfg.live) return null;
   // The engine takes a while to start (longer on phones). Until it's ready, use the device voice.
   if (!kready) { warmOnce(); return null; }
@@ -404,7 +406,7 @@ async function playJoined(items, todo, get, my, emit, onPrepare, voice) {
     if (clips.some((a) => !a)) return null; // a file is missing: play clip by clip instead
     try { J = await joinClips(items, todo, clips, leadSecs); } catch { return null; }
     if (my !== token) return true;
-    joinedCache.set(key, J); if (joinedCache.size > 4) joinedCache.delete(joinedCache.keys().next().value);
+    if (!clips.some((a) => a.plain)) joinedCache.set(key, J); if (joinedCache.size > 4) joinedCache.delete(joinedCache.keys().next().value);
   }
   const { segs, dur } = J;
   const track = (f, ct) => {
@@ -420,7 +422,7 @@ async function playJoined(items, todo, get, my, emit, onPrepare, voice) {
   if (my === token) seekReq = 0;
   return true;
 }
-const clipsKey = (items) => items.map((it) => (isPauseItem(it) ? `[${it.pause}]` : it.text)).join("|");
+const clipsKey = (items) => items.map((it) => (isPauseItem(it) ? `[${it.pause}]` : `${it.tone ? `<${it.tone}> ` : ""}${it.text}`)).join("|");
 // Pause / resume the voice that is playing now.
 // The device voice is not paused with speechSynthesis.pause(): phones (iPhone especially) often
 // drop the sentence or report it finished, so playback jumped ahead. Instead the sentence is
@@ -477,14 +479,14 @@ export async function speak(text, opts = {}) {
   setState(paused ? "paused" : "loading", { long: !!opts.long || isLong(text) });
   try { await speakInner(text, opts); } finally { sleepAudioSoon(); if (mine === speakSeq) setState("idle"); try { opts.onWord?.(-1); } catch {} }
 }
-async function speakInner(text, { slow = false, voiceName = "", onWord = null, onPrepare = null } = {}) {
+async function speakInner(text, { slow = false, voiceName = "", tone = "", onWord = null, onPrepare = null } = {}) {
   let lastWord = -2;
   const emit = onWord ? (i) => { if (i !== lastWord) { lastWord = i; try { onWord(i); } catch {} } } : null;
   while (paused && speakSeq === speakSeqNow()) await wait(100);
   if (cfg.engine === "natural") {
     halt();
     const my = ++token;
-    const ok = await speakNatural(text, slow, voiceName, my, emit, onPrepare);
+    const ok = await speakNatural(text, slow, voiceName, my, emit, onPrepare, tone);
     if (ok || my !== token) return;
     // natural voice failed: fall back to the device voice
   }
@@ -525,28 +527,30 @@ async function recordedVoice(voice, items) {
   const pre = await prerecorded(), has = (v) => items.every((it) => !it.text || pre[v]?.has(hashKey(v, it.text)));
   return !has(voice) && has(PRE_TWIN[voice]) ? PRE_TWIN[voice] : voice;
 }
-async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = null) {
+async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = null, tone = "") {
   const items = splitForSpeech(text);
   const voice = await recordedVoice(naturalVoiceFor(voiceName), items), speed = slow ? 0.8 : 1;
+  // said with an intention ("celebrate"): its own recordings, or the plain ones in a voice that doesn't have them
+  if (tone) { const pre = await prerecorded(); if (items.every((it) => !it.text || pre[voice]?.has(hashKey(voice, it.text, tone)))) items.forEach((it) => { if (it.text) it.tone = tone; }); }
   const gen = items.map(() => null);
   // Not every sentence is pre-recorded and the downloaded engine is still starting (e.g. just after
   // opening the app): wait for it, with "loading" showing, rather than use the robotic device voice.
   if (cfg.live && !kready) {
     const pre = await prerecorded();
-    if (!items.every((it) => !it.text || pre[voice]?.has(hashKey(voice, it.text)))) {
+    if (!items.every((it) => !it.text || pre[voice]?.has(hashKey(voice, it.text, it.tone)))) {
       await Promise.race([warmOnce(), wait(90000)]);
       if (my !== token) return true;
     }
   }
   const patient = cfg.live && kready; // the whole text is in the natural voice: never switch mid-way
-  const get = (i) => (gen[i] ||= naturalAudio(items[i].text, voice, speed, patient).catch(() => null));
+  const get = (i) => (gen[i] ||= naturalAudio(items[i].text, voice, speed, patient, items[i].tone).catch(() => null));
   const dev = pickVoice(voiceName);
   // One voice for the whole text: if some sentences have no natural audio (e.g. the learner's own
   // words, not pre-recorded) and the natural engine isn't ready to make them, use the device voice
   // for everything instead of switching voices from sentence to sentence.
   if (!(cfg.live && kready)) {
     const pre = await prerecorded();
-    const all = items.every((it) => !it.text || pre[voice]?.has(hashKey(voice, it.text)));
+    const all = items.every((it) => !it.text || pre[voice]?.has(hashKey(voice, it.text, it.tone)));
     if (!all) { if (cfg.live) warmOnce(); return false; }
   }
   let base = 0;
@@ -559,7 +563,7 @@ async function speakNatural(text, slow, voiceName, my, emit = null, onPrepare = 
   const t0 = performance.now();
   setState("loading", { cont: true });
   const preNow = await prerecorded();
-  const allRec = todo.every((i) => preNow[voice]?.has(hashKey(voice, items[i].text)));
+  const allRec = todo.every((i) => preNow[voice]?.has(hashKey(voice, items[i].text, items[i].tone)));
   // Every sentence is recorded: join them into ONE track and play it in one go. Phones (iPhone
   // Safari) lose the start of each new clip when one audio element switches from clip to clip,
   // which cut the first word after every full stop. One track has no switches.
