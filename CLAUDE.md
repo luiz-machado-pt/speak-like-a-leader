@@ -169,6 +169,10 @@ The voice mostly ignores words in capitals: a sentence whose capitals must sound
 [emphasized] tag (never spoken) and corrects that word's start time (the API gives it up to 0.5 s late). A test runs the app's own emphasis
 check on those clips; if another word is stronger, try other seeds. "Contrast: The problem isn't the PRICE." (v27.13) is joined by hand from
 "Contrast:" and the recording of "The problem isn't the PRICE.", because 4 seeds in each voice stressed "problem": recording it again would lose that.
+A line said with an intention (Week 2 Boss, Round 3: Celebrate, Warn, Reassure) has a `tone` in content2.js: the same words, one recording per
+tone (`hashKey(voice, text, tone)`), acted with the tags in `tools/eleven-tones.json` (v27.16; before, all three cards played one file). Tones that
+worked by measurement: [enthusiastic] (about 6 semitones higher), [serious] [slowly] (lower, slower), [reassuring]. [excited] came close to shouting and
+[softly] became a whisper. `--only "words"` records only some sentences and `--max N` stops before N characters, retakes included.
 Listen mode builds its narration from titles, summaries and questions: before recording, serve the app on :8765 and run
 `node tools/episode-sentences.mjs` (writes tools/episode-sentences.json, read by tools/sentences.mjs). The Kokoro voices are still
 recorded by the GitHub workflow, which leaves them on the `audio-update` branch for a pull request. Examples are fixed (learners can't edit them; `{name}` etc. use `PROFILE_EX`), so

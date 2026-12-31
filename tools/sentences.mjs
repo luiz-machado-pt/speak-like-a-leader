@@ -77,6 +77,19 @@ export function allSentences() {
   return [...out].sort();
 }
 
+// Lines said with an intention (an item's `tone`: Week 2 Boss, Round 3): the same words, one recording per tone, in every
+// industry version. Only the ElevenLabs voices can act them. → [{ text, tone }]
+export function tonedSentences() {
+  const out = new Map();
+  for (const D of [...WEEK1, ...WEEKS234]) for (const st of D.steps) for (const it of st.items || []) {
+    if (!it.tone) continue;
+    const key = /^\{\{(\w+)\}\}$/.exec(it.text)?.[1];
+    const texts = key ? [defaults[key], ...Object.values(INDUSTRIES).map((pk) => pk.texts?.[key])].filter(Boolean) : [it.text];
+    for (const t of texts) for (const x of splitForSpeech(t)) if (x.text) out.set(`${it.tone}|${x.text}`, { text: x.text, tone: it.tone });
+  }
+  return [...out.values()];
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const s = allSentences();
   const words = s.reduce((a, x) => a + x.split(/\s+/).length, 0);
