@@ -222,6 +222,13 @@ export async function sayWord(text, n, voiceName = "") {
     });
   } catch (e) { return my !== wordSeq || `play: ${e?.name || e}`; }
 }
+// Where each word on screen (split at spaces) is among the spoken words, for sayWord: pause marks ("/", "//") are on screen but
+// never spoken (v27.14: counting them played a later word). Matched by letters, because "4.2" is one word on screen and two in the voice.
+export function spokenAt(text) {
+  const size = (w) => (w.match(/[\p{L}\p{N}]/gu) || []).length, ends = []; let sum = 0, n = 0;
+  for (const w of spokenWords(text)) ends.push((sum += size(w)));
+  return String(text || "").split(/\s+/).filter(Boolean).map((t) => { const c = size(t); if (!c) return -1; const at = ends.findIndex((e) => e > n); n += c; return at; });
+}
 export const spokenWords = (text) => splitForSpeech(text).filter((x) => x.text).flatMap((x) => wordsOf(x.text));
 // Where the speech really starts and ends inside a clip (clips begin and end with silence),
 // as fractions of its length. Measured once per clip, so the highlight starts and stops on time.
