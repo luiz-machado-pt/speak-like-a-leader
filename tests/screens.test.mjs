@@ -182,4 +182,25 @@ export const tests = {
     });
     same(bad, [], "lines without a word to show");
   },
+
+  "boss results: the banner and Continue cover nothing (v27.15)": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.page.setViewportSize({ width: 390, height: 640 }); // short, so every one of these screens scrolls
+    // Week 1, 2 and 3 Boss results, the Final Boss result, and Round 3 of the Week 2 Boss (Back / Next)
+    for (const [day, step, own] of [[6, 3, "a.btn.small"], [12, 4, "a.btn.small"], [18, 5, "a.btn.small"], [24, 5, "a.btn.ghost"], [12, 3, ".pager-nav button"]]) {
+      await p.start({ profile: profile(), days: doneDays(day - 1) });
+      await p.open(`#/day/${day}/${step}`);
+      const bad = await p.page.evaluate((own) => {
+        const box = (e) => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5, out = [];
+        const line = document.querySelector("main > .label"), hero = document.querySelector(".hero-dark"), go = document.querySelector("[data-next]"), btns = [...document.querySelectorAll(`main ${own}`)];
+        if (hero && hit(box(line), box(hero))) out.push("the banner covers the step line");
+        if (hero && (box(hero).left < 0 || box(hero).right > innerWidth)) out.push("the banner is wider than the screen");
+        if (!btns.length) out.push("no buttons found");
+        for (let y = 0; y <= document.documentElement.scrollHeight - innerHeight + 40; y += 40) { scrollTo(0, y); for (const b of btns) if (hit(box(b), box(go))) out.push(`"${b.innerText}" is under "${go.innerText}"`); }
+        const sizes = new Set([...document.querySelectorAll(".star")].map((s) => Math.round(box(s).width))); if (sizes.size > 1) out.push("stars of different sizes");
+        return [...new Set(out)];
+      }, own);
+      same(bad, [], `day ${day}, step ${step}`);
+    }
+  },
 };
