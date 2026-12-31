@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
-import { allSentences } from "./sentences.mjs";
+import { allSentences, tonedSentences } from "./sentences.mjs";
 import { hashKey, PRERECORDED_VOICES } from "../js/speechkey.js";
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
@@ -20,6 +20,7 @@ function writeManifest() {
     const dir = path.join(AUDIO, v);
     if (!fs.existsSync(dir)) continue;
     const wanted = new Set(sentences.map((s) => hashKey(v, s)));
+    if (v.startsWith("el_")) tonedSentences().forEach((x) => wanted.add(hashKey(v, x.text, x.tone)));
     const have = [];
     for (const f of fs.readdirSync(dir)) {
       if (!f.endsWith(".mp3")) continue; // words.json (word timings) stays
@@ -32,7 +33,7 @@ function writeManifest() {
   }
   fs.mkdirSync(AUDIO, { recursive: true });
   fs.writeFileSync(path.join(AUDIO, "manifest.json"), JSON.stringify({ v: 1, format: "mp3", voices }));
-  console.log("manifest:", Object.entries(voices).map(([v, a]) => `${v} ${a.length}/${sentences.length}`).join(", "));
+  console.log("manifest:", Object.entries(voices).map(([v, a]) => `${v} ${a.length}/${sentences.length + (v.startsWith("el_") ? tonedSentences().length : 0)}`).join(", "));
 }
 
 async function record(voices) {

@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
-import { allSentences } from "./sentences.mjs";
+import { allSentences, tonedSentences } from "./sentences.mjs";
 import { hashKey } from "../js/speechkey.js";
 import { findBeep, BEEP_RATE } from "./beep.mjs";
 import { startsNoisy, NOISE_RATE } from "./noise.mjs";
@@ -26,15 +26,18 @@ const dir = path.join(ROOT, "audio", voice);
 fs.mkdirSync(dir, { recursive: true });
 const wordsFile = path.join(dir, "words.json");
 const words = fs.existsSync(wordsFile) ? JSON.parse(fs.readFileSync(wordsFile, "utf8")) : {};
+// every recording this voice needs: a sentence, or a sentence with an intention ({ text, tone })
+const LINES = [...allSentences().map((text) => ({ text, tone: "" })), ...tonedSentences()];
+const keyOf = (x) => hashKey(voice, x.text, x.tone), fileOf = (x) => path.join(dir, `${keyOf(x)}.mp3`), nameOf = (x) => (x.tone ? `<${x.tone}> ${x.text}` : x.text);
 if (flags.includes("--check")) {
-  const bad = allSentences().filter((s) => { const f = path.join(dir, `${hashKey(voice, s)}.mp3`); return fs.existsSync(f) && fault(f); });
-  bad.forEach((s) => console.log(`${fault(path.join(dir, `${hashKey(voice, s)}.mp3`))}: ${hashKey(voice, s)} "${s.slice(0, 70)}"`));
+  const bad = LINES.filter((x) => fs.existsSync(fileOf(x)) && fault(fileOf(x)));
+  bad.forEach((x) => console.log(`${fault(fileOf(x))}: ${keyOf(x)} "${nameOf(x).slice(0, 70)}"`));
   console.log(`${bad.length} recordings with a noisy start or a beep${flags.includes("--fix") ? ": removed, run again without --check to record them" : ""}`);
-  if (flags.includes("--fix")) bad.forEach((s) => fs.unlinkSync(path.join(dir, `${hashKey(voice, s)}.mp3`)));
+  if (flags.includes("--fix")) bad.forEach((x) => fs.unlinkSync(fileOf(x)));
   process.exit(0);
 }
-const todo = allSentences().filter((s) => !fs.existsSync(path.join(dir, `${hashKey(voice, s)}.mp3`)));
-const chars = todo.reduce((a, s) => a + s.length, 0);
+const todo = LINES.filter((x) => !fs.existsSync(fileOf(x)));
+const chars = todo.reduce((a, x) => a + x.text.length, 0);
 console.log(`${voice}: ${todo.length} sentences to record, ${chars} characters (model ${conf.model})`);
 if (flags.includes("--dry") || !todo.length) process.exit(0);
 const limit = flags.includes("--sample") ? 12 : Infinity;
@@ -46,7 +49,9 @@ const LEAD = 0.2;
 // the word gets an [emphasized] tag (never spoken) and stability 0 (v27.11, Day 10: every version had the same stressed word).
 const STRESS = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "tools/eleven-stress.json"), "utf8")));
 const CAPS = /\b[A-Z][A-Z']+\b/g;
-const asked = (s) => (STRESS.has(s) ? { text: s.replace(CAPS, "[emphasized] $&"), voice_settings: { ...conf.settings, stability: 0 } } : { text: s, ...(conf.settings ? { voice_settings: conf.settings } : {}) });
+// How each intention is acted (tools/eleven-tones.json): tags for the voice before the sentence, never spoken.
+const TONES = JSON.parse(fs.readFileSync(path.join(ROOT, "tools/eleven-tones.json"), "utf8"));
+const asked = ({ text: s, tone }) => (tone ? { text: `${TONES[tone].tags} ${s}`, voice_settings: { ...conf.settings, ...TONES[tone].settings } } : STRESS.has(s) ? { text: s.replace(CAPS, "[emphasized] $&"), voice_settings: { ...conf.settings, stability: 0 } } : { text: s, ...(conf.settings ? { voice_settings: conf.settings } : {}) });
 // The API reports a tagged word up to 0.5 s late (the tag "uses" that time): its real start is the first sound after the
 // quietest moment between the word before it and the reported start. file: the take without the added silence.
 function realStarts(s, times, file) {
@@ -96,33 +101,33 @@ function fault(file) {
 }
 const reviewFile = path.join(ROOT, "tools/noisy-review.json"), review = [];
 process.on("exit", () => { if (!review.length) return; const all = fs.existsSync(reviewFile) ? JSON.parse(fs.readFileSync(reviewFile, "utf8")) : {}; all[voice] = [...new Set([...(all[voice] || []), ...review])].sort(); fs.writeFileSync(reviewFile, JSON.stringify(all, null, 1) + "\n"); });
-async function one(s) {
-  const h = hashKey(voice, s);
+async function one(x) {
+  const h = keyOf(x), s = nameOf(x);
   const order = seeds[h] != null ? [seeds[h], ...SEED_TRIES.filter((x) => x !== seeds[h])] : SEED_TRIES;
   // conf.tries (tools/eleven-voices.json) caps the seeds tried per sentence. Matilda: the check was made for Adam's voice
   // and also flags her clean vowel starts (the owner listened: all clean), so after the cap the take is kept and listed
   // in tools/noisy-review.json for a listen instead of spending credits on more seeds.
   const tries = order.slice(0, conf.tries || order.length);
   for (const seed of tries) {
-    await take(s, seed);
-    const bad = fault(path.join(dir, `${h}.mp3`));
+    await take(x, seed);
+    const bad = fault(fileOf(x));
     if (!bad) { if (seed !== (conf.seed ?? 7)) seeds[h] = seed; else delete seeds[h]; return; }
     if (seed !== tries[tries.length - 1]) console.log(`${bad}, trying another seed: "${s.slice(0, 50)}"`);
   }
   if (conf.tries) { if (tries[tries.length - 1] !== (conf.seed ?? 7)) seeds[h] = tries[tries.length - 1]; review.push(s); console.log(`kept for a listen: "${s.slice(0, 50)}"`); return; }
   throw new Error("noisy start or beep with every seed");
 }
-async function take(s, seed) {
-  const body = { ...asked(s), model_id: conf.model, seed };
+async function take(x, seed) {
+  const s = x.text, body = { ...asked(x), model_id: conf.model, seed };
   for (let attempt = 1; attempt <= 5; attempt++) {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${conf.id}/with-timestamps?output_format=mp3_44100_128`, {
       method: "POST", headers: { "xi-api-key": KEY, "Content-Type": "application/json" }, body: JSON.stringify(body),
     });
     if (r.ok) {
       const d = await r.json();
-      const h = hashKey(voice, s), tmp = path.join(os.tmpdir(), `el-${h}.mp3`);
+      const h = keyOf(x), tmp = path.join(os.tmpdir(), `el-${h}.mp3`);
       fs.writeFileSync(tmp, Buffer.from(d.audio_base64, "base64"));
-      const times = realStarts(s, wordTimes(d.normalized_alignment || d.alignment), tmp);
+      const times = realStarts(x.tone ? "" : s, wordTimes(d.normalized_alignment || d.alignment), tmp);
       // same loudness for every sentence (-16 LUFS, the usual level for speech on phones), mono
       execFileSync("ffmpeg", ["-y", "-loglevel", "error", "-i", tmp, "-af", `loudnorm=I=-16:TP=-1.5:LRA=11,adelay=${LEAD * 1000}:all=1,apad=pad_dur=0.15`, "-ac", "1", "-ar", "44100", "-b:a", "64k", path.join(dir, `${h}.mp3`)]);
       fs.unlinkSync(tmp);
@@ -140,8 +145,8 @@ let done = 0, failed = 0;
 const queue = todo.slice(0, limit);
 async function worker() {
   while (queue.length) {
-    const s = queue.shift();
-    try { await one(s); done++; } catch (e) { failed++; console.error(`failed: "${s}": ${e.message}`); if (/quota|credits|payment|subscription/i.test(e.message)) { queue.length = 0; } }
+    const x = queue.shift();
+    try { await one(x); done++; } catch (e) { failed++; console.error(`failed: "${nameOf(x)}": ${e.message}`); if (/quota|credits|payment|subscription/i.test(e.message)) { queue.length = 0; } }
     if (done % 25 === 0) { fs.writeFileSync(wordsFile, JSON.stringify(words)); console.log(`${done} recorded…`); }
   }
 }

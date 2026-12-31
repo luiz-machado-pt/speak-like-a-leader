@@ -2594,7 +2594,7 @@ function stepDrill(day, idx, step) {
     const cb = app.querySelector(`[data-cl="${i}"]`); // the colleague's line, in another voice
     if (cb) cb.onclick = () => speakHL(app.querySelector(`[data-cu="${i}"]`), it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/\s*\([^)]*\)\s*$/, "").replace(/[“”]/g, ""), { voiceName: directorVoice() });
     const lb = app.querySelector(`[data-dl="${i}"]`);
-    if (lb) lb.onclick = () => speakHL(app.querySelector(`[data-dt="${i}"]`), it.text, { voiceName: S.profile.voice }); // the line to say, in the learner's voice
+    if (lb) lb.onclick = () => speakHL(app.querySelector(`[data-dt="${i}"]`), it.text, { voiceName: S.profile.voice, tone: it.tone }); // the line to say, in the learner's voice (and with the card's intention)
     const res = app.querySelector(`[data-dr="${i}"]`), btn = app.querySelector(`[data-ds="${i}"]`);
     inlineRecord(btn, {
       max: it.open ? 60 : 20,
@@ -4040,7 +4040,7 @@ function buildEpisode(D, all = false) {
       for (const it of items) {
         if (typeof it === "string") lines.push(shadow(it));
         else if (it.cue) lines.push({ text: `Instead of: ${it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, "")}` }, { text: "A leader would say:" }, shadow(it.text));
-        else if (!it.open) lines.push(shadow(it.text.replace(/\s*\/\/?\s*/g, ", ")));
+        else if (!it.open) lines.push({ ...shadow(it.text.replace(/\s*\/\/?\s*/g, ", ")), ...(it.tone ? { tone: it.tone, tag: T(it, "tag") } : {}) });
       }
       seg.push({ kind: "audio", title: st.title || "Speak Drills", title_pt: st.title_pt || "Treino de fala", lines });
       // ear game: weak vs leader version
@@ -4164,8 +4164,8 @@ function listenEpisode(day) {
       if (my !== epToken) return false;
       line = i;
       const l = s.lines[i];
-      stage.innerHTML = `<span class="label">${esc(T(s, "title"))}</span><p class="${l.shadow ? "leaderline" : ""}" style="${l.shadow ? "font-size:22px" : ""}" data-stext>${esc(gymText(l.text))}</p>`;
-      await say(() => speakHL(stage.querySelector("[data-stext]"), l.text, { slow: !!l.slow, voiceName: S.profile.voice }));
+      stage.innerHTML = `<span class="label">${esc(T(s, "title"))}</span><p class="${l.shadow ? "leaderline" : ""}" style="${l.shadow ? "font-size:22px" : ""}" data-stext>${esc(gymText(l.text))}</p>${l.tag ? `<p class="small" style="color:var(--accent);font-weight:600">${esc(l.tag)}</p>` : ""}`;
+      await say(() => speakHL(stage.querySelector("[data-stext]"), l.text, { slow: !!l.slow, tone: l.tone, voiceName: S.profile.voice }));
       if (my !== epToken) return false;
       if (l.shadow) {
         const ms = Math.max(1800, l.text.split(/\s+/).length * 480);

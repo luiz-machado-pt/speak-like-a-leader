@@ -5,6 +5,7 @@ import { ROOT, check, same, profile } from "./lib.mjs";
 import { hashKey, splitForSpeech, COURSE_VOICES } from "../js/speechkey.js";
 import { findBeep, BEEP_RATE } from "../tools/beep.mjs";
 import { startsNoisy, NOISE_RATE } from "../tools/noise.mjs";
+import { tonedSentences } from "../tools/sentences.mjs";
 
 const HAD_BEEP = ["el_adam/0ba2e123", "el_adam/e280d0fc", "el_adam/eeb238bd", "el_adam/f266ed89", "el_matilda/ce38b360"];
 // the clip as the phone decodes it
@@ -82,5 +83,22 @@ export const tests = {
       if (startsNoisy(await decode(p, url, NOISE_RATE))) bad.push(s);
     }
     same(bad, [], "sentences that start with a buzz");
+  },
+  "voice: the three intentions of the Week 2 Boss each play their own recording (v27.16)": async ({ newPhone }) => {
+    const missing = COURSE_VOICES.flatMap((v) => tonedSentences().filter((x) => !fs.existsSync(path.join(ROOT, "audio", v, `${hashKey(v, x.text, x.tone)}.mp3`))).map((x) => `${v} ${x.tone}: ${x.text}`));
+    same(missing, [], "intentions without a recording");
+    const p = await newPhone();
+    await p.start({ profile: { ...profile(), industry: "tech" }, days: {} });
+    let played = [];
+    p.page.on("request", (q) => { const m = /audio\/el_adam\/([0-9a-f]{8})\.mp3/.exec(q.url()); if (m) played.push(m[1]); });
+    await p.open("#/day/12/3");
+    const line = splitForSpeech(await p.page.locator("[data-dt='0']").innerText()).map((x) => x.text);
+    same(line.length, 2, "sentences on the card");
+    for (const [i, tone] of ["celebrate", "warn", "reassure"].entries()) {
+      played = [];
+      await p.page.locator(`[data-dl="${i}"]`).evaluate((b) => b.click()); // one card is on screen at a time
+      await p.page.waitForTimeout(1500);
+      same([...played].sort(), line.map((t) => hashKey("el_adam", t, tone)).sort(), `recordings played by the ${tone} card`);
+    }
   },
 };
