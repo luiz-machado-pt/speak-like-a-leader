@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.14";
+export const APP_VERSION = "27.15";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -2693,7 +2693,7 @@ function stepSummary(day, idx, step) {
   dayState(day).stars = stars; persist();
   const D = dayDef(day);
   shell(`${sessionHeader(day, idx)}
-    ${D.boss ? `<div class="hero-dark"><span class="label">${L(`Week ${D.week} Boss`, `Boss da Semana ${D.week}`)}</span><h1>${esc(T(D, "title").replace(/^Boss: /, ""))}</h1><p>${L(`${stars} of ${rows.length} stars. Your best attempt counts: go back and redo any round.`, `${stars} de ${rows.length} estrelas. Vale a sua melhor tentativa: volte e refaça qualquer rodada.`)}</p></div>` : `<h2>${esc(T(step, "title"))}</h2>`}
+    ${D.boss ? `<div class="hero-dark"><h1>${esc(T(D, "title").replace(/^Boss: /, ""))}</h1><p>${L(`${stars} of ${rows.length} stars. Your best attempt counts: go back and redo any round.`, `${stars} de ${rows.length} estrelas. Vale a sua melhor tentativa: volte e refaça qualquer rodada.`)}</p></div>` : `<h2>${esc(T(step, "title"))}</h2>`}
     <div class="card outline">${rows.map((r) => `<div class="row" style="align-items:flex-start">${I.star(r.ok)}<div class="stack" style="gap:0"><span>${esc(r.label)}</span><b class="small">${esc(r.show)}</b></div></div>`).join("")}</div>
     ${D.boss ? `<div class="row" style="flex-wrap:wrap">${D.steps.map((x, i) => (x.type === "record" ? `<a class="btn small ghost" href="#/day/${day}/${i}/redo">${L("Redo", "Refazer")} ${esc(T(x, "title").split("·")[0].trim())}</a>` : "")).join("")}</div>` : ""}
     ${step.rank ? `<div class="card accent"><b>${L("Rank up", "Novo nível")}: ${esc(step.rank)}</b><p class="small">${L(`Finish this challenge to unlock Week ${D.week + 1}.`, `Conclua este desafio para liberar a Semana ${D.week + 1}.`)}</p></div>` : ""}
@@ -2741,7 +2741,7 @@ function stepFinal(day, idx) {
   const trip = rpI >= 0 ? { done: (dayState(day).rp?.[rpI] || []).length, total: D.steps[rpI].turns.length } : null;
   dayState(day).stars = up.length + (trip && trip.done >= trip.total ? 1 : 0); persist();
   shell(`${sessionHeader(day, idx)}
-    <div class="hero-dark"><span class="label">${TRV ? L("Final Checkpoint", "Checkpoint final") : L("Final Boss", "Boss Final")}</span><h1>${TRV ? L("Your Traveler Score", "Seu Traveler Score") : L("Your Leader Score", "Seu Leader Score")}</h1><p>${L("Every star is an improvement over your own Day 1.", "Cada estrela é uma melhora em relação ao seu próprio Dia 1.")}</p></div>
+    <div class="hero-dark"><h1>${TRV ? L("Your Traveler Score", "Seu Traveler Score") : L("Your Leader Score", "Seu Leader Score")}</h1><p>${L("Every star is an improvement over your own Day 1.", "Cada estrela é uma melhora em relação ao seu próprio Dia 1.")}</p></div>
     <div class="card outline" style="align-items:center">${radarSVG(day1, now)}
       <div class="row small muted" style="gap:16px"><span class="row" style="gap:6px"><i class="dot" style="background:#9AA1B2"></i>${L("Day 1", "Dia 1")}</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent)"></i>${L("Today", "Hoje")}</span></div></div>
     <div class="card outline">${Object.keys(now).map((k) => `<div class="row" style="align-items:center">${I.star(now[k] > day1[k])}<span style="flex:1">${dimName(k)}</span><span class="small muted">${day1[k]} → <b style="color:var(--ink)">${now[k]}</b> / 5</span></div>`).join("")}</div>
@@ -3037,7 +3037,7 @@ function stepBoss(day, idx) {
   const freeRes = Object.values(st).find((x) => x?.role === "boss-free"), readRes = Object.values(st).find((x) => x?.role === "boss-read");
   const earClip = freeRes?.clipId ? [freeRes.clipId, L("Your Round 3", "Sua Rodada 3")] : readRes?.clipId ? [readRes.clipId, L("Your Round 2", "Sua Rodada 2")] : null;
   const earWas = (dayState(day).stars || 0) > (s1 ? 1 : 0) + (s2 ? 1 : 0);
-  shell(`${sessionHeader(day, idx)}<div class="hero-dark"><span class="label">Boss Challenge</span><h1>${L("The Clean Read", "A leitura limpa")}</h1><p>${L("Your best attempt counts. Every improvement over Day 1 is a win.", "Vale a sua melhor tentativa. Cada melhora em relação ao Dia 1 é uma vitória.")}</p></div>
+  shell(`${sessionHeader(day, idx)}<div class="hero-dark"><h1>${L("The Clean Read", "A leitura limpa")}</h1><p>${L("Your best attempt counts. Every improvement over Day 1 is a win.", "Vale a sua melhor tentativa. Cada melhora em relação ao Dia 1 é uma vitória.")}</p></div>
     <div class="card outline"><div class="row">${I.star(s1)}<p>${L("Machine Match 95%+ or 5 points above Day 1", "Entendimento da máquina de 95%+ ou 5 pontos acima do Dia 1")} <b>${read?.match ?? "–"}% vs ${base?.match ?? "–"}%</b></p></div>
       <div class="row">${I.star(s2)}<p>${L("Pace 110–170 wpm with 5+ past verbs", "Ritmo de 110–170 wpm com 5+ verbos no passado")} <b>${free?.wpm ?? "–"} wpm · ${free?.pastVerbs?.length ?? 0} ${L("verbs", "verbos")}</b></p></div>
       <div class="earbox"><p class="small">${L("<b>Ear review.</b> Listen to your recording without looking at the screen. Would you follow this speaker in a meeting? Be honest: only you decide this star.", "<b>Revisão de ouvido.</b> Ouça a sua gravação sem olhar para a tela. Você seguiria essa pessoa falando numa reunião? Seja honesto: só você decide esta estrela.")}</p>
@@ -3096,7 +3096,7 @@ function stepCheckpoint(day, idx) {
   const r2 = !read && rps.length > 1 ? rps[0] : null; // Weeks 2–3: Round 2 is a role-play too
   const s1 = r2 != null ? count(r2) >= D.steps[r2].turns.length : !!read && read.match != null && (read.match >= 95 || (base?.match != null && read.match >= base.match + 5));
   const s2 = total > 0 && answered >= total;
-  shell(`${sessionHeader(day, idx)}<div class="hero-dark"><span class="label">Checkpoint</span><h1>${esc(T(D, "title").replace(/^Checkpoint: /, ""))}</h1><p>${r2 != null ? L("Your best attempt counts. Pass it to get a passport stamp.", "Vale a sua melhor tentativa. Passe para ganhar um carimbo no passaporte.") : L("Your best attempt counts. Every improvement over Day 1 is a win. Pass it to get a passport stamp.", "Vale a sua melhor tentativa. Cada melhora em relação ao Dia 1 é uma vitória. Passe para ganhar um carimbo no passaporte.")}</p></div>
+  shell(`${sessionHeader(day, idx)}<div class="hero-dark"><h1>${esc(T(D, "title").replace(/^Checkpoint: /, ""))}</h1><p>${r2 != null ? L("Your best attempt counts. Pass it to get a passport stamp.", "Vale a sua melhor tentativa. Passe para ganhar um carimbo no passaporte.") : L("Your best attempt counts. Every improvement over Day 1 is a win. Pass it to get a passport stamp.", "Vale a sua melhor tentativa. Cada melhora em relação ao Dia 1 é uma vitória. Passe para ganhar um carimbo no passaporte.")}</p></div>
     <div class="card outline"><div class="row">${I.star(s1)}<p>${r2 != null ? `${esc(T(D.steps[r2], "title").replace(/^.*· /, ""))}: ${L("every line said out loud", "todas as falas ditas em voz alta")} <b>${count(r2)}/${D.steps[r2].turns.length}</b>` : `${L("Machine Match 95%+ or 5 points above Day 1", "Entendimento da máquina de 95%+ ou 5 pontos acima do Dia 1")} <b>${read?.match ?? "–"}% vs ${base?.match ?? "–"}%</b>`}</p></div>
       <div class="row">${I.star(s2)}<p>${L("Every question answered out loud", "Todas as perguntas respondidas em voz alta")} <b>${answered}/${total}</b></p></div>
       <div class="row">${I.star(false).replace("class=\"star\"", 'class="star" data-s3')}<label class="toggle"><input type="checkbox" data-ear> ${chk?.ear ? esc(T(chk, "ear")) : L("Ear review: I stayed calm, and they would understand me", "Revisão de ouvido: fiquei calmo, e me entenderiam")}</label></div></div>

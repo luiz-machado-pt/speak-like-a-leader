@@ -28,6 +28,8 @@ stops when the phone asks for less motion.
 - **No hidden content** behind expand/collapse for examples: show them directly.
 - **Screens stay short and calm**: spacing over density; long help text goes in a sheet or a
   "more" link; labels must fit their box on a 390 px wide phone.
+- **Nothing covers a button or a line of text**: Continue stays in view at the bottom of long screens, except where the screen has buttons of its
+  own (Back / Next, Redo): there it comes after them (`main:has(.pager-nav, .hero-dark)`). A dark banner sits below the step line, never over it.
 - Menu color (Settings → Appearance) themes the app via `--hl` / `--menu-bg`.
 - **American English** everywhere (owner): practice (never "practise"), analyze, color, center, canceled, license,
   in the app, emails, notifications and course pages. Also commas and periods
