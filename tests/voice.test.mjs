@@ -5,6 +5,7 @@ import { ROOT, check, same, profile } from "./lib.mjs";
 import { hashKey, splitForSpeech, COURSE_VOICES } from "../js/speechkey.js";
 import { findBeep, BEEP_RATE } from "../tools/beep.mjs";
 import { startsNoisy, NOISE_RATE } from "../tools/noise.mjs";
+import { tonedSentences } from "../tools/sentences.mjs";
 
 const HAD_BEEP = ["el_adam/0ba2e123", "el_adam/e280d0fc", "el_adam/eeb238bd", "el_adam/f266ed89", "el_matilda/ce38b360"];
 // the clip as the phone decodes it
@@ -82,5 +83,38 @@ export const tests = {
       if (startsNoisy(await decode(p, url, NOISE_RATE))) bad.push(s);
     }
     same(bad, [], "sentences that start with a buzz");
+  },
+  "voice: the three intentions of the Week 2 Boss each play their own recording (v27.16)": async ({ newPhone }) => {
+    const missing = COURSE_VOICES.flatMap((v) => tonedSentences().filter((x) => !fs.existsSync(path.join(ROOT, "audio", v, `${hashKey(v, x.text, x.tone)}.mp3`))).map((x) => `${v} ${x.tone}: ${x.text}`));
+    same(missing, [], "intentions without a recording");
+    // "Warn: serious, slower, lower": from the first word to the last, always slower than "Celebrate"
+    const fast = COURSE_VOICES.flatMap((v) => {
+      const times = JSON.parse(fs.readFileSync(path.join(ROOT, "audio", v, "words.json"), "utf8"));
+      const secs = (text, tone) => { const w = times[hashKey(v, text, tone)]; return w.at(-1)[1] - w[0][0]; };
+      return tonedSentences().filter((x) => x.tone === "warn" && secs(x.text, "warn") <= secs(x.text, "celebrate")).map((x) => `${v}: ${x.text}`);
+    });
+    same(fast, [], "Warn recordings that are not slower than Celebrate");
+    const p = await newPhone();
+    await p.start({ profile: { ...profile(), industry: "tech" }, days: {} });
+    let played = [];
+    p.page.on("request", (q) => { const m = /audio\/el_adam\/([0-9a-f]{8})\.mp3/.exec(q.url()); if (m) played.push(m[1]); });
+    await p.open("#/day/12/3");
+    const line = splitForSpeech(await p.page.locator("[data-dt='0']").innerText()).map((x) => x.text);
+    same(line.length, 2, "sentences on the card");
+    for (const [i, tone] of ["celebrate", "warn", "reassure"].entries()) {
+      played = [];
+      await p.page.locator(`[data-dl="${i}"]`).evaluate((b) => b.click()); // one card is on screen at a time
+      await p.page.waitForTimeout(1500);
+      same([...played].sort(), line.map((t) => hashKey("el_adam", t, tone)).sort(), `recordings played by the ${tone} card`);
+    }
+    // offline with only the plain recordings saved: those play, not the phone's robotic voice
+    const toned = tonedSentences().map((x) => hashKey("el_adam", x.text, x.tone));
+    await p.ctx.route(/audio\/el_adam\//, (r) => (toned.some((h) => r.request().url().includes(h)) ? r.abort() : r.continue()));
+    await p.open("#/day/12/3");
+    played = [];
+    await p.page.locator('[data-dl="0"]').click();
+    await p.page.waitForTimeout(1500);
+    const plain = line.map((t) => hashKey("el_adam", t));
+    same(played.filter((h) => plain.includes(h)).sort(), plain.sort(), "plain recordings played when the intention can't be downloaded");
   },
 };
