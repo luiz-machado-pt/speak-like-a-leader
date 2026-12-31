@@ -1,6 +1,6 @@
 import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, TWISTER_SETS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, delClip, listClips, exportReport, deleteEverything } from "./store.js";
-import { speak, sayWord, seek as seekSpeech, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
+import { speak, sayWord, spokenAt, seek as seekSpeech, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis, loadDenoiser, polishedURL, clipSeconds } from "./audio.js";
 // the recording cleaner (RNNoise, ~3 MB, cached): fetched in the background a few seconds after start
 setTimeout(() => { if (navigator.onLine !== false) loadDenoiser(); }, 4000);
@@ -20,7 +20,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.13";
+export const APP_VERSION = "27.14";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -1382,11 +1382,12 @@ function annotatedTranscript(text, m, opts = {}) {
     const dir = e.dir === "down" ? ["e-down", "↘", L("fell", "caiu")] : e.dir === "up" ? ["e-up", "↗", L("went up", "subiu")] : ["e-flat", "→", L("stayed flat", "ficou reto")];
     return ` <span class="emark ${dir[0]}${e.strong ? "" : " e-fade"}" title="${dir[2]}${e.strong ? "" : ", " + L("faded", "sumiu")}">${dir[1]}${e.strong ? "" : "<small>" + L("faded", "sumiu") + "</small>"}</span>`;
   };
+  const voiceAt = opts.missed?.size ? spokenAt(text) : [];
   const html = toks.map((t, i) => {
     if (!/\S/.test(t)) return t;
     const k = words.indexOf(i), c = cls[i];
     const miss = opts.missed?.has(k);
-    const w = miss ? `<span class="miss" role="button" tabindex="0" data-wsay="${k}" aria-label="${L(`Hear “${esc(t)}”`, `Ouvir “${esc(t)}”`)}">${esc(t)}</span>`
+    const w = miss ? `<span class="miss" role="button" tabindex="0" data-wsay="${voiceAt[k]}" aria-label="${L(`Hear “${esc(t)}”`, `Ouvir “${esc(t)}”`)}">${esc(t)}</span>`
       : c ? `<span class="${[...new Set(c)].join(" ")}">${esc(t)}</span>` : esc(t);
     return w + (ends[k] ? mark(ends[k]) : "");
   }).join("");
@@ -2512,13 +2513,7 @@ function stepRecord(day, idx, step) {
     wirePlayers(q("[data-out]"));
     q("[data-next]").onclick = () => next(day, idx);
     q("[data-details]").onclick = () => {
-      const re = script && res.transcript ? align(script, res.transcript) : null; // always with today's rules (older results had digits marked as missed)
-      const missed = new Set(re ? re.missed : m.missed || []), at = re ? new Set(re.missedAt) : m.missedAt ? new Set(m.missedAt) : null;
-      let wi = -1, k = 0; // each missed word can be tapped to hear the course voice say it
-      // only the places that were missed (older results only know which words, so every copy of them is marked)
-      const isMiss = (t) => { const w = words(t), hit = at ? w.some((_, j) => at.has(k + j)) : missed.has(w[0]); k += w.length; return hit; };
-      const missedSet = new Set(); // word positions (in the text on screen) the machine didn't catch
-      const marked = script ? script.split(/(\s+)/).map((t) => { if (/\S/.test(t)) wi++; return /\S/.test(t) && isMiss(t) && missedSet.add(wi) ? `<span class="miss" role="button" tabindex="0" data-wsay="${wi}" aria-label="${L(`Hear “${esc(t)}”`, `Ouvir “${esc(t)}”`)}">${esc(t)}</span>` : esc(t); }).join("") : "";
+      const missedSet = missedPositions(script, res.transcript, m); // the words the machine didn't catch: each can be tapped to hear it
       openSheet(L("Details", "Detalhes"), `
         ${m.checks?.length ? `<div class="card outline"><span class="label">${L("Structure check", "Checagem de estrutura")}</span>${m.checks.map((k) => `<div class="row"><span class="chip ${k.ok ? "on" : "miss"}">${k.ok ? "✓" : "–"}</span><span>${esc(checkLabel(k.label))}</span></div>`).join("")}</div>` : ""}
         <div class="metrics"><div class="metric"><span>${L("Pace", "Ritmo")}</span><b>${m.wpm || "–"}</b><span>${L("words per minute", "palavras por minuto")}</span></div><div class="metric"><span>${L("Fillers", "Vícios de linguagem")}</span><b>${num(m.fillersPerMin)}</b><span>${L("per minute", "por minuto")}</span></div><div class="metric"><span>${L("Speaking", "Fala")}</span><b>${Math.round(m.speakSeconds)}s</b><span>${L("out loud", "em voz alta")}</span></div></div>

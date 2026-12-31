@@ -96,7 +96,8 @@ and shows the recording's real length (`clipSeconds`; empty until known or when 
 said right are never "missed"; `align()` also returns `missedAt` (positions), and the details sheet marks only those places
 (re-checked from the transcript when it opens, so older results benefit too). Tapping a marked word plays it from its
 sentence's recording (`sayWord`, word timings in words.json) through an `<audio>` element with the file as a blob, never
-Web Audio: on iPhone the silent switch mutes Web Audio, and files from the offline cache can't seek. Pause marks ([p], [P],
+Web Audio: on iPhone the silent switch mutes Web Audio, and files from the offline cache can't seek. Positions on screen count pause marks,
+the voice doesn't: `spokenAt` turns one into the other (v27.14). Pause marks ([p], [P],
 [w:ms]) are never words to say: `words()` drops them, and lines show them as a pause sign (`pauseHTML`).
 Progress → Overview → "Your recordings" (owner's rule, whole course): every day with saved recordings (`takesDays`, `drawTakes`),
 under a week stepper ("‹ Week N · its name ›", only weeks with recordings) and a progress track of that week's days (done ✓
