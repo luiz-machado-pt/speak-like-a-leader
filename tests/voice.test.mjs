@@ -87,6 +87,13 @@ export const tests = {
   "voice: the three intentions of the Week 2 Boss each play their own recording (v27.16)": async ({ newPhone }) => {
     const missing = COURSE_VOICES.flatMap((v) => tonedSentences().filter((x) => !fs.existsSync(path.join(ROOT, "audio", v, `${hashKey(v, x.text, x.tone)}.mp3`))).map((x) => `${v} ${x.tone}: ${x.text}`));
     same(missing, [], "intentions without a recording");
+    // "Warn: serious, slower, lower": from the first word to the last, always slower than "Celebrate"
+    const fast = COURSE_VOICES.flatMap((v) => {
+      const times = JSON.parse(fs.readFileSync(path.join(ROOT, "audio", v, "words.json"), "utf8"));
+      const secs = (text, tone) => { const w = times[hashKey(v, text, tone)]; return w.at(-1)[1] - w[0][0]; };
+      return tonedSentences().filter((x) => x.tone === "warn" && secs(x.text, "warn") <= secs(x.text, "celebrate")).map((x) => `${v}: ${x.text}`);
+    });
+    same(fast, [], "Warn recordings that are not slower than Celebrate");
     const p = await newPhone();
     await p.start({ profile: { ...profile(), industry: "tech" }, days: {} });
     let played = [];
@@ -100,5 +107,14 @@ export const tests = {
       await p.page.waitForTimeout(1500);
       same([...played].sort(), line.map((t) => hashKey("el_adam", t, tone)).sort(), `recordings played by the ${tone} card`);
     }
+    // offline with only the plain recordings saved: those play, not the phone's robotic voice
+    const toned = tonedSentences().map((x) => hashKey("el_adam", x.text, x.tone));
+    await p.ctx.route(/audio\/el_adam\//, (r) => (toned.some((h) => r.request().url().includes(h)) ? r.abort() : r.continue()));
+    await p.open("#/day/12/3");
+    played = [];
+    await p.page.locator('[data-dl="0"]').click();
+    await p.page.waitForTimeout(1500);
+    const plain = line.map((t) => hashKey("el_adam", t));
+    same(played.filter((h) => plain.includes(h)).sort(), plain.sort(), "plain recordings played when the intention can't be downloaded");
   },
 };

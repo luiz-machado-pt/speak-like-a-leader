@@ -104,6 +104,8 @@ async function naturalAudio(text, voice, speed, patient = false, tone = "") {
   if (pre[voice]?.has(h)) {
     try { const [r, times] = await Promise.all([fetch(audioUrl(voice, h)), wordTimes(voice).then((w) => w[h] || null)]); if (r.ok) return { blob: await r.blob(), rate: speed, times }; } catch {}
   }
+  // offline, with only the plain lesson audio saved on the phone: the course voice without the intention beats the robotic one
+  if (tone) { const a = await naturalAudio(text, voice, speed, patient); return a && { ...a, plain: true }; }
   if (!cfg.live) return null;
   // The engine takes a while to start (longer on phones). Until it's ready, use the device voice.
   if (!kready) { warmOnce(); return null; }
@@ -403,7 +405,7 @@ async function playJoined(items, todo, get, my, emit, onPrepare, voice) {
     if (clips.some((a) => !a)) return null; // a file is missing: play clip by clip instead
     try { J = await joinClips(items, todo, clips, leadSecs); } catch { return null; }
     if (my !== token) return true;
-    joinedCache.set(key, J); if (joinedCache.size > 4) joinedCache.delete(joinedCache.keys().next().value);
+    if (!clips.some((a) => a.plain)) joinedCache.set(key, J); if (joinedCache.size > 4) joinedCache.delete(joinedCache.keys().next().value);
   }
   const { segs, dur } = J;
   const track = (f, ct) => {

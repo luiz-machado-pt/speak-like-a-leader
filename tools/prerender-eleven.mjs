@@ -4,6 +4,7 @@
 //   node tools/prerender-eleven.mjs el_adam --dry   # how many sentences / characters it would record
 //   node tools/prerender-eleven.mjs el_adam         # record (key: ELEVENLABS_API_KEY, or the session proxy)
 //   node tools/prerender-eleven.mjs el_adam --check [--fix]  # list (and remove) recordings with a noisy start or a beep
+//   … --only "data center"   # only sentences containing these words      … --max 2000   # stop after about this many characters, retakes included
 // Output: audio/<voice>/<hash>.mp3 and audio/<voice>/words.json ({ hash: [[start, end], …] } in seconds,
 // one pair per word of the sentence split on spaces), then audio/manifest.json.
 import fs from "node:fs";
@@ -29,6 +30,17 @@ const words = fs.existsSync(wordsFile) ? JSON.parse(fs.readFileSync(wordsFile, "
 // every recording this voice needs: a sentence, or a sentence with an intention ({ text, tone })
 const LINES = [...allSentences().map((text) => ({ text, tone: "" })), ...tonedSentences()];
 const keyOf = (x) => hashKey(voice, x.text, x.tone), fileOf = (x) => path.join(dir, `${keyOf(x)}.mp3`), nameOf = (x) => (x.tone ? `<${x.tone}> ${x.text}` : x.text);
+const noisyStart = (file) => {
+  const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-t", "0.8", "-ac", "1", "-ar", String(NOISE_RATE), "-f", "f32le", "-"]);
+  return startsNoisy(new Float32Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~3))));
+};
+// what is wrong with a recording ("noisy start", "beep at 2.52 s"), or null when it is clean
+function fault(file) {
+  if (noisyStart(file)) return "noisy start";
+  const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-ac", "1", "-ar", String(BEEP_RATE), "-f", "f32le", "-"], { maxBuffer: 1 << 28 });
+  const at = findBeep(new Float32Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~3))));
+  return at == null ? null : `beep at ${at.toFixed(2)} s`;
+}
 if (flags.includes("--check")) {
   const bad = LINES.filter((x) => fs.existsSync(fileOf(x)) && fault(fileOf(x)));
   bad.forEach((x) => console.log(`${fault(fileOf(x))}: ${keyOf(x)} "${nameOf(x).slice(0, 70)}"`));
@@ -36,7 +48,13 @@ if (flags.includes("--check")) {
   if (flags.includes("--fix")) bad.forEach((x) => fs.unlinkSync(fileOf(x)));
   process.exit(0);
 }
-const todo = LINES.filter((x) => !fs.existsSync(fileOf(x)));
+const opt = (name) => { const i = flags.indexOf(name); return i < 0 ? null : flags[i + 1]; };
+const only = opt("--only"), max = opt("--max") ? +opt("--max") : Infinity;
+// a forgotten value must never mean "no limit"
+if (flags.includes("--max") && !(max > 0 && isFinite(max))) { console.error("--max needs a number of characters"); process.exit(1); }
+if (flags.includes("--only") && (!only || only.startsWith("--"))) { console.error("--only needs some words of the sentence"); process.exit(1); }
+let sent = 0; // characters sent so far, tags and retakes included: what the recording costs
+const todo = LINES.filter((x) => !fs.existsSync(fileOf(x)) && (!only || x.text.includes(only)));
 const chars = todo.reduce((a, x) => a + x.text.length, 0);
 console.log(`${voice}: ${todo.length} sentences to record, ${chars} characters (model ${conf.model})`);
 if (flags.includes("--dry") || !todo.length) process.exit(0);
@@ -88,17 +106,6 @@ function wordTimes(al) {
 const seedsFile = path.join(ROOT, "tools/eleven-seeds.json");
 const seeds = fs.existsSync(seedsFile) ? JSON.parse(fs.readFileSync(seedsFile, "utf8")) : {};
 const SEED_TRIES = [conf.seed ?? 7, 11, 23, 31, 42, 57, 64, 77, 88, 99];
-const noisyStart = (file) => {
-  const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-t", "0.8", "-ac", "1", "-ar", String(NOISE_RATE), "-f", "f32le", "-"]);
-  return startsNoisy(new Float32Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~3))));
-};
-// what is wrong with a recording ("noisy start", "beep at 2.52 s"), or null when it is clean
-function fault(file) {
-  if (noisyStart(file)) return "noisy start";
-  const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-ac", "1", "-ar", String(BEEP_RATE), "-f", "f32le", "-"], { maxBuffer: 1 << 28 });
-  const at = findBeep(new Float32Array(pcm.buffer.slice(pcm.byteOffset, pcm.byteOffset + (pcm.length & ~3))));
-  return at == null ? null : `beep at ${at.toFixed(2)} s`;
-}
 const reviewFile = path.join(ROOT, "tools/noisy-review.json"), review = [];
 process.on("exit", () => { if (!review.length) return; const all = fs.existsSync(reviewFile) ? JSON.parse(fs.readFileSync(reviewFile, "utf8")) : {}; all[voice] = [...new Set([...(all[voice] || []), ...review])].sort(); fs.writeFileSync(reviewFile, JSON.stringify(all, null, 1) + "\n"); });
 async function one(x) {
@@ -109,7 +116,7 @@ async function one(x) {
   // in tools/noisy-review.json for a listen instead of spending credits on more seeds.
   const tries = order.slice(0, conf.tries || order.length);
   for (const seed of tries) {
-    await take(x, seed);
+    try { await take(x, seed); } catch (e) { fs.rmSync(fileOf(x), { force: true }); delete words[h]; throw e; } // stopped between two seeds: never keep the faulty take
     const bad = fault(fileOf(x));
     if (!bad) { if (seed !== (conf.seed ?? 7)) seeds[h] = seed; else delete seeds[h]; return; }
     if (seed !== tries[tries.length - 1]) console.log(`${bad}, trying another seed: "${s.slice(0, 50)}"`);
@@ -119,6 +126,8 @@ async function one(x) {
 }
 async function take(x, seed) {
   const s = x.text, body = { ...asked(x), model_id: conf.model, seed };
+  if (sent + body.text.length > max) throw new Error("budget reached (--max)");
+  sent += body.text.length;
   for (let attempt = 1; attempt <= 5; attempt++) {
     const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${conf.id}/with-timestamps?output_format=mp3_44100_128`, {
       method: "POST", headers: { "xi-api-key": KEY, "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -146,11 +155,11 @@ const queue = todo.slice(0, limit);
 async function worker() {
   while (queue.length) {
     const x = queue.shift();
-    try { await one(x); done++; } catch (e) { failed++; console.error(`failed: "${nameOf(x)}": ${e.message}`); if (/quota|credits|payment|subscription/i.test(e.message)) { queue.length = 0; } }
+    try { await one(x); done++; } catch (e) { failed++; console.error(`failed: "${nameOf(x)}": ${e.message}`); if (/quota|credits|payment|subscription|budget/i.test(e.message)) { queue.length = 0; } }
     if (done % 25 === 0) { fs.writeFileSync(wordsFile, JSON.stringify(words)); console.log(`${done} recorded…`); }
   }
 }
 await Promise.all([worker(), worker(), worker()]);
 fs.writeFileSync(wordsFile, JSON.stringify(words));
 fs.writeFileSync(seedsFile, JSON.stringify(seeds, null, 1) + "\n");
-console.log(`${voice}: ${done} recorded, ${failed} failed. Now run: node tools/prerender.mjs --manifest`);
+console.log(`${voice}: ${done} recorded, ${failed} failed, ${sent} characters sent. Now run: node tools/prerender.mjs --manifest`);

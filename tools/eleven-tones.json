@@ -1,5 +1,5 @@
 {
- "celebrate": { "tags": "[excited]", "settings": { "stability": 0 } },
+ "celebrate": { "tags": "[enthusiastic]", "settings": { "stability": 0.5 } },
  "warn": { "tags": "[serious] [slowly]", "settings": { "stability": 0 } },
- "reassure": { "tags": "[calm] [warmly]", "settings": { "stability": 0 } }
+ "reassure": { "tags": "[reassuring]", "settings": { "stability": 0 } }
 }
