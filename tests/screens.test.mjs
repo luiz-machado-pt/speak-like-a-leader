@@ -1,4 +1,6 @@
-import { check, same, profile, doneDays, take } from "./lib.mjs";
+import fs from "node:fs";
+import path from "node:path";
+import { ROOT, check, same, profile, doneDays, take } from "./lib.mjs";
 
 const oneLang = (lang) => async ({ newPhone }) => {
   const p = await newPhone();
@@ -133,6 +135,34 @@ export const tests = {
       await sayWord(line, 999); await first; return !window.__el.paused;
     });
     same(left, false, "the first word still playing");
+  },
+
+  "read aloud: a tapped word plays that word, also after pause marks (v27.14)": async ({ newPhone }) => {
+    // the owner's report: "we're" marked, and the voice said "Starting in January" (every "/" on screen moved it one word on)
+    const p = await newPhone(), r = take("read", 11, 3, Date.now(), { vm: null });
+    r.transcript = "Last quarter we had two major outages. The reason was a single point of failure. So this quarter changing the architecture. Starting in January, every critical system will have a backup region. That's the commitment I'm making today.";
+    await p.page.addInitScript(() => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (/^blob:/.test(this.src)) window.__el = this; return play.call(this); }; });
+    const files = []; p.page.on("request", (q) => { const m = /audio\/(\w+)\/([0-9a-f]{8})\.mp3/.exec(q.url()); if (m) files.push(m[2]); });
+    await p.start({ profile: profile({ industry: "tech" }), days: { ...doneDays(10), 11: { steps: { 3: r } } } });
+    await p.open("#/day/11/3");
+    await p.page.click("[data-details]");
+    const word = p.page.locator(".sheet .miss[data-wsay]");
+    same(await word.allInnerTexts(), ["we're"], "marked words");
+    await word.click(); await p.page.waitForFunction(() => window.__el && !__el.paused && __el.currentTime > 0.1);
+    const { hashKey } = await import("../js/speechkey.js");
+    same(files.at(-1), hashKey("el_adam", "So this quarter, we're changing the architecture."), "the recording that plays");
+    await p.page.waitForFunction(() => __el.paused);
+    const [from, to] = JSON.parse(fs.readFileSync(path.join(ROOT, "audio/el_adam/words.json"), "utf8"))[files.at(-1)][3], at = await p.page.evaluate(() => __el.currentTime);
+    check(at > to && at < to + 0.6, `it stopped at ${at} s; "we're" is at ${from} to ${to} s`);
+    // every word of every text to read aloud, in every industry
+    const bad = await p.page.evaluate(async () => {
+      const { spokenAt, spokenWords } = await import("/js/tts.js"), { INDUSTRIES } = await import("/js/industries.js"), { TEXTS } = await import("/js/content2.js"), c = await import("/js/content.js");
+      const all = [...Object.values(c).filter((x) => typeof x === "string" && x.length > 200), ...Object.values(TEXTS), ...Object.values(INDUSTRIES).flatMap((i) => Object.values(i.texts))], out = [], low = (w) => w.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+      if (all.length < 40) out.push(`only ${all.length} texts`);
+      for (const t of all) { const toks = t.split(/\s+/).filter(Boolean), voice = spokenWords(t); spokenAt(t).forEach((at, k) => { if (low(toks[k]) ? !low(toks[k]).startsWith(low(voice[at] || "?")) || !low(voice[at]) : at !== -1) out.push(`"${toks[k]}" plays "${voice[at]}"`); }); }
+      return out;
+    });
+    same(bad, [], "words that play another word");
   },
 
   "studio: a score under 100% always has a word to show": async ({ newPhone }) => {
