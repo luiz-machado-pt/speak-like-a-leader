@@ -212,13 +212,13 @@ export const tests = {
   "boss results: the banner and Continue cover nothing (v27.15)": async ({ newPhone }) => {
     const p = await newPhone();
     await p.page.setViewportSize({ width: 390, height: 640 }); // short, so every one of these screens scrolls
-    // Week 1, 2 and 3 Boss results, the Final Boss result, and Round 3 of the Week 2 Boss (Back / Next)
-    for (const [day, step, own] of [[6, 3, "a.btn.small"], [12, 4, "a.btn.small"], [18, 5, "a.btn.small"], [24, 5, "a.btn.ghost"], [12, 3, ".pager-nav button"]]) {
+    // Week 1, 2 and 3 Boss results, the Final Boss result, and Round 3 of the Week 2 Boss (cards)
+    for (const [day, step, own] of [[6, 3, "a.btn.small"], [12, 4, "a.btn.small"], [18, 5, "a.btn.small"], [24, 5, "a.btn.ghost"], [12, 3, "[data-pages] button"]]) {
       await p.start({ profile: profile(), days: doneDays(day - 1) });
       await p.open(`#/day/${day}/${step}`);
       const bad = await p.page.evaluate((own) => {
         const box = (e) => e.getBoundingClientRect(), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom - 0.5 && b.top < a.bottom - 0.5, out = [];
-        const line = document.querySelector("main > .label"), hero = document.querySelector(".hero-dark"), go = document.querySelector("[data-next]"), btns = [...document.querySelectorAll(`main ${own}`)];
+        const line = document.querySelector("main > .label"), hero = document.querySelector(".hero-dark"), go = document.querySelector("[data-next], .stepbar"), btns = [...document.querySelectorAll(`main ${own}`)];
         if (hero && hit(box(line), box(hero))) out.push("the banner covers the step line");
         if (hero && (box(hero).left < 0 || box(hero).right > innerWidth)) out.push("the banner is wider than the screen");
         if (!btns.length) out.push("no buttons found");
@@ -227,6 +227,96 @@ export const tests = {
         return [...new Set(out)];
       }, own);
       same(bad, [], `day ${day}, step ${step}`);
+    }
+  },
+
+  "one Next button on every step, in progress and finished (v27.19)": async ({ newPhone }) => {
+    for (const lang of ["en", "pt"]) for (const finished of [false, true]) {
+      const p = await newPhone();
+      await p.start({ profile: profile({ lang }), sounds: ["TH", "R"], days: finished ? doneDays(40) : {} });
+      await p.open("#/day/1/0");
+      if (lang === "pt") await p.page.addStyleTag({ content: "* { font-family: 'DejaVu Sans', Verdana, sans-serif !important; }" }); // no Inter on the phone: a wider font
+      const r = await p.page.evaluate(async (finished) => {
+        const days = [...(await import("/js/content.js")).WEEK1, ...(await import("/js/content2.js")).WEEKS234], bad = []; let bars = 0;
+        const seen = (e) => e.offsetParent !== null, blue = (e) => getComputedStyle(e).backgroundColor === getComputedStyle(Object.assign(document.body.appendChild(document.createElement("i")), { className: "btn primary probe" })).backgroundColor;
+        for (const d of days) for (let i = 0; i < d.steps.length; i++) {
+          const at = `#/day/${d.day}/${i}`; location.hash = at; await new Promise((ok) => setTimeout(ok, 40));
+          const go = [...document.querySelectorAll("main [data-pn], main [data-next]")].filter(seen), all = [...document.querySelectorAll("main .btn")].filter((b) => seen(b) && !b.disabled && blue(b));
+          document.querySelectorAll(".probe").forEach((x) => x.remove());
+          if (go.length > 1 || (finished && go.length !== 1)) bad.push(`${at}: ${go.length} Next buttons`);
+          if (all.length > 1) bad.push(`${at}: blue buttons ${all.map((b) => b.innerText).join(" | ")}`);
+          const bar = document.querySelector("main .stepbar"); if (!bar) continue; bars++;
+          const r = bar.getBoundingClientRect(); if (r.left < 0 || r.right > innerWidth) bad.push(`${at}: the bar is wider than the screen`);
+          // every step name fits on the button
+          for (let k = 0; k < 12 && !bar.querySelector("[data-pn] span"); k++) { if (i + 1 === d.steps.length) break; bar.querySelector("[data-pn]").click(); }
+          const t = bar.querySelector("[data-pn] span"); if (t && (t.offsetHeight > 48 || t.scrollWidth > t.clientWidth)) bad.push(`${at}: cut off: ${t.innerText}`);
+        }
+        return { bad, bars };
+      }, finished);
+      check(r.bars > (finished ? 100 : 30), `only ${r.bars} bars checked`);
+      same(r.bad, [], `${lang}, ${finished ? "finished" : "in progress"}`);
+    }
+  },
+
+  "Next turns the cards, then opens the next step; ‹ goes back the same way (v27.19)": async ({ newPhone }) => {
+    for (const finished of [true, false]) {
+      const p = await newPhone({ heard: ["Thanks for waiting."] }), card = () => p.page.locator("[data-pages] > :not(.page-hidden) .cardcount span").first().innerText(), at = () => p.page.evaluate(() => location.hash);
+      await p.start({ profile: profile(), days: doneDays(finished ? 13 : 12) });
+      await p.open("#/day/13/1");
+      const go = p.page.locator("[data-pn]"), back = p.page.locator("[data-pv]");
+      same(await card(), "Card 1 of 7", "first card");
+      for (let k = 2; k <= 7; k++) { await go.click(); same(await card(), `Card ${k} of 7`, "after Next"); }
+      same((await go.innerText()).replace(/\s+/g, " "), "Next: Sorry Swap ›", "the last card's button");
+      await go.click(); await p.page.waitForTimeout(200); same([await at(), await card()], ["#/day/13/2", "Card 1 of 8"], "the next step");
+      await back.click(); await p.page.waitForTimeout(200); same([await at(), await card()], ["#/day/13/1", "Card 7 of 7"], "back to the last card of the step before");
+      await back.click(); same(await card(), "Card 6 of 7", "one card back");
+      if (finished) continue;
+      // a tap on Next while recording stops and keeps the recording, on the same card
+      const say = p.page.locator("[data-pages] > :not(.page-hidden) [data-mic]");
+      await say.click(); await p.page.waitForTimeout(1500); await go.click();
+      await p.page.locator("[data-pages] > :not(.page-hidden) .try").waitFor();
+      same(await card(), "Card 6 of 7", "the card after stopping with Next");
+      await go.click(); same(await card(), "Card 7 of 7", "Next after the recording");
+    }
+  },
+
+  "cards in a sheet: one bar, and Close on the last one (v27.19)": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: doneDays(1) });
+    await p.open("#/day/2/1"); await p.page.click("[data-tw]");
+    const go = p.page.locator(".sheet [data-pn]"); let n = 0;
+    same(await p.page.locator(".sheet [data-pn]").count(), 1, "Next buttons in the sheet");
+    while (!/Close/.test(await go.innerText()) && n++ < 30) await go.click();
+    check(n > 1, "the sheet has no cards to turn"); await go.click();
+    same(await p.page.locator(".sheet").count(), 0, "open sheets after Close");
+  },
+
+  "a card already said is still said after going back, a silent one is not (v27.19)": async ({ newPhone }) => {
+    const p = await newPhone({ heard: ["", "Thanks for waiting."] }), cur = "[data-pages] > :not(.page-hidden)";
+    const blue = () => p.page.evaluate(() => getComputedStyle(document.querySelector("[data-pn]")).color === "rgb(255, 255, 255)");
+    const record = async () => { await p.page.click(`${cur} [data-mic]`); await p.page.waitForTimeout(1500); await p.page.click(`${cur} [data-mic]`); };
+    await p.start({ profile: profile(), days: doneDays(12) });
+    await p.open("#/day/13/2");
+    await record(); await p.page.locator(`${cur} .chip.miss`).waitFor();
+    same(await blue(), false, "Next is blue after a recording nobody can hear");
+    await record(); await p.page.locator(`${cur} [data-player]`).waitFor();
+    same(await blue(), true, "Next is blue once the line is said");
+    await p.page.click("[data-pv]"); await p.page.waitForTimeout(200); // the step before, on its last card: a line to repeat
+    await record(); await p.page.locator(`${cur} .try`).waitFor();
+    await p.page.click("[data-pn]"); await p.page.waitForTimeout(200);
+    same([await p.page.locator(`${cur} [data-player]`).count(), await blue()], [1, true], "the drill card after coming back (player, blue Next)");
+    await p.page.click("[data-pv]"); await p.page.waitForTimeout(200);
+    same([await p.page.locator(`${cur} .try`).count(), /1\/3/.test(await p.page.locator(`${cur} [data-mic]`).innerText())], [1, true], "the repeat card after coming back (try, count)");
+  },
+
+  "the Update ready bar never covers the step bar (v27.19)": async ({ newPhone }) => {
+    const p = await newPhone();
+    for (const [n, hash] of [[12, "#/day/13/1"], [13, "#/day/13/0"], [13, "#/day/13/1"]]) {
+      await p.start({ profile: profile(), days: doneDays(n) }); await p.open(hash);
+      same(await p.page.evaluate(() => {
+        const u = document.createElement("button"); u.className = "updbar"; u.textContent = "Update ready · tap to refresh"; document.body.append(u);
+        scrollTo(0, 1e5); const a = u.getBoundingClientRect(), b = document.querySelector(".stepbar").getBoundingClientRect(); return b.bottom <= a.top;
+      }), true, `${hash}: the step bar is clear of the update bar`);
     }
   },
 };

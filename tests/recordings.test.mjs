@@ -248,7 +248,7 @@ export const tests = {
     const p = await newPhone({ heard: ["Thanks for reading! King Point Worst.", "Thank you for your time. Here is the main point."] });
     await p.start({ profile: profile(), days: doneDays(12) });
     await p.open("#/day/13/2");
-    for (let k = 0; k < 5; k++) await p.page.getByRole("button", { name: "Next", exact: true }).click();
+    for (let k = 0; k < 5; k++) await p.page.locator("[data-pn]").click();
     const line = p.page.locator('[data-dr="5"]');
     await drill(p, 5);
     same(await line.locator(".chip.on").count(), 0, "green chips for wrong words");
