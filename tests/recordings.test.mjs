@@ -216,8 +216,8 @@ export const tests = {
     const r = await p.page.evaluate(async () => {
       const { slips } = await import("/js/score.js"), { EXAMPLE_FILLS } = await import("/js/examples.js"), { exampleDefault } = await import("/js/speechkey.js");
       const texts = Object.values(EXAMPLE_FILLS).flatMap((x) => Object.values(x.examples).flat()).filter((t) => typeof t === "string").map(exampleDefault);
-      const full = (t) => t.replace(/\b(I|it|we|that|here)'(m|ll|re|ve|s)\b/gi, (_, a, b) => `${a} ${{ m: "am", ll: "will", re: "are", ve: "have", s: "is" }[b]}`);
-      return { n: texts.length, wrong: texts.flatMap((t) => [t, full(t)].flatMap((h) => slips(t, h).map((d) => `${d.want}>${d.got} in ${t.slice(0, 40)}`))) };
+      const full = (t) => t.replace(/\b(I|it|we|that|here|there|you|they)'(m|ll|re|ve|s)\b/gi, (_, a, b) => `${a} ${{ m: "am", ll: "will", re: "are", ve: "have", s: "is" }[b]}`).replace(/\bwon't\b/g, "will not").replace(/\bcan't\b/g, "cannot").replace(/\b(\w+)n't\b/g, "$1 not").replace(/\b(two|four|twenty) million euros/g, (_, n) => `€${{ two: 2, four: 4, twenty: 20 }[n]} million`);
+      return { n: texts.length, wrong: texts.flatMap((t) => [t, full(t)].flatMap((h) => slips([t], h).list.map((d) => `${d.want}>${d.got} in ${t.slice(0, 40)}`))) };
     });
     check(r.n > 50, `only ${r.n} examples were read`);
     same(r.wrong, [], "right words called wrong");
@@ -227,14 +227,19 @@ export const tests = {
     const p = await newPhone();
     await p.start({ profile: profile(), days: {} });
     const text = "Thanks for waiting, everyone. I'm Alex Morgan, and we will review the budget on Friday. Then we start with the timeline.";
-    const found = (list) => p.page.evaluate(async ([a, l]) => { const { slips } = await import("/js/score.js"); return l.map((b) => slips(a, b).map((d) => `${d.want}>${d.got}`).join("|")); }, [text, list]);
+    const found = (list) => p.page.evaluate(async ([a, l]) => { const { slips } = await import("/js/score.js"); return l.map((b) => slips(["Something else entirely, for another day.", a], b).list.map((d) => `${d.want}>${d.got}`).join("|")); }, [text, list]);
     same(await found([
       text, "Thanks for waiting everyone. I am Alec Morgen and we will review the budget on Friday. Then we start with the time line.",
       "Thanks for joining today. Our budget is late, so let me explain the new plan.", "",
     ]), ["", "", "", ""], "right words");
     same(await found([
       text.replace("waiting", "rating"), text.replace("budget", "project"), text.replace("Friday", "Thursday"), text.replace("the budget ", ""),
+      text.replace("will review", "will not review"), text.replace("on Friday", "in Friday"), text.replace("Then we", "When we"),
       "Thanks for rating everyone. I'm Alex Morgan, and we will discuss our budget on Friday. Later comes the timeline.",
-    ]), ["waiting>rating", "budget>project", "Friday>Thursday", "the budget>", "waiting>rating"], "wrong words");
+    ]), ["waiting>rating", "budget>project", "Friday>Thursday", "the budget>", ">not", "on>in", "Then>When", "waiting>rating"], "wrong words");
+    const more = await p.page.evaluate(async () => { const { slips } = await import("/js/score.js"); const go = (a, b) => slips([a], b).list;
+      return [go("This is for our team. [P] Three things matter, and we are ready for them.", "This is for our team. Free things matter, and we were ready for them.").map((d) => `${d.want}>${d.got}`),
+        go("We will review the budget with the team on Friday.", "We will review with the team on Friday.").map((d) => [d.at, d.near])]; });
+    same(more, [["Three>Free", "are>were"], [[4, [2, 3]]]], "after a pause mark, a wrong tense, and where missing words belong");
   },
 };

@@ -505,7 +505,7 @@ function ownWords(text, m, wrong = []) { // wrong: slips(), so a sentence with a
   };
   if (m.fillers > 0) { const q = around(/\b(um+|uh+|erm?|ah+|hmm+|you know|i mean|kind of|sort of)\b/i); if (q) return { label: L("You said", "Você disse"), html: q, tip: L("Try the same sentence with a silent pause instead.", "Diga a mesma frase com uma pausa em silêncio no lugar.") }; }
   if (m.powerFlags?.length) { const ph = m.powerFlags[0].phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); const q = around(new RegExp(ph, "i")); if (q) return { label: L("You said", "Você disse"), html: q, tip: L("Say it again without the marked words.", "Diga de novo sem as palavras marcadas.") }; }
-  const bad = new Set(wrong.flatMap((d) => d.gotAt)); let from = 0;
+  const bad = new Set(wrong.flatMap((d) => [...d.gotAt, ...(d.got ? [] : d.near)])); let from = 0;
   const sents = (t.match(/[^.!?]+[.!?]+/g) || [t]).map((x) => x.trim()).filter((x) => { const n = x.split(/\s+/).length, at = from; from += n; for (let k = at; k < from; k++) if (bad.has(k)) return false; return n >= 6 && n <= 20 && !/\b(um+|uh+|erm?|i think|maybe|sorry|kind of|sort of)\b/i.test(x); });
   if (sents.length) return { label: L("Your strongest sentence", "Sua frase mais forte"), html: esc(sents.sort((a, b) => b.length - a.length)[0]), tip: L("Clear and complete. Keep sentences like this one.", "Clara e completa. Continue com frases assim.") };
   return null;
@@ -1361,7 +1361,7 @@ function annotatedTranscript(text, m, opts = {}) {
   };
   const voiceAt = opts.missed?.size ? spokenAt(text) : [];
   const wrong = opts.slips || [], exampleAt = wrong.length ? spokenAt(opts.example) : [];
-  const hear = (d, shown) => `<span class="miss" role="button" tabindex="0" data-wsay="${exampleAt[d.at]}" aria-label="${L(`Hear “${esc(d.want)}”`, `Ouvir “${esc(d.want)}”`)}">${esc(shown)}</span>`;
+  const hear = (d, shown) => !d.want ? `<span class="miss">${esc(shown)}</span>` : `<span class="miss" role="button" tabindex="0" data-wsay="${exampleAt[d.at]}" aria-label="${L(`Hear “${esc(d.want)}”`, `Ouvir “${esc(d.want)}”`)}">${esc(shown)}</span>`;
   const html = toks.map((t, i) => {
     if (!/\S/.test(t)) return t;
     const k = words.indexOf(i), c = cls[i], slip = wrong.find((d) => d.gotAt.includes(k));
@@ -1390,12 +1390,12 @@ function annotatedTranscript(text, m, opts = {}) {
 }
 // "“waiting” sounded like “rating”": one wrong word in a take that follows an example. `want`: HTML for the right word.
 const shortWords = (t) => { const w = t.split(" "); return w.length > 4 ? w.slice(0, 4).join(" ") + "…" : t; };
-const slipText = (d, want = esc(shortWords(d.want))) => (d.got ? L(`“${want}” sounded like “${esc(shortWords(d.got))}”`, `“${want}” soou como “${esc(shortWords(d.got))}”`) : L(`“${want}” wasn't heard`, `“${want}” não foi ouvido`));
-// The example a take was read from (First Take and Hot Take say the same one), as the voice says it; "" when there is none
+const slipText = (d, want = esc(shortWords(d.want))) => (!d.want ? L(`You added “${esc(d.got)}”`, `Você acrescentou “${esc(d.got)}”`) : d.got ? L(`“${want}” sounded like “${esc(shortWords(d.got))}”`, `“${want}” soou como “${esc(shortWords(d.got))}”`) : L(`“${want}” wasn't heard`, `“${want}” não foi ouvido`));
+// The wrong words of a take that follows one of the day's examples (First Take, Hot Take): { text: that example as the voice says it, list }
 const readsExample = (st, P) => !!(st && P?.examples?.length && st.type === "record" && st.mode !== "read" && !st.cards && !st.ask && !st.promptText);
-function exampleOf(day, st, r) {
-  const P = dayDef(day)?.prompt, g = r?.guide ?? S.days[day]?.guide;
-  return readsExample(st, P) && P.examples[g] ? exampleSpeech(P.examples[g], `d${day}e${g}`) : "";
+function slipsOf(day, st, r) {
+  const P = dayDef(day)?.prompt;
+  return readsExample(st, P) && r?.transcript ? slips(P.examples.map((t) => exampleSpeech(t)), r.transcript) : { text: "", list: [] };
 }
 // Before → after table (one look everywhere, owner): rows are [name, was, now, trend]
 const cmpTable = (rows, before, after) => `<div class="takecmp" role="table" aria-label="${L("What changed", "O que mudou")}">
@@ -2490,7 +2490,7 @@ function stepRecord(day, idx, step) {
       ensureModel();
       return;
     }
-    const example = exampleOf(day, step, res), wrong = example && res.transcript ? slips(example, res.transcript) : [];
+    const { text: example, list: wrong } = slipsOf(day, step, res);
     const own = ownWords(res.transcript, m, wrong), best = isBest(res);
     q("[data-out]").innerHTML = `<div class="resultcard">
         <span class="label">${old ? L("Your last attempt", "Sua última tentativa") : L("Your result", "Seu resultado")}${best ? ` <span class="chip on" style="margin-left:6px">★ ${L("Personal best", "Recorde pessoal")}</span>` : ""}</span>
@@ -3410,7 +3410,7 @@ function takeDetails(day, r, label, idx) {
   const c = coach(D.focus, m, null);
   const headline = m.match != null ? L(`${m.match}% understood`, `${m.match}% entendido`) : L(`${Math.round(m.speakSeconds || 0)} s of speaking`, `${Math.round(m.speakSeconds || 0)} s de fala`);
   const st = idx >= 0 ? dayDef(day).steps[idx] : null, script = st?.mode === "read" && st.script ? scriptFor(st.script) : "";
-  const example = exampleOf(day, st, r), wrong = example && r.transcript ? slips(example, r.transcript) : [];
+  const { text: example, list: wrong } = slipsOf(day, st, r);
   const missed = script ? [] : [...new Set(m.missed || [])];
   const metric = (name, val, unit) => `<div class="metric"><span>${name}</span><b>${val}</b><span>${unit}</span></div>`;
   openSheet(`${label} · ${dayLabel(dayDef(day))}`, `
