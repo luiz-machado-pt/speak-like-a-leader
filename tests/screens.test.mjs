@@ -15,6 +15,25 @@ const oneLang = (lang) => async ({ newPhone }) => {
   }
 };
 export const tests = {
+  "screens: the Privacy page and Settings say what the app does (ranking box starts checked, transcripts are backed up)": async ({ newPhone }) => {
+    for (const [lang, old, now, saved] of [["en", "off unless", "starts checked", "the text of what you said"], ["pt", "vem desligado", "já vem marcada", "o texto do que você falou"]]) {
+      const p = await newPhone();
+      await p.start({ profile: { lang } });
+      await p.open("#/start");
+      check(await p.page.locator("[data-rankon]").isChecked(), "the ranking box no longer starts checked: correct the Privacy page too");
+      await p.page.locator("[data-rankon]").uncheck(); // the first thing touched
+      await p.page.reload();
+      check(!(await p.page.locator("[data-rankon]").isChecked()), "an unchecked ranking box comes back checked");
+      await p.open("#/privacy");
+      const text = await p.page.locator("main").innerText();
+      check(text.includes(now) && !text.includes(old), `${lang}: the Privacy page doesn't say the ranking box starts checked`);
+      await p.start({ profile: profile({ lang }), days: {}, account: { email: "ana@example.com", sk: "x", rev: 0, marketing: false } });
+      await p.open("#/settings");
+      const line = await p.page.locator("[data-relinkmsg]").first().textContent();
+      check(line.includes(saved), `${lang}: Settings leaves out the transcripts: ${line}`);
+    }
+  },
+
   "screens open in English": oneLang("en"),
   "screens open in Portuguese": oneLang("pt"),
 
