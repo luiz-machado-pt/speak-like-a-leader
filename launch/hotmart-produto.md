@@ -96,7 +96,7 @@ Boss Final: *A fala de líder*, comparada com o seu Dia 1.
 
 ### Como é um dia de treino
 
-Cerca de 15 a 20 minutos, quase todos falando em voz alta.
+Cerca de 15 a 20 minutos: você ouve, pratica frase por frase, grava e escuta o resultado.
 
 1. **Aquecimento** rápido da boca (em alguns dias).
 2. **Primeira tentativa (sem ensaio):** você fala sobre um tema de trabalho, do seu jeito, e grava.
@@ -110,7 +110,7 @@ Cerca de 15 a 20 minutos, quase todos falando em voz alta.
 - Profissionais brasileiros com inglês intermediário (B1/B2): você entende, mas fala com insegurança.
 - Quem tem reuniões, apresentações ou calls com colegas e clientes de outros países.
 - Quem quer soar claro e seguro, não "perfeito".
-- Quem consegue reservar 15 a 20 minutos por dia para falar em voz alta.
+- Quem consegue reservar 15 a 20 minutos por dia para praticar em voz alta.
 
 ### Para quem não é
 
@@ -156,7 +156,7 @@ Se o curso não for para você, peça o reembolso em até **15 dias** após a co
 Intermediário (B1/B2): você entende uma reunião e lê um e-mail sem dificuldade, mas trava ou não se sente claro ao falar. Se você está começando do zero, este curso ainda não é para você.
 
 **Quanto tempo por dia?**
-Cerca de 15 a 20 minutos, quase todo falando em voz alta. Os dias Boss levam um pouco mais (até 25 minutos no Boss Final). Você faz no seu ritmo: se pular um dia, continua de onde parou.
+Cerca de 15 a 20 minutos: você ouve, pratica frase por frase, grava e escuta o resultado. Os dias Boss levam um pouco mais (até 25 minutos no Boss Final). Você faz no seu ritmo: se pular um dia, continua de onde parou.
 
 **Funciona no iPhone e no Android?**
 Sim. O app abre no navegador do celular (Safari no iPhone, Chrome no Android). Não precisa baixar nada da App Store nem do Google Play. Você pode adicioná-lo à tela de início para abrir como um app.
