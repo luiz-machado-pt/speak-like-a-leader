@@ -21,6 +21,9 @@ export const tests = {
       await p.start({ profile: { lang } });
       await p.open("#/start");
       check(await p.page.locator("[data-rankon]").isChecked(), "the ranking box no longer starts checked: correct the Privacy page too");
+      await p.page.locator("[data-rankon]").uncheck(); // the first thing touched
+      await p.page.reload();
+      check(!(await p.page.locator("[data-rankon]").isChecked()), "an unchecked ranking box comes back checked");
       await p.open("#/privacy");
       const text = await p.page.locator("main").innerText();
       check(text.includes(now) && !text.includes(old), `${lang}: the Privacy page doesn't say the ranking box starts checked`);
