@@ -129,7 +129,7 @@ and "Volume at the end" (% that kept it up): different measures, so never both c
 ## Finished days are read only
 
 A day that is done opens in review (`reviewMode`, owner): a "Day N is complete: review only" note, recorders and
-"Say it" buttons hidden, choices and sliders locked, listening (players, Slow voice) still works, and a sticky
+"Say it" buttons hidden (every button that records gets `data-mic` from `inlineRecord`, also in the tongue twister sheet; a test opens every step), choices and sliders locked, listening (players, Slow voice) still works, and a sticky
 Previous · n/N · Next bar instead of Continue (the last step's Next is Done → Course). The Boss result's "Redo" links
 and the Speak Later card on Today (a Leader Line still to say) open a step with `/redo` (`#/day/N/i/redo`), the only ways to record again in a finished day; a Leader Line still owed also gets a "Say it now" button in review.
 
