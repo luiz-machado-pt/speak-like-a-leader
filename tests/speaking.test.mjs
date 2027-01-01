@@ -94,5 +94,13 @@ export const tests = {
     same(await seen(hotDone(), "#/day/2/0"), 0, "Day 2 First Take");
     same(await seen(hotDone({ done: true }), "#/day/2/5"), 0, "finished Day 2");
     same(await seen({ ...doneDays(3), 4: { at: 5, steps: { 5: take("hot", 4, 5, 51) } } }, "#/day/4/5"), 0, "Day 4, a text to read");
+  },
+
+  "speaking: the day spoken in today and a take still to be checked stay with their own course": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: { 5: { steps: {} } }, talkDay: { date: new Date().toDateString(), day: 5 }, pendingFree: { day: 5, at: 1, secs: 2, tries: 0 } });
+    const got = await p.page.evaluate(async () => { const { activate } = await import("/js/store.js"); const a = { days: { 5: {} }, talkDay: { day: 5 }, pendingFree: { day: 5 } };
+      const t = activate(structuredClone(a), "traveler"), back = activate(structuredClone(t), "leader"); return [t.talkDay ?? null, t.pendingFree ?? null, back.talkDay?.day, back.pendingFree?.day]; });
+    same(got, [null, null, 5, 5], "Leader's day and take, seen from Traveler and back in Leader");
   }
 };
