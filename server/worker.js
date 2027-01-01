@@ -955,7 +955,7 @@ function reminderText(lang, first, streak) {
   const pt = lang !== "en";
   const title = pt ? "Hora do seu treino de inglês" : "Time for your English practice";
   const keep = streak >= 2 ? (pt ? ` Mantenha sua sequência de ${streak} dias 🔥` : ` Keep your ${streak}-day streak going 🔥`) : "";
-  const body = (pt ? `${first ? first + ", s" : "S"}eu treino de hoje leva uns 15 minutos falando em voz alta.` : `${first ? first + ", y" : "Y"}our practice today takes about 15 minutes of speaking out loud.`) + keep;
+  const body = (pt ? `${first ? first + ", s" : "S"}eu treino de hoje leva uns 15 minutos: ouvir, praticar e gravar.` : `${first ? first + ", y" : "Y"}our practice today takes about 15 minutes: listen, practice and record yourself.`) + keep;
   return { title, body };
 }
 async function remindOne(env, r, acc, { test = false, t: at = Date.now(), only = null } = {}) {
