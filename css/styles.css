@@ -931,6 +931,14 @@ button.medal { font: inherit; color: inherit; cursor: pointer; }
 .hpill .hico svg { width: 16px; height: 16px; }
 .hpill .hico.pts { background: color-mix(in srgb, var(--hl) 12%, #fff); color: var(--hl); }
 .hpill b { font-family: var(--head); font-size: 16px; letter-spacing: -.01em; }
+/* Today: how much of the course is done (one bar piece per week), opens the Course tab */
+.cline { display: flex; align-items: center; gap: 12px; margin: 2px 0 4px; color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600; position: relative; }
+.cline::after { content: ""; position: absolute; inset: -10px 0; }
+.cline b { font-family: var(--head); font-size: 17px; line-height: 20px; letter-spacing: -.01em; }
+.clbar { flex: 1; display: flex; gap: 4px; }
+.clbar i { flex: 1; height: 6px; border-radius: 3px; background: #E4E7EF; overflow: hidden; }
+.clbar u { display: block; height: 100%; border-radius: inherit; background: var(--hl); }
+.clgo { color: var(--muted); }
 /* You vs. your Day 1 */
 .vscard { --up: #0E9F6E; display: flex; flex-direction: column; gap: 14px; padding: 18px 18px 16px; border-radius: 24px; text-decoration: none; color: var(--ink); background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(15,18,34,.04), 0 18px 40px -28px rgba(15,18,34,.4); position: relative; overflow: hidden; }
 .vscard.better { background: radial-gradient(120% 120% at 100% 0%, #E9F8F1 0%, #fff 55%), #fff; border-color: #D5EFE3; }

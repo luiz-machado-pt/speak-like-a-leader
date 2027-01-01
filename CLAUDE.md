@@ -242,6 +242,12 @@ The whole interface is translated; brand terms (Leader Line, Leader Studio, Boss
 and rank names stay English.
 (Owner's naming: the first recording of a day is "First Take" / "Primeira tentativa (sem ensaio)"; the second is "Hot Take" / "Improviso".)
 
+## Course progress on Today
+
+The slim line under the greeting (`courseLine`, owner chose it from three options, v27.24): percentage, a bar with one piece per week, days to go; a tap opens
+the Course tab. It counts finished days out of all 24, Boss days included, so 100% means the Final Boss is done too. `courseDone` is the
+one count behind this line and the Course tab, so they always match.
+
 ## Weekly goal (hidden)
 
 The "Meta da semana" card on Today, its +50 bonus and its line in the points sheet are off (`GOAL_ON = false` in app.js,

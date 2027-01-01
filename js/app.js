@@ -1261,6 +1261,16 @@ function wireRecap() {
     el.querySelector("span").textContent = `${{ 1: "🥇 ", 2: "🥈 ", 3: "🥉 " }[last.rank] || ""}${L("in the ranking", "no ranking")}`;
   }).catch(() => {});
 }
+// How much of the course is finished: done days out of all 24, Boss days included, so 100% means the Final Boss too.
+// Today (the slim line) and the Course tab both use it: the two numbers always match.
+function courseDone() {
+  const done = (ds) => ds.filter((d) => S.days[d.day]?.done).length, n = done(ALL);
+  return { n, left: ALL.length - n, pct: Math.round((n / ALL.length) * 100), weeks: [1, 2, 3, 4].map((w) => { const ds = ALL.filter((d) => d.week === w); return Math.round((done(ds) / ds.length) * 100); }) };
+}
+function courseLine() {
+  const c = courseDone(), go = !c.left ? L("Course complete", "Curso concluído") : c.left === 1 ? L("1 day to go", "falta 1 dia") : L(`${c.left} days to go`, `faltam ${c.left} dias`);
+  return `<a class="cline" href="#/course" aria-label="${L(`${c.pct}% of the course done, ${go}`, `${c.pct}% do curso feito, ${go}`)}"><b>${c.pct}%</b><span class="clbar" aria-hidden="true">${c.weeks.map((w) => `<i><u style="width:${w}%"></u></i>`).join("")}</span><span class="clgo">${go}</span></a>`;
+}
 function home() {
   if (!S.profile.onboarded) return onboarding();
   weekTick();
@@ -1277,6 +1287,7 @@ function home() {
         <button class="hpill" data-ptsinfo aria-label="${L(`${S.xp} points`, `${S.xp} pontos`)}"><span class="hico pts">★</span><b>${S.xp}</b></button>
       </div></div>
     </header>
+    ${courseLine()}
     ${recapCard()}
     <section class="hero${heroPhoto()[2] ? " bright" : ""}" style="--hero-img:url(${homeImg(heroPhoto()[0])});--hero-pos:${heroPhoto()[1]}">
       <div class="herochips"><span class="hchip">${esc(dayLabel(D))}</span><span class="hchip">${L("Week", "Semana")} ${D.week} · ${weekName(D.week)}</span><span class="hchip">${D.minutes} min</span></div>
@@ -1759,7 +1770,7 @@ function weekOpen(CD) {
 }
 function courseMap() {
   const cur = currentDay(), CD = dayDef(cur), at = resumeAt(cur);
-  const doneN = ALL.filter((d) => S.days[d.day]?.done).length, pct = Math.round((doneN / ALL.length) * 100);
+  const { n: doneN, pct } = courseDone();
   const status = (d) => {
     const st = S.days[d.day];
     if (st?.done) return `<span class="tag done">${I.check}${L("Done", "Feito")}</span>`;
