@@ -7,14 +7,11 @@
 // Two phones can both change things: the server keeps a revision number, and when a phone is out of
 // date it gets the newer copy back, merges it with its own (mergeProgress) and sends again.
 import { save, getClip, putClip, activate, SCOPED } from "./store.js";
-import { CODES_URL, isValidCode, formatCode } from "./access.js";
+import { isValidCode, formatCode } from "./access.js";
+import { serverURL, track, keepSource } from "./count.js";
+export { serverURL, track, keepSource };
 import { lang } from "./i18n.js";
 
-// Dev override for testing only: localStorage["sll.devserver"] = "http://localhost:8787"
-export function serverURL() {
-  let dev = ""; try { dev = localStorage.getItem("sll.devserver") || ""; } catch {}
-  return (dev || CODES_URL || "").replace(/\/+$/, "");
-}
 export const syncOn = () => !!serverURL();
 // Error reports: anonymous (message, place in the code, screen, phone type, app version), at most 5 per visit.
 let errSent = 0; const errSeen = new Set();
@@ -31,14 +28,6 @@ export function reportErrors(version) {
   const place = (stack) => { const m = String(stack || "").match(/\/(js\/[\w.-]+\.js):(\d+):(\d+)/); return m ? `${m[1]}:${m[2]}` : ""; };
   window.addEventListener("error", (e) => { if (e.message && !/^Script error/.test(e.message)) send(String(e.message), place(e.error?.stack) || `${(e.filename || "").replace(/^.*\//, "")}:${e.lineno || 0}`); });
   window.addEventListener("unhandledrejection", (e) => { const r = e.reason; const msg = r?.message || String(r || ""); if (msg && !/abort|network|fetch|load failed/i.test(msg)) send(msg, place(r?.stack)); });
-}
-// Launch numbers: anonymous counters (no ID, nothing personal). `once` events are counted once per phone.
-export function track(e, once = false) {
-  try {
-    if (!syncOn() || localStorage.getItem("sll.notrack")) return;
-    if (once) { const k = "sll.ev." + e; if (localStorage.getItem(k)) return; localStorage.setItem(k, "1"); }
-    fetch(serverURL() + "/ev", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ e }), keepalive: true }).catch(() => {});
-  } catch {}
 }
 export const CLIPS = ["baseline-free", "baseline-read"]; // the only recordings that are backed up
 export const validEmail = (e) => { const s = String(e || "").trim(); return s.length <= 254 && /^[^\s@]+@[^\s@]+\.[a-z0-9-]{2,}$/i.test(s); };
@@ -186,6 +175,7 @@ function apply(merged) {
 function adoptCode(code) {
   if (!code || !isValidCode(code) || codeValid(S.license)) return false;
   S.license = { code: formatCode(code), at: new Date().toISOString(), from: "account" };
+  track("code_ok", true); // a buyer whose account was unlocked by the sale never types the code
   return true;
 }
 const fingerprint = () => JSON.stringify(forUpload(S));
