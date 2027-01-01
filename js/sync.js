@@ -57,6 +57,7 @@ function mergeDay(a, b) {
   else if (n(b) > n(a) || (n(b) === n(a) && num(b.at) > num(a.at))) [main, other] = [b, a];
   const out = { ...other, ...main, done: !!(a.done || b.done), steps: mergeMap(a.steps, b.steps, newer) || {} };
   if (a.items || b.items) out.items = mergeMap(a.items, b.items, newer);
+  if (a.free || b.free) out.free = newer(a.free, b.free); // the optional take in their own words
   for (const k of ["xp", "talk"]) if (k in a || k in b) out[k] = Math.max(num(a[k]), num(b[k]));
   return out;
 }
@@ -97,7 +98,7 @@ export function mergeProgress(local, remote) {
     out.days = isObj(w.days) ? w.days : {}; out.baseline = isObj(w.baseline) ? w.baseline : {}; out.cards = Array.isArray(w.cards) ? w.cards : []; out.rating = isObj(w.rating) ? w.rating : {};
     for (const k of ["xp", "talkSeconds", "streak"]) out[k] = num(w[k]);
     out.lastDay = w.lastDay ?? null; out.sounds = Array.isArray(w.sounds) ? w.sounds : [];
-    for (const k of ["studio", "twTries", "linesLater"]) { if (k in w) out[k] = w[k]; else delete out[k]; }
+    for (const k of ["studio", "twTries", "linesLater", "talkDay", "pendingFree"]) { if (k in w) out[k] = w[k]; else delete out[k]; }
   }
   if (lr || rr) out.restartedAt = Math.max(lr, rr);
   if (isObj(local.rank) || isObj(remote.rank)) out.rank = newer(isObj(local.rank) ? local.rank : null, isObj(remote.rank) ? remote.rank : null); // the latest choice wins

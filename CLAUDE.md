@@ -149,6 +149,17 @@ done, the next speech not done yet as a bonus; nothing when all are done or the 
 "Your delivery" shows which words were not understood right under Clarity (owner, `notUnderstood`, `unheard` in `js/score.js`): the line
 with them marked (tap to hear) and what was heard instead. It uses the same matching as the percentage, so any score under 100% shows at least one word.
 
+## Speaking time and the free take
+
+Progress → Time: each day has its own goal (`dayGoal`, owner, v27.26; before, 7 minutes a day, which no lesson could reach): what its lesson offers when
+every step is done as asked, rounded down to half a minute, worked out from the content, so it follows lesson changes by itself. Optional extras are not in it.
+Everything recorded counts (`addTalk`: first to last word, pauses included; not Mouth Gym, Listen mode or the welcome sentence). Outside a lesson (tongue
+twisters, Leader Studio) it counts on the day the learner spoke in today (`S.talkDay`), or only in the total. Never add time when a lost take is
+recovered: it was counted when it was recorded.
+After a Hot Take that reads an example (13 days), the optional "In your own words" (`freeOption`, `openFreeTake`): the same situation from keywords, no text. Kept in
+`S.days[n].free` with the clip `d<day>free`, never in `steps`, and listed in Your recordings. Closing its sheet while recording keeps the take.
+Don't say the 15–20 minutes are "almost all speaking": the learner's own voice is about 1 to 6 minutes of a day.
+
 ## Practice points limit
 
 Leader Studio and tongue twisters can be repeated any time, but extra tries earn points only 3 times a day per item
