@@ -215,6 +215,12 @@ Tester mode "unlock all days" also opens everything.
 Each Hotmart buyer gets their own code by email from the code service in `server/` (Cloudflare Worker,
 setup in `server/README.md`); refunded codes are blocked via `CODES_URL/revoked`.
 
+## Where buyers come from
+
+Links we share end in `?from=<label>` (`launch/LINKS.md`; fixed list in `js/count.js`, anything else counts as "other"). The label stays on the phone
+(`sll.from`, first link wins, never in `S`, the backup or the account: owner's rule is anonymous) and main steps are also counted as `<step>_from_<label>` at `/ev`.
+The leads page shows the last 30 days. Lost when someone changes browser, or opens the app from the iPhone Home Screen (separate storage).
+
 ## Interface language
 
 The course is for anyone who uses English at work (not only Brazilians). Interface: Portuguese or English

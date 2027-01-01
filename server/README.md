@@ -80,7 +80,9 @@ the first time (kept in D1, table `settings`), and emails use the same Resend ke
 
 ## Launch numbers
 The app counts a few anonymous steps (first_open, welcome_done, welcome_skip_steps, dayN_start, dayN_done,
-unlock_view, buy_click, code_ok): daily totals only, no IDs. Testers' phones are not counted.
+unlock_view, buy_click, code_ok), and the course pages count page_visit and page_buy: daily totals only, no IDs.
+A link that ends in `?from=linkedin` also adds `<step>_from_linkedin` for the main steps (labels and steps: `js/count.js`; links to
+share: `launch/LINKS.md`). The leads page shows them under "Where people come from". The worker needs no change: it accepts any event name. Testers' phones are not counted.
 `curl -H "x-admin-key: $ADMIN_KEY" "https://…/admin/stats?days=30"` → totals and per-day rows.
 
 ## Error reports

@@ -699,5 +699,9 @@ fetch("https://sll-codes.luiz-machado.workers.dev/promo").then(function (r) { re
   document.querySelector(".price .bar").style.display = "none"; el.parentNode.style.display = "none";
 }).catch(function () {});
 </script>
+<script type="module">
+// Anonymous totals: visits, taps on Buy, and the label of our link (?from=linkedin). See js/count.js.
+import { countPage } from "/js/count.js"; countPage();
+</script>
 </body>
 </html>
