@@ -1,4 +1,4 @@
-import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, TONGUE_TWISTERS, TWISTER_SETS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
+import { WEEK1, BASELINE_PASSAGE, BOSS_PASSAGE, DAY2_READ, DAY3_READ, MOUTH_GYM, gymFor, gymOptionAt, TONGUE_TWISTERS, TWISTER_SETS, SOUND_PATTERNS, COGNATES, LEADER_LINES, buildSignatureParagraph } from "./content.js";
 import { load, save, reset, putClip, getClip, delClip, listClips, exportReport, deleteEverything } from "./store.js";
 import { speak, sayWord, spokenAt, seek as seekSpeech, prepare as prepareSpeech, stop as stopSpeech, onSpeechState, pause as pauseSpeech, resume as resumeSpeech, isPaused, isSpeaking, onSpeechProgress, setSpeed, spokenWords, englishVoices, setEngine, NATURAL_VOICES, PRERECORDED_VOICES, warmNatural, onNaturalProgress, prerecordedInfo, saveLessonAudioOffline } from "./tts.js";
 import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis, loadDenoiser, polishedURL, clipSeconds } from "./audio.js";
@@ -20,7 +20,7 @@ import { track, keepSource, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.24";
+export const APP_VERSION = "27.25";
 const S = load();
 // With customer mode off: people who used the test version keep the tester tools, new learners don't see them,
 // and five taps on the version line turn them on or off.
@@ -259,6 +259,7 @@ const I = {
   close: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg>',
   mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+  mouth: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 11.5C5 8.5 7 7 9 7c1.2 0 2 .8 3 .8S13.800 7 15 7c2 0 4 1.500 6.500 4.500C19 16 15.800 18 12 18s-7-2-9.500-6.500z"/><path d="M6 11.800c2 .7 4 1 6 1s4-.3 6-1"/></svg>',
   speaker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7"/></svg>',
   home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
   chart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
@@ -1349,6 +1350,7 @@ function home() {
   wireRecap();
   wireGoal();
   app.querySelector("[data-steps]").onclick = () => openSheet(L("Today's plan", "Plano de hoje"), `<ol class="steps">${stepNames.map((x, i) => `<li><span class="n">${i + 1}</span><span style="flex:1">${esc(x)}</span></li>`).join("")}</ol>
+    ${gymOptionAt(D) >= 0 && S.profile.mode !== "listen" ? `<p class="small">${L(`Optional: Mouth Gym · ${T(gymFor(n), "name")} · 2 min`, `Opcional: Mouth Gym · ${T(gymFor(n), "name")} · 2 min`)}</p>` : ""}
     <p class="small muted">${S.profile.mode === "listen" ? L("Listen mode turns these into a quiet audio episode.", "O modo Ouvir transforma estas etapas num episódio de áudio para ouvir em silêncio.") : L("About " + D.minutes + " minutes, most of it speaking out loud.", "Cerca de " + D.minutes + " minutos, quase todos falando em voz alta.")}</p>`);
   app.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { S.profile.mode = b.dataset.mode; persist(); home(); }));
 }
@@ -2025,7 +2027,7 @@ function sessionHeader(day, idx) {
       <div class="dots" style="grid-template-columns:repeat(${D.steps.length},1fr)">${D.steps.map((_, i) => `<span class="${i < idx ? "done" : i === idx ? "now" : ""}"></span>`).join("")}</div>
       <span class="small muted" style="white-space:nowrap">${idx + 1}/${D.steps.length}</span>
     </div>
-    <span class="label">${D.boss ? (D.final ? L("Final Boss", "Boss Final") : L(`Week ${D.week} Boss`, `Boss da Semana ${D.week}`)) : esc(dayLabel(D))} · ${esc(stepLabel(D.steps[idx]))}</span>`;
+    <span class="label">${D.boss ? (D.final ? L("Final Boss", "Boss Final") : L(`Week ${D.week} Boss`, `Boss da Semana ${D.week}`)) : esc(dayLabel(D))} · ${esc(stepLabel(D.steps[idx]))}</span>${idx === gymOptionAt(D) ? gymOption(day) : ""}`;
 }
 const next = (day, idx) => {
   stopSpeech();
@@ -2838,24 +2840,46 @@ function certificate() {
 }
 
 // ----- mouth gym -----
-function stepGym(day, idx, step) {
-  shell(`${sessionHeader(day, idx)}
-    <h2>${esc(T(step, "title") || "Mouth Gym")}</h2><p class="muted">${L("Out loud, with big movements. Tap each line to hear it.", "Em voz alta, com movimentos grandes. Toque em cada linha para ouvir.")}</p>
-    <div class="stack gymlist">${MOUTH_GYM.map((g, i) => `<button type="button" class="gymrow textcard" data-g="${i}">
+const gymRows = (moves) => `<div class="stack gymlist">${moves.map((g, i) => `<button type="button" class="gymrow textcard" data-g="${i}">
       <span class="gymhead"><span class="n">${i + 1}</span><b>${esc(T(g, "action"))}</b>${g.reps ? `<span class="gymbadge">${g.reps > 1 ? `${g.reps} × ${g.secs} s` : `${g.secs} s`}</span>` : ""}${I.speaker.replace("<svg", '<svg width="16" height="16"')}</span>
       <span class="gymsay" data-gsay>${esc(gymText(g.say))}</span>
-      <span class="gymturn" data-gturn hidden><span class="gymbar"><i></i></span><span class="gymlabel"></span></span></button>`).join("")}</div>
+      <span class="gymturn" data-gturn hidden><span class="gymbar"><i></i></span><span class="gymlabel"></span></span></button>`).join("")}</div>`;
+const gymIntro = () => L("Out loud, with big movements. Tap each line to hear it. Skip any move that hurts.", "Em voz alta, com movimentos grandes. Toque em cada linha para ouvir. Pule o que doer.");
+// Days without a Mouth Gym step: one quiet line that opens the day's routine in a sheet. Nothing is saved and no points change.
+const gymDone = new Set(); // days whose whole routine was played since the app opened
+const gymOption = (day) => `<button type="button" class="gymopt${gymDone.has(day) ? " done" : ""}" data-gymopt="${day}"><span class="gi">${gymDone.has(day) ? I.check : I.mouth}</span>
+    <span class="gt"><b>Mouth Gym</b><span>${esc(T(gymFor(day), "name"))}</span></span><span class="gm">${L("Optional · 2 min", "Opcional · 2 min")} ›</span></button>`;
+document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-gymopt]"); if (b) openGym(+b.dataset.gymopt); });
+function openGym(day) {
+  if (app.querySelector(".recdot")) return toast(L("Finish your recording first", "Termine sua gravação primeiro")); // the voice would end up in the learner's take
+  const G = gymFor(day);
+  const close = openSheet("Mouth Gym", `<p class="muted"><b>${esc(T(G, "name"))}.</b> ${gymIntro()}</p><button class="btn primary block" data-all>${L("Play the whole routine", "Tocar a rotina toda")}</button>${gymRows(G.moves)}`,
+    (sh) => wireGym(sh, G.moves, () => { gymDone.add(day); const b = app.querySelector(`[data-gymopt="${day}"]`); if (b) b.outerHTML = gymOption(day); }));
+  window.addEventListener("hashchange", close, { once: true }); // the phone's Back button leaves the screen: the routine stops too
+}
+function stepGym(day, idx, step) {
+  const G = gymFor(day);
+  shell(`${sessionHeader(day, idx)}
+    <h2>${esc(T(step, "title") || "Mouth Gym")}</h2><p class="muted"><b>${esc(T(G, "name"))}.</b> ${gymIntro()}</p>
+    ${gymRows(G.moves)}
     <button class="btn ghost" data-all>${L("Play the whole routine", "Tocar a rotina toda")}</button>
     ${step.twisters ? `<button class="btn ghost" data-tw>${L("Tongue twisters · 3 speeds", "Trava-línguas · 3 velocidades")}</button>` : ""}
     ${continueBtn()}`, { session: true });
+  wireGym(app, G.moves);
+  if (step.twisters) app.querySelector("[data-tw]").onclick = () => openSheet(L("Tongue twisters", "Trava-línguas"), `<p class="small muted">${L("Slow and huge, then medium, then natural.", "Devagar e bem grande, depois médio, depois natural.")}</p><div data-pages>${repeatItems(TONGUE_TWISTERS, "t")}</div>`, (sh, close) => { sh.classList.toggle("review", !!app.querySelector("main.review")); sheetPager(sh, close); wireRepeatIn(sh, TONGUE_TWISTERS, "t"); });
+}
+
+// Shared by the Mouth Gym step and the optional sheet. Leaving the screen or closing the sheet stops the routine.
+function wireGym(root, moves, onAll) {
   // each line: the voice reads it (words light up), then "Your turn" counts down the exercise time on screen
   let run = 0;
-  const wait = (ms, id) => new Promise((res) => setTimeout(() => res(id === run), ms));
+  const box = root.querySelector(".gymlist");
+  const wait = (ms, id) => new Promise((res) => setTimeout(() => res(id === run && box.isConnected), ms));
   async function doLine(i, id) {
-    const g = MOUTH_GYM[i], row = app.querySelector(`[data-g="${i}"]`); if (!row?.isConnected) return false;
+    const g = moves[i], row = root.querySelector(`[data-g="${i}"]`); if (!row?.isConnected) return false;
     row.classList.add("on");
     await speakHL(row.querySelector("[data-gsay]"), g.say, { voiceName: S.profile.voice });
-    if (id !== run) { row.classList.remove("on"); return false; }
+    if (id !== run || !box.isConnected) { row.classList.remove("on"); return false; }
     const turn = row.querySelector("[data-gturn]"), bar = turn.querySelector("i"), label = turn.querySelector(".gymlabel");
     for (let r = 1; r <= (g.reps || 0); r++) {
       turn.hidden = false; bar.style.transition = "none"; bar.style.width = "0%"; void bar.offsetWidth;
@@ -2868,9 +2892,8 @@ function stepGym(day, idx, step) {
     row.classList.add("done"); // every exercise turns green when it's done, with or without a timed turn
     return true;
   }
-  app.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => { const id = ++run; stopSpeech(); doLine(+b.dataset.g, id); }));
-  app.querySelector("[data-all]").onclick = async () => { const id = ++run; stopSpeech(); for (let i = 0; i < MOUTH_GYM.length; i++) { if (!(await doLine(i, id))) return; await wait(500, id); } };
-  if (step.twisters) app.querySelector("[data-tw]").onclick = () => openSheet(L("Tongue twisters", "Trava-línguas"), `<p class="small muted">${L("Slow and huge, then medium, then natural.", "Devagar e bem grande, depois médio, depois natural.")}</p><div data-pages>${repeatItems(TONGUE_TWISTERS, "t")}</div>`, (sh, close) => { sh.classList.toggle("review", !!app.querySelector("main.review")); sheetPager(sh, close); wireRepeatIn(sh, TONGUE_TWISTERS, "t"); });
+  root.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => { const id = ++run; stopSpeech(); doLine(+b.dataset.g, id); }));
+  root.querySelector("[data-all]").onclick = async () => { const id = ++run; stopSpeech(); for (let i = 0; i < moves.length; i++) { root.querySelector(`[data-g="${i}"]`)?.scrollIntoView({ block: "center" }); if (!(await doLine(i, id))) return; await wait(500, id); } onAll?.(); };
 }
 
 // ----- repeat items (listen → say → scored) -----

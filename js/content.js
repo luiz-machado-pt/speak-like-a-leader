@@ -25,6 +25,36 @@ export const MOUTH_GYM = [
   { say: "Now normal size, all together. Mah, meh, mee, moh, moo.", action: "Same again: normal size", action_pt: "De novo: tamanho normal", reps: 1, secs: 5 }
 ];
 
+// Two more routines, so the warm-up isn't the same every day (owner). Real words in the repeat lines: the voice reads them right.
+const GYM_VOICE = [
+  { say: "Let's warm up your breath and your voice. Stand tall and drop your shoulders.", action: "Get ready", action_pt: "Prepare-se", reps: 0, secs: 0 },
+  { say: "Breathe in through your nose, then breathe out slowly on a long S. Three times, eight seconds each.", action: "Long S", action_pt: "S longo", reps: 3, secs: 8 },
+  { say: "Hum with your lips closed, and feel the buzz on your lips. Three times, five seconds each.", action: "Hum", action_pt: "Som de “mmm”", reps: 3, secs: 5 },
+  { say: "Now a soft siren. Slide your voice up, then down. Three times, five seconds each.", action: "Siren", action_pt: "Sirene", reps: 3, secs: 5 },
+  { say: "Round lips, then open. Repeat after me. [w:600] Way. [w:1400] We. [w:1400] Why. [w:1400] Woe. [w:1400] Woo. [w:1400]", action: "Way, we, why, woe, woo: big", action_pt: "Way, we, why, woe, woo: grande", reps: 0, secs: 0 },
+  { say: "Now normal size, all together. Way, we, why, woe, woo.", action: "Same again: normal size", action_pt: "De novo: tamanho normal", reps: 1, secs: 5 }
+];
+const GYM_FACE = [
+  { say: "Let's loosen your face, your lips and your tongue. Relax your jaw.", action: "Get ready", action_pt: "Prepare-se", reps: 0, secs: 0 },
+  { say: "Chew a big piece of gum that isn't there. Lips closed, slow and wide.", action: "Big chew", action_pt: "Mastigar grande", reps: 1, secs: 15 },
+  { say: "Smile wide, then push your lips forward, like a kiss. Ten times.", action: "Smile and kiss", action_pt: "Sorriso e beijo", reps: 1, secs: 15 },
+  { say: "Stretch your tongue out: up to your nose, then down to your chin. Five times each.", action: "Tongue stretch", action_pt: "Alongar a língua", reps: 1, secs: 15 },
+  { say: "Quick and crisp. Repeat after me. [w:600] Paper. [w:1400] Better. [w:1400] Ticket. [w:1400] Coffee. [w:1400] Buttercup. [w:1600]", action: "Crisp words", action_pt: "Palavras bem marcadas", reps: 0, secs: 0 },
+  { say: "Now a little faster, again and again. Buttercup, buttercup, buttercup.", action: "Buttercup, faster", action_pt: "Buttercup, mais rápido", reps: 1, secs: 5 }
+];
+export const MOUTH_GYMS = [
+  { id: "mouth", name: "Wake up your mouth", name_pt: "Acorde a boca", moves: MOUTH_GYM },
+  { id: "voice", name: "Breath and voice", name_pt: "Respiração e voz", moves: GYM_VOICE },
+  { id: "face", name: "Face and lips", name_pt: "Rosto e lábios", moves: GYM_FACE }
+];
+// The routines take turns, one per day (internal day number): Day 2, the first day with Mouth Gym as a step, has the original.
+export const gymFor = (day) => MOUTH_GYMS[(day + 1) % MOUTH_GYMS.length];
+// Days without a Mouth Gym step offer it as an option (never a step: saved takes are found by their step number). It comes after
+// every take said without preparation (First Takes, the Day 1 starting line and the Final Boss rounds compared with it), so the
+// comparisons stay fair. → step number, or -1
+const unprepared = (s) => !!s.baseline || /cold$|^final-(free|read)$/.test(s.role || "");
+export const gymOptionAt = (D) => (D.steps.some((s) => s.type === "gym") ? -1 : D.steps.map(unprepared).lastIndexOf(true) + 1);
+
 export const TONGUE_TWISTERS = [
   "Red lorry, yellow lorry.",
   "Unique New York, you know you need unique New York.",
