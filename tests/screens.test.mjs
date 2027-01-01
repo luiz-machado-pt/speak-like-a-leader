@@ -37,6 +37,20 @@ export const tests = {
   "screens open in English": oneLang("en"),
   "screens open in Portuguese": oneLang("pt"),
 
+  "Today shows how much of the course is done, the same number as the Course tab": async ({ newPhone }) => {
+    const p = await newPhone(), line = p.page.locator(".cline");
+    const seen = async (days, lang = "en") => { await p.start({ profile: profile({ lang }), days }); await p.open("#/"); return { text: (await line.innerText()).replace(/\s+/g, " "), weeks: await line.locator("u").evaluateAll((u) => u.map((x) => x.style.width).join(" ")) }; };
+    const is = async (days, text, weeks, lang) => { const got = await seen(days, lang); same(got.text, text, "the line"); same(got.weeks, weeks, "the bar"); };
+    await is({}, "0% 24 days to go", "0% 0% 0% 0%");
+    await is({ ...doneDays(23) }, "96% falta 1 dia", "100% 100% 100% 83%", "pt");
+    await is(doneDays(24), "100% Course complete", "100% 100% 100% 100%");
+    await is({ 1: { done: true, steps: {} }, 2: { steps: {} }, 20: { done: true, steps: {} } }, "8% 22 days to go", "17% 0% 0% 17%"); // out of order; a started day isn't done
+    await is(doneDays(13), "54% 11 days to go", "100% 100% 17% 0%"); // both Boss days count
+    await line.click();
+    await p.page.locator(".mapsum").waitFor();
+    check((await p.page.locator(".mapsum").innerText()).includes("13 of 24 days · 54%"), "the Course tab shows another number");
+  },
+
   "a finished day is review only": async ({ newPhone }) => {
     const p = await newPhone();
     await p.start({ profile: profile(), days: { ...doneDays(7), 8: { done: true, steps: { 0: take("cold", 8, 0, 2), 3: take("hot", 8, 3, 3) } } } });
