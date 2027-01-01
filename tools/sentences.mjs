@@ -7,6 +7,7 @@ import { INDUSTRIES } from "../js/industries.js";
 import { SPEECHES, TECHNIQUES } from "../js/studio.js";
 import { splitForSpeech, exampleDefault } from "../js/speechkey.js";
 import { EXAMPLE_FILLS, localExample } from "../js/examples.js";
+import { TR_ALL, TR_TEXTS, TR_LINES, TR_HELLO } from "../js/traveler.js";
 
 const raw = new Set();
 const add = (t) => { if (t && typeof t === "string") raw.add(t); };
@@ -54,6 +55,29 @@ for (const D of [...WEEK1, ...WEEKS234]) {
     (st.lines || []).forEach((l) => { add(l.text); add(`${l.who}: ${l.text}`); });
   }
 }
+const beforeTraveler = new Set(raw); // to tell Traveler-only texts apart (leaderSentences)
+// Speak Like a Traveler (studio voice): texts, lines, prompts, every pack's examples, cards, ladders, role-play answers
+Object.values(TR_TEXTS).forEach((v) => add(slashes(v)));
+Object.values(TR_LINES).forEach(add); add(TR_HELLO); add("A traveler would say:");
+const each = (x, f) => (typeof x === "string" ? f(x) : x && Object.values(x).forEach(f));
+for (const D of TR_ALL) {
+  const P = D.prompt || {};
+  add(P.text); (P.suggestions || []).forEach(add);
+  for (const list of Object.values(P.byPack || {})) list.forEach(add);
+  for (const st of D.steps) {
+    (st.cards || []).forEach(add);
+    (st.repeat || []).forEach((r) => add(typeof r === "string" ? r : r.text));
+    for (const it of st.items || []) { add(it.text); if (it.cue) { add(it.cue); add(`Instead of: ${it.cue}`); } }
+    for (const t of st.turns || []) each(t.answer, add);
+  }
+}
+const travelerOnly = new Set([...raw].filter((t) => !beforeTraveler.has(t)));
+// the other person in Traveler's role-plays: recorded in the role-play voice only (el_sarah)
+export function roleSentences() {
+  const out = new Set();
+  for (const D of TR_ALL) for (const st of D.steps) for (const t of st.turns || []) for (const it of splitForSpeech(t.ask)) if (it.text) out.add(it.text);
+  return [...out].sort();
+}
 // Leader Studio: the passages (with their pause marks) and the technique examples
 for (const sp of SPEECHES) add(sp.passage); // "//" and "/" become pauses in splitForSpeech
 for (const t of TECHNIQUES) { add(t.flat); add(t.styled); }
@@ -74,6 +98,14 @@ try { JSON.parse(fs.readFileSync(new URL("./episode-sentences.json", import.meta
 export function allSentences() {
   const out = new Set();
   for (const t of raw) if (!t.includes("{{")) for (const it of splitForSpeech(t)) if (it.text) out.add(it.text);
+  return [...out].sort();
+}
+
+// Speak Like a Leader only (no Traveler texts): what Leader's own extra voices record (el_matilda), since
+// Traveler is recorded last, once its content is final.
+export function leaderSentences() {
+  const out = new Set();
+  for (const t of raw) if (!t.includes("{{") && !travelerOnly.has(t)) for (const it of splitForSpeech(t)) if (it.text) out.add(it.text);
   return [...out].sort();
 }
 

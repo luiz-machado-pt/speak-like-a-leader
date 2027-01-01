@@ -9,7 +9,9 @@ import { readMetrics, freeMetrics, heardWord, align, unheard, lineCheck, slips, 
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { localExample } from "./examples.js";
 import { makeZip } from "./zip.js";
-import { INDUSTRIES, INDUSTRY_ORDER } from "./industries.js";
+import { INDUSTRIES as LEADER_INDUSTRIES, INDUSTRY_ORDER as LEADER_ORDER } from "./industries.js";
+import { COURSE, isTraveler as TRV, COURSES, COURSE_NAMES, switchCourse } from "./course.js";
+import { TR_ALL, TR_TEXTS, TR_LINES, TR_PACKS, TR_PACK_ORDER, TR_WEEK_NAMES, TR_WEEK_NAMES_PT, TR_RANKS, TR_HELLO, ROLE_VOICE } from "./traveler.js";
 import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, CHECKOUT_URL_PROMO, CHECKOUT_URL_EUR, CHECKOUT_URL_PROMO_EUR, PRICE_EUR, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
@@ -208,7 +210,14 @@ const app = document.getElementById("app");
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const persist = () => { syncChanged(); save(S); }; // saved on the phone at once; the online backup follows a few seconds later (sync.js)
 WEEK1.forEach((d) => { d.week = 1; d.label = d.boss ? "Boss" : "Day " + d.day; });
-const ALL = [...WEEK1, ...WEEKS234];
+const ALL = TRV ? TR_ALL : [...WEEK1, ...WEEKS234];
+if (TRV) TR_ALL.forEach((d) => { d.week ||= Math.ceil(d.day / 6); d.label = "Day " + d.day; }); // the title says "Checkpoint: …"
+// Speak Like a Traveler: trip packs in place of industries, kept in profile.trip (the Leader industry stays as it was)
+const INDUSTRIES = TRV ? Object.fromEntries(Object.entries(TR_PACKS).map(([k, v]) => [k, { texts: {}, decks: {}, ...v }])) : LEADER_INDUSTRIES;
+const INDUSTRY_ORDER = TRV ? TR_PACK_ORDER : LEADER_ORDER;
+const IND = TRV ? "trip" : "industry", IND_DEFAULT = TRV ? "vacation" : "general";
+// recordings of the second course are kept under their own names (d1s0 is Leader's Day 1)
+const CP = TRV ? "traveler-" : "";
 // Recording examples follow the learner's industry: the same sentences with that industry's words
 // (js/examples.js). Read through a getter, so screens, the voice, keywords and Listen mode all agree.
 for (const D of ALL) {
@@ -216,8 +225,9 @@ for (const D of ALL) {
   const base = P.examples, cache = {};
   Object.defineProperty(P, "examples", { configurable: true, get() { const ind = S?.profile?.industry || "general"; return (cache[ind] ||= base.map((t, i) => localExample(t, ind, D.day, i))); } });
 }
-const WEEK_NAMES = { 1: "Clear Pronunciation", 2: "The Music", 3: "Leader Language", 4: "Command the Room" };
-const WEEK_NAMES_PT = { 1: "Pronúncia clara", 2: "A música", 3: "Linguagem de líder", 4: "Domine a sala" };
+for (const D of TRV ? ALL : []) { const P = D.prompt; if (P?.byPack) Object.defineProperty(P, "examples", { configurable: true, get() { return P.byPack[S?.profile?.trip] || P.byPack.vacation; } }); }
+const WEEK_NAMES = TRV ? TR_WEEK_NAMES : { 1: "Clear Pronunciation", 2: "The Music", 3: "Leader Language", 4: "Command the Room" };
+const WEEK_NAMES_PT = TRV ? TR_WEEK_NAMES_PT : { 1: "Pronúncia clara", 2: "A música", 3: "Linguagem de líder", 4: "Domine a sala" };
 const weekName = (w) => L(WEEK_NAMES[w], WEEK_NAMES_PT[w]);
 // What the learner sees ("Day 1" / "Dia 1"). `d.label` itself stays English: Listen mode speaks it.
 const num = (x) => (x == null ? "–" : isPT() ? String(x).replace(".", ",") : String(x)); // 4.2 → 4,2 in Portuguese
@@ -235,11 +245,12 @@ function dayWithTitle(d) {
 const dayLabel = (d) => (!d ? "" : isPT() ? String(d.label).replace(/^Day /, "Dia ") : d.label);
 // Industry names in the interface (industries.js keeps the English names)
 const INDUSTRY_PT = { general: "Negócios em geral", tech: "Tecnologia / TI", sales: "Vendas e sucesso do cliente", finance: "Finanças", hr: "RH / Pessoas", marketing: "Marketing", ops: "Operações e logística", health: "Saúde", food: "Alimentação e hospitalidade" };
-const indName = (k) => L(INDUSTRIES[k]?.name, INDUSTRY_PT[k]);
-const RANKS = ["Contributor", "Voice", "Presence", "Leader"];
+const indName = (k) => L(INDUSTRIES[k]?.name, TRV ? INDUSTRIES[k]?.name_pt : INDUSTRY_PT[k]);
+const RANKS = TRV ? TR_RANKS : ["Contributor", "Voice", "Presence", "Leader"];
 const dayDef = (n) => ALL.find((d) => d.day === n);
-const lineFor = (n) => LEADER_LINES[n] || LINES2[n] || "Here's what matters.";
-const rankNow = () => RANKS[[6, 12, 18, 24].filter((b) => S.days[b]?.done).length] || "Leader";
+const lineFor = (n) => (TRV ? TR_LINES[n] || "Sorry, could you say that again?" : LEADER_LINES[n] || LINES2[n] || "Here's what matters.");
+const rankNow = () => { const n = [6, 12, 18, 24].filter((b) => S.days[b]?.done).length;
+  return (TRV ? RANKS[Math.max(0, n - 1)] : RANKS[n]) || RANKS[RANKS.length - 1]; }; // Traveler (course plan): Tourist until Checkpoint 2, Traveler only after the Final Checkpoint
 
 const I = {
   lock: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>',
@@ -264,7 +275,7 @@ const I = {
 };
 
 // ---------- helpers ----------
-function toast(msg, ms = 2400) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+function toast(msg, ms = 2400) { msg = tv(msg); const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
 // Diagnostics log (Settings → Testing → Diagnostics, and in the test report): what happened to recordings, scoring and sync,
 // so problems on a learner's phone can be traced instead of guessed. The last 150 lines, on the phone only.
 const DIAG = "sll.diag";
@@ -273,7 +284,7 @@ window.addEventListener("error", (e) => diag(`error: ${e.message} @ ${String(e.f
 window.addEventListener("unhandledrejection", (e) => diag(`rejection: ${String(e.reason?.message || e.reason).slice(0, 160)}`));
 function dayState(n) { const d = (S.days[n] ||= { done: false, steps: {} }); d.steps ||= {}; return d; }
 // Industry pack chosen by the learner (texts, meetings, Director questions).
-const pack = () => INDUSTRIES[S.profile.industry] || INDUSTRIES.general;
+const pack = () => INDUSTRIES[S.profile[IND]] || INDUSTRIES[IND_DEFAULT];
 // Once the learner has anything to lose (points, time, lessons, Leader Studio, practice), changing the industry asks
 // first and restarts the course from zero:
 // before and after recordings (First Take / Hot Take, Day 1 / Boss) must use the same texts to be compared.
@@ -283,13 +294,13 @@ const deck = (name) => pack().decks?.[name] || DECKS[name] || [];
 const linesOf = (st) => (st.meeting && pack().meeting ? pack().meeting : st.lines);
 function scriptFor(key) {
   if (key === "SIGNATURE") return buildSignatureParagraph(S.sounds);
-  const defaults = { BASELINE: BASELINE_PASSAGE, BOSS: BOSS_PASSAGE, DAY2: DAY2_READ, DAY3: DAY3_READ, ...TEXTS };
+  const defaults = { BASELINE: BASELINE_PASSAGE, BOSS: BOSS_PASSAGE, DAY2: DAY2_READ, DAY3: DAY3_READ, ...TEXTS, ...TR_TEXTS };
   // The Day 1 text is locked once recorded, so Day 5 and the Final Boss compare like with like.
-  const raw = key === "BASELINE" && S.baseline.read ? S.baseline.read.script || BASELINE_PASSAGE : pack().texts[key] || defaults[key] || "";
+  const raw = /BASELINE$/.test(key) && S.baseline.read ? S.baseline.read.script || defaults[key] : pack().texts[key] || defaults[key] || "";
   return raw.replace(/\s*\/\/?\s*/g, (m) => (m.includes("//") ? " // " : " / "));
 }
 const tok = (str) => (str || "").replace(/\{\{(\w+)\}\}/g, (_, k) => scriptFor(k));
-function currentDay() { for (const d of ALL) if (!S.days[d.day]?.done) return d.day; return 24; }
+function currentDay() { for (const d of ALL) if (!S.days[d.day]?.done) return d.day; return ALL[ALL.length - 1].day; }
 // A day opens after the one before it. A day already started, listened to or finished stays open: testers could do days in any order.
 function unlocked(n) { const d = S.days[n]; return S.profile.unlockAll || n === 1 || S.days[n - 1]?.done || d?.done || d?.listened || d?.at > 0 || Object.keys(d?.steps || {}).length > 0; }
 // Paid course: Days 1–3 are free; Day 4 onward needs an access code (js/access.js).
@@ -1011,6 +1022,18 @@ function infoPage(kind) {
 
 // ---------- layout ----------
 let verTaps = 0, verTapAt = 0;
+// Speak Like a Traveler shares the app's screens: its words differ (Checkpoint for Boss, Traveler Line,
+// trip for industry). Only the interface changes here; lesson texts are the course's own.
+const TERMS = [
+  [/ and all of Leader Studio/g, ""], [/ e todo o Leader Studio/g, ""], [/Speak Like a Leader/g, "Speak Like a Traveler"],
+  [/Leader Line/g, "Traveler Line"], [/A leader says:/g, "A traveler says:"], [/Um líder diz:/g, "Um viajante diz:"],
+  [/Boss Final/g, "Checkpoint Final"], [/Boss Challenge/g, "Checkpoint"], [/\bBoss\b/g, "Checkpoint"],
+  [/reading texts, examples, meetings and Director questions/g, "examples and role-play answers"],
+  [/os textos de leitura, os exemplos, as reuniões e as perguntas do Diretor/g, "os exemplos e as respostas das conversas"],
+  [/\bIndustry\b/g, "Trip"], [/\bindustry\b/g, "trip"], [/\bSua área\b/g, "Sua viagem"], [/\bsua área\b/g, "sua viagem"], [/Nova área/g, "Nova viagem"], [/^Área$/g, "Viagem"],
+];
+// visible text only: tags and their attributes (data-industry, classes) stay as they are
+const tv = (html) => (TRV ? String(html).split(/(<[^>]*>)/).map((part) => (part.startsWith("<") ? part : TERMS.reduce((h, [re, to]) => h.replace(re, to), part))).join("") : html);
 // A learner's own recording (players, tries, playClip) stops when its screen or sheet goes away
 function stopRecordings() {
   try { window.__sllPlaying?.pause(); } catch {}
@@ -1018,6 +1041,7 @@ function stopRecordings() {
 }
 function shell(inner, { tab = "", session = false } = {}) {
   document.documentElement.classList.remove("kb"); // a new screen: the field that had the keyboard is gone
+  inner = tv(inner);
   stopRecordings();
   app.innerHTML = `<main class="${session ? "insession" : ""}">${inner}</main>
     ${S.profile.tester ? `<button class="notebtn" data-fb aria-label="${L("Note an improvement", "Anotar uma melhoria")}" title="${L("Note an improvement", "Anotar uma melhoria")}">${I.note}</button>` : ""}
@@ -1025,7 +1049,7 @@ function shell(inner, { tab = "", session = false } = {}) {
       <a href="#/" class="${tab === "home" ? "on" : ""}">${I.home}${L("Today", "Hoje")}</a>
       <a href="#/course" class="${tab === "calendar" ? "on" : ""}">${I.map}${L("Course", "Curso")}</a>
       <a href="#/progress" class="${tab === "progress" ? "on" : ""}">${I.chart}${L("Progress", "Progresso")}</a>
-      <a href="#/settings" class="${tab === "settings" ? "on" : ""}">${I.gear}${L("Settings", "Ajustes")}</a></div><div class="brandline" aria-label="Speak Like a Leader, ${L("version", "versão")} ${APP_VERSION}">Speak Like a Leader <span aria-hidden="true">·</span> v${APP_VERSION}</div></nav>`;
+      <a href="#/settings" class="${tab === "settings" ? "on" : ""}">${I.gear}${L("Settings", "Ajustes")}</a></div><div class="brandline" aria-label="${COURSE_NAMES[COURSE]}, ${L("version", "versão")} ${APP_VERSION}">${COURSE_NAMES[COURSE]} <span aria-hidden="true">·</span> v${APP_VERSION}</div></nav>`;
   if (app.querySelector("[data-fb]")) app.querySelector("[data-fb]").onclick = openFeedback;
   // five quick taps on the version line turn the tester tools on or off
   const bl = app.querySelector(".brandline");
@@ -1078,6 +1102,7 @@ async function downloadRecordings(btn) {
 // Bottom sheet for details, so screens stay short.
 function openSheet(title, html, onMount) {
   stopRecordings(); stopSpeech(); // a new sheet: whatever was playing behind it stops (it has its own players)
+  title = tv(title); html = tv(html);
   const w = document.createElement("div");
   w.className = "sheet-wrap";
   w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div>
@@ -1203,7 +1228,7 @@ function openFeedback() {
 const homeImg = (n) => new URL(`img/home/${n}.jpg`, location.href).href;
 // The Today photo follows the learner's industry: [file in img/home, focus point]
 const HERO_PHOTOS = { food: ["kitchen", "52% 0%"], tech: ["tech-meeting", "74% 30%", "bright"], sales: ["sales", "50% 40%"], marketing: ["marketing-board", "40% 30%"], finance: ["finance-charts", "52% 30%", "bright"], hr: ["hr", "52% 30%"], ops: ["ops", "50% 30%", "bright"], health: ["health-doctor", "46% 30%"] };
-const heroPhoto = () => HERO_PHOTOS[S.profile.industry] || ["business", "58% 30%"];
+const heroPhoto = () => (TRV ? pack().photo || ["tr-vacation", "50% 40%"] : HERO_PHOTOS[S.profile[IND]] || ["business", "58% 30%"]);
 // ---------- Monday recap: last week's points, minutes and ranking place, once at the start of a new week ----------
 // The week starts on Monday (like the ranking). At the first open of a week, last week's totals are kept in S.recap.
 function mondayOf(d = new Date()) { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x.toISOString().slice(0, 10); }
@@ -1274,6 +1299,7 @@ function home() {
   if (!S.profile.onboarded) return onboarding();
   weekTick();
   dropGoalBonus();
+  if (TRV && !S.profile.trip) return tripPicker();
   document.documentElement.dataset.home = "photo"; // white page, photo Today card and posters
   const n = currentDay(), D = dayDef(n);
   const stepNames = D.steps.map(stepLabel);
@@ -1311,8 +1337,8 @@ function home() {
     <div class="posters">
       <a class="poster ptw" href="#/twisters"><div class="pcover" style="--pimg:url(${homeImg("twisters")})"><span>TH</span><span>S</span><span>-ED</span></div>
         <b>${L("Tongue twisters", "Trava-línguas")}</b><span class="small muted">${hasAccess() ? L(`${TWISTER_TOTAL} twisters · 2 min`, `${TWISTER_TOTAL} frases · 2 min`) : L(`${TWISTER_FREE} free · 2 min`, `${TWISTER_FREE} grátis · 2 min`)}</span></a>
-      <a class="poster pst" href="#/studio"><div class="pcover" style="--pimg:url(${homeImg("stage")})"><i>“</i><small>${SPEECHES.slice(0, 4).map((x) => esc(x.speaker.split(" ").slice(-1)[0])).join(" · ")}</small></div>
-        <b>Leader Studio</b><span class="small muted">${studioDone() ? L(`${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done`, `${studioDone()} de ${SPEECHES.length + TECHNIQUES.length} feitos`) : L(`${SPEECHES.length} speeches · 3 min`, `${SPEECHES.length} discursos · 3 min`)}</span></a>
+      ${TRV ? "" : `<a class="poster pst" href="#/studio"><div class="pcover" style="--pimg:url(${homeImg("stage")})"><i>“</i><small>${SPEECHES.slice(0, 4).map((x) => esc(x.speaker.split(" ").slice(-1)[0])).join(" · ")}</small></div>
+        <b>Leader Studio</b><span class="small muted">${studioDone() ? L(`${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done`, `${studioDone()} de ${SPEECHES.length + TECHNIQUES.length} feitos`) : L(`${SPEECHES.length} speeches · 3 min`, `${SPEECHES.length} discursos · 3 min`)}</span></a>`}
     </div>`, { tab: "home" });
   app.querySelector("[data-ptsinfo]").onclick = pointsInfo;
   wireRemNote(app);
@@ -1481,7 +1507,7 @@ const trendMark = (t) => (t === "up" ? " ✓" : t === "down" ? " ✗" : " =");
 // One Leader Studio speech a week (owner): Week N suggests speech N; once it's done, the next one not done yet, as a bonus.
 // Shown at the end of every day, so the learner always knows which speech belongs to this week.
 function weekSpeechCard(week) {
-  if (!week) return "";
+  if (!week || TRV) return ""; // Traveler has no Leader Studio
   const st = studioState(), own = SPEECHES[week - 1];
   const sp = own && !st[own.id]?.done ? own : SPEECHES.find((x) => !st[x.id]?.done);
   if (!sp) return "";
@@ -1848,31 +1874,31 @@ function calendar(view) {
 const modelMB = () => (S.profile.model === "tiny" ? 40 : 80);
 function stepLabel(s) {
   const title = T(s, "title");
-  return ({ record: s.role === "cold" ? L("First Take", "Primeira tentativa (sem ensaio)") : s.role === "hot" ? L("Hot Take", "Improviso") : title?.split(/[—:]/)[0].trim() || L("Record", "Gravar"), gym: title || "Mouth Gym", learn: L("Listen & Learn", "Ouça e aprenda"), repeat: L("Speak Drills", "Treino de fala"), line: "Leader Line", rate: L("Rate yourself", "Avalie-se"), pick: L("Choose your sounds", "Escolha seus sons"), sounds: L("Sound practice", "Prática de sons"), duel: L("Machine Duel", "Duelo com a máquina"), stress: L("Stress drills", "Treino de sílaba tônica"), boss: L("Your stars", "Suas estrelas"), drill: title || L("Speak Drills", "Treino de fala"), listen: title || L("Listen", "Ouvir"), summary: title || L("Your stars", "Suas estrelas"), final: L("Your Leader Score", "Seu Leader Score") })[s.type] || s.type;
+  return ({ record: s.role === "cold" ? L("First Take", "Primeira tentativa (sem ensaio)") : s.role === "hot" ? L("Hot Take", "Improviso") : title?.split(/[—:]/)[0].trim() || L("Record", "Gravar"), gym: title || "Mouth Gym", learn: L("Listen & Learn", "Ouça e aprenda"), repeat: L("Speak Drills", "Treino de fala"), roleplay: L("Role-play", "Conversa"), checkpoint: L("Result", "Resultado"), line: "Leader Line", rate: L("Rate yourself", "Avalie-se"), pick: L("Choose your sounds", "Escolha seus sons"), sounds: L("Sound practice", "Prática de sons"), duel: L("Machine Duel", "Duelo com a máquina"), stress: L("Stress drills", "Treino de sílaba tônica"), boss: L("Your stars", "Suas estrelas"), drill: title || L("Speak Drills", "Treino de fala"), listen: title || L("Listen", "Ouvir"), summary: title || L("Your stars", "Suas estrelas"), final: TRV ? L("Your Traveler Score", "Seu Traveler Score") : L("Your Leader Score", "Seu Leader Score") })[s.type] || s.type;
 }
 
 function onboarding() {
   shell(`
     <div class="langsw" role="group" aria-label="Idioma / Language"><button type="button" data-lang="pt" aria-pressed="${isPT()}" lang="pt-BR">PT</button><button type="button" data-lang="en" aria-pressed="${!isPT()}" lang="en">EN</button></div>
-    <div class="stack" style="gap:8px;padding-top:24px"><span class="label" style="color:var(--accent)">Speak Like a Leader</span>
-      <h1>${L("Sound clear. Be seen as a leader.", "Fale com clareza. Seja visto como líder.")}</h1>
+    <div class="stack" style="gap:8px;padding-top:24px"><span class="label" style="color:var(--accent)">${COURSE_NAMES[COURSE]}</span>
+      <h1>${TRV ? L("Travel without freezing in English.", "Viaje sem travar no inglês.") : L("Sound clear. Be seen as a leader.", "Fale com clareza. Seja visto como líder.")}</h1>
       <p class="muted">${L("15–20 minutes a day of speaking out loud. You record, you listen, you compare.", "15–20 minutos por dia falando inglês em voz alta. Você grava, ouve e compara.")}</p></div>
     <div class="card welcomepitch"><ul class="paylist">
       <li>${L("<b>3 days free</b>, no credit card needed", "<b>3 dias grátis</b>, sem cartão de crédito")}</li>
       <li>${L("Each day: hear the example, record your version, get immediate feedback", "Cada dia: ouça o exemplo, grave sua versão e receba feedback na hora")}</li>
-      <li>${L("Texts and audio from your field, on your phone", "Textos e áudios da sua área, no seu celular")}</li></ul>
-      <a class="small" href="leader/" style="font-weight:600;color:var(--accent);margin-top:4px">${L("See how the course works ›", "Veja como o curso funciona ›")}</a></div>
+      <li>${TRV ? L("Airport, hotel, restaurant and more, with answers for your kind of trip", "Aeroporto, hotel, restaurante e mais, com respostas para o seu tipo de viagem") : L("Texts and audio from your field, on your phone", "Textos e áudios da sua área, no seu celular")}</li></ul>
+      <a class="small" href="${TRV ? "traveler/" : "leader/"}${L("en/", "")}" style="font-weight:600;color:var(--accent);margin-top:4px">${L("See how the course works ›", "Veja como o curso funciona ›")}</a></div>
     <label>${L("Your first name", "Seu primeiro nome")} <input type="text" data-name autocomplete="given-name" placeholder="Ana" value="${esc(S.profile.name)}"></label>
     <label>${L("Your email", "Seu e-mail")} <input type="email" data-email autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="ana@email.com" value="${esc(S.account?.email || "")}"></label>
     <p class="small bad" data-emailhint hidden style="margin-top:-8px">${L("This email looks incomplete. Example: ana@gmail.com", "Esse e-mail parece incompleto. Exemplo: ana@gmail.com")}</p>
     <p class="small muted" style="margin-top:-8px">${L("To save your progress and get it back on any phone.", "Para salvar seu progresso e recuperá-lo em qualquer celular.")}</p>
-    <label class="checkrow"><input type="checkbox" data-mkt ${S.account?.marketing ? "checked" : ""}><span>${L("Send me weekly English tips for meetings (free)", "Quero receber dicas semanais de inglês para reuniões (grátis)")}</span></label>
+    <label class="checkrow"><input type="checkbox" data-mkt ${S.account?.marketing ? "checked" : ""}><span>${TRV ? L("Send me weekly English tips for travel (free)", "Quero receber dicas semanais de inglês para viagem (grátis)") : L("Send me weekly English tips for meetings (free)", "Quero receber dicas semanais de inglês para reuniões (grátis)")}</span></label>
     ${syncOn() ? `<div class="stack rankjoin" style="gap:8px"><label class="checkrow"><input type="checkbox" data-rankon ${(S.rank ? S.rank.on : true) ? "checked" : ""}><span>${L("Join the weekly ranking", "Participar do ranking da semana")}</span></label>
       <p class="small muted">${L("Other learners see your nickname. We never show your email or full name.", "Outros alunos veem seu apelido. Nunca mostramos seu e-mail nem seu nome completo.")}</p>
       <label data-rankfield ${(S.rank ? S.rank.on : true) ? "" : "hidden"}>${L("Nickname in the ranking", "Apelido no ranking")} <input type="text" data-rankname maxlength="24" autocomplete="off" placeholder="Ana S." value="${esc(S.rank?.name || "")}"></label>
       <p class="small bad" data-rankmsg hidden></p></div>` : ""}
-    <label>${L("Your industry", "Sua área")} <select data-industry><option value="" ${S.profile.industry ? "" : "selected"} disabled>${L("Choose your industry", "Escolha sua área")}</option>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${S.profile.industry === k ? "selected" : ""}>${esc(indName(k))}</option>`).join("")}</select></label>
-    <p class="small muted">${L("Used to choose reading texts, meetings and questions from your world.", "Usada para escolher textos, reuniões e perguntas do seu mundo.")}</p>
+    <label>${L("Your industry", "Sua área")} <select data-industry><option value="" ${S.profile[IND] ? "" : "selected"} disabled>${L("Choose your industry", "Escolha sua área")}</option>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${S.profile[IND] === k ? "selected" : ""}>${esc(indName(k))}</option>`).join("")}</select></label>
+    <p class="small muted">${TRV ? L("Used to choose the examples and answers for your kind of trip.", "Usada para escolher os exemplos e as respostas para o seu tipo de viagem.") : L("Used to choose reading texts, meetings and questions from your world.", "Usada para escolher textos, reuniões e perguntas do seu mundo.")}</p>
     <div class="card" data-step="mic"><b>${L("1. Allow the microphone", "1. Permita o microfone")}</b><p class="small muted">${L("You'll speak in every session.", "Você vai falar em todas as sessões.")}</p><button class="btn small ghost" data-mic>${L("Test microphone", "Testar o microfone")}</button><div class="result" data-micres></div></div>
     <div class="card" data-step="model"><b>${L("2. Download the speech model (once)", "2. Baixe o modelo de fala (uma vez)")}</b><p class="small muted">${L(`About ${modelMB()} MB. Use Wi-Fi. After this, it works offline and turns your voice into text on your phone.`, `Cerca de ${modelMB()} MB. Use o Wi-Fi. Depois disso, funciona offline e transforma sua voz em texto no próprio celular.`)}</p><button class="btn small ghost" data-model>${L("Download now", "Baixar agora")}</button><div class="result" data-dlbox></div></div>
     <div class="howto" data-ready></div>
@@ -1914,7 +1940,7 @@ function onboarding() {
     const m = q("[data-rankmsg]"); m.hidden = !bad;
     m.textContent = bad ? L("Use 2 to 24 letters, numbers, spaces, dots or hyphens.", "Use de 2 a 24 letras, números, espaços, pontos ou hífens.") : "";
   };
-  const keep = () => { S.profile.name = q("[data-name]").value.trim(); S.profile.industry = q("[data-industry]").value; const em = q("[data-email]").value.trim(); if (em || S.account) setAccount(em, q("[data-mkt]").checked); rankUI(); if (rk && (rk.checked || S.rank)) S.rank = rankChoice(); persist(); check(); }; // kept if the page reloads during the download
+  const keep = () => { S.profile.name = q("[data-name]").value.trim(); S.profile[IND] = q("[data-industry]").value; const em = q("[data-email]").value.trim(); if (em || S.account) setAccount(em, q("[data-mkt]").checked); rankUI(); if (rk && (rk.checked || S.rank)) S.rank = rankChoice(); persist(); check(); }; // kept if the page reloads during the download
   q("[data-name]").oninput = keep; q("[data-industry]").onchange = keep; q("[data-email]").oninput = () => {
     const el = q("[data-email]"), clean = el.value.replace(/\s+/g, ""); // no spaces in an email (phones add them after autocorrect)
     if (clean !== el.value) el.value = clean;
@@ -1957,7 +1983,7 @@ function onboarding() {
   };
   // Start: saved on the phone first; the online account is made in the background (never waits for the network).
   const start = () => {
-    S.profile.name = q("[data-name]").value.trim(); S.profile.industry = q("[data-industry]").value;
+    S.profile.name = q("[data-name]").value.trim(); S.profile[IND] = q("[data-industry]").value;
     setAccount(q("[data-email]").value, q("[data-mkt]").checked);
     if (rk && (rk.checked || S.rank)) S.rank = rankChoice(); // sent to the server once the account exists (sync.js)
     S.profile.onboarded = true; persist(); track("welcome_done", true); location.hash = "#/hello";
@@ -1970,7 +1996,7 @@ function onboarding() {
 // First win: 10 seconds, one sentence, hear yourself. Also gets the microphone permission and
 // starts fetching the speech model, so Day 1 begins without waiting.
 function hello() {
-  const line = "Thanks for waiting. Here's where we are.";
+  const line = TRV ? TR_HELLO : "Thanks for waiting. Here's where we are.";
   shell(`<div class="stack" style="gap:8px;padding-top:28px"><span class="label" style="color:var(--accent)">${L("Your first 10 seconds", "Seus primeiros 10 segundos")}</span>
       <h1>${L("Say one sentence", "Diga uma frase")}${S.profile.name ? ", " + esc(S.profile.name.split(" ")[0]) : ""}.</h1>
       <p class="muted">${L("Listen, then say it out loud. That's all it takes to start.", "Ouça e depois diga em voz alta. Só isso para começar.")}</p></div>
@@ -2016,7 +2042,7 @@ function session(day, idx, redo = false) {
   const step = D.steps[idx];
   const dst = dayState(day); if (!dst.done && dst.at !== idx) { dst.at = idx; persist(); }
   if (step.type !== "learn") ensureModel();
-  const fn = { drill: stepDrill, listen: stepListen, summary: stepSummary, final: stepFinal, record: stepRecord, gym: stepGym, learn: stepLearn, repeat: stepRepeat, rate: stepRate, line: stepLine, pick: stepPick, sounds: stepSounds, duel: stepDuel, stress: stepStress, boss: stepBoss }[step.type];
+  const fn = { drill: stepDrill, listen: stepListen, summary: stepSummary, final: stepFinal, record: stepRecord, gym: stepGym, learn: stepLearn, repeat: stepRepeat, rate: stepRate, line: stepLine, pick: stepPick, sounds: stepSounds, duel: stepDuel, stress: stepStress, boss: stepBoss, roleplay: stepRoleplay, checkpoint: stepCheckpoint }[step.type];
   fn(day, idx, step);
   if (dst.done && !redo) return reviewMode(day, idx);
   if (app.querySelector("main [data-pages]")?.pager) return stepBar(day, idx); // cards to turn: one bar for the cards and the step
@@ -2457,14 +2483,14 @@ function stepRecord(day, idx, step) {
       if (noVoice(r)) { q("[data-out]").innerHTML = NO_VOICE; q("[data-out]").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
       if (r.error) q("[data-status]").innerHTML = `<span class="small">${esc(r.error)}</span>`;
       const metrics = scoreMetrics(step, script, r);
-      const clipId = `d${day}s${idx}`;
+      const clipId = `${CP}d${day}s${idx}`;
       await putClip(clipId, blob);
       const result = { role: step.role, transcript: r.text, metrics, peaks: r.sound.peaks, at: Date.now(), clipId, card, question, ...(step.role === "cold" && hasExamples ? { guide: ds.guide ?? -1 } : {}) };
       if (r.error) { result.pending = true; q("[data-status]").innerHTML = ""; ensureModel(); }
       q("[data-recbox]")?.classList.remove("recdock"); q("[data-recbox]")?.querySelectorAll(".dockhint, .docksub").forEach((x) => x.remove());
       diag(`take saved d${day}s${idx} ${step.role || ""} ${Math.round(r.sound.speakSeconds || 0)} s${result.pending ? " (pending: " + r.error + ")" : ""}`);
       dayState(day).steps[idx] = result; // the day as it is NOW (a sync may have refreshed it since this screen opened)
-      if (step.baseline && !S.baseline[step.baseline]) { await putClip("baseline-" + step.baseline, blob); S.baseline[step.baseline] = { ...result, clipId: "baseline-" + step.baseline, script: step.mode === "read" ? script : undefined, industry: S.profile.industry || "general" }; queueClip("baseline-" + step.baseline); }
+      if (step.baseline && !S.baseline[step.baseline]) { await putClip(CP + "baseline-" + step.baseline, blob); S.baseline[step.baseline] = { ...result, clipId: CP + "baseline-" + step.baseline, script: step.mode === "read" ? script : undefined, industry: S.profile[IND] || IND_DEFAULT }; if (!CP) queueClip("baseline-" + step.baseline); }
       addTalk(r.sound.speakSeconds);
       addXP(xpFor(result));
       persist();
@@ -2506,7 +2532,7 @@ function stepRecord(day, idx, step) {
     const base = step.compareBaseline ? (step.compareBaseline === true ? S.baseline.read : S.baseline[step.compareBaseline]) : null;
     const ref = cold || base;
     const c = coach(D.focus, m, ref?.metrics);
-    const showVoice = vm && D.week >= 2, showPower = m.power != null && D.week >= 3;
+    const showVoice = vm && D.week >= 2, showPower = !TRV && m.power != null && D.week >= 3;
     const okChecks = m.checks?.filter((k) => k.ok).length;
     const headline = m.match != null ? L(`${m.match}% understood`, `${m.match}% entendido`) : step.buzzer ? L(`${Math.max(0, 100 - 5 * (m.fillers || 0))} Filler Buzzer points`, `${Math.max(0, 100 - 5 * (m.fillers || 0))} pontos no Filler Buzzer`) : m.checks?.length ? L(`Structure ${okChecks}/${m.checks.length}`, `Estrutura ${okChecks}/${m.checks.length}`) : L(`${Math.round(m.speakSeconds)} seconds of speaking`, `${Math.round(m.speakSeconds)} segundos de fala`);
     const delta = ref && m.match != null && ref.metrics.match != null ? ` <span class="chip on">${m.match - ref.metrics.match >= 0 ? "+" : ""}${m.match - ref.metrics.match} vs ${cold ? L("Round 1", "Rodada 1") : L("Day 1", "Dia 1")}</span>` : "";
@@ -2665,7 +2691,7 @@ function stepDrill(day, idx, step) {
     const lb = app.querySelector(`[data-dl="${i}"]`);
     if (lb) lb.onclick = () => speakHL(app.querySelector(`[data-dt="${i}"]`), it.text, { voiceName: S.profile.voice, tone: it.tone }); // the line to say, in the learner's voice (and with the card's intention)
     const res = app.querySelector(`[data-dr="${i}"]`), btn = app.querySelector(`[data-ds="${i}"]`), dp = app.querySelector(`[data-dp="${i}"]`);
-    const id = `d${day}s${idx}i${i}`, was = saidCards.get(`${id}:${it.text}`);
+    const id = `${CP}d${day}s${idx}i${i}`, was = saidCards.get(`${id}:${it.text}`);
     const count = () => { if (reps > 1) btn.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")}` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`; if (n >= reps) btn.classList.replace("primary", "ghost"); }; // said: Next is the blue button now
     const showTry = () => { dp.innerHTML = playerHTML(id, L("Your try", "Sua tentativa")); wirePlayers(dp); };
     const keep = () => { saidCards.set(`${id}:${it.text}`, { n, html: res.innerHTML }); showTry(); };
@@ -2767,7 +2793,7 @@ function radarSVG(a, b) {
   const poly = (o) => keys.map((k, i) => pt(k, o[k], i).join(",")).join(" ");
   const grid = [5, 2.5].map((g) => `<polygon points="${keys.map((k, i) => pt(k, g, i).join(",")).join(" ")}" fill="none" stroke="#E6E8EE"/>`).join("");
   const labels = keys.map((k, i) => { const [x, y] = pt(k, 6.1, i); return `<text x="${x}" y="${y + 4}" text-anchor="middle" font-size="12" font-weight="600" fill="#0F1222">${dimName(k)}</text>`; }).join("");
-  return `<svg viewBox="0 0 300 262" width="100%" role="img" aria-label="${L("Leader Score, Day 1 compared with today", "Leader Score, Dia 1 comparado com hoje")}: ${keys.map((k) => `${dimName(k)} ${a[k]} ${L("to", "para")} ${b[k]}`).join(", ")}">${grid}
+  return `<svg viewBox="0 0 300 262" width="100%" role="img" aria-label="${TRV ? L("Traveler Score, Day 1 compared with today", "Traveler Score, Dia 1 comparado com hoje") : L("Leader Score, Day 1 compared with today", "Leader Score, Dia 1 comparado com hoje")}: ${keys.map((k) => `${dimName(k)} ${a[k]} ${L("to", "para")} ${b[k]}`).join(", ")}">${grid}
     <polygon points="${poly(a)}" fill="#9AA1B2" fill-opacity=".2" stroke="#8A91A3" stroke-width="1.5" stroke-dasharray="4 3"/>
     <polygon points="${poly(b)}" fill="var(--accent)" fill-opacity=".16" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>${labels}</svg>`;
 }
@@ -2776,17 +2802,21 @@ function finalData() {
   const g = (r) => st.find((x) => x?.role === r);
   const day1 = leaderDims(S.baseline.free?.metrics ? { ...S.baseline.free.metrics, transcript: S.baseline.free.transcript } : null, S.baseline.read?.metrics, null);
   const now = leaderDims(g("final-free")?.metrics, g("final-read")?.metrics, g("final-talk")?.metrics);
+  if (TRV) { delete day1.Power; delete now.Power; } // Traveler: no talk round, no power language
   return { day1, now };
 }
 function stepFinal(day, idx) {
   const { day1, now } = finalData();
   const up = Object.keys(now).filter((k) => now[k] > day1[k]);
-  dayState(day).stars = up.length; persist();
+  const D = dayDef(day), rpI = D.steps.findIndex((x) => x.type === "roleplay"); // Traveler: Round 3, the Travel Day
+  const trip = rpI >= 0 ? { done: (dayState(day).rp?.[rpI] || []).length, total: D.steps[rpI].turns.length } : null;
+  dayState(day).stars = up.length + (trip && trip.done >= trip.total ? 1 : 0); persist();
   shell(`${sessionHeader(day, idx)}
-    <div class="hero-dark"><h1>${L("Your Leader Score", "Seu Leader Score")}</h1><p>${L("Every star is an improvement over your own Day 1.", "Cada estrela é uma melhora em relação ao seu próprio Dia 1.")}</p></div>
+    <div class="hero-dark"><h1>${TRV ? L("Your Traveler Score", "Seu Traveler Score") : L("Your Leader Score", "Seu Leader Score")}</h1><p>${L("Every star is an improvement over your own Day 1.", "Cada estrela é uma melhora em relação ao seu próprio Dia 1.")}</p></div>
     <div class="card outline" style="align-items:center">${radarSVG(day1, now)}
       <div class="row small muted" style="gap:16px"><span class="row" style="gap:6px"><i class="dot" style="background:#9AA1B2"></i>${L("Day 1", "Dia 1")}</span><span class="row" style="gap:6px"><i class="dot" style="background:var(--accent)"></i>${L("Today", "Hoje")}</span></div></div>
     <div class="card outline">${Object.keys(now).map((k) => `<div class="row" style="align-items:center">${I.star(now[k] > day1[k])}<span style="flex:1">${dimName(k)}</span><span class="small muted">${day1[k]} → <b style="color:var(--ink)">${now[k]}</b> / 5</span></div>`).join("")}</div>
+    ${trip ? `<div class="card outline"><div class="row" style="align-items:center">${I.star(trip.done >= trip.total)}<span style="flex:1">${L("The Travel Day: every question answered", "O dia de viagem: todas as perguntas respondidas")}</span><b>${trip.done}/${trip.total}</b></div></div>` : ""}
     <p class="small muted">${L("Day 1 scores come from your first recordings. Skills measured only from Week 2 (volume, melody) start at a neutral 2.5.", "As notas do Dia 1 vêm das suas primeiras gravações. As habilidades medidas só a partir da Semana 2 (volume, melodia) começam num valor neutro de 2,5.")}</p>
     <a class="btn ghost block" href="#/certificate">${L("View your certificate", "Ver seu certificado")}</a>
     ${continueBtn(L("Finish the course", "Concluir o curso"))}`, { session: true });
@@ -2795,10 +2825,10 @@ function certificate() {
   const { day1, now } = finalData();
   const name = S.profile.name || L("Learner", "Participante");
   shell(`<div class="card outline" style="padding:28px;gap:14px;text-align:center;align-items:center;border:2px solid var(--accent)">
-      <span class="label" style="color:var(--accent)">Speak Like a Leader · ${L("Module 1", "Módulo 1")}</span>
+      <span class="label" style="color:var(--accent)">${COURSE_NAMES[COURSE]} · ${L("Module 1", "Módulo 1")}</span>
       <h1 style="font-size:28px">${L("Certificate of completion", "Certificado de conclusão")}</h1>
       <p class="muted">${L("This certifies that", "Certificamos que")}</p><h2 style="font-size:30px">${esc(name)}</h2>
-      <p>${L("completed 4 weeks of leadership speaking practice: clear articulation, vocal variety, leader language and commanding the room.", "concluiu 4 semanas de prática de comunicação para líderes: articulação clara, variedade vocal, linguagem de líder e domínio da sala.")}</p>
+      <p>${TRV ? L("completed 4 weeks of English-for-travel speaking practice: getting there, settling in, eating and shopping, and handling problems on the road.", "concluiu 4 semanas de prática de inglês para viagem: chegar, se instalar, comer e comprar, e resolver problemas no caminho.") : L("completed 4 weeks of leadership speaking practice: clear articulation, vocal variety, leader language and commanding the room.", "concluiu 4 semanas de prática de comunicação para líderes: articulação clara, variedade vocal, linguagem de líder e domínio da sala.")}</p>
       <div class="cmp" style="width:100%;text-align:left">${Object.keys(now).map((k) => `<div><span>${dimName(k)}</span><span><s>${day1[k]}</s><b class="${trend(now[k] - day1[k])}">${now[k]} / 5${trendMark(trend(now[k] - day1[k]))}</b></span></div>`).join("")}</div>
       <p class="small muted">${L(`${Math.round(S.talkSeconds / 60)} minutes of speaking out loud`, `${Math.round(S.talkSeconds / 60)} minutos falando em voz alta`)} · ${L("Rank", "Nível")}: ${esc(rankNow())} · ${new Date().toLocaleDateString(L("en-GB", "pt-BR"), { day: "numeric", month: "long", year: "numeric" })}</p>
     </div>
@@ -3093,6 +3123,62 @@ function stepBoss(day, idx) {
   app.querySelector("[data-next]").onclick = () => { dayState(day).stars = (s1 ? 1 : 0) + (s2 ? 1 : 0) + (app.querySelector("[data-ear]").checked ? 1 : 0); persist(); next(day, idx); };
 }
 
+// ----- Speak Like a Traveler -----
+// The trip pack, asked once (a Leader learner who opens Traveler is already past the welcome form).
+function tripPicker() {
+  shell(`<div class="stack" style="gap:8px;padding-top:24px"><span class="label" style="color:var(--accent)">Speak Like a Traveler</span>
+      <h1>${L("What kind of trip?", "Que tipo de viagem?")}</h1>
+      <p class="muted">${L("The examples and answers follow your trip. You can change it later in Settings.", "Os exemplos e as respostas seguem a sua viagem. Você pode mudar depois em Ajustes.")}</p></div>
+    <div class="stack" style="gap:10px">${INDUSTRY_ORDER.map((k) => `<button class="card tripcard" data-trip="${k}"><b>${esc(indName(k))}</b><span class="small muted">${esc(T(INDUSTRIES[k], "hint"))}</span></button>`).join("")}</div>`);
+  app.querySelectorAll("[data-trip]").forEach((b) => (b.onclick = () => { S.profile.trip = b.dataset.trip; persist(); home(); }));
+}
+// Role-play: the other person (second voice) asks, the learner answers out loud. The example answer is
+// on screen (no hidden content); the learner may say it or their own words. Each answer is recorded once.
+const rpAnswer = (t) => (typeof t.answer === "string" ? t.answer : t.answer[S.profile.trip] || t.answer.vacation);
+function stepRoleplay(day, idx, step) {
+  const ds = dayState(day), done = ((ds.rp ||= {})[idx] ||= []);
+  const answers = step.turns.map(rpAnswer);
+  shell(`${sessionHeader(day, idx)}<h2>${esc(T(step, "title"))}</h2>
+    <p class="small muted">${L("Hear the question, then answer out loud: say the example or use your own words.", "Ouça a pergunta e responda em voz alta: diga o exemplo ou use suas palavras.")}</p>
+    <div class="howto" data-howto>${I.mic}<span>${L(`<b>Answer each question once.</b> Tap <b>Answer</b>, speak, tap again to stop.`, `<b>Responda cada pergunta uma vez.</b> Toque em <b>Responder</b>, fale e toque de novo para parar.`)} <b data-rpcount>${done.length}/${step.turns.length}</b></span></div>
+    <div data-pages>${step.turns.map((t, i) => `<div class="item rpturn">
+      <div class="card textcard rpask"><span class="label">${esc(T(t.who ? t : step, "who"))}${t.surprise ? ` · <span style="color:var(--accent)">${L("Surprise!", "Surpresa!")}</span>` : ""}</span><p class="rpq" data-rq="${i}">${esc(t.ask)}</p>${isPT() && t.ask_pt ? `<p class="gloss" lang="pt-BR">${esc(t.ask_pt)}</p>` : ""}
+        <button class="btn small ghost" style="align-self:flex-start;background:#fff" data-hear="${i}">${I.speaker} ${L("Hear the question", "Ouvir a pergunta")}</button></div>
+      <span class="small" style="font-weight:600;color:var(--good)">${L("You could answer:", "Você pode responder:")}</span>
+      <span class="text" data-rt="p${i}">${esc(answers[i])}</span>
+      <div class="row" style="flex-wrap:wrap"><button class="btn small ghost" data-nat="p${i}">${L("Listen", "Ouvir")}</button><button class="btn small primary" data-say="p${i}">${I.mic} ${L("Answer", "Responder")}</button></div>
+      <span class="result-line" data-res="p${i}"></span></div>`).join("")}</div>
+    ${continueBtn()}`, { session: true });
+  app.querySelectorAll("[data-hear]").forEach((b) => (b.onclick = () => { const i = +b.dataset.hear; speakHL(app.querySelector(`[data-rq="${i}"]`), step.turns[i].ask, { voiceName: ROLE_VOICE }); }));
+  wireRepeat(answers, "p", null, 1, (i) => {
+    if (!done.includes(i)) done.push(i); persist();
+    app.querySelector("[data-rpcount]").textContent = `${done.length}/${step.turns.length}`;
+    const b = app.querySelector(`[data-say="p${i}"]`); if (b) { b.innerHTML = `${I.mic} ${L("Answer again", "Responder de novo")}`; b.classList.replace("primary", "ghost"); }
+  });
+}
+// The end of a week: stars for the clean read (vs Day 1), every question answered, and the learner's own ear.
+function stepCheckpoint(day, idx) {
+  const D = dayDef(day), ds = dayState(day), st = ds.steps;
+  const read = Object.values(st).find((x) => x?.role === "boss-read")?.metrics;
+  const base = S.baseline.read?.metrics;
+  const rps = D.steps.map((x, i) => (x.type === "roleplay" ? i : -1)).filter((i) => i >= 0);
+  const rpIdx = rps[rps.length - 1], rp = D.steps[rpIdx], chk = D.steps[idx];
+  const count = (i) => (ds.rp?.[i] || []).length;
+  const answered = count(rpIdx), total = rp?.turns.length || 0;
+  const r2 = !read && rps.length > 1 ? rps[0] : null; // Weeks 2–3: Round 2 is a role-play too
+  const s1 = r2 != null ? count(r2) >= D.steps[r2].turns.length : !!read && read.match != null && (read.match >= 95 || (base?.match != null && read.match >= base.match + 5));
+  const s2 = total > 0 && answered >= total;
+  shell(`${sessionHeader(day, idx)}<div class="hero-dark"><h1>${esc(T(D, "title").replace(/^Checkpoint: /, ""))}</h1><p>${r2 != null ? L("Your best attempt counts. Pass it to get a passport stamp.", "Vale a sua melhor tentativa. Passe para ganhar um carimbo no passaporte.") : L("Your best attempt counts. Every improvement over Day 1 is a win. Pass it to get a passport stamp.", "Vale a sua melhor tentativa. Cada melhora em relação ao Dia 1 é uma vitória. Passe para ganhar um carimbo no passaporte.")}</p></div>
+    <div class="card outline"><div class="row">${I.star(s1)}<p>${r2 != null ? `${esc(T(D.steps[r2], "title").replace(/^.*· /, ""))}: ${L("every line said out loud", "todas as falas ditas em voz alta")} <b>${count(r2)}/${D.steps[r2].turns.length}</b>` : `${L("Machine Match 95%+ or 5 points above Day 1", "Entendimento da máquina de 95%+ ou 5 pontos acima do Dia 1")} <b>${read?.match ?? "–"}% vs ${base?.match ?? "–"}%</b>`}</p></div>
+      <div class="row">${I.star(s2)}<p>${L("Every question answered out loud", "Todas as perguntas respondidas em voz alta")} <b>${answered}/${total}</b></p></div>
+      <div class="row">${I.star(false).replace("class=\"star\"", 'class="star" data-s3')}<label class="toggle"><input type="checkbox" data-ear> ${chk?.ear ? esc(T(chk, "ear")) : L("Ear review: I stayed calm, and they would understand me", "Revisão de ouvido: fiquei calmo, e me entenderiam")}</label></div></div>
+    <p class="small muted">${L("Want another star? Go back and do a round again: your best one counts.", "Quer outra estrela? Volte e refaça uma rodada: vale a sua melhor.")}</p>
+    <div class="row"><a class="btn small ghost" href="#/day/${day}/1">${L("Redo Round 2", "Refazer Rodada 2")}</a><a class="btn small ghost" href="#/day/${day}/${rpIdx}">${L("Redo Round 3", "Refazer Rodada 3")}</a></div>
+    ${continueBtn(L(`Get your stamp · Week ${D.week}`, `Ganhar o carimbo · Semana ${D.week}`))}`, { session: true });
+  app.querySelector("[data-ear]").onchange = (e) => { app.querySelector("[data-s3]").outerHTML = I.star(e.target.checked).replace('class="star"', 'class="star" data-s3'); };
+  app.querySelector("[data-next]").onclick = () => { ds.stars = (s1 ? 1 : 0) + (s2 ? 1 : 0) + (app.querySelector("[data-ear]").checked ? 1 : 0); persist(); next(day, idx); };
+}
+
 // ----- day complete -----
 function done(day) {
   const ds = dayState(day);
@@ -3227,7 +3313,7 @@ function paceChart(rs) {
   const H = T + rows.length * rowH + 22;
   const x = (v) => L + ((Math.min(hi, Math.max(lo, v)) - lo) * (W - L - R)) / (hi - lo);
   const zone = `<rect x="${x(120)}" y="${T - 8}" width="${x(160) - x(120)}" height="${rows.length * rowH + 4}" rx="6" fill="#E7F6EF"/>
-    <text x="${(x(120) + x(160)) / 2}" y="${T - 12}" text-anchor="middle" font-size="10" font-weight="600" fill="${IN}">${tr("Leader zone", "Zona de líder")} 120–160</text>`;
+    <text x="${(x(120) + x(160)) / 2}" y="${T - 12}" text-anchor="middle" font-size="10" font-weight="600" fill="${IN}">${TRV ? tr("Calm zone", "Zona calma") : tr("Leader zone", "Zona de líder")} 120–160</text>`;
   const axis = [60, 100, 140, 180, 220].map((v) => `<text x="${x(v)}" y="${H - 4}" text-anchor="middle" font-size="10" fill="#5B6070">${v}</text>`).join("");
   const marks = rows.map((p, i) => {
     const cy = T + i * rowH + rowH / 2 - 6, inZone = p.metrics.wpm >= 120 && p.metrics.wpm <= 160;
@@ -3602,10 +3688,12 @@ function settings() {
     ${accountGroup(group, row, sw)}
     ${group(L("Profile", "Perfil"), `
       ${field(L("Your name", "Seu nome"), "data-name", S.profile.name, L("Your name", "Seu nome"))}
-      <label class="srow sfield"><span class="st">${L("Industry", "Área")}</span><select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile.industry || "general") === k ? "selected" : ""}>${esc(indName(k))}</option>`).join("")}</select></label>`,
+      <label class="srow sfield"><span class="st">${L("Industry", "Área")}</span><select data-industry>${INDUSTRY_ORDER.map((k) => `<option value="${k}" ${(S.profile[IND] || IND_DEFAULT) === k ? "selected" : ""}>${esc(indName(k))}</option>`).join("")}</select></label>`,
       `<p class="sfoot">${hasLessonProgress()
         ? L("Your industry changes the reading texts, examples, meetings and Director questions. Changing it now restarts the course at Day 1.", "Sua área muda os textos de leitura, os exemplos, as reuniões e as perguntas do Diretor. Mudar agora reinicia o curso no Dia 1.")
         : L("Your name is used in greetings and on your certificate. Your industry changes the reading texts, examples, meetings and Director questions.", "Seu nome aparece nas saudações e no certificado. Sua área muda os textos de leitura, os exemplos, as reuniões e as perguntas do Diretor.")}</p>`)}
+    ${group(L("Course", "Curso"), COURSES.map((c) => `<label class="srow"><div class="stxt"><span class="st">${COURSE_NAMES[c]}</span><span class="ss">${c === "traveler" ? L("English for travel", "Inglês para viagem") : L("English at work", "Inglês para o trabalho")}</span></div><div class="sctl"><input type="radio" name="course" value="${c}" data-course ${c === COURSE ? "checked" : ""}></div></label>`).join(""),
+      `<p class="sfoot">${L("One account for both courses. Each course keeps its own progress.", "Uma conta para os dois cursos. Cada curso guarda o seu próprio progresso.")}</p>`)}
     ${rankGroup(group, row, sw)}
     ${reminderGroup(group, row, sw)}
     ${group(L("Full course", "Curso completo"), unlocked
@@ -3641,7 +3729,7 @@ function settings() {
       <button class="srow sbtn danger" type="button" data-reset>${L("Delete all my data", "Apagar todos os meus dados")}</button>`,
       `<p class="sfoot">${hasOnlineCopy() ? L("Delete removes your progress, recordings, access code and saved audio from this phone, and your online backup. Backup files you saved are in your Files.", "Apagar remove o progresso, as gravações, seu código de acesso e os áudios salvos deste celular, e também o backup online. Os arquivos de backup que você salvou ficam no app Arquivos.") : L("Delete removes progress, recordings, your access code and saved audio from this phone; backup files you saved are in your Files.", "Apagar remove o progresso, as gravações, seu código de acesso e os áudios salvos deste celular; os arquivos de backup que você salvou ficam no app Arquivos.")}</p>`)}
     ${group(L("Help", "Ajuda"), `
-      <a class="srow slink" href="leader/"><span class="st">${L("About the course", "Sobre o curso")}</span><span class="chev" aria-hidden="true">›</span></a>
+      <a class="srow slink" href="${TRV ? "traveler/" : "leader/"}${L("en/", "")}"><span class="st">${L("About the course", "Sobre o curso")}</span><span class="chev" aria-hidden="true">›</span></a>
       <button class="srow slink" type="button" data-faq><span class="st">${L("Questions and answers", "Perguntas frequentes")}</span><span class="chev" aria-hidden="true">›</span></button>
       <button class="srow slink" type="button" data-diag><span class="stxt"><span class="st">${L("Diagnostics for support", "Diagnóstico para o suporte")}</span><span class="ss">${L("If something went wrong, copy it and send it to us", "Se algo deu errado, copie e envie para nós")}</span></span><span class="chev" aria-hidden="true">›</span></button>
       <a class="srow slink" href="mailto:${esc(SELLER.email)}?subject=${encodeURIComponent("Speak Like a Leader")}"><span class="stxt"><span class="st">${L("Write to us", "Fale conosco")}</span><span class="ss">${esc(SELLER.email)}</span></span><span class="chev" aria-hidden="true">›</span></a>`,
@@ -3655,11 +3743,12 @@ function settings() {
   q("[data-faq]").onclick = faqSheet;
   // interface language: saved, then a fresh start (day labels and other texts are set when the app loads)
   q("[data-lang]").onchange = (e) => { S.profile.lang = e.target.value; persist(); location.reload(); };
+  app.querySelectorAll("[data-course]").forEach((r) => (r.onchange = () => { persist(); switchCourse(r.value); }));
   q("[data-name]").onchange = (e) => { S.profile.name = e.target.value.trim(); persist(); };
   if (q("[data-industry]")) q("[data-industry]").onchange = (e) => {
     const to = e.target.value;
     if (hasLessonProgress()) {
-      const sel = e.target, keep = S.profile.industry || "general"; sel.value = keep; // nothing changes until they confirm
+      const sel = e.target, keep = S.profile[IND] || IND_DEFAULT; sel.value = keep; // nothing changes until they confirm
       openSheet(L("Change your industry?", "Mudar sua área?"), `
         <p>${L(`Changing to <b>${esc(INDUSTRIES[to].name)}</b> restarts the course at Day 1 with the new texts, so your before and after can be compared.`, `Mudar para <b>${esc(indName(to))}</b> reinicia o curso no Dia 1 com os novos textos, para comparar o antes e o depois.`)}</p>
         <p class="small muted">${L("Your progress, points, speaking time and recordings start from zero, as on your first day. Your access code stays.", "Seu progresso, pontos, tempo de fala e gravações voltam a zero, como no primeiro dia. Seu código de acesso continua.")}</p>
@@ -3674,13 +3763,13 @@ function settings() {
           // a fresh start: progress, points, time, streak, Leader Studio, practice and every recording (the backup follows: mergeProgress)
           Object.assign(S, { days: {}, baseline: {}, rating: {}, cards: [], sounds: [], xp: 0, talkSeconds: 0, streak: 0, lastDay: null, restartedAt: Date.now() });
           for (const k of ["studio", "twTries", "linesLater", "xpBy"]) delete S[k];
-          listClips().then((ids) => ids.forEach(delClip));
-          S.profile.industry = to; persist(); toast(L("New industry: the course starts again at Day 1", "Nova área: o curso recomeça no Dia 1")); location.hash = "#/";
+          listClips().then((ids) => ids.filter((id) => (CP ? String(id).startsWith(CP) : !/^traveler-/.test(id))).forEach(delClip));
+          S.profile[IND] = to; persist(); toast(L("New industry: the course starts again at Day 1", "Nova área: o curso recomeça no Dia 1")); location.hash = "#/";
         };
       });
       return;
     }
-    S.profile.industry = to; persist(); toast(L(`Texts set to ${INDUSTRIES[e.target.value].name}`, `Textos ajustados para ${indName(e.target.value)}`)); };
+    S.profile[IND] = to; persist(); toast(L(`Texts set to ${INDUSTRIES[e.target.value].name}`, `Textos ajustados para ${indName(e.target.value)}`)); };
   // Voices can load a moment after the page opens: redraw once they arrive.
   if (!voices.length && window.speechSynthesis?.addEventListener) speechSynthesis.addEventListener("voiceschanged", () => location.hash === "#/settings" && settings(), { once: true });
   const sel = q("[data-voice]");
@@ -4113,7 +4202,7 @@ function buildEpisode(D, all = false) {
       const lines = [{ text: `${sayEnd(st.title)} Listen, then say each line in your head, copying the speed and the melody.` }];
       for (const it of items) {
         if (typeof it === "string") lines.push(shadow(it));
-        else if (it.cue) lines.push({ text: `Instead of: ${it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, "")}` }, { text: "A leader would say:" }, shadow(it.text));
+        else if (it.cue) lines.push({ text: `Instead of: ${it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, "")}` }, { text: TRV ? "A traveler would say:" : "A leader would say:" }, shadow(it.text));
         else if (!it.open) lines.push({ ...shadow(it.text.replace(/\s*\/\/?\s*/g, ", ")), ...(it.tone ? { tone: it.tone, tag: T(it, "tag") } : {}) });
       }
       seg.push({ kind: "audio", title: st.title || "Speak Drills", title_pt: st.title_pt || "Treino de fala", lines });
@@ -4121,7 +4210,7 @@ function buildEpisode(D, all = false) {
       const swaps = items.filter((it) => it?.cue && it.text);
       swaps.slice(0, 4).forEach((it) => {
         const opts = shuffle([{ t: it.text, ok: true }, { t: it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/[“”]/g, ""), ok: false }]);
-        quiz.push({ prompt: L("Which one sounds like a leader?", "Qual soa como um líder?"), play: opts.map((o, i) => ({ label: i ? "B" : "A", text: o.t })), options: ["A", "B"], answer: opts.findIndex((o) => o.ok), explain: `${L("Leader version", "Versão de líder")}: “${it.text}”` });
+        quiz.push({ prompt: (TRV ? L("Which one sounds like a traveler?", "Qual soa como um viajante?") : L("Which one sounds like a leader?", "Qual soa como um líder?")), play: opts.map((o, i) => ({ label: i ? "B" : "A", text: o.t })), options: ["A", "B"], answer: opts.findIndex((o) => o.ok), explain: `${L("Leader version", "Versão de líder")}: “${it.text}”` });
       });
       items.filter((it) => it?.check?.type === "fall" || it?.check?.type === "rise").slice(0, 3).forEach((it) => {
         quiz.push({ prompt: L("Does this end down ↘ or up ↗?", "Esta frase termina descendo ↘ ou subindo ↗?"), show: it.text, play: hear(it.text.replace(/\s*\/\/?\s*/g, ", ")), options: [L("↘ Down", "↘ Desce"), L("↗ Up", "↗ Sobe")], answer: it.check.type === "fall" ? 0 : 1, explain: it.check.type === "fall" ? L("Statements, recommendations and wh-questions go down.", "Afirmações, recomendações e perguntas com what, when, why descem.") : L("Yes/no questions go up.", "Perguntas de sim ou não sobem.") });
@@ -4383,7 +4472,7 @@ async function recoverLostTakes() {
   let ids = []; try { ids = await listClips(); } catch { return; }
   let n = 0;
   for (const id of ids) {
-    const m = /^d(\d+)s(\d+)$/.exec(String(id)); if (!m) continue;
+    const m = new RegExp(`^${CP}d(\\d+)s(\\d+)$`).exec(String(id)); if (!m) continue; // this course's own clips only
     const day = +m[1], idx = +m[2], st = dayDef(day)?.steps?.[idx];
     if (!st || st.type !== "record" || st.baseline || S.days[day]?.steps?.[idx]) continue;
     if (!S.days[day]?.done && !(S.days[day]?.at > idx)) continue; // only steps the learner already went past
@@ -4421,5 +4510,5 @@ setTimeout(() => recoverLostTakes().catch(() => {}), 4000);
 // Every text Listen mode can speak (all days, one industry); tools/episode-sentences.mjs uses it to make sure all of it is recorded.
 // the texts of every ear game, one list per game (tests/voice.test.mjs checks that all of them are recorded)
 window.__epGames = () => { const keep = S.sounds; S.sounds = Object.keys(SOUND_PATTERNS); const out = ALL.flatMap((D) => buildEpisode(D, true).filter((x) => x.kind === "quiz").flatMap((x) => x.questions.map((q) => (q.play || []).map((y) => y.text)))); S.sounds = keep; return out; };
-window.__epTexts = (ind) => { if (ind) S.profile.industry = ind; const keep = S.sounds; S.sounds = Object.keys(SOUND_PATTERNS); const out = []; for (const D of ALL) { const ep = buildEpisode(D, true); // every ear game, not a draw of 8
+window.__epTexts = (ind) => { if (ind) S.profile[IND] = ind; const keep = S.sounds; S.sounds = Object.keys(SOUND_PATTERNS); const out = []; for (const D of ALL) { const ep = buildEpisode(D, true); // every ear game, not a draw of 8
     const walk = (x) => { if (!x) return; if (Array.isArray(x)) return x.forEach(walk); if (typeof x === "object") { if (typeof x.text === "string") out.push(x.text); for (const k of ["seg", "lines", "play", "quiz", "segments", "questions"]) if (x[k]) walk(x[k]); } }; walk(ep); } S.sounds = keep; return out; };

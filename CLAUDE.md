@@ -286,8 +286,11 @@ The site is the home of the "Speak Like a…" series: one app at the root, one l
 - `leader/index.html` (Portuguese) and `leader/en/index.html` (English): this course, at /leader/ and /leader/en/,
   with a PT | EN switch. First-time visitors go to the one matching their phone language. `curso/` forwards to /leader/.
   English screenshots: `leader/img/en-*.jpg`.
-- `traveler/index.html`: "em breve" page for the future English-for-travel course (American spelling, owner's choice),
-  with a waiting list: POST `CODES_URL/waitlist {email, course}`.
+- `traveler/index.html` (Portuguese) and `traveler/en/index.html` (English): the Speak Like a Traveler sales page (American spelling,
+  owner's choice). Built, not hand-edited: change the copy in `tools/traveler_landing_text.py` and run
+  `python3 tools/build-traveler-landing.py` (layout and animations come from `leader/index.html`, with a teal theme).
+  Its buttons open `/?course=traveler&start&lang=…#/start`. Screenshots: `traveler/img/` (real app screens, 780×1520).
+  The earlier "em breve" page collected a waiting list (POST `CODES_URL/waitlist {email, course}`).
 - `leads/index.html` (noindex, in English): the owner's leads page: learners (Alunos, `/admin/learners`), waiting list, weekly-tips opt-ins and
   access codes (Codes, `/admin/codes`): every Hotmart sale is listed automatically (`listCode` on approval, `indexSales` adds older ones once;
   refunds show as Refunded), plus hand-made codes: Student (a learner who paid outside Hotmart: counts as bought and takes a launch place),
@@ -304,3 +307,31 @@ Screenshots in `leader/img/` are real app screens (no speaker video frames); the
 Schools one-pager: source `launch/schools/one-pager.html`, printed to `launch/schools/speak-like-a-leader-for-schools.pdf` (A4, Playwright `page.pdf`);
 a copy at `leader/speak-like-a-leader-for-schools.pdf` is linked from the "For language schools" block on both course pages (copy it again after changes).
 Sample audio: `leader/audio/` (record with `NODE_USE_ENV_PROXY=1 node tools/landing-audio.mjs`).
+
+## Second course: Speak Like a Traveler (preview, all 4 weeks)
+
+Same app, chosen per phone (`js/course.js`: `localStorage["sll.course"]`, `?course=traveler`, Settings → Course; switching reloads).
+- Progress per course (`store.js` `activate`): the course on screen keeps its progress at the top level of S (so the app
+  reads S.days, S.xp… as before); the other course waits in `S.parked[course]` (keys in `SCOPED`, including `license`).
+  The online backup is always stored Leader-at-top (`sync.js` `forUpload`), so older phones and the weekly ranking
+  (worker `rankTouch`, Leader points) are unchanged; `mergeProgress` lines the backup up with the phone's course first.
+- Content: `js/traveler.js` (Week 1 = Days 1–5 + Day 6 Checkpoint) and `js/traveler2.js` (Weeks 2–4, Checkpoints on Days 12 and 18,
+  Day 24 Final Checkpoint: Mirror, Clean Read, the Travel Day role-play, then Leader's `final` result without Power). `TR_ALL` is the whole course. Trip packs (vacation, business, family, study) are
+  Leader's industry packs: kept in `profile.trip` (Leader's `profile.industry` stays), examples in `prompt.byPack`.
+- Wording is American (owner), in vocabulary and punctuation too: "reservation" (never "booking" as a noun; "book a table" is fine), "pay with a card",
+  "student ID", "dorm", "subway", "to go"; in English text, commas and periods go inside the closing quotation mark (“fifty-four dollars.”).
+  The Portuguese text keeps Portuguese punctuation. Dates go day first ("29 Dec 2026") and measurements are metric ("twenty-five kilos", not pounds): owner.
+  Written times use the 24-hour clock ("21:00", not "9:00 PM"): owner. It doesn't cover recorded audio or times spelled out to be said ("at four forty").
+  Dates people see are never year first: "29 Dec 2026", not "2026-12-29" (owner). Dates in code, data and file names stay year first.
+  Exceptions to the language, date, time and unit rules are allowed when justified (owner); note the reason here. So far one:
+  the Day 3 card "Numbers that change your gate" keeps "four forty is 4:40", because it teaches how to say a time.
+- New step types: `roleplay` (the other person speaks in the second voice `el_sarah`, ElevenLabs default voice "Sarah";
+  the learner answers once per question, scored against the example answer; a turn may name its own `who` and be a `surprise`)
+  and `checkpoint` (Leader's Boss result; Round 2 is the read on Day 6 and a role-play on Days 12 and 18; `ear` sets the day's ear-review line).
+- Interface words: Traveler reuses Leader's screens; `tv()` in app.js swaps Boss → Checkpoint, Leader Line → Traveler Line,
+  industry → trip in visible text only. Leader Studio is hidden in Traveler.
+- Recordings of Traveler are saved as `traveler-d1s0` etc. (Leader's are `d1s0`); a restart deletes only that course's.
+- Access codes: `SLT-XXXX-XXXX` (own checksum salt), `node tools/codes.mjs 20 --traveler`. Prices R$ 197 / 247,
+  €59 / €79; checkout links empty until the Hotmart product exists (the Buy button is then hidden).
+- Audio: `node tools/prerender-eleven.mjs el_sarah` records only role-play questions (`roleSentences`); Adam records the rest.
+- Recording Traveler is the last step (owner): finish and review all content first, then record once. Sarah is planned as Leader's female voice option too.

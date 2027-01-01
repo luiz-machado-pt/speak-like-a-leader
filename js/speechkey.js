@@ -38,8 +38,9 @@ export function hashKey(voice, sentence, tone = "") {
 
 // Voices that get pre-recorded lesson audio (US/UK, female/male).
 // el_adam: the course's studio voice (ElevenLabs, tools/prerender-eleven.mjs), with word timings.
+// el_sarah: Speak Like a Traveler's role-play voice (the other person: officer, agent, receptionist), only those lines.
 // el_matilda: Speak Like a Leader's female course voice, a choice next to Adam (Settings → Voice).
-export const PRERECORDED_VOICES = ["el_adam", "el_matilda", "af_heart", "am_michael", "bf_emma", "bm_george"];
+export const PRERECORDED_VOICES = ["el_adam", "el_matilda", "af_heart", "am_michael", "bf_emma", "bm_george", "el_sarah"];
 // The course voices the learner can choose (Settings → Voice).
 export const COURSE_VOICES = ["el_adam", "el_matilda"];
 export const DEFAULT_VOICE = "el_adam";

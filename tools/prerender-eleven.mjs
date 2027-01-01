@@ -11,8 +11,8 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { execFileSync } from "node:child_process";
-import { allSentences, tonedSentences } from "./sentences.mjs";
-import { hashKey } from "../js/speechkey.js";
+import { allSentences, roleSentences, leaderSentences, tonedSentences } from "./sentences.mjs";
+import { hashKey, COURSE_VOICES } from "../js/speechkey.js";
 import { findBeep, BEEP_RATE } from "./beep.mjs";
 import { startsNoisy, NOISE_RATE } from "./noise.mjs";
 
@@ -23,12 +23,13 @@ const [voice, ...flags] = process.argv.slice(2);
 const conf = CONF[voice];
 if (!conf?.id) { console.error(`Unknown voice "${voice}". Voices: ${Object.keys(CONF).join(", ")}`); process.exit(1); }
 
+const sentencesFor = () => (voice === "el_sarah" ? roleSentences() : voice === "el_matilda" ? leaderSentences() : allSentences()); // Matilda: Leader only (Traveler is recorded last) // the role-play voice records only its own lines
 const dir = path.join(ROOT, "audio", voice);
 fs.mkdirSync(dir, { recursive: true });
 const wordsFile = path.join(dir, "words.json");
 const words = fs.existsSync(wordsFile) ? JSON.parse(fs.readFileSync(wordsFile, "utf8")) : {};
 // every recording this voice needs: a sentence, or a sentence with an intention ({ text, tone })
-const LINES = [...allSentences().map((text) => ({ text, tone: "" })), ...tonedSentences()];
+const LINES = [...sentencesFor().map((text) => ({ text, tone: "" })), ...(COURSE_VOICES.includes(voice) ? tonedSentences() : [])];
 const keyOf = (x) => hashKey(voice, x.text, x.tone), fileOf = (x) => path.join(dir, `${keyOf(x)}.mp3`), nameOf = (x) => (x.tone ? `<${x.tone}> ${x.text}` : x.text);
 const noisyStart = (file) => {
   const pcm = execFileSync("ffmpeg", ["-v", "error", "-i", file, "-t", "0.8", "-ac", "1", "-ar", String(NOISE_RATE), "-f", "f32le", "-"]);

@@ -110,7 +110,7 @@ export default {
     if (path === "/err" && req.method === "POST") {
       if (!env.DB) return new Response(null, { status: 204, headers: cors() });
       const b = await req.json().catch(() => ({}));
-      const cut = (x, n) => String(x ?? "").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "<email>").replace(/SLL-[A-Z0-9]{4}-[A-Z0-9]{4}/gi, "<code>").slice(0, n);
+      const cut = (x, n) => String(x ?? "").replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, "<email>").replace(/SL[LT]-[A-Z0-9]{4}-[A-Z0-9]{4}/gi, "<code>").slice(0, n);
       const row = { msg: cut(b.msg, 300), where: cut(b.where, 200), screen: cut(b.screen, 60), ua: cut(b.ua, 60), v: cut(b.v, 12) };
       if (!row.msg) return json({ error: "empty" }, 400, cors());
       await env.DB.prepare("CREATE TABLE IF NOT EXISTS errors (day TEXT, k TEXT, msg TEXT, place TEXT, screen TEXT, ua TEXT, v TEXT, n INTEGER, PRIMARY KEY (day, k))").run();
