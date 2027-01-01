@@ -20,11 +20,12 @@ import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICE
 
 export const APP_VERSION = "27.21";
 const S = load();
-// People who used the test version keep the tester tools; new learners don't see them.
-// (Tap the version line at the bottom five times to turn tester tools on or off.)
+// With customer mode off: people who used the test version keep the tester tools, new learners don't see them,
+// and five taps on the version line turn them on or off.
 if (S.profile.tester == null) { S.profile.tester = !!S.profile.onboarded; if (!S.profile.onboarded) S.profile.unlockAll = false; }
 // Customer release (access.js): no tester tools, no "unlock all", no five-tap switch, for anyone.
-if (CUSTOMER_RELEASE) { S.profile.tester = false; S.profile.unlockAll = false; }
+function customerMode() { if (CUSTOMER_RELEASE) { S.profile.tester = false; S.profile.unlockAll = false; } }
+customerMode();
 // The more accurate speech model ("Preciso") is the default for everyone who hasn't picked one
 // (fewer mis-heard words). Learners who had the small one get the accurate one downloaded next time.
 if (!S.profile.modelChosen && S.profile.model !== "base") { S.profile.model = "base"; S.profile.modelReady = false; save(S); }
@@ -288,7 +289,8 @@ function scriptFor(key) {
 }
 const tok = (str) => (str || "").replace(/\{\{(\w+)\}\}/g, (_, k) => scriptFor(k));
 function currentDay() { for (const d of ALL) if (!S.days[d.day]?.done) return d.day; return 24; }
-function unlocked(n) { return S.profile.unlockAll || n === 1 || S.days[n - 1]?.done; }
+// A day opens after the one before it. A day already started, listened to or finished stays open: testers could do days in any order.
+function unlocked(n) { const d = S.days[n]; return S.profile.unlockAll || n === 1 || S.days[n - 1]?.done || d?.done || d?.listened || d?.at > 0 || Object.keys(d?.steps || {}).length > 0; }
 // Paid course: Days 1–3 are free; Day 4 onward needs an access code (js/access.js).
 // Codes cancelled after a refund (list from the code service, kept on the phone for offline use).
 const revokedList = () => { try { return JSON.parse(localStorage.getItem("sll.revoked") || "[]"); } catch { return []; } };
@@ -3712,7 +3714,7 @@ function settings() {
   });
   q("[data-recdl]").onclick = (e) => downloadRecordings(e.currentTarget);
   q("[data-export]").onclick = () => download("speak-leader-backup.json", JSON.stringify(noKey()), "application/json");
-  q("[data-import]").onchange = async (e) => { try { const { account, ...data } = JSON.parse(await e.target.files[0].text()); Object.assign(S, data); persist(); toast(L("Backup restored", "Backup restaurado")); settings(); } catch { toast(L("That file didn't work", "Esse arquivo não funcionou")); } };
+  q("[data-import]").onchange = async (e) => { try { const { account, ...data } = JSON.parse(await e.target.files[0].text()); Object.assign(S, data); customerMode(); persist(); toast(L("Backup restored", "Backup restaurado")); settings(); } catch { toast(L("That file didn't work", "Esse arquivo não funcionou")); } };
   q("[data-checkupd]").onclick = () => checkForUpdate(q("[data-checkupd]"), q("[data-updmsg]"));
   updShow(); // a check still waiting from before
   q("[data-accents]").onclick = (e) => { e.preventDefault(); openSheet(L("More accents", "Mais sotaques"), `<p class="muted">${L("Your phone has free English voices from many countries (Irish, Australian, South African, Indian, Scottish…). Download them, Enhanced or Premium if offered, then reopen Settings.", "Seu celular tem vozes em inglês grátis de vários países (irlandesa, australiana, sul-africana, indiana, escocesa…). Baixe-as, na versão Melhorada ou Premium se houver, e depois abra os Ajustes de novo.")}</p>

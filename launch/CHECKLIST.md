@@ -41,7 +41,7 @@ Work through it in order. Each step says who does it.
 22. Check the numbers: `/admin/stats` lists first_open, day1_start, unlock_view and buy_click.
 
 ## F. Launch day (Claude, then owner)
-23. Claude turns on customer mode (`CUSTOMER_RELEASE = true`), which hides the tester tools for everyone, and releases.
+23. Customer mode (`CUSTOMER_RELEASE = true`, v27.20) is on: no tester tools for anyone. Owner: check that your own phone still opens Day 4.
 24. Owner: post the announcement (WhatsApp, LinkedIn, Instagram) with the link https://speak.sharp-answers.com. Check that the link preview shows the image.
 25. Optional: in Cloudflare, set `NOTIFY_EACH=0` to stop the email per new learner (the daily summary keeps coming).
 26. First week: answer support emails within a day. Check `/admin/stats` and the sales every day.
