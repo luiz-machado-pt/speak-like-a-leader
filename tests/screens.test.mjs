@@ -230,6 +230,58 @@ export const tests = {
     }
   },
 
+  "Mouth Gym is in every day: a step or an option, three routines in turn (v27.25)": async ({ newPhone }) => {
+    for (const lang of ["en", "pt"]) for (const finished of [false, true]) {
+      const p = await newPhone();
+      await p.start({ profile: profile({ lang }), sounds: ["TH", "R"], days: finished ? doneDays(40) : {} });
+      await p.open("#/day/1/0");
+      const r = await p.page.evaluate(async () => {
+        const { WEEK1, gymFor } = await import("/js/content.js"), days = [...WEEK1, ...(await import("/js/content2.js")).WEEKS234], bad = [], where = [];
+        for (const d of days) {
+          let n = 0;
+          for (let i = 0; i < d.steps.length; i++) {
+            location.hash = `#/day/${d.day}/${i}`; await new Promise((ok) => setTimeout(ok, 40));
+            const o = document.querySelector("main [data-gymopt]"), step = d.steps[i].type === "gym";
+            if (o) { where.push(`${d.day}/${i}`); if (o.scrollWidth > o.clientWidth || o.offsetHeight > 76) bad.push(`${d.day}/${i}: the line doesn't fit`); o.click(); }
+            if (!o && !step) continue;
+            if (document.querySelector(".sheet [data-all]")?.offsetHeight < 44) bad.push(`${d.day}/${i}: the play button is squeezed`);
+            n++;
+            const box = document.querySelector(o ? ".sheet" : "main"), says = [...box.querySelectorAll("[data-gsay]")];
+            if (says.length !== gymFor(d.day).moves.length || !says[1].textContent.startsWith(gymFor(d.day).moves[1].say.slice(0, 20))) bad.push(`${d.day}/${i}: not this day's routine`);
+            box.querySelector("[data-close]")?.click();
+          }
+          if (n !== 1) bad.push(`day ${d.day}: Mouth Gym ${n} times`);
+          if (d.day > 1 && gymFor(d.day) === gymFor(d.day - 1)) bad.push(`day ${d.day}: same routine as the day before`);
+        }
+        return { bad, where };
+      });
+      same(r.bad, [], `${lang}, ${finished ? "finished" : "in progress"}`);
+      // never before a take said without preparation, nor before the Final Boss rounds compared with Day 1
+      for (const at of ["1/1", "7/1", "12/1", "18/0", "24/2"]) check(r.where.includes(at), `no Mouth Gym option at ${at}: ${r.where.join(" ")}`);
+    }
+  },
+
+  "Mouth Gym option: the routine plays to the end, closing it stops it, and the day's progress doesn't change (v27.25)": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: doneDays(6) });
+    await p.open("#/day/7/1");
+    const before = await p.saved();
+    await p.page.evaluate(() => { const st = window.setTimeout; window.setTimeout = (f, ms, ...a) => st(f, ms / 50, ...a); HTMLMediaElement.prototype.play = function () { st(() => this.onended?.(new Event("ended")), 5); return Promise.resolve(); }; });
+    await p.page.click("[data-gymopt]");
+    await p.page.click(".sheet [data-g='1']");
+    await p.page.waitForSelector(".sheet [data-g='1'] [data-gturn]:not([hidden])");
+    await p.page.click(".sheet [data-close]");
+    await p.page.waitForTimeout(600);
+    check(!(await p.page.locator(".gymopt.done").count()), "closing the sheet counted as done");
+    await p.page.click("[data-gymopt]");
+    await p.page.click(".sheet [data-all]");
+    await p.page.waitForSelector(".gymopt.done", { state: "attached", timeout: 60000 });
+    same(await p.page.locator(".sheet .gymrow.done").count(), 6, "exercises done");
+    await p.page.click(".sheet [data-close]");
+    const after = await p.saved();
+    same([after.days, after.xp], [before.days, before.xp], "progress after the option");
+  },
+
   "one Next button on every step, in progress and finished (v27.19)": async ({ newPhone }) => {
     for (const lang of ["en", "pt"]) for (const finished of [false, true]) {
       const p = await newPhone();

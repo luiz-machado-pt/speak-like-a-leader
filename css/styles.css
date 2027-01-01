@@ -880,6 +880,16 @@ button.medal { font: inherit; color: inherit; cursor: pointer; }
 .gymbar { height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--hl) 14%, #fff); overflow: hidden; }
 .gymbar i { display: block; height: 100%; width: 0; background: var(--hl); border-radius: 999px; }
 .gymlabel { font-size: 13px; font-weight: 600; color: var(--hl); }
+/* a sheet never squeezes its buttons when the content is long */
+.sheet > .btn { flex: none; }
+/* Mouth Gym as an option, on days without it as a step */
+.gymopt { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; border-radius: 16px; border: 1px solid var(--line); background: #fff; font: inherit; color: var(--ink); cursor: pointer; }
+.gymopt .gi { flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--hl) 10%, #fff); color: var(--hl); }
+.gymopt .gi svg { width: 20px; height: 20px; }
+.gymopt.done .gi { background: var(--good-soft); color: var(--good); }
+.gymopt .gt { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 13px; color: var(--muted); }
+.gymopt .gt b { font-size: 15px; color: var(--ink); }
+.gymopt .gm { flex: none; font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
 /* weekly goal on Today */
 .goalcard { --g1: var(--hl); --g2: color-mix(in srgb, var(--hl) 45%, #22C1A0); position: relative; display: flex; align-items: center; gap: 18px; padding: 18px; border-radius: 24px; overflow: hidden;
   background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--hl) 16%, #fff) 0%, #fff 55%), #fff;
