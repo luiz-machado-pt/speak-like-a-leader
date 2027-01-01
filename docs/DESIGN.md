@@ -28,8 +28,12 @@ stops when the phone asks for less motion.
 - **No hidden content** behind expand/collapse for examples: show them directly.
 - **Screens stay short and calm**: spacing over density; long help text goes in a sheet or a
   "more" link; labels must fit their box on a 390 px wide phone.
+- **One Next, hard to miss** (owner, v27.19): a screen never has two Next buttons. One bar at the bottom (`stepBar`): ‹ and a single big Next, always in
+  the same place. It turns the cards ("Card 2 of 7" and dots on the card), then opens the next step, whose name is on the button.
+- **One blue button at a time**: blue is what to do now. While a card's Say it is still to do, it is blue and Next is white; then Next turns blue. In a finished day
+  only Next is blue.
 - **Nothing covers a button or a line of text**: Continue stays in view at the bottom of long screens, except where the screen has buttons of its
-  own (Back / Next, Redo): there it comes after them (`main:has(.pager-nav, .hero-dark)`). A dark banner sits below the step line, never over it.
+  own (cards, Redo): there it comes after them. A dark banner sits below the step line, never over it.
 - Menu color (Settings → Appearance) themes the app via `--hl` / `--menu-bg`.
 - **American English** everywhere (owner): practice (never "practise"), analyze, color, center, canceled, license,
   in the app, emails, notifications and course pages. Also commas and periods

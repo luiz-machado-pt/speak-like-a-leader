@@ -191,7 +191,7 @@ nav.tabs .ver { display: block; text-align: center; font-size: 10px; color: #8A9
 .pagehead { padding-right: 44px; }
 [data-next] { position: sticky; bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom)); z-index: 5; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 25%, transparent); }
 /* screens with buttons of their own (Back / Next, Redo): Continue waits below them, never on top of them */
-main:has(.pager-nav, .hero-dark) [data-next] { position: static; }
+main:has([data-pages] .cardcount, .hero-dark) :is([data-next], .stepbar) { position: static; }
 .textbox { max-height: 34vh; overflow-y: auto; border-radius: 14px; background: var(--surface); padding: 14px 16px; }
 .textbox .script { font-size: 16px; line-height: 1.6; }
 .btnrow { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -200,12 +200,34 @@ main:has(.pager-nav, .hero-dark) [data-next] { position: static; }
 .recmini .recbtn { width: 72px; height: 72px; margin: 0; }
 .recmini .wave { height: 44px; flex: 1; }
 /* pager */
-.pager-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cardcount { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; font-weight: 600; color: var(--muted); }
+/* the one bar of a step: ‹ and a single big Next, always at the bottom of the screen (see stepBar) */
+.stepbar { position: sticky; bottom: calc(var(--nav-h) + 20px + env(safe-area-inset-bottom)); z-index: 5; display: flex; gap: 10px; margin-top: auto; }
+.stepbar::before { content: ""; position: absolute; z-index: -1; inset: -16px -20px -20px; background: linear-gradient(transparent, var(--bg) 16px); } /* text scrolling behind it fades out */
+@media (hover: none) { .stepbar .btn.primary:hover { background: var(--accent); } } /* phones keep :hover after a tap */
+.sheet .stepbar { position: static; margin-top: 4px; }
+.sheet .stepbar::before, main:has([data-pages] .cardcount, .hero-dark) .stepbar::before { content: none; }
+.stepbar .btn { height: 56px; border-radius: 18px; }
+.stepbar .btn.ghost { background: #fff; }
+.stepbar [data-pv] { width: 56px; padding: 0; flex: none; font-size: 24px; }
+.stepbar [data-pv][hidden] { display: none; }
+.stepbar [data-pn] { flex: 1; min-width: 0; gap: 6px; font-size: 17px; }
+.stepbar [data-pn] span { line-height: 1.2; text-wrap: balance; } /* a long step name takes two lines */
+.stepbar [data-pn].longname { font-size: 15px; padding: 0 12px; }
+main:has(.stepbar) { padding-bottom: calc(var(--nav-h) + 20px + env(safe-area-inset-bottom)); }
+/* the "Update ready" bar sits above the menu: the step bar moves up, clear of it */
+body:has(.updbar) .stepbar { bottom: calc(var(--nav-h) + 76px + env(safe-area-inset-bottom)); }
+body:has(.updbar) main:has(.stepbar) { padding-bottom: calc(var(--nav-h) + 76px + env(safe-area-inset-bottom)); }
+/* one blue button at a time: while the card's own button (Say it, Use as my guide) is blue, Next is white */
+:is(main:not(.review), .sheet:not(.review)):has([data-pages] > :not(.page-hidden) .btn.primary) .stepbar [data-pn],
+main.review:has(> .btn.primary[href$="/redo"]) .stepbar [data-pn] { background: #fff; color: var(--ink); border: 1px solid var(--line); }
 .pager-dots { display: flex; gap: 5px; }
-.pager-dots i { width: 7px; height: 7px; border-radius: 999px; background: var(--line); display: block; }
+.pager-dots i { width: 7px; height: 7px; border-radius: 999px; background: #D5D8E0; display: block; }
 .pager-dots i.on { background: var(--accent); width: 18px; }
 [data-pages] > .page-hidden { display: none !important; }
 [data-pages] .item { border-bottom: none; }
+[data-pages] > .item { background: var(--surface); border-radius: 20px; padding: 18px 20px; gap: 12px; box-shadow: 0 1px 2px rgba(15,18,34,.04), 0 10px 26px -16px rgba(15,18,34,.22); }
+[data-pages] > .item .btn.ghost { background: #fff; }
 /* bottom sheet */
 .sheet-wrap { position: fixed; inset: 0; z-index: 50; background: rgba(15,18,34,.35); display: flex; align-items: flex-end; justify-content: center; animation: fadein .15s ease; }
 .sheet { width: 100%; max-width: 480px; max-height: 82dvh; overflow-y: auto; background: #fff; border-radius: 22px 22px 0 0; padding: 10px 20px calc(24px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; animation: slideup .2s ease; }
@@ -961,15 +983,12 @@ button.icon-btn { color: var(--ink); }
 /* Day 4: what a Signature Sound is, above the choice */
 .sigintro { gap: 6px; margin-bottom: 4px; }
 .sigintro p { margin: 0; line-height: 1.5; }
-/* A finished day, read only: no recording or choosing, Previous / Next at the bottom */
+/* A finished day, read only: no recording or choosing, the step bar at the bottom */
 main.review [data-trydel], main.review [data-recbox], .review [data-mic], main.review .pendingtake, main.review [data-skip], main.review .howto, main.review [data-collect], main.review [data-later] { display: none !important; }
 main.review .pattern, main.review [data-qa], main.review [data-st], main.review [data-pick3] button, main.review input[type="range"] { pointer-events: none; }
 .reviewnote { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 5px 12px; border-radius: 999px; background: var(--good-soft); color: var(--good); font-size: 13px; font-weight: 600; }
 .reviewnote svg { width: 14px; height: 14px; }
-.reviewnav { position: sticky; bottom: calc(var(--nav-h) + 12px + env(safe-area-inset-bottom)); z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 8px; border-radius: 18px; background: rgba(255,255,255,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); box-shadow: 0 8px 24px -10px rgba(15,18,34,.3); border: 1px solid var(--line); }
-.reviewnav .btn { height: 46px; }
-.reviewnav .btn.primary { justify-self: end; min-width: 120px; }
-.reviewnav .btn.ghost { justify-self: start; }
+main.review .btn.primary:not([data-pn], [href$="/redo"]) { background: #fff; color: var(--ink); border: 1px solid var(--line); } /* Next is the only blue button */
 /* Boss: the Ear review star, with the recording to listen to */
 .earbox { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .earbox p { margin: 0; line-height: 1.5; color: var(--ink2, var(--muted)); }
