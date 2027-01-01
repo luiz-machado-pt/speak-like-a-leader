@@ -229,7 +229,7 @@ export async function sayWord(text, n, voiceName = "") {
 export function spokenAt(text) {
   const size = (w) => (w.match(/[\p{L}\p{N}]/gu) || []).length, ends = []; let sum = 0, n = 0;
   for (const w of spokenWords(text)) ends.push((sum += size(w)));
-  return String(text || "").split(/\s+/).filter(Boolean).map((t) => { const c = size(t); if (!c) return -1; const at = ends.findIndex((e) => e > n); n += c; return at; });
+  return String(text || "").split(/\s+/).filter(Boolean).map((t) => { const c = /^\[(p|P|w:\d+)\]$/.test(t) ? 0 : size(t); if (!c) return -1; const at = ends.findIndex((e) => e > n); n += c; return at; });
 }
 export const spokenWords = (text) => splitForSpeech(text).filter((x) => x.text).flatMap((x) => wordsOf(x.text));
 // Where the speech really starts and ends inside a clip (clips begin and end with silence),

@@ -191,4 +191,84 @@ export const tests = {
     check(text.includes("Words not checked"), `it doesn't say the words weren't checked: ${text}`);
     same(await line.locator(".chip.on").count(), 0, "green chips");
   },
+
+  "takes: a wrong word in a take read from an example is named, marked and never called the strongest sentence": async ({ newPhone }) => {
+    // Day 11 (internal 13): the owner's report, "Thanks for waiting" heard as "Thanks for rating" under "Structure 2/2"
+    const said = "Thanks for rating everyone and thank you for your patience. Let's make the most of our time. The purpose of today is to agree on the Go Live plan. I suggest we start with the budget, then the timeline. Mariah, can you give us a quick update on the testing?";
+    const p = await newPhone({ heard: [said] });
+    const steps = { 0: { ...take("cold", 13, 0, Date.now(), { match: undefined }), transcript: said, guide: 0 } };
+    await p.start({ profile: profile({ industry: "tech" }), days: { ...doneDays(12), 13: { guide: 0, at: 0, steps } } });
+    await p.open("#/day/13/0");
+    same(await p.page.locator("[data-slips] .chip").allInnerTexts(), ["“waiting” sounded like “rating”"], "wrong words in the result");
+    check(!(await p.page.locator("[data-out] .ownwords").innerText()).includes("rating"), "the sentence with the wrong word is praised");
+    await p.page.locator("[data-details]").click();
+    const box = p.page.locator(".sheet .annot");
+    check((await box.innerText()).includes("“waiting” sounded like “rating”"), "the details don't name the wrong word");
+    const word = box.locator(".annottext .miss");
+    same(await word.allInnerTexts(), ["rating"], "marked words");
+    const at = +(await word.getAttribute("data-wsay"));
+    same(await p.page.evaluate(async (n) => { const { spokenWords } = await import("/js/tts.js"); return spokenWords("Thanks for waiting, everyone, and thank you for your patience.")[n].replace(/[^a-z]/gi, ""); }, at), "waiting", "the word a tap plays");
+  },
+
+  "takes: every ready-made example read word for word, short forms said in full, has nothing to correct": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: {} });
+    const r = await p.page.evaluate(async () => {
+      const { slips } = await import("/js/score.js"), { EXAMPLE_FILLS } = await import("/js/examples.js"), { exampleDefault } = await import("/js/speechkey.js");
+      const texts = Object.values(EXAMPLE_FILLS).flatMap((x) => Object.values(x.examples).flat()).filter((t) => typeof t === "string").map(exampleDefault);
+      const full = (t) => t.replace(/\b(I|it|we|that|here|there|you|they)'(m|ll|re|ve|s)\b/gi, (_, a, b) => `${a} ${{ m: "am", ll: "will", re: "are", ve: "have", s: "is" }[b]}`).replace(/\bwon't\b/g, "will not").replace(/\bcan't\b/g, "cannot").replace(/\b(\w+)n't\b/g, "$1 not").replace(/\b(two|four|twenty) million euros/g, (_, n) => `€${{ two: 2, four: 4, twenty: 20 }[n]} million`);
+      return { n: texts.length, wrong: texts.flatMap((t) => [t, full(t)].flatMap((h) => slips([t], h).list.map((d) => `${d.want}>${d.got} in ${t.slice(0, 40)}`))) };
+    });
+    check(r.n > 50, `only ${r.n} examples were read`);
+    same(r.wrong, [], "right words called wrong");
+  },
+
+  "takes: own words, names and short forms are never called wrong": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: {} });
+    const text = "Thanks for waiting, everyone. I'm Alex Morgan, and we will review the budget on Friday. Then we start with the timeline.";
+    const found = (list) => p.page.evaluate(async ([a, l]) => { const { slips } = await import("/js/score.js"); return l.map((b) => slips(["Something else entirely, for another day.", a], b).list.map((d) => `${d.want}>${d.got}`).join("|")); }, [text, list]);
+    same(await found([
+      text, "Thanks for waiting everyone. I am Alec Morgen and we will review the budget on Friday. Then we start with the time line.",
+      "Thanks for joining today. Our budget is late, so let me explain the new plan.", "",
+    ]), ["", "", "", ""], "right words");
+    same(await found([
+      text.replace("waiting", "rating"), text.replace("budget", "project"), text.replace("Friday", "Thursday"), text.replace("the budget ", ""),
+      text.replace("will review", "will not review"), text.replace("on Friday", "in Friday"), text.replace("Then we", "When we"),
+      "Thanks for rating everyone. I'm Alex Morgan, and we will discuss our budget on Friday. Later comes the timeline.",
+    ]), ["waiting>rating", "budget>project", "Friday>Thursday", "the budget>", ">not", "on>in", "Then>When", "waiting>rating"], "wrong words");
+    const more = await p.page.evaluate(async () => { const { slips } = await import("/js/score.js"); const go = (a, b) => slips([a], b).list;
+      return [go("This is for our team. [P] Three things matter, and we are ready for them.", "This is for our team. Free things matter, and we were ready for them.").map((d) => `${d.want}>${d.got}`),
+        go("We will review the budget with the team on Friday.", "We will review with the team on Friday.").map((d) => [d.at, d.near])]; });
+    same(more, [["Three>Free", "are>were"], [[4, [2, 3]]]], "after a pause mark, a wrong tense, and where missing words belong");
+  },
+
+  "drills: a word that only sounds like the example is flagged in own-words drills, a real rewording is not": async ({ newPhone }) => {
+    // Day 11 (internal 13), Sorry Swap 6 of 8: the owner's report, "Key point first" heard as "King Point Worst" under a green "Leader version"
+    const p = await newPhone({ heard: ["Thanks for reading! King Point Worst.", "Thank you for your time. Here is the main point."] });
+    await p.start({ profile: profile(), days: doneDays(12) });
+    await p.open("#/day/13/2");
+    for (let k = 0; k < 5; k++) await p.page.getByRole("button", { name: "Next", exact: true }).click();
+    const line = p.page.locator('[data-dr="5"]');
+    await drill(p, 5);
+    same(await line.locator(".chip.on").count(), 0, "green chips for wrong words");
+    check((await line.innerText()).includes("“Key” sounded like “King” · “first” sounded like “Worst”"), `the wrong words aren't named: ${await line.innerText()}`);
+    same((await p.saved()).days[13].items["2.5"].ok, false, "saved as right");
+    await drill(p, 5);
+    same(await line.locator(".chip.on").allInnerTexts(), ["Leader version"], "green chips for the learner's own words");
+    const out = await p.page.evaluate(async () => { const { swapWords, slips, lineCheck } = await import("/js/score.js");
+      const own = [["Do you have two minutes?", "Do you have ten minutes?"], ["Thanks for waiting.", "Thank you for waiting."], ["We'll deliver it on Tuesday.", "We will deliver it on Thursday."], ["Happy to help.", "My pleasure."], ["Can I add something here?", "Can I add one point?"], ["I'll finish the draft by Wednesday at noon.", "I'll finish the report by Friday."], ["Ana will call the client tomorrow morning.", "Anna will call the client tomorrow."],
+        ["Let's park that and come back to the agenda.", "Let's park this and come back to the agenda."], ["The open question is the date.", "The only question is the date."], ["They need more training time.", "This needs more training time."]];
+      const long = (a, b) => slips([a], b).list.map((d) => `${d.want}>${d.got}`).join("|");
+      return { own: own.map(([a, b]) => swapWords(a, b).diffs.map((d) => `${d.want}>${d.got}`).join("|")), right: [
+        long("It will be ready on Friday, and the team is happy with the program.", "It'll be ready on Friday, and the team's happy with the programme."),
+        long("Well, we will start with the budget and then the timeline today.", "We will start with the budget and then the timeline today."),
+        long("I want to change that. Two million euros is what we spent last year.", "I wanna change that. €2M is what we spent last year.")],
+        extra: swapWords("Happy to help.", "Happy to hell you.").diffs.map((d) => `${d.want}>${d.got}`).join("|"), well: lineCheck("We will win.", "Well win.").ok,
+        mark: (await import("/js/tts.js")).spokenAt("Nine days. [P] I need it.").join(),
+        wrong: [long("We will not change the plan. We will ship the release on Friday.", "We will not change the plan. We will not ship the release on Friday."),
+          long("I am Alex Morgan, Finance Manager at Brightline. Let me explain how we work with every team in the company.", "I am Alec Morgen, Fine Manager at Bright Line. Let me explain how we work with every team in the company."),
+          long("Today our customer satisfaction is eighty-seven percent for this year and next.", "Today our customer satisfaction is 78 percent for this year and next.")] }; });
+    same(out, { own: Array(10).fill(""), right: ["", "Well>", ""], extra: "help>hell", well: false, mark: "0,1,-1,2,3,4", wrong: [">not", "Finance>Fine", "eighty-seven>78"] }, "fairness");
+  },
 };
