@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.20";
+export const APP_VERSION = "27.21";
 const S = load();
 // With customer mode off: people who used the test version keep the tester tools, new learners don't see them,
 // and five taps on the version line turn them on or off.
