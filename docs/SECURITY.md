@@ -34,7 +34,8 @@ This repository is public: everything in it can be read by anyone.
 - Lesson text, audio and app code are public. Don't hide or obfuscate them.
 - A learner can change their own points on their own phone. The weekly ranking is for fun; no prizes depend on it.
 - The API answers any origin (CORS `*`): requests carry a key, never a cookie.
-- `/ev` and `/err` take anonymous counts and error messages. Emails and access codes (`SLL-`, and `SLT-` with Traveler)
+- `/ev` and `/err` take anonymous counts and error messages. Where someone came from is one of a fixed list of labels (`js/count.js`), kept only on
+  the phone and never added to the account or the backup. Emails and access codes (`SLL-`, and `SLT-` with Traveler)
   are removed before saving; a new kind of code must be added there too.
 
 ## Never

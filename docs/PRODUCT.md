@@ -7,7 +7,8 @@ The interface is Portuguese or English; everything spoken stays in English. Days
 
 ## What success looks like
 The share of learners who start Day 1 and finish Day 3, the last free day. It comes before every sale and shows whether the course
-itself works. Measured from `day1_start` and `day3_done` in `/admin/stats` (anonymous daily totals; testers not counted).
+itself works. Measured from `day1_start` and `day3_done` in `/admin/stats` (anonymous daily totals; testers not counted),
+also per link that brought people (`js/count.js`).
 No target yet: set one after the first month with customers.
 
 ## What matters most, in order

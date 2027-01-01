@@ -16,11 +16,11 @@ import { coach, xpFor } from "./coach.js";
 import { SPEECHES, TECHNIQUES } from "./studio.js";
 import { FREE_DAYS, CHECKOUT_URL, CHECKOUT_URL_PROMO, CHECKOUT_URL_EUR, CHECKOUT_URL_PROMO_EUR, PRICE_EUR, PRICE, isValidCode, formatCode, promoOn, SELLER, GUARANTEE_DAYS, CUSTOMER_RELEASE, CODES_URL } from "./access.js";
 import { L, T, setLang, isPT } from "./i18n.js";
-import { track, reportErrors, claimCode } from "./sync.js";
+import { track, keepSource, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.21";
+export const APP_VERSION = "27.22";
 const S = load();
 // With customer mode off: people who used the test version keep the tester tools, new learners don't see them,
 // and five taps on the version line turn them on or off.
@@ -50,6 +50,7 @@ applyMenuColor();
 }
 setLang(S.profile.lang || (/^pt\b/i.test(navigator.language || "") ? "pt" : "en"));
 try { if (S.profile.tester && !CUSTOMER_RELEASE) localStorage.setItem("sll.notrack", "1"); } catch {} // testers are not counted
+keepSource(); // ?from=linkedin on a link straight to the app
 track("first_open", true);
 window.__sllTrack = (e) => track(e);
 reportErrors(APP_VERSION); // anonymous error reports to the code service (none while it isn't set up) 
@@ -975,7 +976,7 @@ function infoPage(kind) {
       sec("Emails", P("We email you what you ask for (a code to continue, your access code) and a short daily practice reminder, only on days you haven't practiced yet, at the time you choose. Turn the reminder off any time in Settings → Daily reminder or with the link in the email. Weekly English tips only if you checked the box; turn it off any time in Settings → Account and backup.")),
       sec("Phone notifications", P("Only if you turn them on in Settings → Daily reminder. Your phone gives us an anonymous address for the reminder (from Apple, Google or Mozilla); it is deleted when you turn the notification off or delete your data.")),
       sec("Weekly ranking", P("Only if you join (it's off unless you check it): other learners see your nickname with your points this week. Never your email. You can change the name or leave any time in Settings → Account and backup; leaving removes you from the list at once. The weekly numbers are deleted with your account.")),
-      sec("Usage numbers", P("To improve the course, the app counts a few anonymous steps (for example: Day 1 started, Day 3 finished, Buy tapped). Only daily totals are kept, with no name, email, ID or IP address, and nothing that identifies you. If the app hits an error, it sends a short technical report (the error, the screen, the phone type and app version), also without personal data, so we can fix it.")),
+      sec("Usage numbers", P("To improve the course, the app counts a few anonymous steps (for example: Day 1 started, Day 3 finished, Buy tapped), and the course page counts visits and taps on Buy. If you came from one of our links, a general label in it (for example: LinkedIn) is kept on this phone and counted with those steps, so we know which links help. Only daily totals are kept, with no name, email, ID or IP address, and nothing that identifies you. The label is never added to your account or your backup. If the app hits an error, it sends a short technical report (the error, the screen, the phone type and app version), also without personal data, so we can fix it.")),
     ] : [sec("Your data stays on your phone", P("There is no account and no server. Your profile, progress, scores, notes and voice recordings are stored only on this device, in the app's own storage. We can't see them."))]),
     sec("Your voice", P(`Recordings are turned into text on this device by a speech model that runs on the phone. ${cloud ? "Only your two Day 1 recordings are uploaded, for the backup." : "Your voice is never uploaded."}`)),
     sec("AI voices", P("The course voice, Adam, is an AI voice made with ElevenLabs. The lesson audio was generated in advance; nothing you type or say is sent to ElevenLabs.")),
@@ -998,7 +999,7 @@ function infoPage(kind) {
       sec("E-mails", P("Enviamos o que você pede (um código para continuar, seu código de acesso) e um lembrete curto de treino, só nos dias em que você ainda não treinou, no horário que você escolher. Desligue o lembrete quando quiser em Ajustes → Lembrete diário ou pelo link no e-mail. Dicas semanais de inglês, só se você marcou a opção; desligue quando quiser em Ajustes → Conta e backup.")),
       sec("Notificações no celular", P("Só se você ligar em Ajustes → Lembrete diário. Seu celular nos dá um endereço anônimo para o lembrete (da Apple, Google ou Mozilla); ele é apagado quando você desliga a notificação ou apaga seus dados.")),
       sec("Ranking da semana", P("Só se você entrar (vem desligado, a menos que você marque a opção): outros alunos veem seu apelido com seus pontos da semana. Nunca o seu e-mail. Você pode mudar o nome ou sair quando quiser em Ajustes → Conta e backup; ao sair, seu nome some da lista na hora. Os números da semana são apagados junto com a sua conta.")),
-      sec("Números de uso", P("Para melhorar o curso, o app conta alguns passos de forma anônima (por exemplo: Dia 1 iniciado, Dia 3 concluído, Comprar tocado). Só guardamos totais por dia, sem nome, e-mail, identificador ou endereço IP, e nada que identifique você. Se o app tiver um erro, ele envia um relatório técnico curto (o erro, a tela, o tipo de celular e a versão do app), também sem dados pessoais, para podermos corrigir.")),
+      sec("Números de uso", P("Para melhorar o curso, o app conta alguns passos de forma anônima (por exemplo: Dia 1 iniciado, Dia 3 concluído, Comprar tocado), e a página do curso conta visitas e toques em Comprar. Se você veio de um dos nossos links, uma etiqueta geral que vem nele (por exemplo: LinkedIn) fica guardada neste celular e é contada junto com esses passos, para sabermos quais links ajudam. Só guardamos totais por dia, sem nome, e-mail, identificador ou endereço IP, e nada que identifique você. A etiqueta nunca entra na sua conta nem no seu backup. Se o app tiver um erro, ele envia um relatório técnico curto (o erro, a tela, o tipo de celular e a versão do app), também sem dados pessoais, para podermos corrigir.")),
     ] : [sec("Seus dados ficam no seu celular", P("Não há conta nem servidor. Seu perfil, progresso, notas, anotações e gravações de voz ficam guardados só neste aparelho, no armazenamento do próprio app. Nós não temos acesso a eles."))]),
     sec("Sua voz", P(`As gravações são transformadas em texto neste aparelho, por um modelo de fala que roda no celular. ${cloud ? "Só as suas duas gravações do Dia 1 são enviadas, para o backup." : "Sua voz nunca é enviada pela internet."}`)),
     sec("Vozes de IA", P("A voz do curso, Adam, é uma voz de IA feita com a ElevenLabs. O áudio das lições foi gerado com antecedência; nada do que você digita ou fala é enviado à ElevenLabs.")),
