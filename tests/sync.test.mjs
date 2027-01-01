@@ -1,6 +1,7 @@
 // The online backup, against the real worker code running on this computer with an empty in-memory database.
 import { check, same, profile, doneDays, ROOT } from "./lib.mjs";
 import { serve, makeEnv, stubEmail } from "../server/dev-server.mjs";
+import { sendReminders } from "../server/worker.js";
 process.env.QUIET = "1";
 
 // One database for the whole file, as in the live worker (it makes its tables once, on the first request); each test has its own learner.
@@ -58,4 +59,18 @@ export const tests = {
     await p.open("#/");
     await until(async () => (await p.saved()).days[8]?.steps?.[0]?.metrics?.speakSeconds > 0, "the take did not come back with a score");
   },
+
+  // A day takes about 15 minutes, but only 1 to 6 of them are the learner's own voice (v27.26).
+  "sync: the reminder email never promises 15 minutes of speaking": ({ url }) => backup(async ({ email }) => {
+    const { id } = await env.DB.prepare("SELECT id FROM accounts WHERE email = ?").bind(email).first(), texts = [];
+    for (const lang of ["en", "pt"]) {
+      const sent = []; stubEmail(sent);
+      await env.DB.prepare("INSERT OR REPLACE INTO reminders (id, on_, time, tz, channel, lang) VALUES (?, 1, '12:00', 'UTC', 'email', ?)").bind(id, lang).run();
+      await sendReminders(env, Date.UTC(2027, 0, 4, 12, 5));
+      same(sent.map((m) => m.to[0]), [email], `reminders sent (${lang})`);
+      texts.push(sent[0].text.split("\n")[0]); check(sent[0].html.includes(texts.at(-1)), `the ${lang} email shows another text`);
+    }
+    await env.DB.prepare("DELETE FROM reminders WHERE id = ?").bind(id).run();
+    same(texts, ["Ana, your practice today takes about 15 minutes: listen, practice and record yourself.", "Ana, seu treino de hoje leva uns 15 minutos: ouvir, praticar e gravar."], "the reminder");
+  }, url),
 };
