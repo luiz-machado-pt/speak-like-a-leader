@@ -256,9 +256,26 @@ export const tests = {
         return { bad, where };
       });
       same(r.bad, [], `${lang}, ${finished ? "finished" : "in progress"}`);
-      // never before a take said without preparation, nor before the Final Boss rounds compared with Day 1
-      for (const at of ["1/1", "7/1", "12/1", "18/0", "24/2"]) check(r.where.includes(at), `no Mouth Gym option at ${at}: ${r.where.join(" ")}`);
+      // always after the takes said without preparation: First Takes, the Day 1 starting line, the Final Boss rounds compared with it
+      same(r.where, ["1/3", "4/2", "7/1", "8/1", "9/1", "10/1", "11/1", "12/1", "13/1", "14/1", "15/1", "16/2", "17/1", "18/0", "19/2", "20/3", "21/3", "22/5", "23/5", "24/2"], "where the option is");
     }
+  },
+
+  "Mouth Gym option: not while recording, and the phone's Back button closes it (v27.25)": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: doneDays(23) });
+    await p.open("#/day/24/2");
+    await p.page.click("[data-rec]");
+    await p.page.waitForSelector(".recdot");
+    await p.page.click("[data-gymopt]");
+    same(await p.page.locator(".sheet").count(), 0, "sheets open while recording");
+    check(await p.page.locator(".recdot").count(), "the recording stopped");
+    await p.open("#/day/24/1");
+    await p.page.evaluate(() => { location.hash = "#/day/24/2"; });
+    await p.page.click("[data-gymopt]");
+    await p.page.click(".sheet [data-all]");
+    await p.page.goBack();
+    await p.page.waitForSelector(".sheet", { state: "detached" });
   },
 
   "Mouth Gym option: the routine plays to the end, closing it stops it, and the day's progress doesn't change (v27.25)": async ({ newPhone }) => {

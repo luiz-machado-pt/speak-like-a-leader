@@ -50,8 +50,10 @@ export const MOUTH_GYMS = [
 // The routines take turns, one per day (internal day number): Day 2, the first day with Mouth Gym as a step, has the original.
 export const gymFor = (day) => MOUTH_GYMS[(day + 1) % MOUTH_GYMS.length];
 // Days without a Mouth Gym step offer it as an option (never a step: saved takes are found by their step number). It comes after
-// the takes said without preparation, so the First Take and the Final Boss's Day 1 rounds stay a fair comparison. → step number, or -1
-export const gymOptionAt = (D) => (D.steps.some((s) => s.type === "gym") ? -1 : D.steps.findIndex((s) => !/cold$|^final-(free|read)$/.test(s.role || "")));
+// every take said without preparation (First Takes, the Day 1 starting line and the Final Boss rounds compared with it), so the
+// comparisons stay fair. → step number, or -1
+const unprepared = (s) => !!s.baseline || /cold$|^final-(free|read)$/.test(s.role || "");
+export const gymOptionAt = (D) => (D.steps.some((s) => s.type === "gym") ? -1 : D.steps.map(unprepared).lastIndexOf(true) + 1);
 
 export const TONGUE_TWISTERS = [
   "Red lorry, yellow lorry.",

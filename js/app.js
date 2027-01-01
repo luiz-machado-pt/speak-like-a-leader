@@ -18,7 +18,7 @@ import { track, keepSource, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.22";
+export const APP_VERSION = "27.25";
 const S = load();
 // With customer mode off: people who used the test version keep the tester tools, new learners don't see them,
 // and five taps on the version line turn them on or off.
@@ -2810,9 +2810,11 @@ const gymOption = (day) => `<button type="button" class="gymopt${gymDone.has(day
     <span class="gt"><b>Mouth Gym</b><span>${esc(T(gymFor(day), "name"))}</span></span><span class="gm">${L("Optional · 2 min", "Opcional · 2 min")} ›</span></button>`;
 document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-gymopt]"); if (b) openGym(+b.dataset.gymopt); });
 function openGym(day) {
+  if (app.querySelector(".recdot")) return toast(L("Finish your recording first", "Termine sua gravação primeiro")); // the voice would end up in the learner's take
   const G = gymFor(day);
-  openSheet("Mouth Gym", `<p class="muted"><b>${esc(T(G, "name"))}.</b> ${gymIntro()}</p><button class="btn primary block" data-all>${L("Play the whole routine", "Tocar a rotina toda")}</button>${gymRows(G.moves)}`,
+  const close = openSheet("Mouth Gym", `<p class="muted"><b>${esc(T(G, "name"))}.</b> ${gymIntro()}</p><button class="btn primary block" data-all>${L("Play the whole routine", "Tocar a rotina toda")}</button>${gymRows(G.moves)}`,
     (sh) => wireGym(sh, G.moves, () => { gymDone.add(day); const b = app.querySelector(`[data-gymopt="${day}"]`); if (b) b.outerHTML = gymOption(day); }));
+  window.addEventListener("hashchange", close, { once: true }); // the phone's Back button leaves the screen: the routine stops too
 }
 function stepGym(day, idx, step) {
   const G = gymFor(day);

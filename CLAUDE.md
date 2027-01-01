@@ -159,7 +159,7 @@ The first completion of a Studio item still gives 15.
 
 Every day has it (owner, v27.25): a step on Days 2, 3, 5 and the Week 1 Boss, an optional line (`gymOption`, opens a sheet) on the others. Three routines
 take turns by day (`MOUTH_GYMS`, `gymFor` in content.js). The option is never a step, because saved takes are found by their step number, and it comes
-after the takes said without preparation (`gymOptionAt`), so comparisons stay fair. It saves nothing and gives no points. Listen mode keeps the
+after every take said without preparation (`gymOptionAt`: First Takes, the Day 1 starting line, the Final Boss rounds compared with it), so comparisons stay fair. It saves nothing and gives no points. Listen mode keeps the
 original routine on the days with the step: humming and sirens make no sense in silence.
 
 ## Tongue twisters
