@@ -5,7 +5,7 @@ import { Recorder, decodeTo16k, analyse, voiceMeter, emphasis, loadDenoiser, pol
 // the recording cleaner (RNNoise, ~3 MB, cached): fetched in the background a few seconds after start
 setTimeout(() => { if (navigator.onLine !== false) loadDenoiser(); }, 4000);
 import { transcribe, transcribeWords, warmUp, onProgress } from "./asr.js";
-import { readMetrics, freeMetrics, heardWord, align, unheard, lineCheck, slips, words, powerLanguage, runChecks, swapCheck, checkLabel, catLabel } from "./score.js";
+import { readMetrics, freeMetrics, heardWord, align, unheard, lineCheck, slips, swapWords, words, powerLanguage, runChecks, swapCheck, checkLabel, catLabel } from "./score.js";
 import { WEEKS234, TEXTS, DECKS, LINES2 } from "./content2.js";
 import { localExample } from "./examples.js";
 import { makeZip } from "./zip.js";
@@ -506,7 +506,7 @@ function ownWords(text, m, wrong = []) { // wrong: slips(), so a sentence with a
   if (m.fillers > 0) { const q = around(/\b(um+|uh+|erm?|ah+|hmm+|you know|i mean|kind of|sort of)\b/i); if (q) return { label: L("You said", "Você disse"), html: q, tip: L("Try the same sentence with a silent pause instead.", "Diga a mesma frase com uma pausa em silêncio no lugar.") }; }
   if (m.powerFlags?.length) { const ph = m.powerFlags[0].phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); const q = around(new RegExp(ph, "i")); if (q) return { label: L("You said", "Você disse"), html: q, tip: L("Say it again without the marked words.", "Diga de novo sem as palavras marcadas.") }; }
   const bad = new Set(wrong.flatMap((d) => [...d.gotAt, ...(d.got ? [] : d.near)])); let from = 0;
-  const sents = (t.match(/[^.!?]+[.!?]+/g) || [t]).map((x) => x.trim()).filter((x) => { const n = x.split(/\s+/).length, at = from; from += n; for (let k = at; k < from; k++) if (bad.has(k)) return false; return n >= 6 && n <= 20 && !/\b(um+|uh+|erm?|i think|maybe|sorry|kind of|sort of)\b/i.test(x); });
+  const all = t.split(/(?<=[.!?]["”']?)\s+/), sents = all.filter((x) => { const n = x.split(/\s+/).length, at = from; from += n; for (let k = at; k < from; k++) if (bad.has(k)) return false; return (all.length < 2 || /[.!?]["”']?$/.test(x)) && n >= 6 && n <= 20 && !/\b(um+|uh+|erm?|i think|maybe|sorry|kind of|sort of)\b/i.test(x); });
   if (sents.length) return { label: L("Your strongest sentence", "Sua frase mais forte"), html: esc(sents.sort((a, b) => b.length - a.length)[0]), tip: L("Clear and complete. Keep sentences like this one.", "Clara e completa. Continue com frases assim.") };
   return null;
 }
@@ -2538,9 +2538,9 @@ function wireWordSay(root, script) {
   });
 }
 // ----- lines to say as written: the right sound only counts on the right words (owner: a wrong word is never green) -----
-const LINE_CHECKS = ["pace", "pause", "fall", "rise", "strong", "emphasis"];
+const LINE_CHECKS = ["pace", "pause", "fall", "rise", "strong", "emphasis", "free"], OWN_WORDS = ["swap", "checks"]; // OWN_WORDS: an example is shown, rewording it is fine
 // null when there is nothing to compare: the learner's own words, or the speech model couldn't listen
-const wordsOf = (it, r) => (it.open || r.error || !LINE_CHECKS.includes(it.check?.type) ? null : lineCheck(it.text, r.text));
+const wordsOf = (it, r) => (it.open || r.error ? null : LINE_CHECKS.includes(it.check?.type) ? lineCheck(it.text, r.text) : OWN_WORDS.includes(it.check?.type) ? swapWords(it.text, r.text) : null);
 const WORDS_UNCHECKED = () => `<span class="heardline">${L("Words not checked: the speech model isn't available right now.", "Palavras não verificadas: o modelo de fala não está disponível agora.")}</span>`;
 const lowCaps = (t) => t.replace(/\b[A-Z']{2,}\b/g, (w) => w.toLowerCase()); // "the BUDGET" (stress mark) is shown as "budget"
 function wordsNote(wc, text) { // which words were heard differently, and the sentence that was heard with them marked

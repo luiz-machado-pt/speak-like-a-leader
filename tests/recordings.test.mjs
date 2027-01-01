@@ -242,4 +242,29 @@ export const tests = {
         go("We will review the budget with the team on Friday.", "We will review with the team on Friday.").map((d) => [d.at, d.near])]; });
     same(more, [["Three>Free", "are>were"], [[4, [2, 3]]]], "after a pause mark, a wrong tense, and where missing words belong");
   },
+
+  "drills: a word that only sounds like the example is flagged in own-words drills, a real rewording is not": async ({ newPhone }) => {
+    // Day 11 (internal 13), Sorry Swap 6 of 8: the owner's report, "Key point first" heard as "King Point Worst" under a green "Leader version"
+    const p = await newPhone({ heard: ["Thanks for reading! King Point Worst.", "Thank you for your time. Here is the main point."] });
+    await p.start({ profile: profile(), days: doneDays(12) });
+    await p.open("#/day/13/2");
+    for (let k = 0; k < 5; k++) await p.page.getByRole("button", { name: "Next", exact: true }).click();
+    const line = p.page.locator('[data-dr="5"]');
+    await drill(p, 5);
+    same(await line.locator(".chip.on").count(), 0, "green chips for wrong words");
+    check((await line.innerText()).includes("“Key” sounded like “King” · “first” sounded like “Worst”"), `the wrong words aren't named: ${await line.innerText()}`);
+    same((await p.saved()).days[13].items["2.5"].ok, false, "saved as right");
+    await drill(p, 5);
+    same(await line.locator(".chip.on").allInnerTexts(), ["Leader version"], "green chips for the learner's own words");
+    const out = await p.page.evaluate(async () => { const { swapWords, slips } = await import("/js/score.js");
+      const own = [["Do you have two minutes?", "Do you have ten minutes?"], ["Thanks for waiting.", "Thank you for waiting."], ["We'll deliver it on Tuesday.", "We will deliver it on Thursday."], ["Happy to help.", "My pleasure."], ["Can I add something here?", "Can I add one point?"], ["I'll finish the draft by Wednesday at noon.", "I'll finish the report by Friday."], ["Ana will call the client tomorrow morning.", "Anna will call the client tomorrow."]];
+      const long = (a, b) => slips([a], b).list.map((d) => `${d.want}>${d.got}`).join("|");
+      return { own: own.map(([a, b]) => swapWords(a, b).diffs.map((d) => `${d.want}>${d.got}`).join("|")), right: [
+        long("It will be ready on Friday, and the team is happy with the program.", "It'll be ready on Friday, and the team's happy with the programme."),
+        long("Well, we will start with the budget and then the timeline today.", "We will start with the budget and then the timeline today.")],
+        wrong: [long("We will not change the plan. We will ship the release on Friday.", "We will not change the plan. We will not ship the release on Friday."),
+          long("I am Alex Morgan, Finance Manager at Brightline. Let me explain how we work with every team in the company.", "I am Alec Morgen, Fine Manager at Bright Line. Let me explain how we work with every team in the company."),
+          long("Today our customer satisfaction is eighty-seven percent for this year and next.", "Today our customer satisfaction is 78 percent for this year and next.")] }; });
+    same(out, { own: Array(7).fill(""), right: ["", "Well>"], wrong: [">not", "Finance>Fine", "eighty-seven>78"] }, "fairness");
+  },
 };

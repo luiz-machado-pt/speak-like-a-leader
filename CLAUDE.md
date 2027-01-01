@@ -120,7 +120,8 @@ or a name with accents ("São Paulo") never counts against the learner. An added
 A First Take or Hot Take read from an example is compared with that example too (owner, v27.18: "Thanks for rating" for "waiting" passed
 unnoticed; `slips` in `js/score.js`, `slipsOf` in app.js, against the example of that day it follows best): the result and the details name each wrong word, and a tap plays the right one.
 Nothing extra is saved and no score changes. A take that follows the text closely (80% or more) shows every different or missing word, 60–80% only words
-that sound alike, less than that counts as the learner's own words. Names never count. Takes with a card or a question have no text to compare with.
+that sound alike, less than that counts as the learner's own words. Names never count. Drills with an example but "in your own words" (Sorry Swap, `swapWords`) pass any real rewording and flag only
+words that sound like the example's ("king" for "key"). Takes with a card or a question have no text to compare with.
 
 While a recording is checked, the recording box shows an overlay ("Listening to what you said…", `processBlob` wraps
 `processInner`), the same look as "Converting to audio…" on text boxes (`.gover`).
