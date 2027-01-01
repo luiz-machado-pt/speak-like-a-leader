@@ -100,7 +100,7 @@ nav.tabs svg { width: 22px; height: 22px; }
 .frame { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .frame div { padding: 9px 6px; border-radius: 12px; border: 1.5px solid var(--line); text-align: center; font-size: 13px; font-weight: 600; }
 .script { font-size: 18px; line-height: 1.65; }
-.script .miss { background: var(--warn-soft); border-bottom: 2px solid #E08A00; }
+.script .miss, .annottodo .miss { background: var(--warn-soft); border-bottom: 2px solid #E08A00; }
 .bigscore { font-family: var(--head); font-size: 72px; font-weight: 700; letter-spacing: -3px; line-height: .9; }
 .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .metric { border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
