@@ -42,6 +42,18 @@ input:focus, select:focus { border-color: var(--blue); outline: none; }
 .stat b { display: block; font-family: var(--head); font-size: 26px; letter-spacing: -.02em; line-height: 1.1; }
 .stat span { color: var(--muted); font-size: 12.5px; }
 .stat.good b { color: #17663F; }
+/* where people come from */
+.src { margin-bottom: 16px; padding: 0 20px; }
+.src summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; cursor: pointer; font-weight: 600; font-size: 15px; list-style: none; }
+.src summary::-webkit-details-marker { display: none; }
+.src summary svg { width: 18px; height: 18px; color: var(--muted); flex: none; transition: transform .2s; }
+.src[open] summary svg { transform: rotate(180deg); }
+.src table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.src th { font-weight: 600; font-size: 12px; color: var(--muted); text-align: right; padding: 4px 0 8px 6px; }
+.src td { text-align: right; padding: 10px 0 10px 6px; border-top: 1px solid var(--line); }
+.src th:first-child, .src td:first-child { text-align: left; padding-left: 0; }
+.src td.zero { color: var(--muted); }
+.src p { color: var(--muted); font-size: 12.5px; line-height: 1.45; margin: 10px 0 18px; }
 /* tabs and filters: one line, scroll sideways when needed */
 .tabs { display: flex; gap: 4px; padding: 4px; border-radius: 14px; background: #E9EBF2; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; }
 .tabs::-webkit-scrollbar, .chips::-webkit-scrollbar { display: none; }
@@ -117,6 +129,7 @@ input:focus, select:focus { border-color: var(--blue); outline: none; }
         <button class="iconbtn" type="button" data-logout aria-label="Sign out" title="Sign out"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5"/><path d="M5 12h11"/></svg></button></div>
     </div>
     <div class="stats" data-stats></div>
+    <details class="card src" data-src><summary>Where people come from <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></summary><div data-srcbody></div></details>
     <div class="card">
       <div class="tabs" role="tablist">
         <button type="button" class="on" data-tab="learners">Learners <span class="n" data-n="learners">0</span></button>
@@ -143,6 +156,7 @@ input:focus, select:focus { border-color: var(--blue); outline: none; }
 
 <script type="module">
 import { CODES_URL } from "/js/access.js";
+import { SOURCES } from "/js/count.js";
 import { WEEK1 } from "/js/content.js";
 import { WEEKS234 } from "/js/content2.js";
 // day number → its name in the course ("Day 8", "Boss 2")
@@ -170,7 +184,19 @@ async function post(path, body) {
   if (!r.ok) throw new Error(j.error || "server " + r.status);
   return j;
 }
+// Anonymous totals of the last 30 days per link label (js/count.js). A step's total minus its labeled part = people with no label.
+const SOURCE_NAME = { linkedin: "LinkedIn", message: "Personal message", whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", ads: "Ads", community: "Community", nagringa: "NaGringa", gringanews: "GringaNews", schools: "Schools", other: "Other label" };
+const COLS = [["Visits", ["page_visit"]], ["Day 1", ["day1_start"]], ["Day 3", ["day3_done"]], ["Buy", ["page_buy", "buy_click"]], ["Code", ["code_ok"]]];
+function sources(totals) {
+  const sum = (steps, s) => steps.reduce((n, e) => n + (totals[s ? `${e}_from_${s}` : e] || 0), 0);
+  const named = SOURCES.map((s) => [SOURCE_NAME[s] || s, COLS.map(([, e]) => sum(e, s))]).filter(([, n]) => n.some(Boolean)).sort((a, b) => b[1][0] - a[1][0]);
+  const none = ["No label", COLS.map(([, e], i) => Math.max(0, sum(e) - named.reduce((n, r) => n + r[1][i], 0)))];
+  const rows = none[1].some(Boolean) ? [...named, none] : named;
+  return `${rows.length ? `<table><thead><tr><th>Link</th>${COLS.map(([t]) => `<th>${t}</th>`).join("")}</tr></thead><tbody>${rows.map(([t, n]) => `<tr><td>${esc(t)}</td>${n.map((x) => `<td${x ? "" : ' class="zero"'}>${x}</td>`).join("")}</tr>`).join("")}</tbody></table>` : ""}
+    <p>${rows.length ? "Last 30 days." : "Nothing counted in the last 30 days."} Visits are to the course page. Buy counts taps, not sales. Code counts phones where an access code was activated. Someone who changes browser or phone loses the label.</p>`;
+}
 async function load() {
+  get("/admin/stats?days=30").then((s) => ($("[data-srcbody]").innerHTML = sources(s.totals || {}))).catch(() => ($("[data-srcbody]").innerHTML = "<p>Couldn't load these numbers. Tap Refresh to try again.</p>"));
   const [l, w, o] = await Promise.all([get("/admin/learners").catch(() => ({ rows: [], missing: true })), get("/admin/waitlist?course=traveler&format=json"), get("/admin/optins?format=json")]);
   const c = await get("/admin/codes").catch(() => ({ rows: [], missing: true })); codesMissing = !!c.missing;
   data = { learners: l.rows || [], waitlist: w.rows || [], optins: o.rows || [], codes: c.rows || [] };

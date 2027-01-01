@@ -850,7 +850,7 @@ async function bump(env, name) {
   } catch (e) { console.error(e); }
 }
 const INDUSTRY_PT = { general: "Geral", tech: "Tecnologia", sales: "Vendas", marketing: "Marketing", finance: "Finanças", hr: "RH", ops: "Operações", health: "Saúde", food: "Alimentação" };
-const EVENT_PT = { first_open: "Abriram o app", welcome_done: "Terminaram a página de boas-vindas", welcome_skip_steps: "Começaram sem baixar o modelo", day1_start: "Começaram o Dia 1", day1_done: "Concluíram o Dia 1", day2_done: "Concluíram o Dia 2", day3_done: "Concluíram o Dia 3 (fim do grátis)", unlock_view: "Viram a tela de compra", buy_click: "Tocaram em Comprar", code_ok: "Ativaram um código", installed: "Instalaram na Tela de Início", sale: "Vendas", refund: "Reembolsos", waitlist_traveler: "Lista de espera: Traveler" };
+const EVENT_PT = { page_visit: "Visitas à página do curso", page_buy: "Tocaram em Comprar na página do curso", first_open: "Abriram o app", welcome_done: "Terminaram a página de boas-vindas", welcome_skip_steps: "Começaram sem baixar o modelo", day1_start: "Começaram o Dia 1", day1_done: "Concluíram o Dia 1", day2_done: "Concluíram o Dia 2", day3_done: "Concluíram o Dia 3 (fim do grátis)", unlock_view: "Viram a tela de compra", buy_click: "Tocaram em Comprar", code_ok: "Ativaram um código", installed: "Instalaram na Tela de Início", sale: "Vendas", refund: "Reembolsos", waitlist_traveler: "Lista de espera: Traveler" };
 const mailBox = (title, rows) => `<div style="font-family:-apple-system,Segoe UI,Roboto,sans-serif;max-width:520px;margin:0 auto;padding:24px;color:#0F1222">
   <h2 style="margin:0 0 16px;font-size:20px">${title}</h2><table style="border-collapse:collapse;width:100%;font-size:15px">${rows}</table>
   <p style="color:#6B7280;font-size:12px;margin-top:24px">Speak Like a Leader · aviso para o dono do curso</p></div>`;
@@ -876,7 +876,9 @@ export async function dailySummary(env, day = new Date(Date.now() - 864e5).toISO
   await env.DB.prepare("CREATE TABLE IF NOT EXISTS events (day TEXT, name TEXT, n INTEGER, PRIMARY KEY (day, name))").run();
   const next = new Date(Date.parse(day) + 864e5).toISOString().slice(0, 10);
   const people = (await env.DB.prepare("SELECT name, email, marketing FROM accounts WHERE created >= ? AND created < ? ORDER BY created").bind(day, next).all()).results || [];
-  const evs = (await env.DB.prepare("SELECT name, n FROM events WHERE day = ? ORDER BY name").bind(day).all()).results || [];
+  const all = (await env.DB.prepare("SELECT name, n FROM events WHERE day = ? ORDER BY name").bind(day).all()).results || [];
+  // "<step>_from_<label>" repeats people already in the totals (js/count.js): one line for the visits, the rest is on the leads page
+  const evs = all.filter((e) => !e.name.includes("_from_")), links = all.filter((e) => e.name.startsWith("page_visit_from_")).sort((a, b) => b.n - a.n).map((e) => `${e.name.slice(16)} ${e.n}`).join(" · ");
   const total = (await env.DB.prepare("SELECT COUNT(*) AS n FROM accounts").first())?.n || 0;
   if (!people.length && !evs.length) return null;
   const order = Object.keys(EVENT_PT), ev = [...evs].sort((a, b) => ((order.indexOf(a.name) + 1) || 99) - ((order.indexOf(b.name) + 1) || 99));
@@ -884,10 +886,11 @@ export async function dailySummary(env, day = new Date(Date.now() - 864e5).toISO
   const [y, m, d] = day.split("-");
   const rows = [mailRow("Novos alunos", people.length), mailRow("Alunos no total", total)]
     .concat(ev.map((e) => mailRow(EVENT_PT[e.name] || e.name, e.n)))
+    .concat(links ? [mailRow("Visitas por link", links)] : [])
     .concat(env.SALES ? [mailRow("Vagas do preço de lançamento", `restam ${Math.max(0, limit - sold)} de ${limit}`)] : []);
   const list = people.length ? `<h3 style="font-size:16px;margin:24px 0 8px">Quem chegou</h3><ul style="padding-left:18px;margin:0;font-size:15px;line-height:1.6">${people.map((p) => `<li>${esc(p.name || "(sem nome)")} · ${esc(p.email)}${p.marketing ? " · dicas" : ""}</li>`).join("")}</ul>` : "";
   const html = mailBox(`Resumo de ${d}/${m}/${y}`, rows.join("")).replace("</table>", "</table>" + list);
-  const text = `Resumo de ${d}/${m}/${y}\n\nNovos alunos: ${people.length}\nAlunos no total: ${total}\n` + ev.map((e) => `${EVENT_PT[e.name] || e.name}: ${e.n}`).join("\n") + (people.length ? "\n\nQuem chegou:\n" + people.map((p) => `- ${p.name || "(sem nome)"} · ${p.email}`).join("\n") : "");
+  const text = `Resumo de ${d}/${m}/${y}\n\nNovos alunos: ${people.length}\nAlunos no total: ${total}\n` + ev.map((e) => `${EVENT_PT[e.name] || e.name}: ${e.n}`).join("\n") + (links ? `\nVisitas por link: ${links}` : "") + (people.length ? "\n\nQuem chegou:\n" + people.map((p) => `- ${p.name || "(sem nome)"} · ${p.email}`).join("\n") : "");
   await sendMail(env, { to: env.NOTIFY_EMAIL, subject: `Resumo de ontem: ${people.length} ${people.length === 1 ? "novo aluno" : "novos alunos"}`, html, text, idem: `summary-${day}` });
   return { people: people.length, events: evs.length };
 }
