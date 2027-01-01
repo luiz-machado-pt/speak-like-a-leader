@@ -88,8 +88,10 @@ export const tests = {
     const day = new Date().toISOString().slice(0, 10), T = { page_visit: 50, page_visit_from_linkedin: 30, page_visit_from_nagringa: 12, page_buy: 3, page_buy_from_linkedin: 2, buy_click: 2, buy_click_from_nagringa: 1, day1_start: 9, day1_start_from_linkedin: 6, day3_done: 2, code_ok: 1, code_ok_from_linkedin: 1 };
     await fetch(`${at}/ev`, { method: "POST", body: JSON.stringify({ e: "seed" }) }); // makes the table
     for (const k in T) await env.DB.prepare("INSERT INTO events (day, name, n) VALUES (?, ?, ?)").bind(day, k, T[k]).run();
-    await p.ctx.route(/workers\.dev/, async (r) => { const u = new URL(r.request().url()); const a = await fetch(at + u.pathname + u.search, { headers: { "x-admin-key": env.ADMIN_KEY } }); await r.fulfill({ status: a.status, body: await a.text(), headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }); });
-    await p.page.goto(`${url}/leads/`); await p.page.locator("[data-pw]").fill("x"); await p.page.locator("[data-enter]").click();
+    // The page talks to the worker directly, from another address as in real life: a request answered by the test (route.fulfill) gets
+    // the permission to read it (CORS) from Playwright, which hid that /admin/stats lacked it (v27.22: "Couldn't load these numbers").
+    await p.ctx.route(/\/js\/access\.js/, async (r) => { const res = await r.fetch(); await r.fulfill({ response: res, body: (await res.text()).replace(/CODES_URL = "[^"]+"/, `CODES_URL = "${at}"`) }); });
+    await p.page.goto(`${url}/leads/`); await p.page.locator("[data-pw]").fill(env.ADMIN_KEY); await p.page.locator("[data-enter]").click();
     await p.page.locator(".src summary").click(); await p.page.locator(".src table").waitFor();
     same(await p.page.$$eval(".src tbody tr", (r) => r.map((x) => [...x.cells].map((c) => c.textContent).join(" "))), ["LinkedIn 30 6 0 2 1", "NaGringa 12 0 0 1 0", "No label 8 3 2 2 0"], "rows");
     check(await p.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "wider than the phone");

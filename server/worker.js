@@ -249,7 +249,7 @@ export default {
         await env.DB.prepare("CREATE TABLE IF NOT EXISTS events (day TEXT, name TEXT, n INTEGER, PRIMARY KEY (day, name))").run();
         const rows = (await env.DB.prepare("SELECT day, name, n FROM events WHERE day >= ? ORDER BY day, name").bind(since).all()).results || [];
         const totals = {}; rows.forEach((r) => (totals[r.name] = (totals[r.name] || 0) + r.n));
-        return json({ since, totals, rows });
+        return ajson({ since, totals, rows }); // ajson: the leads page reads it ("Where people come from")
       }
       if (path === "/admin/resend" && req.method === "POST") {
         const s = await env.SALES.get(`sale:${url.searchParams.get("t")}`, "json");
