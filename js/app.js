@@ -18,7 +18,7 @@ import { track, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.16";
+export const APP_VERSION = "27.17";
 const S = load();
 // People who used the test version keep the tester tools; new learners don't see them.
 // (Tap the version line at the bottom five times to turn tester tools on or off.)
@@ -661,6 +661,7 @@ function mountRecorder(el, { max = 60, target = 0, label = L("Tap to record", "T
 
 // small inline recorder for repeat items (button toggles); same time bar, same auto-stop
 function inlineRecord(button, { max = 15, onBlob }) {
+  button.dataset.mic = ""; // hidden wherever a finished day is read only (.review [data-mic])
   let rec = null, limit = 0, raf = 0, label = "", box = null;
   const tb = timeBar(max);
   async function end() {
@@ -2769,7 +2770,7 @@ function stepGym(day, idx, step) {
   }
   app.querySelectorAll("[data-g]").forEach((b) => (b.onclick = () => { const id = ++run; stopSpeech(); doLine(+b.dataset.g, id); }));
   app.querySelector("[data-all]").onclick = async () => { const id = ++run; stopSpeech(); for (let i = 0; i < MOUTH_GYM.length; i++) { if (!(await doLine(i, id))) return; await wait(500, id); } };
-  if (step.twisters) app.querySelector("[data-tw]").onclick = () => openSheet(L("Tongue twisters", "Trava-línguas"), `<p class="small muted">${L("Slow and huge, then medium, then natural.", "Devagar e bem grande, depois médio, depois natural.")}</p><div data-pages>${repeatItems(TONGUE_TWISTERS, "t")}</div>`, (sh) => { paginate(sh); wireRepeatIn(sh, TONGUE_TWISTERS, "t"); });
+  if (step.twisters) app.querySelector("[data-tw]").onclick = () => openSheet(L("Tongue twisters", "Trava-línguas"), `<p class="small muted">${L("Slow and huge, then medium, then natural.", "Devagar e bem grande, depois médio, depois natural.")}</p><div data-pages>${repeatItems(TONGUE_TWISTERS, "t")}</div>`, (sh) => { sh.classList.toggle("review", !!app.querySelector("main.review")); paginate(sh); wireRepeatIn(sh, TONGUE_TWISTERS, "t"); });
 }
 
 // ----- repeat items (listen → say → scored) -----
