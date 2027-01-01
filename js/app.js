@@ -20,7 +20,7 @@ import { track, keepSource, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.25";
+export const APP_VERSION = "27.26";
 const S = load();
 // With customer mode off: people who used the test version keep the tester tools, new learners don't see them,
 // and five taps on the version line turn them on or off.
@@ -378,8 +378,37 @@ function goalCheck() {
   setTimeout(() => { try { sfx("win"); confetti(); } catch {} toast(L(`Weekly goal reached! +${GOAL_BONUS} bonus points`, `Meta da semana batida! +${GOAL_BONUS} pontos de bônus`)); }, 600);
 }
 // Speaking time, in total and per day (every recording counts: takes, reads, drills, duels).
-let curDay = null;
-function addTalk(secs) { S.talkSeconds += secs; if (curDay) { const d = dayState(curDay); d.talk = (d.talk || 0) + secs; } persist(); }
+// Speaking time: the total, and the day it belongs to. Inside a lesson that is the lesson's day. Practice outside a lesson
+// (tongue twisters, Leader Studio) counts on the day the learner spoke in today, also after the app was closed; only in the
+// total when they haven't done any lesson today. (It used to go to the last lesson opened, even one only looked at.)
+let curDay = null; // the lesson on screen
+function addTalk(secs, day = curDay) {
+  S.talkSeconds += secs;
+  const today = new Date().toDateString();
+  if (day) S.talkDay = { date: today, day };
+  else if (S.talkDay?.date === today) day = S.talkDay.day;
+  if (day) { const d = dayState(day); d.talk = (d.talk || 0) + secs; }
+  persist();
+}
+// Each day's speaking goal in minutes: what its lesson offers when every step is done once as asked (lines repeated as many
+// times as the screen says), rounded down to half a minute. The optional extras (tongue twisters, the free take) are not in it.
+function dayGoal(d) {
+  const say = (t, wpm = 150) => (words(tok(String(t)).replace(/\[[^\]]*\]/g, " ")).length / wpm) * 60, line = (t) => say(t, 130); // the fast end of the pace the course asks for, so a fluent learner gets there too
+  const sum = (list, f) => (list || []).reduce((a, x) => a + f(x), 0), ex = d.prompt?.examples || [];
+  const secs = sum(d.steps, (st) => {
+    if (st.type === "record") return st.mode === "read" ? say(scriptFor(st.script)) : readsExample(st, d.prompt) ? (sum(ex, exWords) / ex.length / 150) * 60 : st.target || 0;
+    if (st.type === "learn") return 3 * sum(st.repeat, (x) => line(itemText(x)));
+    if (st.type === "repeat") return 3 * sum(st.items, (x) => line(itemText(x)));
+    if (st.type === "drill") return (st.reps || 1) * sum(st.items, (x) => (x.open ? 15 : line(x.text))); // open: an instruction, answered in a few sentences of their own
+    if (st.type === "sounds") return 3 * sum(S.sounds.length ? S.sounds : Object.keys(SOUND_PATTERNS).slice(0, 2), (k) => line(SOUND_PATTERNS[k]?.sentence || ""));
+    if (st.type === "stress") return 3 * sum(COGNATES, (c) => line(c.word));
+    if (st.type === "duel") return 5; // eight single words
+    if (st.type === "line") return 3 * line(lineFor(d.day));
+    return 0;
+  });
+  return Math.max(1, Math.floor(secs / 30) / 2);
+}
+const minText = (n) => (isPT() ? String(n).replace(".", ",") : String(n));
 function audioURL(blob) { return blob ? URL.createObjectURL(blob) : null; }
 
 let player = null;
@@ -486,9 +515,9 @@ async function rescorePending() {
   const withTime = (p, ms) => Promise.race([p, new Promise((res) => setTimeout(() => res({ timeout: true }), ms))]);
   let changed = false;
   try {
-    for (const d of ALL) for (const [i, res] of Object.entries(S.days[d.day]?.steps || {})) {
+    for (const d of ALL) for (const [i, res] of [...Object.entries(S.days[d.day]?.steps || {}), ["free", S.days[d.day]?.free]]) { // free: the optional take in their own words
       if (!res?.pending || !res.clipId) continue;
-      const step = d.steps[+i]; if (!step) continue;
+      const step = i === "free" ? hotStep(d) : d.steps[+i]; if (!step) continue;
       const blob = await getClip(res.clipId);
       if (!blob) { diag(`rescore ${res.clipId}: no audio, left unscored`); delete res.pending; res.unscored = true; changed = true; continue; }
       const r = await withTime(processBlob(blob, null), 120e3);
@@ -637,6 +666,7 @@ function mountRecorder(el, { max = 60, target = 0, label = L("Tap to record", "T
     stopSpeech();
     rec = new Recorder();
     try { await rec.start({ echo }); } catch (e) { rec = null; st.innerHTML = L("<b>Microphone blocked.</b> Allow microphone access for this site in your browser settings, then try again.", "<b>Microfone bloqueado.</b> Permita o acesso ao microfone para este site nas configurações do navegador e tente de novo."); return; }
+    if (!el.isConnected) { rec.cancel(); rec = null; return; } // the screen or sheet was closed while the microphone was starting
     btn.innerHTML = '<span class="sq"></span>'; btn.setAttribute("aria-label", L("Stop recording", "Parar a gravação"));
     wave.classList.remove("grey");
     st.className = "recdot"; st.textContent = L("Recording", "Gravando");
@@ -1069,6 +1099,7 @@ function clipName(id, type) {
   const dd = (n) => { const d = dayDef(n); if (d?.boss) return L(`Week ${d.week} Boss`, `Boss Semana ${d.week}`); const k = +String(d?.label || n).replace(/\D+/g, "") || n; return L(`Day ${String(k).padStart(2, "0")}`, `Dia ${String(k).padStart(2, "0")}`); };
   let m;
   if ((m = /^d(\d+)s(\d+)(?:i(\d+))?$/.exec(id))) { const st = dayDef(+m[1])?.steps?.[+m[2]]; return `${dd(+m[1])} - ${clean(T(st || {}, "title") || L("Recording", "Gravação"))}${m[3] ? ` - ${+m[3] + 1}` : ""}.${ext}`; }
+  if ((m = /^d(\d+)free$/.exec(id))) return `${dd(+m[1])} - ${FREE_NAME()}.${ext}`;
   if (id === "baseline-read") return `${dd(1)} - ${L("Starting line (read aloud)", "Ponto de partida (leitura)")}.${ext}`;
   if (id === "baseline-free") return `${dd(1)} - ${L("Starting line (free)", "Ponto de partida (livre)")}.${ext}`;
   if (id === "hello") return `${dd(1)} - ${L("First sentence", "Primeira frase")}.${ext}`;
@@ -1101,7 +1132,7 @@ async function downloadRecordings(btn) {
 }
 
 // Bottom sheet for details, so screens stay short.
-function openSheet(title, html, onMount) {
+function openSheet(title, html, onMount, onClose) {
   stopRecordings(); stopSpeech(); // a new sheet: whatever was playing behind it stops (it has its own players)
   title = tv(title); html = tv(html);
   const w = document.createElement("div");
@@ -1109,7 +1140,7 @@ function openSheet(title, html, onMount) {
   w.innerHTML = `<div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="grab"></div>
     <div class="row between"><h2>${esc(title)}</h2><button class="icon-btn" data-close aria-label="${L("Close", "Fechar")}">${I.close}</button></div>${html}</div>`;
   document.body.appendChild(w);
-  const close = () => { w.remove(); stopSpeech(); stopRecordings(); }; // closing a sheet stops whatever it was playing
+  const close = () => { onClose?.(); w.remove(); stopSpeech(); stopRecordings(); }; // closing a sheet stops whatever it was playing
   w.addEventListener("click", (e) => { if (e.target === w) close(); });
   w.querySelector("[data-close]").onclick = close;
   if (onMount) onMount(w.querySelector(".sheet"), close);
@@ -1351,7 +1382,7 @@ function home() {
   wireGoal();
   app.querySelector("[data-steps]").onclick = () => openSheet(L("Today's plan", "Plano de hoje"), `<ol class="steps">${stepNames.map((x, i) => `<li><span class="n">${i + 1}</span><span style="flex:1">${esc(x)}</span></li>`).join("")}</ol>
     ${gymOptionAt(D) >= 0 && S.profile.mode !== "listen" ? `<p class="small">${L(`Optional: Mouth Gym · ${T(gymFor(n), "name")} · 2 min`, `Opcional: Mouth Gym · ${T(gymFor(n), "name")} · 2 min`)}</p>` : ""}
-    <p class="small muted">${S.profile.mode === "listen" ? L("Listen mode turns these into a quiet audio episode.", "O modo Ouvir transforma estas etapas num episódio de áudio para ouvir em silêncio.") : L("About " + D.minutes + " minutes, most of it speaking out loud.", "Cerca de " + D.minutes + " minutos, quase todos falando em voz alta.")}</p>`);
+    <p class="small muted">${S.profile.mode === "listen" ? L("Listen mode turns these into a quiet audio episode.", "O modo Ouvir transforma estas etapas num episódio de áudio para ouvir em silêncio.") : L(`About ${D.minutes} minutes of listening, practicing and recording. Speaking goal: ${dayGoal(D)} min.`, `Cerca de ${D.minutes} minutos ouvindo, praticando e gravando. Meta de fala: ${minText(dayGoal(D))} min.`)}</p>`);
   app.querySelectorAll("[data-mode]").forEach((b) => (b.onclick = () => { S.profile.mode = b.dataset.mode; persist(); home(); }));
 }
 
@@ -1477,7 +1508,7 @@ const slipText = (d, want = esc(shortWords(d.want))) => (!d.want ? L(`You added 
 const readsExample = (st, P) => !!(st && P?.examples?.length && st.type === "record" && st.mode !== "read" && !st.cards && !st.ask && !st.promptText);
 function slipsOf(day, st, r) {
   const P = dayDef(day)?.prompt;
-  return readsExample(st, P) && r?.transcript ? slips(P.examples.map((t) => exampleSpeech(t)), r.transcript) : { text: "", list: [] };
+  return readsExample(st, P) && r?.transcript && r.role !== "free" ? slips(P.examples.map((t) => exampleSpeech(t)), r.transcript) : { text: "", list: [] };
 }
 // Before → after table (one look everywhere, owner): rows are [name, was, now, trend]
 const cmpTable = (rows, before, after) => `<div class="takecmp" role="table" aria-label="${L("What changed", "O que mudou")}">
@@ -1884,7 +1915,7 @@ function onboarding() {
     <div class="langsw" role="group" aria-label="Idioma / Language"><button type="button" data-lang="pt" aria-pressed="${isPT()}" lang="pt-BR">PT</button><button type="button" data-lang="en" aria-pressed="${!isPT()}" lang="en">EN</button></div>
     <div class="stack" style="gap:8px;padding-top:24px"><span class="label" style="color:var(--accent)">${COURSE_NAMES[COURSE]}</span>
       <h1>${TRV ? L("Travel without freezing in English.", "Viaje sem travar no inglês.") : L("Sound clear. Be seen as a leader.", "Fale com clareza. Seja visto como líder.")}</h1>
-      <p class="muted">${L("15–20 minutes a day of speaking out loud. You record, you listen, you compare.", "15–20 minutos por dia falando inglês em voz alta. Você grava, ouve e compara.")}</p></div>
+      <p class="muted">${L("15–20 minutes a day. You speak out loud, you listen, you compare.", "15–20 minutos por dia. Você fala em voz alta, ouve e compara.")}</p></div>
     <div class="card welcomepitch"><ul class="paylist">
       <li>${L("<b>3 days free</b>, no credit card needed", "<b>3 dias grátis</b>, sem cartão de crédito")}</li>
       <li>${L("Each day: hear the example, record your version, get immediate feedback", "Cada dia: ouça o exemplo, grave sua versão e receba feedback na hora")}</li>
@@ -2493,7 +2524,7 @@ function stepRecord(day, idx, step) {
       diag(`take saved d${day}s${idx} ${step.role || ""} ${Math.round(r.sound.speakSeconds || 0)} s${result.pending ? " (pending: " + r.error + ")" : ""}`);
       dayState(day).steps[idx] = result; // the day as it is NOW (a sync may have refreshed it since this screen opened)
       if (step.baseline && !S.baseline[step.baseline]) { await putClip(CP + "baseline-" + step.baseline, blob); S.baseline[step.baseline] = { ...result, clipId: CP + "baseline-" + step.baseline, script: step.mode === "read" ? script : undefined, industry: S.profile[IND] || IND_DEFAULT }; if (!CP) queueClip("baseline-" + step.baseline); }
-      addTalk(r.sound.speakSeconds);
+      addTalk(r.sound.speakSeconds, day);
       addXP(xpFor(result));
       persist();
       showResult(result, false);
@@ -2545,7 +2576,7 @@ function stepRecord(day, idx, step) {
         <p class="small" style="margin:0">${L("This recording couldn't be scored. You can listen to it, or try scoring it again.", "Esta gravação não pôde ser avaliada. Você pode ouvi-la ou tentar avaliar de novo.")}</p>
         ${playerHTML(res.clipId, L("Your recording", "Sua gravação"))}
         <button class="btn small ghost" type="button" data-rescore style="align-self:flex-start">${L("Try scoring again", "Tentar avaliar de novo")}</button>
-      </div>${continueBtn()}`;
+      </div>${freeOption(day, idx)}${continueBtn()}`;
       wirePlayers(q("[data-out]"));
       q("[data-next]").onclick = () => next(day, idx);
       q("[data-rescore]").onclick = () => { delete res.unscored; res.pending = true; res.scoreTries = 0; persist(); diag(`rescore requested d${day}s${idx}`); ensureModel().then(() => rescorePending()); route(); };
@@ -2560,7 +2591,7 @@ function stepRecord(day, idx, step) {
         <button class="btn small ghost" type="button" data-scorenow style="align-self:flex-start">${L("Score it now", "Avaliar agora")}</button>
         <p class="small muted">${L("You can continue. This card fills in by itself, and the score also appears in Progress.", "Você pode continuar. Este cartão se preenche sozinho, e a nota também aparece em Progresso.")}</p>
         ${playerHTML(res.clipId, L("Your recording", "Sua gravação"))}
-      </div>${continueBtn()}`;
+      </div>${freeOption(day, idx)}${continueBtn()}`;
       wirePlayers(q("[data-out]"));
       q("[data-next]").onclick = () => next(day, idx);
       q("[data-scorenow]").onclick = (e) => { e.target.disabled = true; e.target.innerHTML = `<span class="spinner"></span> ${L("Scoring…", "Avaliando…")}`; diag(`score now tapped d${day}s${idx}`); ensureModel().then(() => rescorePending()).finally(() => route()); };
@@ -2578,7 +2609,7 @@ function stepRecord(day, idx, step) {
         ${own ? `<div class="ownwords"><span class="label">${own.label}</span><p>“${own.html}”</p><span class="small muted">${own.tip}</span></div>` : ""}
         ${playerHTML(res.clipId, L("Your recording", "Sua gravação"))}
         <div class="btnrow"><button class="btn small ghost" data-details>${L("See details", "Ver detalhes")}</button></div>
-      </div>${continueBtn()}`;
+      </div>${freeOption(day, idx)}${continueBtn()}`;
     wirePlayers(q("[data-out]"));
     q("[data-next]").onclick = () => next(day, idx);
     q("[data-details]").onclick = () => {
@@ -2598,6 +2629,91 @@ function stepRecord(day, idx, step) {
     };
   }
 }
+
+// ----- the free take: after the Hot Take, the same situation once more in the learner's own words (optional) -----
+// Only on days whose Hot Take reads an example. Kept in S.days[n].free (never in `steps`: step numbers, scores and comparisons
+// don't change), with its recording as "d<day>free". The latest one is kept, like every other take.
+const hotStep = (D) => D.steps.find((x) => x.role === "hot");
+const FREE_NAME = () => L("In your own words", "Com suas palavras");
+function freeOption(day, idx) {
+  const D = dayDef(day), st = D.steps[idx]; if (st.role !== "hot" || !readsExample(st, D.prompt)) return "";
+  const f = dayState(day).free, s = Math.round(f?.metrics?.speakSeconds || 0);
+  return `<button type="button" class="freeopt${f ? " done" : ""}" data-mic data-freeopt="${day}"><span class="fi">${f ? I.check : I.mic}</span>
+    <span class="ft"><b>${FREE_NAME()}</b><span>${f ? L(`${s} s recorded. Tap to hear it or go again.`, `${s} s gravados. Toque para ouvir ou repetir.`) : L("Same situation, no text", "A mesma situação, sem o texto")}</span></span><span class="fm">${f ? "" : L("Optional", "Opcional")} ›</span></button>`;
+}
+document.addEventListener("click", (e) => { const b = e.target.closest?.("[data-freeopt]"); if (b) openFreeTake(+b.dataset.freeopt); });
+function openFreeTake(day) {
+  if (app.querySelector(".recdot")) return toast(L("Finish your recording first", "Termine sua gravação primeiro")); // two microphones at once
+  const D = dayDef(day), st = hotStep(D), guide = dayState(day).guide ?? 0, t = D.prompt.examples[guide] || D.prompt.examples[0];
+  let shut = false;
+  const close = openSheet(FREE_NAME(), `<p class="muted">${TRV ? L("Say it again without reading. Use these notes, change the details to your own trip, and keep talking up to the mark on the bar.", "Diga de novo sem ler. Use estas notas, troque os detalhes pelos da sua viagem e continue falando até a marca na barra.")
+    : L("Say it again without reading. Use these notes, change the details to your own job, and keep talking up to the mark on the bar.", "Diga de novo sem ler. Use estas notas, troque os detalhes pelos do seu trabalho e continue falando até a marca na barra.")}</p>
+    <div class="textbox freenotes">${keywordsHTML(t, `d${day}e${guide}`)}</div>
+    <div data-recbox></div><div class="status" data-status></div><div class="stack" data-out style="gap:12px"></div>`, (sh) => {
+    const q = (x) => sh.querySelector(x), out = q("[data-out]");
+    const show = (f) => {
+      const m = f.metrics || {}, c = f.pending || f.unscored ? null : coach(D.focus, m, null);
+      out.innerHTML = `<div class="resultcard"><div><b style="font-family:var(--head);font-size:24px">${L(`${Math.round(m.speakSeconds || 0)} seconds in your own words`, `${Math.round(m.speakSeconds || 0)} segundos com suas palavras`)}</b></div>
+          ${c ? `<p class="small"><b>${L("Well done:", "Muito bem:")}</b> ${esc(c.strength)}</p><p class="small"><b>${L("One fix:", "Um ajuste:")}</b> ${esc(c.fix)}</p>` : f.unscored ? `<p class="small">${L("This recording couldn't be scored. You can listen to it, or try scoring it again.", "Esta gravação não pôde ser avaliada. Você pode ouvi-la ou tentar avaliar de novo.")}</p><button class="btn small ghost" type="button" data-freerescore style="align-self:flex-start">${L("Try scoring again", "Tentar avaliar de novo")}</button>` : `<p class="small muted">${L("Recording saved. The details appear in Progress once it has been scored.", "Gravação salva. Os detalhes aparecem em Progresso quando ela tiver nota.")}</p>`}
+          ${playerHTML(f.clipId, L("Your recording", "Sua gravação"))}</div>
+        <button class="btn primary block" type="button" data-freedone>${L("Done", "Concluir")}</button>`;
+      wirePlayers(out); q("[data-freedone]").onclick = () => close();
+      if (q("[data-freerescore]")) q("[data-freerescore]").onclick = () => { const x = dayState(day).free; delete x.unscored; x.pending = true; x.scoreTries = 0; persist(); show(x); ensureModel().then(() => rescorePending()).then(() => { if (!shut && dayState(day).free) show(dayState(day).free); }); };
+    };
+    mountRecorder(q("[data-recbox]"), { max: st.seconds, target: st.target || 0, label: L("Tap and speak", "Toque e fale"), onBlob: async (blob, secs) => {
+      out.innerHTML = "";
+      const f = await saveFree(day, blob, secs, q("[data-status]"));
+      if (shut) { if (f.take) toast(L("Recording saved", "Gravação salva")); return; }
+      if (f.take) { show(f.take); sfx("ding"); } else out.innerHTML = f.html;
+      out.scrollIntoView({ behavior: "smooth", block: "start" });
+    } });
+    if (dayState(day).free) show(dayState(day).free);
+  }, () => { // closing while recording keeps the take, like a tap on Stop
+    if (shut) return; shut = true;
+    window.removeEventListener("hashchange", close);
+    const box = document.querySelector(".freenotes")?.parentElement;
+    if (box?.querySelector(".recdot")) box.querySelector("[data-rec]").click();
+  });
+  window.addEventListener("hashchange", close); // the phone's Back button
+}
+// Checks and saves a free take. Kept aside first, in its own place (never over a Hot Take still to be
+// checked), so it isn't lost if the phone closes the app meanwhile.
+async function saveFree(day, blob, secs, statusEl, tries = 0) {
+  const clipId = `${CP}d${day}free`, D = dayDef(day);
+  try { await putClip(CP + "pending-free", blob); S.pendingFree = { day, at: Date.now(), secs: Math.round(secs || 0), tries }; persist(); } catch {}
+  const mine = S.pendingFree;
+  const r = await processBlob(blob, statusEl);
+  if (statusEl) statusEl.innerHTML = "";
+  let take = null;
+  if (r.sound && !noVoice(r)) {
+    await putClip(clipId, blob);
+    take = { role: "free", transcript: r.text, metrics: scoreMetrics(hotStep(D), "", r), at: Date.now(), clipId, ...(r.error ? { pending: true } : {}) };
+    diag(`take saved ${clipId} ${Math.round(r.sound.speakSeconds || 0)} s${r.error ? " (pending: " + r.error + ")" : ""}`);
+    dayState(day).free = take; // the day as it is NOW (a sync may have refreshed it)
+    addTalk(r.sound.speakSeconds, day);
+    if (earnTry("free:" + day)) addXP(xpFor(take)); else noPointsNote();
+    persist();
+    if (r.error) ensureModel();
+    const b = app.querySelector(`[data-freeopt="${day}"]`); if (b) b.outerHTML = freeOption(day, D.steps.indexOf(hotStep(D)));
+  }
+  if (S.pendingFree === mine) { delete S.pendingFree; persist(); delClip(CP + "pending-free"); }
+  return { take, html: r.sound ? NO_VOICE : `<div class="alert">${esc(r.error || L("Something went wrong. Please try again.", "Algo deu errado. Tente de novo."))}</div>` };
+}
+// At start: a free take the phone closed before it was checked. Checked again once; if that closes the app too, it is kept
+// without a score instead of trying at every start.
+async function resumeFreeTake() {
+  const pt = S.pendingFree; if (!pt) return;
+  const blob = dayDef(pt.day) ? await getClip(CP + "pending-free") : null; if (S.pendingFree !== pt) return;
+  const drop = () => { delete S.pendingFree; persist(); delClip(CP + "pending-free"); };
+  if (!blob) return drop();
+  if (pt.tries >= 1) {
+    const clipId = `${CP}d${pt.day}free`; await putClip(clipId, blob);
+    dayState(pt.day).free = { role: "free", transcript: "", metrics: { speakSeconds: pt.secs }, at: pt.at, clipId, unscored: true };
+    diag(`free take ${clipId} kept without a score`); addTalk(pt.secs, pt.day); drop();
+  } else if (!(await saveFree(pt.day, blob, pt.secs, null, 1)).take) return;
+  toast(L("Your last recording was saved", "Sua última gravação foi salva"));
+}
+setTimeout(() => resumeFreeTake().catch(() => {}), 3000);
 
 // Tap a word the machine missed: the course voice says it (the word lights up while it plays)
 function wireWordSay(root, script) {
@@ -2705,7 +2821,7 @@ function stepDrill(day, idx, step) {
         const r = await processBlob(blob, res, { words: isEmph });
         if (!r.sound) return (res.textContent = r.error);
         if (noVoice(r)) return (res.innerHTML = `<span class="chip miss">${L("We couldn't hear you. Check the microphone and try again.", "Não conseguimos ouvir você. Confira o microfone e tente de novo.")}</span>`);
-        addTalk(r.sound.speakSeconds); addXP(3, "drills");
+        addTalk(r.sound.speakSeconds, day); addXP(3, "drills");
         await putClip(id, blob);
         n++; count(); // a recording nobody can hear doesn't count: Say it stays blue
         if (isEmph) {
@@ -2920,7 +3036,7 @@ async function playTry(btn) {
   btn.innerHTML = PAUSE_SVG; tryAudio.play().catch(() => { btn.innerHTML = PLAY_SVG; toast(L("Tap again to play", "Toque de novo para tocar")); });
 }
 function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
-  const app = root;
+  const app = root, day = curDay; // the lesson these lines belong to (null outside lessons), also if the learner leaves while a try is scored
   items.map(itemText).forEach((t, i) => {
     let n = 0;
     const id = key + i;
@@ -2983,7 +3099,7 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
         const r = await processBlob(blob, res);
         if (!r.sound) { res.textContent = ""; return addTry({ msg: r.error || L("Recording failed", "A gravação falhou"), miss: true }); }
         if (noVoice(r)) { res.textContent = ""; return addTry({ msg: L("We couldn't hear you. Check the microphone.", "Não conseguimos ouvir você. Confira o microfone."), miss: true }); }
-        addTalk(r.sound.speakSeconds);
+        addTalk(r.sound.speakSeconds, day);
         // every try earns points (extra practice too): 3, plus 2 for a clear one
         const earns = !key.startsWith("tw") || earnTry("tw:" + triesKey); // tongue twisters: 3 rewarded tries a day each
         if (!earns) noPointsNote();
@@ -3102,7 +3218,7 @@ function stepDuel(day, idx) {
       onBlob: async (blob) => {
         const st = app.querySelector("[data-st]");
         const res = await processBlob(blob, st);
-        if (res.sound) addTalk(res.sound.speakSeconds);
+        if (res.sound) addTalk(res.sound.speakSeconds, day);
         const ok = !res.error && heardWord(rounds[r], res.text);
         if (ok) points++;
         st.innerHTML = ok ? `<span class="chip on">${L("Point! Heard", "Ponto! Ouvido:")} “${esc(res.text)}”</span>` : `<span class="chip miss">${L(`Heard “${esc(res.text || "…")}”. Listen and try the next one.`, `Ouvido: “${esc(res.text || "…")}”. Ouça e tente a próxima.`)}</span>`;
@@ -3215,7 +3331,7 @@ function done(day) {
   }
   S.speakLater = (S.speakLater || []).filter((d) => d !== day); persist();
   const nextDay = dayDef(day + 1);
-  const DD = dayDef(day), todayMin = (ds.talk || 0) / 60;
+  const DD = dayDef(day), todayMin = (ds.talk || 0) / 60, goal = dayGoal(DD);
   if (justDone) { sfx("win"); confetti(); }
   // Today against Day 1: the same kind of recording, side by side.
   const todays = Object.values(ds.steps).filter((r) => r?.metrics).sort((a, b) => a.at - b.at);
@@ -3254,8 +3370,8 @@ function done(day) {
   shell(`<div class="stack" style="padding-top:32px;gap:10px"><span class="label" style="color:var(--good)">${DD.final ? L("Course complete", "Curso concluído") : DD.boss ? L(`Week ${DD.week} complete`, `Semana ${DD.week} concluída`) : L(esc(DD.label) + " complete", esc(dayLabel(DD)) + " concluído")}</span>
       <h1>${DD.final ? L("You are a Leader.", "Você é um líder.") : DD.boss ? L(`You finished Week ${DD.week}.`, `Você terminou a Semana ${DD.week}.`) : L("Nice work.", "Bom trabalho.")}</h1>
       ${DD.boss ? `<div class="card accent"><b>${L("Rank", "Nível")}: ${esc(rankNow())}</b><p class="small">${DD.final ? L("Four weeks, done. Keep the habit: one recording a day.", "Quatro semanas concluídas. Mantenha o hábito: uma gravação por dia.") : L(`Week ${DD.week + 1}, ${WEEK_NAMES[DD.week + 1]}, is unlocked.`, `A Semana ${DD.week + 1}, ${weekName(DD.week + 1)}, está liberada.`)}</p></div>` : ""}
-      <p class="muted">${L(`Today you spoke for ${todayMin < 1 ? Math.round(todayMin * 60) + " seconds" : todayMin.toFixed(1) + " minutes"}${todayMin >= 7 ? ". Daily goal reached!" : " (daily goal: 7 minutes)."} In total: ${Math.round(S.talkSeconds / 60)} minutes.`,
-        `Hoje você falou por ${todayMin < 1 ? Math.round(todayMin * 60) + " segundos" : todayMin.toFixed(1).replace(".", ",") + " minutos"}${todayMin >= 7 ? ". Meta diária atingida!" : " (meta diária: 7 minutos)."} No total: ${Math.round(S.talkSeconds / 60)} minutos.`)}</p></div>
+      <p class="muted">${L(`Today you spoke for ${todayMin < 1 ? Math.round(todayMin * 60) + " seconds" : todayMin.toFixed(1) + " minutes"}${todayMin >= goal ? ". Goal for this day reached!" : ` (goal for this day: ${goal} ${goal === 1 ? "minute" : "minutes"}).`} In total: ${Math.round(S.talkSeconds / 60)} minutes.`,
+        `Hoje você falou por ${todayMin < 1 ? Math.round(todayMin * 60) + " segundos" : todayMin.toFixed(1).replace(".", ",") + " minutos"}${todayMin >= goal ? ". Meta deste dia atingida!" : ` (meta deste dia: ${minText(goal)} ${goal < 2 ? "minuto" : "minutos"}).`} No total: ${Math.round(S.talkSeconds / 60)} minutos.`)}</p></div>
     ${compare}
     ${weekSpeechCard(DD.week)}
     ${waiting ? `<p class="small muted"><span class="spinner" style="display:inline-block;vertical-align:-3px"></span> ${L(`${waiting} recording${waiting > 1 ? "s are" : " is"} still being scored. The numbers appear here and in Progress.`, `${waiting} ${waiting > 1 ? "gravações ainda estão" : "gravação ainda está"} recebendo nota. Os números aparecem aqui e em Progresso.`)}</p>` : ""}
@@ -3352,18 +3468,18 @@ function paceChart(rs) {
 // Bars: speaking minutes per day.
 function talkChart(rs, week) {
   const per = ALL.filter((d) => d.week === week).map((d) => ({ d, min: (S.days[d.day]?.talk ?? rs.filter((r) => r.day === d.day).reduce((a, r) => a + (r.metrics.speakSeconds || 0), 0)) / 60 }));
-  const GOAL = 7, max = Math.max(GOAL + 1, ...per.map((p) => p.min));
-  const W = 340, H = 170, L = 8, R = 8, T = 28, B = 24, bw = (W - L - R) / per.length;
+  per.forEach((p) => { p.goal = dayGoal(p.d); });
+  const max = Math.max(...per.map((p) => Math.max(p.min, p.goal))) * 1.08, GOOD = "#0B7A4B"; // never the menu color: it can be green too
+  const W = 340, H = 170, L = 8, R = 8, T = 28, B = 24, bw = (W - L - R) / per.length, yOf = (v) => H - B - (v / max) * (H - T - B);
   const bars = per.map((p, i) => {
-    const h = (p.min / max) * (H - T - B), bx = L + i * bw + 8, w = bw - 16, by = H - B - h;
-    return `${p.min > 0 ? `<path d="M${bx},${H - B} V${by + 4} a4,4 0 0 1 4,-4 h${w - 8} a4,4 0 0 1 4,4 V${H - B} Z" fill="var(--accent)"/>
-      <text x="${bx + w / 2}" y="${by - 6}" text-anchor="middle" font-size="11" font-weight="600" fill="#0F1222">${p.min < 1 ? Math.round(p.min * 60) + "s" : p.min.toFixed(1) + "m"}</text>` : `<rect x="${bx}" y="${H - B - 3}" width="${w}" height="3" rx="1.5" fill="#E6E8EE"/>`}
-      <rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T}" fill="transparent" data-tip="${esc(dayLabel(p.d))}: ${tr(`${Math.round(p.min * 60)} seconds of speaking`, `${Math.round(p.min * 60)} segundos de fala`)}"/>
+    const h = Math.max(4, H - B - yOf(p.min)), bx = L + i * bw + 8, w = bw - 16, by = H - B - h, gy = yOf(p.goal);
+    return `${p.min > 0 ? `<path d="M${bx},${H - B} V${by + 4} a4,4 0 0 1 4,-4 h${w - 8} a4,4 0 0 1 4,4 V${H - B} Z" fill="var(--accent)"/>` : `<rect x="${bx}" y="${H - B - 3}" width="${w}" height="3" rx="1.5" fill="#E6E8EE"/>`}
+      <line x1="${bx - 5}" x2="${bx + w + 5}" y1="${gy}" y2="${gy}" stroke="#fff" stroke-width="5"/><line x1="${bx - 4}" x2="${bx + w + 4}" y1="${gy}" y2="${gy}" stroke="${GOOD}" stroke-width="2.5" stroke-linecap="round" data-goal="${p.goal}"/>
+      ${p.min > 0 ? `<text x="${bx + w / 2}" y="${Math.min(by, gy) - 7}" text-anchor="middle" font-size="11" font-weight="600" fill="#0F1222">${p.min < 1 ? Math.round(p.min * 60) + "s" : minText(p.min.toFixed(1)) + "m"}</text>` : ""}
+      <rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T}" fill="transparent" data-tip="${esc(dayLabel(p.d))}: ${tr(`${Math.round(p.min * 60)} seconds of speaking, goal ${p.goal} min`, `${Math.round(p.min * 60)} segundos de fala, meta ${minText(p.goal)} min`)}"/>
       <text x="${bx + w / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#5B6070">${esc(p.d.label.replace("Day ", "D"))}</text>`;
   }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${tr("Speaking time per day, goal 7 minutes", "Tempo de fala por dia, meta de 7 minutos")}: ${per.map((p) => `${dayLabel(p.d)} ${Math.round(p.min * 60)} ${tr("seconds", "segundos")}`).join(", ")}"><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#E6E8EE"/>
-    <line x1="${L}" x2="${W - R}" y1="${H - B - (GOAL / max) * (H - T - B)}" y2="${H - B - (GOAL / max) * (H - T - B)}" stroke="#0B7A4B" stroke-width="1.5" stroke-dasharray="4 4"/>
-    <text x="${W - R}" y="${H - B - (GOAL / max) * (H - T - B) - 5}" text-anchor="end" font-size="10" font-weight="600" fill="#0B7A4B">${tr("Goal", "Meta")} ${GOAL} min</text>${bars}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${tr("Speaking time per day and each day's goal", "Tempo de fala por dia e a meta de cada dia")}: ${per.map((p) => `${dayLabel(p.d)} ${Math.round(p.min * 60)} ${tr("seconds, goal", "segundos, meta")} ${minText(p.goal)} min`).join(", ")}"><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#E6E8EE"/>${bars}</svg>`;
 }
 
 let progTab = "Overview";
@@ -3499,10 +3615,12 @@ function takesDays() {
       .filter(({ r, st }) => r?.clipId && r.metrics && !st.baseline).sort((x, y) => x.r.at - y.r.at);
     // the day's Leader Line: every kept try (the newest 3, kept since v26.1), each with its score (owner)
     const lts = d.boss ? [] : (S.twTries?.[`x0:${lineFor(d.day).replace(/\s*\[p\]\s*/g, " ")}`] || []).filter((x) => x.clip);
-    if (!recs.length && !lts.length) return null;
+    const own = S.days[d.day]?.free;
+    if (!recs.length && !lts.length && !own?.clipId) return null;
     const cold = recs.filter((x) => x.r.role === "cold").pop(), hot = recs.filter((x) => x.r.role === "hot").pop();
     const pair = cold && hot ? { cold: cold.r, hot: hot.r, coldIdx: cold.idx, hotIdx: hot.idx } : null;
     const rest = recs.filter((x) => !pair || (x !== cold && x !== hot)).map(({ r, st, idx }) => ({ r, idx, label: st.role === "cold" ? L("First Take", "Primeira tentativa") : stepLabel(st).replace(/\s*\([^)]*\)\s*$/, "") })); // short names (no bracketed note): fit a 390 px player
+    if (own?.clipId) rest.push({ r: own, idx: d.steps.indexOf(hotStep(d)), label: FREE_NAME() });
     lts.forEach((x, k) => rest.push({ r: { clipId: x.clip, at: 0 }, idx: d.steps.length - 1, label: lts.length > 1 ? `Leader Line · ${L(`try ${k + 1}`, `${k + 1}ª`)}` : "Leader Line", score: x.match }));
     return { day: d.day, week: d.week, title: T(d, "title"), pair, rest };
   }).filter(Boolean);
@@ -3626,7 +3744,7 @@ function progress() {
       ${paceChart(rs)}</div></div><div data-ptabbody="Time">
 
     <div class="card outline"><span class="label">${L("Speaking time per day", "Tempo de fala por dia")}</span>
-      <p class="small muted">${L("Every second out loud counts. Goal: 7 minutes a day.", "Cada segundo em voz alta conta. Meta: 7 minutos por dia.")}</p>
+      <p class="small muted">${L("Every second out loud counts. The green line is each day's goal: what its lesson offers.", "Cada segundo em voz alta conta. A linha verde é a meta de cada dia: o que a lição oferece.")}</p>
       <div class="seg2 wkseg" role="group" aria-label="${L("Choose week", "Escolha a semana")}">${[1, 2, 3, 4].map((w) => `<button class="${w === wk ? "on" : ""}" aria-pressed="${w === wk}" data-wk="${w}">${L("Week", "Sem.")} ${w}</button>`).join("")}</div>
       <div data-talk>${talkChart(rs, wk)}</div></div></div>
     <div class="tip" data-tipbox hidden></div>`, { tab: "progress" });
@@ -3785,7 +3903,7 @@ function settings() {
           close();
           // a fresh start: progress, points, time, streak, Leader Studio, practice and every recording (the backup follows: mergeProgress)
           Object.assign(S, { days: {}, baseline: {}, rating: {}, cards: [], sounds: [], xp: 0, talkSeconds: 0, streak: 0, lastDay: null, restartedAt: Date.now() });
-          for (const k of ["studio", "twTries", "linesLater", "xpBy"]) delete S[k];
+          for (const k of ["studio", "twTries", "linesLater", "xpBy", "talkDay", "pendingTake", "pendingFree"]) delete S[k];
           listClips().then((ids) => ids.filter((id) => (CP ? String(id).startsWith(CP) : !/^traveler-/.test(id))).forEach(delClip));
           S.profile[IND] = to; persist(); toast(L("New industry: the course starts again at Day 1", "Nova área: o curso recomeça no Dia 1")); location.hash = "#/";
         };
@@ -4444,7 +4562,7 @@ function listenEpisode(day) {
 
 // ---------- router ----------
 function route() {
-  stopSpeech(); epToken++;
+  stopSpeech(); epToken++; curDay = null; // session() sets it again
   const h = location.hash.slice(1) || "/";
   let m;
   if (h === "/start") { try { localStorage.setItem("sll.landed", "1"); } catch {} history.replaceState(null, "", location.pathname + "#/"); return route(); } // from the landing page
@@ -4488,7 +4606,7 @@ window.addEventListener("sll-sync", () => { if (!S.reminder && accountOK()) remE
 // (Updates and the "Update ready" banner are handled in index.html, so they work even if this file fails to start.)
 window.__appStarted = true;
 // recordings waiting for a score from an earlier visit
-if (S.profile.modelReady && ALL.some((d) => Object.values(S.days[d.day]?.steps || {}).some((r) => r?.pending))) setTimeout(ensureModel, 1500);
+if (S.profile.modelReady && ALL.some((d) => [...Object.values(S.days[d.day]?.steps || {}), S.days[d.day]?.free].some((r) => r?.pending))) setTimeout(ensureModel, 1500);
 // Takes lost by the sync bug (≤ v25.9): the audio was saved (clips "d<day>s<step>") but its result went into a detached
 // object. Rebuild the result from the audio and score it again (rescorePending), once, after the first sync.
 async function recoverLostTakes() {
