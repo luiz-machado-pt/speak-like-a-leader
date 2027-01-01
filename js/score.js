@@ -90,21 +90,21 @@ const SMALL = new Set(["a", "an", "the", "of", "to", "in", "on", "at", "by", "an
 const PLACE = new Set(["of", "to", "in", "on", "at", "by"]); // small, but one said for another ("in Friday") is a mistake
 // added words that change the message. Others don't count: a stressed "say we" is often written "say why we"
 const TURNS = new Set(["not", "no", "never", "dont", "doesnt", "didnt", "wont", "cant", "cannot", "sorry", "maybe", "just", "probably"]);
-const SHORT_FORMS = { weare: "were", whatis: "whats", letus: "lets", itis: "its", didnot: "didnt", isnot: "isnt" }; // apostrophes are dropped below
-function lineWords(text) { // [{ w: how it compares, t: as written, small }]
+const SHORT_FORMS = { weare: "were", whatis: "whats", letus: "lets", itis: "its", didnot: "didnt", isnot: "isnt", iam: "im", iwill: "ill", wewill: "well", youare: "youre", theyare: "theyre", thatis: "thats", hereis: "heres", ihave: "ive", wehave: "weve", donot: "dont", doesnot: "doesnt" }; // apostrophes are dropped below
+function lineWords(text) { // [{ w: how it compares, t: as written, small, at: which word of the text, split at spaces }]
   let name = false; // inside a name the English model can't spell ("São Paulo"): never held against the learner
-  return String(text || "").replace(/[–—…]|\.{2,}/g, " ").split(/\s+/).flatMap((t) => {
+  return String(text || "").split(/\s+/).filter(Boolean).flatMap((x, at) => x.replace(/[–—…]|\.{2,}/g, " ").split(" ").map((t) => ({ t, at }))).flatMap(({ t, at }) => {
     const shown = t.replace(/^[^\p{L}\p{N}$€£]+|[^\p{L}\p{N}%]+$/gu, "");
-    if (/[^a-z\P{L}]/iu.test(shown)) return (name = true), [{ w: shown.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase(), t: shown, small: true }];
+    if (/[^a-z\P{L}]/iu.test(shown)) return (name = true), [{ w: shown.normalize("NFD").replace(/[^a-z]/gi, "").toLowerCase(), t: shown, small: true, at }];
     name = name && /^[A-Z]/.test(shown);
-    return words(t).map((w) => ({ w: w.replace(/'/g, ""), t: shown, small: name || SMALL.has(w) }));
+    return words(t).map((w) => ({ w: w.replace(/'/g, ""), t: shown, small: name || SMALL.has(w), at }));
   });
 }
 function joinSplit(list, other) { // "time line" = "timeline", "we are" = "we're"
   const has = new Set(other.map((x) => x.w)), out = [];
   for (let i = 0; i < list.length; i++) {
     const a = list[i], b = list[i + 1], both = b && a.w + b.w, w = both && (has.has(both) ? both : has.has(SHORT_FORMS[both]) ? SHORT_FORMS[both] : null);
-    if (w) { out.push({ w, t: `${a.t} ${b.t}`, small: false }); i++; } else out.push(a);
+    if (w) { out.push({ w, t: `${a.t} ${b.t}`, small: false, at: a.at }); i++; } else out.push(a);
   }
   return out;
 }
@@ -113,15 +113,17 @@ export function lineCheck(target, heardText) {
   const eq = (x, y) => (CANON[x.w] || x.w) === (CANON[y.w] || y.w), n = a.length, m = b.length;
   const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = eq(a[i], b[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
-  const diffs = []; // [{ want: the word on screen ("" = an added word), got: what was heard in its place ("" = nothing) }]
+  const diffs = []; // [{ want: the word on screen ("" = an added word), got: what was heard in its place ("" = nothing), wants, gots: the same as lineWords }]
   const text = (list) => list.map((x) => x.t).filter((t, k, all) => t !== all[k - 1]).join(" "); // "18%" is two words, written once
+  const flat = (list) => { const w = list.map((x) => x.w).join(""); return SHORT_FORMS[w] || w; };
   const gap = (want, got) => {
     got = got.filter((x) => !FILLERS.includes(x.w));
+    if (want.length && flat(want) === flat(got)) return; // "it is" and "it's", when only one side also has the short form elsewhere
     if (!want.length) { const extra = got.filter((x) => TURNS.has(x.w) && !a.some((y) => eq(x, y)));
-      return extra.length ? diffs.push({ want: "", got: text(extra) }) : 0;
+      return extra.length ? diffs.push({ want: "", got: text(extra), wants: [], gots: extra }) : 0;
     }
-    if (want.length === got.length) return want.forEach((x, k) => { if (!x.small || (PLACE.has(x.w) && PLACE.has(got[k].w) && !eq(x, got[k]))) diffs.push({ want: x.t, got: got[k].t }); });
-    if (want.some((x) => !x.small)) diffs.push({ want: text(want), got: text(got) });
+    if (want.length === got.length) return want.forEach((x, k) => { if (!x.small || (PLACE.has(x.w) && PLACE.has(got[k].w) && !eq(x, got[k]))) diffs.push({ want: x.t, got: got[k].t, wants: [x], gots: [got[k]] }); });
+    if (want.some((x) => !x.small)) diffs.push({ want: text(want), got: text(got), wants: want, gots: got });
   };
   let i = 0, j = 0, i0 = 0, j0 = 0;
   while (i < n && j < m) {
@@ -129,7 +131,26 @@ export function lineCheck(target, heardText) {
     else if (dp[i + 1][j] >= dp[i][j + 1]) i++; else j++;
   }
   gap(a.slice(i0), b.slice(j0));
-  return { ok: !diffs.length, diffs };
+  return { ok: !diffs.length, diffs, share: n ? dp[0][0] / n : 0 };
+}
+
+// Wrong words in a longer take that follows an example on screen (First Take, Hot Take): "Thanks for rating" for "Thanks for
+// waiting" (owner). The learner may also speak from keywords, in their own words, so it depends on how closely the take follows the text:
+// nearly all of it = every different or missing word; most of it = only words that sound alike; less = own words, nothing to correct.
+// Names are never held against the learner: the speech model often spells them its own way.
+const CALENDAR = /^(mon|tues|wednes|thurs|fri|satur|sun)day|^(january|february|march|april|may|june|july|august|september|october|november|december)\b/i;
+const FIRST_NAMES = /^(maria|david|ana|paul|bill|linda|kenji)$/; // the ones that start a sentence in the course texts
+function soundsClose(a, b) { // few letters apart
+  let row = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) { const next = [i]; for (let j = 1; j <= b.length; j++) next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = next; }
+  return row[b.length] <= Math.max(a.length, b.length) * 0.4;
+}
+export function slips(example, heardText) { // [{ want, got, at: word of the example, gotAt: words of what was heard }], positions split at spaces
+  const { diffs, share } = lineCheck(example, heardText), toks = String(example || "").split(/\s+/).filter(Boolean);
+  if (share < 0.6) return [];
+  const isName = (x) => FIRST_NAMES.test(x.w) || x.at > 0 && /^[^\p{L}]*\p{Lu}/u.test(toks[x.at]) && !/^I\b/.test(x.t) && !/[.!?:]["”']?$/.test(toks[x.at - 1]) && !CALENDAR.test(x.t);
+  return diffs.filter((d) => d.want && !d.wants.every((x) => x.small || isName(x)) && (share >= 0.8 || (d.wants.length === 1 && d.gots.length === 1 && soundsClose(d.wants[0].w, d.gots[0].w))))
+    .map((d) => ({ want: d.want, got: d.got, at: d.wants[0].at, gotAt: [...new Set(d.gots.map((x) => x.at))] }));
 }
 
 const FILLERS = ["um", "uh", "erm", "er", "ah", "hmm", "ne", "né", "tipo", "entao", "então", "assim"];

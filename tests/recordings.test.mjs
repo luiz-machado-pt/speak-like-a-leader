@@ -191,4 +191,50 @@ export const tests = {
     check(text.includes("Words not checked"), `it doesn't say the words weren't checked: ${text}`);
     same(await line.locator(".chip.on").count(), 0, "green chips");
   },
+
+  "takes: a wrong word in a take read from an example is named, marked and never called the strongest sentence": async ({ newPhone }) => {
+    // Day 11 (internal 13): the owner's report, "Thanks for waiting" heard as "Thanks for rating" under "Structure 2/2"
+    const said = "Thanks for rating everyone and thank you for your patience. Let's make the most of our time. The purpose of today is to agree on the Go Live plan. I suggest we start with the budget, then the timeline. Mariah, can you give us a quick update on the testing?";
+    const p = await newPhone({ heard: [said] });
+    const steps = { 0: { ...take("cold", 13, 0, Date.now(), { match: undefined }), transcript: said, guide: 0 } };
+    await p.start({ profile: profile({ industry: "tech" }), days: { ...doneDays(12), 13: { guide: 0, at: 0, steps } } });
+    await p.open("#/day/13/0");
+    same(await p.page.locator("[data-slips] .chip").allInnerTexts(), ["“waiting” sounded like “rating”"], "wrong words in the result");
+    check(!(await p.page.locator("[data-out] .ownwords").innerText()).includes("rating"), "the sentence with the wrong word is praised");
+    await p.page.locator("[data-details]").click();
+    const box = p.page.locator(".sheet .annot");
+    check((await box.innerText()).includes("“waiting” sounded like “rating”"), "the details don't name the wrong word");
+    const word = box.locator(".annottext .miss");
+    same(await word.allInnerTexts(), ["rating"], "marked words");
+    const at = +(await word.getAttribute("data-wsay"));
+    same(await p.page.evaluate(async (n) => { const { spokenWords } = await import("/js/tts.js"); return spokenWords("Thanks for waiting, everyone, and thank you for your patience.")[n].replace(/[^a-z]/gi, ""); }, at), "waiting", "the word a tap plays");
+  },
+
+  "takes: every ready-made example read word for word, short forms said in full, has nothing to correct": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: {} });
+    const r = await p.page.evaluate(async () => {
+      const { slips } = await import("/js/score.js"), { EXAMPLE_FILLS } = await import("/js/examples.js"), { exampleDefault } = await import("/js/speechkey.js");
+      const texts = Object.values(EXAMPLE_FILLS).flatMap((x) => Object.values(x.examples).flat()).filter((t) => typeof t === "string").map(exampleDefault);
+      const full = (t) => t.replace(/\b(I|it|we|that|here)'(m|ll|re|ve|s)\b/gi, (_, a, b) => `${a} ${{ m: "am", ll: "will", re: "are", ve: "have", s: "is" }[b]}`);
+      return { n: texts.length, wrong: texts.flatMap((t) => [t, full(t)].flatMap((h) => slips(t, h).map((d) => `${d.want}>${d.got} in ${t.slice(0, 40)}`))) };
+    });
+    check(r.n > 50, `only ${r.n} examples were read`);
+    same(r.wrong, [], "right words called wrong");
+  },
+
+  "takes: own words, names and short forms are never called wrong": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), days: {} });
+    const text = "Thanks for waiting, everyone. I'm Alex Morgan, and we will review the budget on Friday. Then we start with the timeline.";
+    const found = (list) => p.page.evaluate(async ([a, l]) => { const { slips } = await import("/js/score.js"); return l.map((b) => slips(a, b).map((d) => `${d.want}>${d.got}`).join("|")); }, [text, list]);
+    same(await found([
+      text, "Thanks for waiting everyone. I am Alec Morgen and we will review the budget on Friday. Then we start with the time line.",
+      "Thanks for joining today. Our budget is late, so let me explain the new plan.", "",
+    ]), ["", "", "", ""], "right words");
+    same(await found([
+      text.replace("waiting", "rating"), text.replace("budget", "project"), text.replace("Friday", "Thursday"), text.replace("the budget ", ""),
+      "Thanks for rating everyone. I'm Alex Morgan, and we will discuss our budget on Friday. Later comes the timeline.",
+    ]), ["waiting>rating", "budget>project", "Friday>Thursday", "the budget>", "waiting>rating"], "wrong words");
+  },
 };
