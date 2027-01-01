@@ -256,15 +256,19 @@ export const tests = {
     same((await p.saved()).days[13].items["2.5"].ok, false, "saved as right");
     await drill(p, 5);
     same(await line.locator(".chip.on").allInnerTexts(), ["Leader version"], "green chips for the learner's own words");
-    const out = await p.page.evaluate(async () => { const { swapWords, slips } = await import("/js/score.js");
-      const own = [["Do you have two minutes?", "Do you have ten minutes?"], ["Thanks for waiting.", "Thank you for waiting."], ["We'll deliver it on Tuesday.", "We will deliver it on Thursday."], ["Happy to help.", "My pleasure."], ["Can I add something here?", "Can I add one point?"], ["I'll finish the draft by Wednesday at noon.", "I'll finish the report by Friday."], ["Ana will call the client tomorrow morning.", "Anna will call the client tomorrow."]];
+    const out = await p.page.evaluate(async () => { const { swapWords, slips, lineCheck } = await import("/js/score.js");
+      const own = [["Do you have two minutes?", "Do you have ten minutes?"], ["Thanks for waiting.", "Thank you for waiting."], ["We'll deliver it on Tuesday.", "We will deliver it on Thursday."], ["Happy to help.", "My pleasure."], ["Can I add something here?", "Can I add one point?"], ["I'll finish the draft by Wednesday at noon.", "I'll finish the report by Friday."], ["Ana will call the client tomorrow morning.", "Anna will call the client tomorrow."],
+        ["Let's park that and come back to the agenda.", "Let's park this and come back to the agenda."], ["The open question is the date.", "The only question is the date."], ["They need more training time.", "This needs more training time."]];
       const long = (a, b) => slips([a], b).list.map((d) => `${d.want}>${d.got}`).join("|");
       return { own: own.map(([a, b]) => swapWords(a, b).diffs.map((d) => `${d.want}>${d.got}`).join("|")), right: [
         long("It will be ready on Friday, and the team is happy with the program.", "It'll be ready on Friday, and the team's happy with the programme."),
-        long("Well, we will start with the budget and then the timeline today.", "We will start with the budget and then the timeline today.")],
+        long("Well, we will start with the budget and then the timeline today.", "We will start with the budget and then the timeline today."),
+        long("I want to change that. Two million euros is what we spent last year.", "I wanna change that. €2M is what we spent last year.")],
+        extra: swapWords("Happy to help.", "Happy to hell you.").diffs.map((d) => `${d.want}>${d.got}`).join("|"), well: lineCheck("We will win.", "Well win.").ok,
+        mark: (await import("/js/tts.js")).spokenAt("Nine days. [P] I need it.").join(),
         wrong: [long("We will not change the plan. We will ship the release on Friday.", "We will not change the plan. We will not ship the release on Friday."),
           long("I am Alex Morgan, Finance Manager at Brightline. Let me explain how we work with every team in the company.", "I am Alec Morgen, Fine Manager at Bright Line. Let me explain how we work with every team in the company."),
           long("Today our customer satisfaction is eighty-seven percent for this year and next.", "Today our customer satisfaction is 78 percent for this year and next.")] }; });
-    same(out, { own: Array(7).fill(""), right: ["", "Well>"], wrong: [">not", "Finance>Fine", "eighty-seven>78"] }, "fairness");
+    same(out, { own: Array(10).fill(""), right: ["", "Well>", ""], extra: "help>hell", well: false, mark: "0,1,-1,2,3,4", wrong: [">not", "Finance>Fine", "eighty-seven>78"] }, "fairness");
   },
 };

@@ -17,6 +17,7 @@ const year = (n) => (n % 100 === 0 ? say(n / 100) + " hundred" : say(Math.floor(
 const MONEY = { $: "dollars", "€": "euros", "£": "pounds" };
 function spellNumbers(text) {
   return String(text || "")
+    .replace(/(\d)(K|M|bn|B)\b/g, (_, d, x) => `${d} ${{ K: "thousand", M: "million" }[x] || "billion"}`) // "€2M"
     .replace(/(\d+):(\d\d)\b/g, (_, h, m) => " " + say(+h) + (+m === 0 ? "" : " " + (+m < 10 ? "oh " + ONES[+m] : say(+m))) + " ")
     .replace(/(R\$|[$€£])?\s?(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d+))?(st|nd|rd|th)?(\s*(?:thousand|million|billion)\b)?/gi, (all, cur, int, dec, ord, big) => {
       const plain = int.replace(/,/g, ""), n = +plain;
@@ -40,6 +41,7 @@ export function words(text) {
     .replace(/[’‘]/g, "'")
     .replace(/%/g, " percent")
     .replace(/&/g, " and ")
+    .replace(/\bwanna\b/g, "want to").replace(/\bgonna\b/g, "going to").replace(/\bgotta\b/g, "got to")
     .replace(/\bkick[- ]off\b/g, "kickoff") // the model may write either
     .replace(/[^a-z0-9' ]+/g, " ")
     .split(/\s+/)
@@ -112,7 +114,7 @@ function joinSplit(list, other) { // "time line" = "timeline", "we are" = "we're
   const short = (x, y) => { const f = SHORT_FORMS[x.w + y.w] || (y.w === "is" || y.w === "has" ? x.w + "s" : ""); return f && other.some((z, k) => z.w === f && z.short && other[k - 1]?.w !== x.w) ? f : null; };
   for (let i = 0; i < list.length; i++) {
     const a = list[i], b = list[i + 1], both = b && a.w + b.w, w = both && (has.has(both) ? both : short(a, b));
-    if (w) { out.push({ w, t: `${a.t} ${b.t}`, small: false, at: a.at }); i++; } else out.push(a);
+    if (w) { out.push({ w, t: `${a.t} ${b.t}`, small: false, at: a.at, short: true }); i++; } else out.push(a);
   }
   return out;
 }
@@ -123,11 +125,12 @@ export function lineCheck(target, heardText) {
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) dp[i][j] = eq(a[i], b[j]) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
   const diffs = []; // [{ want: the word on screen ("" = an added word), got: what was heard in its place ("" = nothing), wants, gots: the same as lineWords }]
   const text = (list) => list.map((x) => x.t).filter((t, k, all) => t !== all[k - 1]).join(" "); // "18%" is two words, written once
-  const flat = (list) => { const w = list.map((x) => x.w).join(""); return SHORT_FORMS[w] || w; };
+  const long = (list) => { const w = list.map((x) => x.w).join(""); return SHORT_FORMS[w] || w; };
+  const alike = (x, y) => x.length !== y.length && [[x, y], [y, x]].some(([one, two]) => one.length === 1 && one[0].short && long(two) === one[0].w);
   const gap = (want, got, next, pos) => {
     const near = [b[next - got.length - 1], b[next]].filter(Boolean); // the words heard around it
     got = got.filter((x) => !FILLERS.includes(x.w));
-    if (want.length && flat(want) === flat(got)) return; // "it is" and "it's", when only one side also has the short form elsewhere
+    if (alike(want, got)) return; // "it is" and "it's", when only one side also has the short form elsewhere
     if (!want.length) { const extra = got.filter((x) => TURNS.has(x.w) && !a.slice(Math.max(0, pos - 4), pos + 4).some((y) => eq(x, y))); // near it: saying a "not" twice is only starting again
       return extra.length ? diffs.push({ want: "", got: text(extra), wants: [], gots: extra, near }) : 0;
     }
@@ -158,13 +161,19 @@ function soundsClose(a, b) { // few letters apart
 // [{ want ("" = an added word), got ("" = not heard), at: word of the example a tap plays up to, gotAt: words of what was heard, near: words
 // heard around it }], positions split at spaces. examples: every example of the day; the take is compared with the one it follows.
 // "waiting" / "rating", "key" / "king": one word said for another, not a word the learner chose (another day, number or form of the word)
-const NUMBER = new RegExp(`^(${[...ONES, ...TENS.filter(Boolean), "hundred", "thousand", "million"].join("|")})$`), stem = (w) => w.replace(/(ing|ed|es|s|e)$/, "");
-const misheard = (d) => { if (d.wants.length !== 1 || d.gots.length !== 1) return false;
-  const a = d.wants[0].w, b = d.gots[0].w;
-  return !(NUMBER.test(a) && NUMBER.test(b)) && !(CALENDAR.test(a) && CALENDAR.test(b)) && stem(a) !== stem(b) && (soundsClose(a, b) || (a[0] === b[0] && Math.max(a.length, b.length) <= 4)); };
+const NUMBER = new RegExp(`^(${[...ONES, ...TENS.filter(Boolean), "hundred", "thousand", "million"].join("|")})$`);
+const GLUE = /^(this|that|these|those|they|there|then|than|what|who|how|when|have|had|has|do|did|does|make|made|can|could|will|would|we|he|she|you|our|your|his|her|my|me|is|are|was|were|be)$/; // swapped freely in a rewording
+const sameRoot = (a, b) => { const [x, y] = a.length <= b.length ? [a, b] : [b, a], base = x.replace(/e$/, ""); return x.length > 2 && y.startsWith(base) && /^(e|e?s|e?d|e?r|ing)?$/.test(y.slice(base.length)); };
+function misheard(d) { // the same mistake with only the two words in it, or null
+  const main = d.wants.filter((x) => !x.small); if (main.length !== 1 || !d.gots.length) return null;
+  const x = main[0], a = x.w; if (GLUE.test(a) || FIRST_NAMES.test(a)) return null;
+  const near = (b) => !GLUE.test(b) && !(NUMBER.test(a) && NUMBER.test(b)) && !(CALENDAR.test(a) && CALENDAR.test(b)) && !sameRoot(a, b) && (soundsClose(a, b) || (a[0] === b[0] && !/[aeiou]/.test(a[0]) && Math.max(a.length, b.length) <= 4));
+  const g = d.gots.some((y) => sameRoot(a, y.w)) ? null : d.gots.find((y) => !y.small && near(y.w));
+  return g ? { ...d, want: x.t, got: g.t, wants: [x], gots: [g] } : null;
+}
 // Short drills with an example but "in your own words" (Sorry Swap): a real rewording is right, a word that only sounds like the example's is not (owner)
 export function swapWords(example, heardText) {
-  const { diffs, share } = lineCheck(example, heardText), list = share < 0.5 ? [] : diffs.filter((d) => misheard(d) && !d.wants[0].small && !FIRST_NAMES.test(d.wants[0].w));
+  const { diffs, share } = lineCheck(example, heardText), list = share < 0.5 ? [] : diffs.map(misheard).filter(Boolean);
   return { ok: !list.length, diffs: list };
 }
 export function slips(examples, heardText) {
@@ -176,7 +185,7 @@ export function slips(examples, heardText) {
   const isName = (x) => FIRST_NAMES.test(x.w) || (/^[^\p{L}]*\p{Lu}/u.test(toks[x.at]) && !/^I\b/.test(x.t) && !/[.!?:]["”']?$/.test(before(x.at) ?? ".") && !CALENDAR.test(x.t) && !TITLES.test(x.w));
   const onlyNames = (d) => d.wants.some(isName) && d.wants.every((x) => x.small || isName(x));
   const at = (list) => [...new Set(list.map((x) => x.at))];
-  return { text, list: diffs.filter((d) => !onlyNames(d) && (share >= 0.8 || misheard(d)))
+  return { text, list: diffs.filter((d) => !onlyNames(d)).map((d) => (share >= 0.8 ? d : misheard(d))).filter(Boolean)
     .map((d) => ({ want: d.want, got: d.got, at: d.wants[Math.min(d.wants.length, 4) - 1]?.at, gotAt: at(d.gots), near: at(d.near) })) };
 }
 
