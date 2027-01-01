@@ -2625,6 +2625,8 @@ function evaluate(check, text, sound, target) {
     default: { const a = align(target, text); return { ok: a.match >= 90, msg: L(`${a.match}% understood`, `${a.match}% entendido`) }; }
   }
 }
+// What was said on this step's cards since the app opened (never saved or backed up): going back with ‹ shows it again.
+const saidCards = new Map();
 function stepDrill(day, idx, step) {
   step = { ...step, intro: tok(T(step, "intro")), items: step.items.map((it) => ({ ...it, text: tok(it.text), cue: it.cue && tok(it.cue) })) };
   const reps = step.reps || 1;
@@ -2646,33 +2648,34 @@ function stepDrill(day, idx, step) {
     if (cb) cb.onclick = () => speakHL(app.querySelector(`[data-cu="${i}"]`), it.cue.replace(/^[A-Z][a-z]+: /, "").replace(/\s*\([^)]*\)\s*$/, "").replace(/[“”]/g, ""), { voiceName: directorVoice() });
     const lb = app.querySelector(`[data-dl="${i}"]`);
     if (lb) lb.onclick = () => speakHL(app.querySelector(`[data-dt="${i}"]`), it.text, { voiceName: S.profile.voice, tone: it.tone }); // the line to say, in the learner's voice (and with the card's intention)
-    const res = app.querySelector(`[data-dr="${i}"]`), btn = app.querySelector(`[data-ds="${i}"]`);
+    const res = app.querySelector(`[data-dr="${i}"]`), btn = app.querySelector(`[data-ds="${i}"]`), dp = app.querySelector(`[data-dp="${i}"]`);
+    const id = `d${day}s${idx}i${i}`, was = saidCards.get(`${id}:${it.text}`);
+    const count = () => { if (reps > 1) btn.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")}` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`; if (n >= reps) btn.classList.replace("primary", "ghost"); }; // said: Next is the blue button now
+    const showTry = () => { dp.innerHTML = playerHTML(id, L("Your try", "Sua tentativa")); wirePlayers(dp); };
+    const keep = () => { saidCards.set(`${id}:${it.text}`, { n, html: res.innerHTML }); showTry(); };
+    if (was) { n = was.n; res.innerHTML = was.html; count(); showTry(); }
     inlineRecord(btn, {
       max: it.open ? 60 : 20,
       onBlob: async (blob) => {
-        n++;
-        if (reps > 1) { btn.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")}` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`; }
-        if (n >= reps) btn.classList.replace("primary", "ghost"); // said: Next is the blue button now
         const isEmph = it.check?.type === "emphasis";
         const r = await processBlob(blob, res, { words: isEmph });
         if (!r.sound) return (res.textContent = r.error);
         if (noVoice(r)) return (res.innerHTML = `<span class="chip miss">${L("We couldn't hear you. Check the microphone and try again.", "Não conseguimos ouvir você. Confira o microfone e tente de novo.")}</span>`);
         addTalk(r.sound.speakSeconds); addXP(3, "drills");
-        const id = `d${day}s${idx}i${i}`; await putClip(id, blob);
+        await putClip(id, blob);
+        n++; count(); // a recording nobody can hear doesn't count: Say it stays blue
         if (isEmph) {
           const e2 = emphasisResult(it.text, r, wordsOf(it, r));
           res.innerHTML = e2.html;
           const ds = dayState(day); ds.items ||= {}; ds.items[`${idx}.${i}`] = { ok: e2.ok, text: r.text, at: Date.now() }; persist();
-          app.querySelector(`[data-dp="${i}"]`).innerHTML = playerHTML(id, L("Your try", "Sua tentativa"));
-          return wirePlayers(app.querySelector(`[data-dp="${i}"]`));
+          return keep();
         }
         const e = r.error && !["pace", "pause", "fall", "rise", "strong", "free"].includes(it.check?.type) ? { ok: true, msg: L("Saved (score needs the speech model).", "Salvo (a nota precisa do modelo de fala).") } : evaluate(it.check, r.error ? it.text : r.text, r.sound, it.text); // no speech model: the speed is measured on the line itself
         const wc = wordsOf(it, r), note = wc && !wc.ok ? wordsNote(wc, r.text) : null, unchecked = r.error && LINE_CHECKS.includes(it.check?.type);
         if (note || unchecked) res.innerHTML = `<span class="resultstack"><span class="chip ${e.ok ? "" : "miss"}">${e.ok ? "✓ " : ""}${esc(e.msg)}</span>${note ? note.chip + note.heard : WORDS_UNCHECKED()}</span>`;
         else res.innerHTML = `<span class="chip ${e.ok ? "on" : "miss"}">${esc(e.msg)}</span>${r.text ? ` <span class="muted">${L("Heard:", "Ouvido:")} “${esc(r.text)}”</span>` : ""}`;
         const ds = dayState(day); ds.items ||= {}; ds.items[`${idx}.${i}`] = { ok: e.ok && !note, text: r.text, at: Date.now() }; persist();
-        app.querySelector(`[data-dp="${i}"]`).innerHTML = playerHTML(id, L("Your try", "Sua tentativa"));
-        wirePlayers(app.querySelector(`[data-dp="${i}"]`));
+        keep();
       }
     });
   });
@@ -2854,8 +2857,8 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     const id = key + i;
     // every try stays on screen as a numbered row (the newest 3); tongue twisters also keep them for next time
     // tongue twisters and Leader Lines ("x") keep their tries (v26.1: Leader Line takes used to vanish with the screen)
-    const keepTries = key.startsWith("tw") || key === "x", triesKey = `${key}${i}:${t}`;
-    let tries = keepTries ? [...(S.twTries?.[triesKey] || [])] : [];
+    const keepTries = key.startsWith("tw") || key === "x", triesKey = `${key}${i}:${t}`, cardKey = `${location.hash}|${triesKey}`;
+    let tries = keepTries ? [...(S.twTries?.[triesKey] || [])] : [...(saidCards.get(cardKey) || [])]; // the other lines: until the app closes
     const resEl = app.querySelector(`[data-res="${id}"]`);
     let list = resEl && resEl.parentNode.querySelector(`[data-tries="${id}"]`);
     if (resEl && !list) { list = document.createElement("div"); list.className = "tries"; list.dataset.tries = id; resEl.after(list); }
@@ -2880,12 +2883,14 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
       const x = tries.find((y) => y.n === +d.dataset.trydel); if (!x) return;
       if (x.clip) { if (tryBtn && tryBtn.dataset.tryplay === x.clip) { tryAudio?.pause(); tryAudio = tryBtn = null; } if (!tries.some((y) => y !== x && y.clip === x.clip)) delClip(x.clip); }
       tries = tries.filter((y) => y !== x); drawTries();
+      if (!keepTries) saidCards.set(cardKey, tries);
       if (keepTries) { S.twTries ||= {}; S.twTries[triesKey] = tries; persist(); }
     });
     let lastClip = null;
     const addTry = (x) => {
       tries.push({ n, at: Date.now(), ...x, ...(lastClip ? { clip: lastClip } : {}) }); tries = tries.slice(-reps); drawTries(); // at: for the calendar
       tries.forEach((x) => delete x.fresh);
+      if (!keepTries) saidCards.set(cardKey, tries);
       if (keepTries) { S.twTries ||= {}; S.twTries[triesKey] = tries; persist(); }
     };
     if (tries.length) {
@@ -2898,13 +2903,12 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     // always the standard player (play/pause, progress, speed, Stop), also for short lines
     if (sl) sl.onclick = () => speakHL(tEl, t, { slow: true, long: true, voiceName: S.profile.voice });
     if (nt) nt.onclick = () => speakHL(tEl, t, { long: true, voiceName: S.profile.voice });
-    const res = app.querySelector(`[data-res="${id}"]`);
-    inlineRecord(app.querySelector(`[data-say="${id}"]`), {
+    const res = app.querySelector(`[data-res="${id}"]`), sayBtn = app.querySelector(`[data-say="${id}"]`); // kept: the learner may leave the screen while a try is scored
+    inlineRecord(sayBtn, {
       onBlob: async (blob) => {
         const clip = `try:${triesKey}:${(n + 1) % reps}`; try { await putClip(clip, blob); lastClip = clip; } catch { lastClip = null; }
         n++;
         try { onTry && onTry(i, n); } catch {}
-        const sayBtn = app.querySelector(`[data-say="${id}"]`);
         if (reps > 1) sayBtn.innerHTML = n >= reps ? `${I.mic} ${L("Once more", "Mais uma")}` : `${I.mic} ${L("Say it", "Falar")} · ${n}/${reps}`;
         if (reps > 1 && n >= reps) sayBtn.classList.replace("primary", "ghost");
         const r = await processBlob(blob, res);

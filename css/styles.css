@@ -214,6 +214,9 @@ main:has([data-pages] .cardcount, .hero-dark) :is([data-next], .stepbar) { posit
 .stepbar [data-pn] { flex: 1; min-width: 0; gap: 6px; font-size: 17px; }
 .stepbar [data-pn] span { line-height: 1.2; text-wrap: balance; } /* a long step name takes two lines */
 main:has(.stepbar) { padding-bottom: calc(var(--nav-h) + 20px + env(safe-area-inset-bottom)); }
+/* the "Update ready" bar sits above the menu: the step bar moves up, clear of it */
+body:has(.updbar) .stepbar { bottom: calc(var(--nav-h) + 76px + env(safe-area-inset-bottom)); }
+body:has(.updbar) main:has(.stepbar) { padding-bottom: calc(var(--nav-h) + 76px + env(safe-area-inset-bottom)); }
 /* one blue button at a time: while the card's own button (Say it, Use as my guide) is blue, Next is white */
 :is(main:not(.review), .sheet:not(.review)):has([data-pages] > :not(.page-hidden) .btn.primary) .stepbar [data-pn],
 main.review:has(> .btn.primary[href$="/redo"]) .stepbar [data-pn] { background: #fff; color: var(--ink); border: 1px solid var(--line); }

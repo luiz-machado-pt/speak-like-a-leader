@@ -289,4 +289,33 @@ export const tests = {
     check(n > 1, "the sheet has no cards to turn"); await go.click();
     same(await p.page.locator(".sheet").count(), 0, "open sheets after Close");
   },
+
+  "a card already said is still said after going back, a silent one is not (v27.19)": async ({ newPhone }) => {
+    const p = await newPhone({ heard: ["", "Thanks for waiting."] }), cur = "[data-pages] > :not(.page-hidden)";
+    const blue = () => p.page.evaluate(() => getComputedStyle(document.querySelector("[data-pn]")).color === "rgb(255, 255, 255)");
+    const record = async () => { await p.page.click(`${cur} [data-mic]`); await p.page.waitForTimeout(1500); await p.page.click(`${cur} [data-mic]`); };
+    await p.start({ profile: profile(), days: doneDays(12) });
+    await p.open("#/day/13/2");
+    await record(); await p.page.locator(`${cur} .chip.miss`).waitFor();
+    same(await blue(), false, "Next is blue after a recording nobody can hear");
+    await record(); await p.page.locator(`${cur} [data-player]`).waitFor();
+    same(await blue(), true, "Next is blue once the line is said");
+    await p.page.click("[data-pv]"); await p.page.waitForTimeout(200); // the step before, on its last card: a line to repeat
+    await record(); await p.page.locator(`${cur} .try`).waitFor();
+    await p.page.click("[data-pn]"); await p.page.waitForTimeout(200);
+    same([await p.page.locator(`${cur} [data-player]`).count(), await blue()], [1, true], "the drill card after coming back (player, blue Next)");
+    await p.page.click("[data-pv]"); await p.page.waitForTimeout(200);
+    same([await p.page.locator(`${cur} .try`).count(), /1\/3/.test(await p.page.locator(`${cur} [data-mic]`).innerText())], [1, true], "the repeat card after coming back (try, count)");
+  },
+
+  "the Update ready bar never covers the step bar (v27.19)": async ({ newPhone }) => {
+    const p = await newPhone();
+    for (const [n, hash] of [[12, "#/day/13/1"], [13, "#/day/13/0"], [13, "#/day/13/1"]]) {
+      await p.start({ profile: profile(), days: doneDays(n) }); await p.open(hash);
+      same(await p.page.evaluate(() => {
+        const u = document.createElement("button"); u.className = "updbar"; u.textContent = "Update ready · tap to refresh"; document.body.append(u);
+        scrollTo(0, 1e5); const a = u.getBoundingClientRect(), b = document.querySelector(".stepbar").getBoundingClientRect(); return b.bottom <= a.top;
+      }), true, `${hash}: the step bar is clear of the update bar`);
+    }
+  },
 };
