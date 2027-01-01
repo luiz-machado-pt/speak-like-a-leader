@@ -235,6 +235,7 @@ export const tests = {
       const p = await newPhone();
       await p.start({ profile: profile({ lang }), sounds: ["TH", "R"], days: finished ? doneDays(40) : {} });
       await p.open("#/day/1/0");
+      if (lang === "pt") await p.page.addStyleTag({ content: "* { font-family: 'DejaVu Sans', Verdana, sans-serif !important; }" }); // no Inter on the phone: a wider font
       const r = await p.page.evaluate(async (finished) => {
         const days = [...(await import("/js/content.js")).WEEK1, ...(await import("/js/content2.js")).WEEKS234], bad = []; let bars = 0;
         const seen = (e) => e.offsetParent !== null, blue = (e) => getComputedStyle(e).backgroundColor === getComputedStyle(Object.assign(document.body.appendChild(document.createElement("i")), { className: "btn primary probe" })).backgroundColor;

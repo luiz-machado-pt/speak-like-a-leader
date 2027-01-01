@@ -1130,7 +1130,9 @@ function stepBar(day, idx) {
     const first = !pg || pg.first(), last = !pg || pg.last();
     back.hidden = first && idx === 0 && !review;
     back.setAttribute("aria-label", !first ? L("Previous card", "Cartão anterior") : idx > 0 ? L("Previous step", "Etapa anterior") : L("Back to the course map", "Voltar para o mapa do curso"));
-    fwd.innerHTML = !last ? `${L("Next", "Próximo")} ›` : end ? L("Done", "Concluir") : `<span>${L("Next", "A seguir")}: ${esc(stepLabel(D.steps[idx + 1]).replace(/\s*\([^)]*\)$/, ""))}</span> ›`;
+    const name = end ? "" : stepLabel(D.steps[idx + 1]).replace(/\s*\([^)]*\)$/, "");
+    fwd.classList.toggle("longname", last && name.length > 22);
+    fwd.innerHTML = !last ? `${L("Next", "Próximo")} ›` : end ? L("Done", "Concluir") : `<span>${L("Next", "A seguir")}: ${esc(name)}</span> ›`;
   };
   const turn = (d) => { pg.turn(d); draw(); window.scrollTo(0, 0); };
   back.onclick = () => {
