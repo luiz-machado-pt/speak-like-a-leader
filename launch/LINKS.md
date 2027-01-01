@@ -14,9 +14,9 @@ The label is anonymous: it says "LinkedIn", never who. Each link opens the cours
 | Developer communities (Discord and others) | https://speak.sharp-answers.com/?from=community |
 | NaGringa | https://speak.sharp-answers.com/?from=nagringa |
 | GringaNews | https://speak.sharp-answers.com/?from=gringanews |
-| Weekly tips email | https://speak.sharp-answers.com/?from=tips |
 | Language schools | https://speak.sharp-answers.com/?from=schools |
 
 - To force Portuguese, use `https://speak.sharp-answers.com/leader/?from=linkedin`. English: `/leader/en/?from=linkedin`.
 - A label that isn't in this table counts as "Other label". New labels go in `js/count.js` and here.
+- The weekly tips email needs no label: its readers already have the app, and a label only counts for people who are new.
 - Keep the number of labels small: a day with one visit from one place says more about a person than a day with fifty.

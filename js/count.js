@@ -10,7 +10,7 @@ export function serverURL() {
 
 // Which link brought someone: our links end in ?from=linkedin. Only these labels exist, and anything else counts as "other",
 // so a link can never carry a name or an email into the numbers. Keep the list in launch/LINKS.md the same.
-export const SOURCES = ["linkedin", "message", "whatsapp", "instagram", "facebook", "ads", "community", "nagringa", "gringanews", "tips", "schools", "other"];
+export const SOURCES = ["linkedin", "message", "whatsapp", "instagram", "facebook", "ads", "community", "nagringa", "gringanews", "schools", "other"];
 const FROM_KEY = "sll.from"; // stays on this phone: never in the backup, and "Delete all my data" removes it
 export const labelOf = (search) => { const v = new URLSearchParams(search).get("from"); return v === null ? "" : SOURCES.includes(v.toLowerCase()) ? v.toLowerCase() : "other"; };
 // The first link wins. Someone who already started the course keeps what they had (no label, if they came before labels existed).

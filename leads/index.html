@@ -185,7 +185,7 @@ async function post(path, body) {
   return j;
 }
 // Anonymous totals of the last 30 days per link label (js/count.js). A step's total minus its labeled part = people with no label.
-const SOURCE_NAME = { linkedin: "LinkedIn", message: "Personal message", whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", ads: "Ads", community: "Community", nagringa: "NaGringa", gringanews: "GringaNews", tips: "Weekly tips", schools: "Schools", other: "Other label" };
+const SOURCE_NAME = { linkedin: "LinkedIn", message: "Personal message", whatsapp: "WhatsApp", instagram: "Instagram", facebook: "Facebook", ads: "Ads", community: "Community", nagringa: "NaGringa", gringanews: "GringaNews", schools: "Schools", other: "Other label" };
 const COLS = [["Visits", ["page_visit"]], ["Day 1", ["day1_start"]], ["Day 3", ["day3_done"]], ["Buy", ["page_buy", "buy_click"]], ["Code", ["code_ok"]]];
 function sources(totals) {
   const sum = (steps, s) => steps.reduce((n, e) => n + (totals[s ? `${e}_from_${s}` : e] || 0), 0);

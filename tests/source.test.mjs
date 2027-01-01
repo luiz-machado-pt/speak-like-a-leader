@@ -1,10 +1,15 @@
 // Where buyers come from: anonymous counts per link label, from the course page to the app, against the real worker code.
 import { check, same, profile, doneDays } from "./lib.mjs";
-import { serve, makeEnv } from "../server/dev-server.mjs";
+import { dailySummary } from "../server/worker.js";
+import { serve, makeEnv, stubEmail } from "../server/dev-server.mjs";
+process.env.QUIET = "1";
 import { SOURCES, SOURCE_STEPS } from "../js/count.js";
 
+// One database for the whole file, as in the live worker (it makes its tables once); the counts start empty in each test.
+let shared = null;
 async function counted(run, url) {
-  const env = makeEnv({ appUrl: `${url}/` }), server = await serve(env, 0), at = `http://localhost:${server.address().port}`;
+  const env = (shared ??= makeEnv({ appUrl: `${url}/` })); try { await env.DB.prepare("DELETE FROM events").run(); } catch {}
+  const server = await serve(env, 0), at = `http://localhost:${server.address().port}`;
   const totals = async () => { try { return Object.fromEntries((await env.DB.prepare("SELECT name, SUM(n) AS n FROM events GROUP BY name ORDER BY name").all()).results.map((r) => [r.name, r.n])); } catch { return {}; } };
   const sees = async (want, what) => { let got; for (let i = 0; i < 40; i++) { got = await totals(); if (Object.entries(want).every(([k, v]) => got[k] === v)) return got; await new Promise((r) => setTimeout(r, 100)); } throw new Error(`${what}: expected ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); };
   try { await run({ at, env, totals, sees }); } finally { server.closeAllConnections(); server.close(); }
@@ -66,6 +71,17 @@ export const tests = {
   "source: every counted name fits what the live worker accepts": async () => {
     for (const s of SOURCES) for (const e of SOURCE_STEPS) check(/^[a-z0-9_]{1,40}$/.test(`${e}_from_${s}`), `the worker refuses ${e}_from_${s}`);
   },
+
+  "source: the nightly summary shows visits per link on one line": ({ url }) => counted(async ({ at, env }) => {
+    const real = globalThis.fetch, sent = []; stubEmail(sent);
+    try {
+      const day = new Date().toISOString().slice(0, 10);
+      for (const e of ["page_visit", "page_visit", "page_visit_from_linkedin", "day1_start", "day1_start_from_linkedin"]) await fetch(`${at}/ev`, { method: "POST", body: JSON.stringify({ e }) });
+      await dailySummary({ ...env, NOTIFY_EMAIL: "owner@example.com", RESEND_KEY: "x" }, day);
+      const text = sent[0]?.text || "";
+      check(/Visitas à página do curso: 2\n/.test(text) && /Visitas por link: linkedin 1/.test(text) && !/_from_/.test(text + sent[0].html), `the summary says: ${text}`);
+    } finally { globalThis.fetch = real; }
+  }, url),
 
   "source: the leads page adds up the sources": ({ newPhone, url }) => counted(async ({ at, env }) => {
     const p = await visitor(newPhone, at);
