@@ -21,7 +21,7 @@ export const GUARANTEE_DAYS = 15;
 export const CODES_URL = "https://sll-codes.luiz-machado.workers.dev";
 // true for the customer launch: removes the tester tools (note button, "How was today?", unlock all days,
 // five taps on the version line) for everyone, including people who tested earlier versions.
-export const CUSTOMER_RELEASE = false;
+export const CUSTOMER_RELEASE = true;
 export const PRICE_EUR = { regular: "€149", promo: "€119" }; // VAT included
 export const PRICE = { regular: "R$ 497", promo: "R$ 397", promoLimit: 50, promoLabel: "Founding price for the first 50 buyers", promoLabel_pt: "Preço de fundador para os 50 primeiros" };
 
