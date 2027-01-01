@@ -27,6 +27,32 @@ export const tests = {
     same(await p.page.locator("[data-rec]:visible").count(), 0, "visible record buttons");
   },
 
+  "no finished day shows a button that records, on any step": async ({ newPhone }) => {
+    const p = await newPhone();
+    await p.start({ profile: profile(), sounds: ["TH", "R"], days: doneDays(40) });
+    await p.open("#/day/1/0");
+    const r = await p.page.evaluate(async () => {
+      const days = [...(await import("/js/content.js")).WEEK1, ...(await import("/js/content2.js")).WEEKS234], wait = (ms) => new Promise((ok) => setTimeout(ok, ms));
+      const mic = (root) => [...root.querySelectorAll("button")].filter((b) => (/Say it|Once more/.test(b.textContent) || b.matches("[data-rec]")) && !b.closest("[data-recbox]") && getComputedStyle(b).display !== "none");
+      const shown = []; let steps = 0, sheets = 0;
+      for (const d of days) for (let i = 0; i < d.steps.length; i++) {
+        const at = `#/day/${d.day}/${i}`; location.hash = at; await wait(60); steps++;
+        const main = document.querySelector("main.review"); if (!main) { shown.push(`${at} not in review`); continue; }
+        if (mic(main).length || [...main.querySelectorAll("[data-recbox]")].some((x) => getComputedStyle(x).display !== "none")) shown.push(`${at} ${d.steps[i].type}`);
+        const tw = main.querySelector("[data-tw]"); // tongue twisters open in a sheet, outside the page
+        if (tw) { tw.click(); await wait(100); sheets++; const sh = [...document.querySelectorAll("[data-rt^=t]")].pop()?.closest(".review"); if (!sh || mic(sh).length) shown.push(`${at} tongue twisters`); }
+      }
+      return { shown, steps, sheets };
+    });
+    check(r.steps > 100 && r.sheets > 0, `only ${r.steps} steps and ${r.sheets} sheets checked`);
+    same(r.shown, [], "finished steps that can still record");
+    // listening stays, and a day in progress still records
+    await p.open("#/day/12/3");
+    check(await p.page.locator('[data-dl="0"]').isVisible(), "Listen is gone from the finished Boss round");
+    await p.start({ profile: profile(), days: doneDays(11) }); await p.open("#/day/12/3");
+    check(await p.page.locator('[data-ds="0"]').isVisible(), "no Say it button on a day in progress");
+  },
+
   "calendar day details list course, studio and twisters": async ({ newPhone }) => {
     const p = await newPhone(), now = Date.now();
     await p.start({ profile: profile(), days: { 1: { done: true, listenedAt: now, steps: { 0: { at: now, metrics: {} } } } },
