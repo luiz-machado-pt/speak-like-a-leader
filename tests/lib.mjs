@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import { makeCode } from "../js/access.js";
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -55,12 +56,14 @@ export async function phone(browser, url, { heard = ["Hello."], fonts = true } =
     // progress as saved on a learner's phone; extra: other localStorage keys
     start: async (progress, extra = {}) => {
       await page.goto(`${url}/?seed#/terms`);
-      await page.evaluate(([p, x]) => { localStorage.clear(); localStorage.setItem("sll.landed", "1"); for (const k in x) localStorage.setItem(k, x[k]); localStorage.setItem("sll.progress.v1", JSON.stringify(p)); }, [progress, extra]);
+      await page.evaluate(([p, x]) => { localStorage.clear(); localStorage.setItem("sll.landed", "1"); for (const k in x) localStorage.setItem(k, x[k]); localStorage.setItem("sll.progress.v1", JSON.stringify(p)); }, [{ license: BUYER, ...progress }, extra]);
     },
     saved: () => page.evaluate(() => JSON.parse(localStorage.getItem("sll.progress.v1"))),
   };
 }
 
-export const profile = (more = {}) => ({ name: "Ana", onboarded: true, lang: "en", unlockAll: true, modelReady: true, ...more });
+// Tests run as a buyer: a well-formed code that belongs to nobody. Pass license: null for someone who hasn't bought.
+export const BUYER = { code: makeCode(() => 0), at: "2026-12-01T12:00:00.000Z" };
+export const profile = (more = {}) => ({ name: "Ana", onboarded: true, lang: "en", modelReady: true, ...more });
 export const doneDays = (n) => Object.fromEntries(Array.from({ length: n }, (_, i) => [i + 1, { done: true, steps: {} }]));
 export const take = (role, day, step, at, metrics = {}) => ({ role, clipId: `d${day}s${step}`, at, transcript: "I learned a lot.", metrics: { wpm: 149, fillersPerMin: 0, speakSeconds: 38, match: 95, power: 100, vm: { melody: 5.2, falling: 33, strongEnds: 80 }, ...metrics } });

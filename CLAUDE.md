@@ -211,7 +211,9 @@ Days 1–3 are free; Day 4 onward needs an access code (`js/access.js`: `FREE_DA
 `PRICE`). Prices: R$ 397 / R$ 497 for the Portuguese interface, €119 / €149 (VAT included, `PRICE_EUR`,
 `CHECKOUT_URL_EUR`, `CHECKOUT_URL_PROMO_EUR`) for the English one; the 50 launch places are shared. Codes are checked on the phone (checksum, no server). Make codes with
 `node tools/codes.mjs 20`. A link `#/unlock/SLL-XXXX-XXXX` unlocks in one tap (for the purchase email).
-Tester mode "unlock all days" also opens everything.
+Customer mode is on (`CUSTOMER_RELEASE`, v27.20): no tester tools and no "Unlock all days" for anyone, also after restoring an old backup
+file (`customerMode`). The owner uses a code too (leads page → Codes, type "Mine"). A day already started, listened to or finished opens even if the one
+before it isn't done (`unlocked`: testers did days in any order). Tests run as a buyer (`BUYER` in `tests/lib.mjs`; `license: null` = not bought).
 Each Hotmart buyer gets their own code by email from the code service in `server/` (Cloudflare Worker,
 setup in `server/README.md`); refunded codes are blocked via `CODES_URL/revoked`.
 
