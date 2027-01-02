@@ -35,10 +35,17 @@ export const tests = {
       same(tips, [true, true, false, false, false, false], `${lang}: days whose details name a goal`);
       same(await p.page.locator("[data-talk] line[data-goal]").count(), 2, `${lang}: green lines in Week 1`);
       same((await p.page.locator("[data-talk] svg").getAttribute("aria-label")).match(/goal \d|meta \d/g).length, 2, `${lang}: goals read aloud`);
+      same(await p.page.locator("[data-goalword]").allTextContents(), [lang === "en" ? "Goal" : "Meta"], `${lang}: the word, once`);
+      const nums = await p.page.locator("[data-goalnum]").allTextContents(), lines = await p.page.locator("[data-talk] line[data-goal]").evaluateAll((e) => e.map((x) => x.dataset.goal + "m"));
+      same(nums, lines.map((x) => (lang === "en" ? x : x.replace(".", ","))), `${lang}: goals in numbers`);
       check((await p.page.locator("[data-talk]").innerText()).includes("40s"), `${lang}: the day in progress lost its time`);
       if (process.env.SHOT) await p.page.screenshot({ path: `${process.env.SHOT}-${lang}.png` });
+      const at = await p.page.locator("[data-goalnum]").first().boundingBox();
+      await p.page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+      check(/goal|meta/.test(await p.page.locator("[data-tipbox]:visible").innerText()), `${lang}: a tap on the number shows no details`);
       await p.page.click('[data-wk="4"]');
       same(await p.page.locator("[data-talk] line[data-goal]").count(), 0, `${lang}: green lines in a week not started`);
+      same(await p.page.locator("[data-goalword], [data-goalnum]").count(), 0, `${lang}: goal row in a week not started`);
     }
   },
 
