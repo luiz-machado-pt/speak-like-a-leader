@@ -18,7 +18,7 @@ import { track, keepSource, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.27";
+export const APP_VERSION = "27.28";
 const S = load();
 // With customer mode off: people who used the test version keep the tester tools, new learners don't see them,
 // and five taps on the version line turn them on or off.
@@ -1541,36 +1541,48 @@ function studioHomeCard() {
     </div><span class="chev" aria-hidden="true">›</span></a>`;
 }
 const resumeAt = (n) => { const d = S.days[n]; return d && !d.done && d.at > 0 && d.at < dayDef(n).steps.length ? d.at : 0; };
-// "You vs. your start": the learner's own change since Day 1 (first take of the course vs. latest).
+// "You vs. your Day 1" on Today (owner's choice, v27.28): every skill of the Day 1 recordings against the latest recording of the same kind
+// (reading against reading, free speech against free speech). at(v): where the dot goes, 0 to 1, always further right = better.
+// A skill missing from the Day 1 recording or from every later one (older recordings) is left out, never shown as 0.
 function vsStart() {
-  const rs = allResults().filter((r) => !r.pending);
-  const b = S.baseline;
+  const rs = allResults().filter((r) => !r.pending), { read, free } = S.baseline;
   const reads = rs.filter((r) => r.metrics.match != null), frees = rs.filter((r) => r.metrics.match == null && r.metrics.words > 40);
-  const out = [];
-  if (b.read?.metrics?.match != null && reads.length > 1) { const now = reads[reads.length - 1].metrics.match, was = b.read.metrics.match; out.push({ name: L("Clarity", "Clareza"), wasN: was, nowN: now, unit: "%", scale: 100, better: now > was, same: now === was, note: L("of your words understood", "das suas palavras entendidas") }); }
-  if (b.free?.metrics?.fillersPerMin != null && frees.length > 1) { const now = frees[frees.length - 1].metrics.fillersPerMin, was = b.free.metrics.fillersPerMin; out.push({ name: L("Fillers", "Vícios de linguagem"), wasN: was, nowN: now, unit: L("/min", "/min"), better: now < was, same: now === was, note: L("per minute: fewer is better", "por minuto: quanto menos, melhor") }); }
-  if (b.free?.metrics?.wpm && frees.length > 1) { const now = frees[frees.length - 1].metrics.wpm, was = b.free.metrics.wpm; const dist = (x) => Math.abs(x - 140); out.push({ name: L("Pace", "Ritmo"), wasN: was, nowN: now, unit: L(" wpm", " ppm"), scale: 200, better: dist(now) < dist(was), same: now === was, note: L("words per minute, goal 130–150", "palavras por minuto, meta 130–150") }); }
-  out.forEach((x) => { x.was = num(x.wasN) + (x.unit === "%" ? "%" : ""); x.now = num(x.nowN) + (x.unit === "%" ? "%" : ""); });
-  return out;
+  const ends = (k) => (m) => (m.vm?.endings && !m.vm.endings.length ? null : m.vm?.[k]), off = (v) => Math.abs(v - 140);
+  const pace = (v) => (v > 160 ? L("a little fast. Aim for about 140 words per minute.", "um pouco rápido. O ideal é cerca de 140 palavras por minuto.")
+    : v < 120 ? L("a little slow. Aim for about 140 words per minute.", "um pouco devagar. O ideal é cerca de 140 palavras por minuto.")
+      : L("still in the leader zone. About 140 words per minute is ideal.", "ainda na zona de líder. O ideal é cerca de 140 palavras por minuto."));
+  return [
+    { name: L("Clarity", "Clareza"), base: read, list: reads, get: (m) => m.match, pct: true, at: (v) => (v - 70) / 30, tip: () => L("open your mouth more and finish every word.", "abra mais a boca e termine cada palavra.") },
+    { name: L("Melody", "Melodia"), base: free, list: frees, get: (m) => m.vm?.melody, unit: L("semitones", "semitons"), at: (v) => v / 10, tip: () => L("let your voice go higher on the words that matter.", "suba a voz nas palavras que importam.") },
+    { name: L("Pitch at the end", "Tom no final"), base: free, list: frees, get: ends("falling"), pct: true, at: (v) => v / 100, tip: () => L("say the last word lower, like a period.", "diga a última palavra mais grave, como um ponto final.") },
+    { name: L("Volume at the end", "Volume no final"), base: free, list: frees, get: ends("strongEnds"), pct: true, at: (v) => v / 100, tip: () => L("keep the volume up to the last word.", "mantenha o volume até a última palavra.") },
+    { name: L("Fillers", "Vícios de linguagem"), base: free, list: frees, get: (m) => m.fillersPerMin, unit: L("per minute", "por minuto"), gain: (a, b) => a - b, at: (v) => 1 - v / 10, tip: () => L("pause in silence instead.", "faça uma pausa em silêncio.") },
+    { name: L("Pace", "Ritmo"), base: free, list: frees, get: (m) => m.wpm || null, unit: L("words per min", "palavras por min"), gain: (a, b) => off(a) - off(b), at: (v) => 1 - off(v) / 80, tip: pace }
+  ].map((x) => {
+    const was = x.base?.metrics && !x.base.pending ? x.get(x.base.metrics) : null, last = x.list.filter((r) => r.day > 1 && x.get(r.metrics) != null).pop();
+    if (was == null || !last) return null;
+    const now = x.get(last.metrics), t = trend(x.gain ? x.gain(was, now) : now - was), place = (v) => Math.max(.04, Math.min(.96, v)), GAP = .12; // a change always shows: two dots, never one on top of the other
+    let from = place(x.at(was)), to = place(x.at(now));
+    if (t === "up" && to - from < GAP) { to = Math.min(.96, from + GAP); from = to - GAP; }
+    if (t === "down" && from - to < GAP) { to = Math.max(.04, from - GAP); from = to + GAP; }
+    return { ...x, was, now, from, to, t, change: x.at(now) - x.at(was) };
+  }).filter(Boolean);
 }
 function vsStartCard() {
-  const v = vsStart(), top = v.find((x) => x.better) || v[0];
-  if (!top) return S.talkSeconds > 30 ? `<a class="vscard" href="#/progress"><div class="vshead"><span class="vslabel">${L("You so far", "Você até agora")}</span></div>
+  const order = ["up", "same", "down"], v = vsStart().sort((a, b) => order.indexOf(a.t) - order.indexOf(b.t)); // the rows follow the bar above them
+  if (!v.length) return S.talkSeconds > 30 ? `<a class="vscard" href="#/progress"><div class="vshead"><span class="vslabel">${L("You so far", "Você até agora")}</span></div>
     <div class="vsbig"><b>${Math.round(S.talkSeconds / 60)}</b><span class="vsunit">min</span></div><span class="vsnote">${L("spoken out loud. Each minute counts.", "falando em voz alta. Cada minuto conta.")}</span></a>` : "";
-  const rest = v.filter((x) => x !== top);
-  const d = Math.round((top.nowN - top.wasN) * 10) / 10, sign = d > 0 ? "+" : "";
-  const scale = top.scale || Math.max(top.wasN, top.nowN, 1) * 1.15;
-  const w = (x) => Math.max(4, Math.min(100, (x / scale) * 100)).toFixed(1);
-  const tag = (x) => x.better ? `<span class="vstag up">${L("Better", "Melhor")}</span>` : x.same ? `<span class="vstag same">${L("Same", "Igual")}</span>` : `<span class="vstag down">${L("Keep going", "Continue")}</span>`;
-  return `<a class="vscard${top.better ? " better" : ""}" href="#/progress">
-    <div class="vshead"><span class="vslabel">${L("You vs. your Day 1", "Você vs. seu Dia 1")}</span>${top.better ? `<span class="vschip">↗ ${L("Improving", "Melhorando")}</span>` : ""}</div>
-    <div class="vsmain"><div class="vsbig"><span class="vsname">${top.name}</span><b>${esc(num(top.nowN))}</b><span class="vsunit">${esc(top.unit.trim())}</span>${d ? `<span class="vsdelta ${top.better ? "up" : top.same ? "same" : "down"}">${sign}${esc(num(d))}</span>` : ""}</div>
-      <span class="vsnote">${esc(top.note)}</span></div>
-    <div class="vsbars">
-      <div class="vsbar"><span>${L("Day 1", "Dia 1")}</span><i><em style="width:${w(top.wasN)}%"></em></i><b>${esc(top.was)}</b></div>
-      <div class="vsbar now"><span>${L("Now", "Agora")}</span><i><em style="width:${w(top.nowN)}%"></em></i><b>${esc(top.now)}</b></div>
-    </div>
-    ${rest.length ? `<div class="vsrest">${rest.map((x) => `<div class="vsmini"><span class="vsmname">${esc(x.name)}</span><span class="vsmval"><s>${esc(x.was)}</s> → <b>${esc(x.now)}</b><small>${esc(x.unit === "%" ? "" : x.unit.trim())}</small></span>${tag(x)}</div>`).join("")}</div>` : ""}
+  const ups = v.filter((x) => x.t === "up").length, work = v.filter((x) => x.t === "down").sort((a, b) => a.change - b.change)[0]; // the biggest step back
+  const say = { up: L("better", "melhor"), same: L("the same", "igual"), down: L("worse", "pior") }, pc = (n) => (n * 100).toFixed(1) + "%";
+  return `<a class="vscard" href="#/progress">
+    <div class="vshead"><span class="vslabel">${L("You vs. your Day 1", "Você vs. seu Dia 1")}</span><span class="chev" aria-hidden="true">›</span></div>
+    <b class="vsh">${ups ? L(`Better on ${ups} of ${v.length}`, `Melhor em ${ups} de ${v.length}`) : work ? L("Keep going", "Continue praticando") : L("Holding steady", "Estável")}</b>
+    <div class="vsseg" aria-hidden="true">${v.map((x) => `<i class="${x.t}"></i>`).join("")}</div>
+    <div class="vsleg" aria-hidden="true"><span><i></i>${L("Day 1", "Dia 1")}</span><span><i class="now"></i>${L("Now", "Agora")}</span><span>${L("better", "melhor")} →</span></div>
+    <div class="vsrows">${v.map((x) => `<div class="vsrow1"><span class="vsn">${x.name}</span>
+      <span class="vstrack ${x.t}" aria-hidden="true"><u style="left:${pc(Math.min(x.from, x.to))};width:${pc(Math.abs(x.to - x.from))}"></u>${x.t === "same" ? "" : `<i class="was" style="left:${pc(x.from)}"></i>`}<i style="left:${pc(x.to)}"></i></span>
+      <span class="vsv"><span>${num(x.was)} → </span><b class="${x.t}">${num(x.now)}${x.pct ? "%" : ""}<span role="img" aria-label="${say[x.t]}">${trendMark(x.t)}</span></b>${x.unit ? `<small>${x.unit}</small>` : ""}</span></div>`).join("")}</div>
+    <div class="vstip">${work ? `<b>${L("To work on", "Para trabalhar")}</b><span>${work.name}: ${work.tip(work.now)}</span>` : `<span>${L("Nothing went down. Keep it up!", "Nada piorou. Continue assim!")}</span>`}</div>
   </a>`;
 }
 
