@@ -18,7 +18,7 @@ import { track, keepSource, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.26";
+export const APP_VERSION = "27.27";
 const S = load();
 // With customer mode off: people who used the test version keep the tester tools, new learners don't see them,
 // and five taps on the version line turn them on or off.
@@ -3381,18 +3381,18 @@ function paceChart(rs) {
 // Bars: speaking minutes per day.
 function talkChart(rs, week) {
   const per = ALL.filter((d) => d.week === week).map((d) => ({ d, min: (S.days[d.day]?.talk ?? rs.filter((r) => r.day === d.day).reduce((a, r) => a + (r.metrics.speakSeconds || 0), 0)) / 60 }));
-  per.forEach((p) => { p.goal = dayGoal(p.d); });
+  per.forEach((p) => { p.goal = dayGoal(p.d); p.done = !!S.days[p.d.day]?.done; }); // the goal shows once the day is finished (owner); every goal still sets the scale, so bars keep their height
   const max = Math.max(...per.map((p) => Math.max(p.min, p.goal))) * 1.08, GOOD = "#0B7A4B"; // never the menu color: it can be green too
   const W = 340, H = 170, L = 8, R = 8, T = 28, B = 24, bw = (W - L - R) / per.length, yOf = (v) => H - B - (v / max) * (H - T - B);
   const bars = per.map((p, i) => {
     const h = Math.max(4, H - B - yOf(p.min)), bx = L + i * bw + 8, w = bw - 16, by = H - B - h, gy = yOf(p.goal);
     return `${p.min > 0 ? `<path d="M${bx},${H - B} V${by + 4} a4,4 0 0 1 4,-4 h${w - 8} a4,4 0 0 1 4,4 V${H - B} Z" fill="var(--accent)"/>` : `<rect x="${bx}" y="${H - B - 3}" width="${w}" height="3" rx="1.5" fill="#E6E8EE"/>`}
-      <line x1="${bx - 5}" x2="${bx + w + 5}" y1="${gy}" y2="${gy}" stroke="#fff" stroke-width="5"/><line x1="${bx - 4}" x2="${bx + w + 4}" y1="${gy}" y2="${gy}" stroke="${GOOD}" stroke-width="2.5" stroke-linecap="round" data-goal="${p.goal}"/>
-      ${p.min > 0 ? `<text x="${bx + w / 2}" y="${Math.min(by, gy) - 7}" text-anchor="middle" font-size="11" font-weight="600" fill="#0F1222">${p.min < 1 ? Math.round(p.min * 60) + "s" : minText(p.min.toFixed(1)) + "m"}</text>` : ""}
-      <rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T}" fill="transparent" data-tip="${esc(dayLabel(p.d))}: ${tr(`${Math.round(p.min * 60)} seconds of speaking, goal ${p.goal} min`, `${Math.round(p.min * 60)} segundos de fala, meta ${minText(p.goal)} min`)}"/>
+      ${p.done ? `<line x1="${bx - 5}" x2="${bx + w + 5}" y1="${gy}" y2="${gy}" stroke="#fff" stroke-width="5"/><line x1="${bx - 4}" x2="${bx + w + 4}" y1="${gy}" y2="${gy}" stroke="${GOOD}" stroke-width="2.5" stroke-linecap="round" data-goal="${p.goal}"/>` : ""}
+      ${p.min > 0 ? `<text x="${bx + w / 2}" y="${(p.done ? Math.min(by, gy) : by) - 7}" text-anchor="middle" font-size="11" font-weight="600" fill="#0F1222">${p.min < 1 ? Math.round(p.min * 60) + "s" : minText(p.min.toFixed(1)) + "m"}</text>` : ""}
+      <rect x="${L + i * bw}" y="${T}" width="${bw}" height="${H - T}" fill="transparent" data-tip="${esc(dayLabel(p.d))}: ${tr(`${Math.round(p.min * 60)} seconds of speaking`, `${Math.round(p.min * 60)} segundos de fala`)}${p.done ? tr(`, goal ${p.goal} min`, `, meta ${minText(p.goal)} min`) : ""}"/>
       <text x="${bx + w / 2}" y="${H - 6}" text-anchor="middle" font-size="10" fill="#5B6070">${esc(p.d.label.replace("Day ", "D"))}</text>`;
   }).join("");
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${tr("Speaking time per day and each day's goal", "Tempo de fala por dia e a meta de cada dia")}: ${per.map((p) => `${dayLabel(p.d)} ${Math.round(p.min * 60)} ${tr("seconds, goal", "segundos, meta")} ${minText(p.goal)} min`).join(", ")}"><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#E6E8EE"/>${bars}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${tr("Speaking time per day, with the goal of each finished day", "Tempo de fala por dia, com a meta de cada dia concluído")}: ${per.map((p) => `${dayLabel(p.d)} ${Math.round(p.min * 60)} ${tr("seconds", "segundos")}${p.done ? `, ${tr("goal", "meta")} ${minText(p.goal)} min` : ""}`).join(", ")}"><line x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}" stroke="#E6E8EE"/>${bars}</svg>`;
 }
 
 let progTab = "Overview";
@@ -3657,7 +3657,7 @@ function progress() {
       ${paceChart(rs)}</div></div><div data-ptabbody="Time">
 
     <div class="card outline"><span class="label">${L("Speaking time per day", "Tempo de fala por dia")}</span>
-      <p class="small muted">${L("Every second out loud counts. The green line is each day's goal: what its lesson offers.", "Cada segundo em voz alta conta. A linha verde é a meta de cada dia: o que a lição oferece.")}</p>
+      <p class="small muted">${L("Every second out loud counts. The green line on a finished day is its goal: what its lesson offers.", "Cada segundo em voz alta conta. A linha verde em um dia concluído é a meta dele: o que a lição oferece.")}</p>
       <div class="seg2 wkseg" role="group" aria-label="${L("Choose week", "Escolha a semana")}">${[1, 2, 3, 4].map((w) => `<button class="${w === wk ? "on" : ""}" aria-pressed="${w === wk}" data-wk="${w}">${L("Week", "Sem.")} ${w}</button>`).join("")}</div>
       <div data-talk>${talkChart(rs, wk)}</div></div></div>
     <div class="tip" data-tipbox hidden></div>`, { tab: "progress" });
