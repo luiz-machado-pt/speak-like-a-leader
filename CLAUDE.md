@@ -260,6 +260,13 @@ The slim line under the greeting (`courseLine`, owner chose it from three option
 the Course tab. It counts finished days out of all 24, Boss days included, so 100% means the Final Boss is done too. `courseDone` is the
 one count behind this line and the Course tab, so they always match.
 
+## You vs. your Day 1 (Today)
+
+The card at the bottom of Today (`vsStart` / `vsStartCard`, owner chose "Scorecard" from three options, v27.28): "Better on X of N", one bar piece per
+skill, then Clarity, Melody, Pitch and Volume at the end, Fillers and Pace, Day 1 → now, and one thing to work on. "Now" is the latest scored recording of
+the same kind as the Day 1 one (reading or free speech), from Day 2 on. Further right is always better, also for Pace (closest to 140) and Fillers. A skill missing
+from either side (older recordings) is left out.
+
 ## Weekly goal (hidden)
 
 The "Meta da semana" card on Today, its +50 bonus and its line in the points sheet are off (`GOAL_ON = false` in app.js,
