@@ -421,4 +421,43 @@ export const tests = {
       }), true, `${hash}: the step bar is clear of the update bar`);
     }
   },
+
+  "You vs. your Day 1: every skill, right colors, nothing invented (v27.28)": async ({ newPhone }) => {
+    const p = await newPhone(), DAY = 864e5, t0 = Date.now() - 20 * DAY;
+    const m = (x, vm) => ({ words: 90, speakSeconds: 38, ...x, ...(vm ? { vm } : {}) }), vm = (melody, falling, strongEnds) => ({ melody, falling, strongEnds, endings: [{ dir: "down", strong: true }] });
+    const start = async (free, read, later, lang = "en") => {
+      const days = doneDays(later.length + 1), f = free && { at: t0, metrics: free }, r = read && { at: t0 + 1, metrics: read };
+      days[1].steps = { ...(f ? { 1: f } : {}), ...(r ? { 2: r } : {}) };
+      later.forEach((x, k) => { days[k + 2].steps = Object.fromEntries(x.map((y, j) => [j + 1, { at: t0 + (k + 1) * DAY + j, metrics: y.pending ? m({ wpm: 60 }) : y, ...(y.pending ? { pending: true } : {}) }])); });
+      await p.start({ profile: profile({ lang }), xp: 300, talkSeconds: 600, baseline: { ...(f ? { free: f } : {}), ...(r ? { read: r } : {}) }, days });
+      await p.open("#/");
+      return p.page.evaluate(() => { const c = document.querySelector(".vscard"); return c && { head: c.querySelector(".vsh")?.textContent, seg: [...c.querySelectorAll(".vsseg i")].map((i) => i.className).join(" "), tip: c.querySelector(".vstip")?.innerText.replace(/\s+/g, " "), wide: document.documentElement.scrollWidth,
+        rows: [...c.querySelectorAll(".vsrow1")].map((r) => [r.querySelector(".vsn").textContent, r.querySelector(".vsv").firstElementChild.textContent + r.querySelector(".vsv b").textContent].join(": ")),
+        cut: [...c.querySelectorAll(".vsn, .vsv, .vsh, .vstip")].filter((e) => e.scrollWidth > e.clientWidth + 1).length, track: Math.min(...[...c.querySelectorAll(".vstrack")].map((e) => e.clientWidth)),
+        right: [...c.querySelectorAll(".vstrack")].every((e) => { const [was, now] = e.querySelectorAll("i"); return !now || (e.classList.contains("up") ? parseFloat(now.style.left) > parseFloat(was.style.left) : parseFloat(now.style.left) < parseFloat(was.style.left)); }) }; });
+    };
+    const free1 = m({ wpm: 140, fillersPerMin: 0 }, vm(3.1, 33, 72)), read1 = m({ match: 95, wpm: 150 }, vm(3, 10, 10));
+    // the owner's own numbers; a take still waiting for its score never counts
+    const a = await start(free1, read1, [[m({ wpm: 100, fillersPerMin: 9 }, vm(1, 1, 1)), m({ match: 60 })], [m({ wpm: 173, fillersPerMin: 0 }, vm(5.2, 62, 88)), m({ match: 99, wpm: 90 })], [{ pending: true }]]);
+    same([a.head, a.seg], ["Better on 4 of 6", "up up up up same down"], "headline and bar");
+    same(a.rows, ["Clarity: 95 → 99% ✓", "Melody: 3.1 → 5.2 ✓", "Pitch at the end: 33 → 62% ✓", "Volume at the end: 72 → 88% ✓", "Fillers: 0 → 0 =", "Pace: 140 → 173 ✗"], "rows");
+    same(a.tip, "To work on Pace: a little fast. Aim for about 140 words per minute.", "what to work on");
+    same([a.right, a.cut, a.wide], [true, 0, 390], "dots further right when better, nothing cut");
+    // wide numbers, in Portuguese
+    const w = await start(m({ wpm: 210, fillersPerMin: 12.4 }, vm(10.5, 100, 100)), m({ match: 100 }), [[m({ wpm: 205, fillersPerMin: 10.2 }, vm(12.5, 100, 50)), m({ match: 88 })]], "pt");
+    same([w.head, w.cut, w.wide, w.track >= 60, w.right], ["Melhor em 3 de 6", 0, 390, true, true], "wide numbers in Portuguese");
+    check(/^Para trabalhar Volume no final/.test(w.tip) && w.rows.includes("Vícios de linguagem: 12,4 → 10,2 ✓"), `Portuguese card: ${JSON.stringify(w)}`);
+    // older recordings without voice measures, and a sound-only take: those skills are left out
+    const o = await start(m({ wpm: 150, fillersPerMin: 2 }), null, [[m({ wpm: 142, fillersPerMin: 1 }, vm(4, 50, 50))]]);
+    same([o.head, o.rows.length, o.tip], ["Better on 2 of 2", 2, "Nothing went down. Keep it up!"], "older recordings");
+    // the biggest step back is named, also past the end of its scale
+    const k = await start(m({ wpm: 140, fillersPerMin: 10 }, vm(4, 50, 50)), null, [[m({ wpm: 140, fillersPerMin: 20 }, vm(4, 49, 50))]]);
+    same([k.tip, k.right], ["To work on Fillers: pause in silence instead.", true], "fillers doubled");
+    // only Day 1 so far, one take said again: the speaking time card, no comparison of Day 1 with itself
+    await start(free1, read1, []);
+    await p.page.evaluate(() => { const s = JSON.parse(localStorage.getItem("sll.progress.v1")); s.days[1].steps[1].at += 6e4; s.days[1].steps[1].metrics.wpm = 170; localStorage.setItem("sll.progress.v1", JSON.stringify(s)); });
+    await p.open("#/");
+    const d1 = await p.page.evaluate(() => ({ head: document.querySelector(".vsh")?.textContent, rows: [...document.querySelectorAll(".vsrow1")] }));
+    same([d1.head, d1.rows.length], [undefined, 0], "after Day 1 only");
+  },
 };
