@@ -95,6 +95,38 @@ export const tests = {
     for (const w of ["course", "leader studio", "tongue twisters"]) check(text.includes(w), `"${w}" is missing from: ${text.replace(/\n/g, " | ")}`);
   },
 
+  "Today: the tongue twisters card counts the ones done": async ({ newPhone }) => {
+    const p = await newPhone({ heard: ["Think through these three things."] }), now = Date.now();
+    const line = async () => { await p.open("#/"); return p.page.locator(".ptw .small").innerText(); };
+    const t = (x = {}) => [{ n: 1, at: now, match: 90, ...x }];
+    const TH = "tw-general-0-0:Think through these three things.", PT = "tw-pt-0-0:Three thoughtful leaders think through the threats together.";
+    await p.start({ profile: profile(), days: {} });
+    same(await line(), "35 twisters · 2 min", "nothing said yet");
+    await p.open("#/twisters");
+    const b = p.page.locator("[data-say]").first();
+    await b.click(); await p.page.waitForTimeout(2500); await b.click();
+    await p.page.locator(".try").first().waitFor();
+    same(await line(), "1 of 35 done", "after saying one");
+    // three later tries where nothing was heard push the good one out (only 3 are kept): it stays done
+    await p.page.route(/\/js\/asr\.js/, (r) => r.fulfill({ contentType: "text/javascript", body: `export function onProgress() {} export const warmUp = async () => true; export const transcribe = async () => ""; export const transcribeWords = async () => ({ text: "", chunks: [] });` }));
+    await p.page.addInitScript(() => { navigator.mediaDevices.getUserMedia = async () => new AudioContext().createMediaStreamDestination().stream; });
+    await p.open("#/twisters");
+    for (let k = 2; k <= 4; k++) { await b.click(); await p.page.waitForTimeout(1500); await b.click(); await p.page.locator(`[data-trydel="${k}"]`).first().waitFor(); }
+    check((await p.saved()).twTries[TH].every((x) => x.miss), "the three kept tries should be the silent ones");
+    same(await line(), "1 of 35 done", "after three silent tries");
+    // said twice = one; nothing heard, all tries deleted and a Leader Line don't count
+    const twTries = { [TH]: [...t(), ...t({ n: 2 })], [PT]: t({ match: undefined, msg: "Saved, no score offline" }), "tw-general-4-0:Red lorry, yellow lorry.": t({ match: undefined, miss: true }),
+      "tw-general-7-0:Peter Piper picked a peck of pickled peppers.": [], "x0:I recommend we start now.": t() };
+    await p.start({ profile: profile(), days: {}, twTries });
+    same(await line(), "2 of 35 done", "two different twisters");
+    await p.start({ profile: profile({ lang: "pt" }), days: {}, twTries });
+    same(await line(), "2 de 35 feitos", "in Portuguese");
+    await p.start({ profile: profile(), days: {}, twTries, license: null });
+    same(await line(), "1 of 3 done", "free trial");
+    await p.start({ profile: profile(), days: {}, license: null });
+    same(await line(), "3 free · 2 min", "free trial, nothing said yet");
+  },
+
   "speech model shows Ready instead of Download": async ({ newPhone }) => {
     const p = await newPhone();
     await p.start({ profile: profile({ modelChosen: true, model: "base" }), days: {} });
