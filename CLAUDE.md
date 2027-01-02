@@ -178,6 +178,9 @@ original routine on the days with the step: humming and sirens make no sense in 
 
 `TWISTER_SETS` (js/content.js): 10 general ones (the default tab) + 5 per native language (pt, es, fr, zh, ar), shown
 as tabs on the Tongue twisters page; the free trial opens the first 3 general ones.
+The card on Today says "X of 35 done" from the first one on (owner, v27.29; of 3 in the free trial), like Leader Studio (`twistersDone`): different
+twisters with a saved try, all language sets together. Deleting every try of a twister takes it out of the count. Only 3 tries are kept, so a try
+where nothing was heard carries `said` when an earlier one was heard: a done twister stays done.
 
 ## Voice
 

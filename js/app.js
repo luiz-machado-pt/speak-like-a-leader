@@ -20,7 +20,7 @@ import { track, keepSource, reportErrors, claimCode } from "./sync.js";
 import { initSync, changed as syncChanged, syncOn, serverURL, syncNow, setAccount, ensureAccount, requestLink, forgotCode, claim, sendCode as codeToAccount, setMarketing, deleteAccount, hasOnlineCopy, queueClip, syncStatus, validEmail, rankSet, rankGet, rankCached, validRankName, defaultRankName, pushKey, reminderSave, reminderLast } from "./sync.js";
 import { PROFILE_EX, blankOf, isMarker, isPauseMark, DEFAULT_VOICE, COURSE_VOICES } from "./speechkey.js";
 
-export const APP_VERSION = "27.28";
+export const APP_VERSION = "27.29";
 const S = load();
 // With customer mode off: people who used the test version keep the tester tools, new learners don't see them,
 // and five taps on the version line turn them on or off.
@@ -1368,7 +1368,7 @@ function home() {
     <div class="hsec"><span class="label">${L("Practice any time", "Pratique quando quiser")}</span></div>
     <div class="posters">
       <a class="poster ptw" href="#/twisters"><div class="pcover" style="--pimg:url(${homeImg("twisters")})"><span>TH</span><span>S</span><span>-ED</span></div>
-        <b>${L("Tongue twisters", "Trava-línguas")}</b><span class="small muted">${hasAccess() ? L(`${TWISTER_TOTAL} twisters · 2 min`, `${TWISTER_TOTAL} frases · 2 min`) : L(`${TWISTER_FREE} free · 2 min`, `${TWISTER_FREE} grátis · 2 min`)}</span></a>
+        <b>${L("Tongue twisters", "Trava-línguas")}</b><span class="small muted">${twisterLine()}</span></a>
       ${TRV ? "" : `<a class="poster pst" href="#/studio"><div class="pcover" style="--pimg:url(${homeImg("stage")})"><i>“</i><small>${SPEECHES.slice(0, 4).map((x) => esc(x.speaker.split(" ").slice(-1)[0])).join(" · ")}</small></div>
         <b>Leader Studio</b><span class="small muted">${studioDone() ? L(`${studioDone()} of ${SPEECHES.length + TECHNIQUES.length} done`, `${studioDone()} de ${SPEECHES.length + TECHNIQUES.length} feitos`) : L(`${SPEECHES.length} speeches · 3 min`, `${SPEECHES.length} discursos · 3 min`)}</span></a>`}
     </div>`, { tab: "home" });
@@ -1413,6 +1413,16 @@ function wireInstallCard() {
 // Tongue twisters: one general set (the default) plus one set per native language. Free trial: the first 3 general ones.
 const TWISTER_FREE = 3;
 const TWISTER_TOTAL = TWISTER_SETS.reduce((a, g) => a + g.items.length, 0);
+// How many different twisters have a saved try of their own (a try where nothing was heard doesn't count,
+// unless the twister was said before: `said`, because only the newest 3 tries are kept); free trial: of the free ones.
+const twistersDone = () => TWISTER_SETS.reduce((a, g) => a + g.items.filter((t, i) => (hasAccess() || (g.id === "general" && i < TWISTER_FREE))
+  && (S.twTries?.[`tw-${g.id}-${i}-0:${t.text}`] || []).some((x) => x && (!x.miss || x.said))).length, 0);
+// The line under "Tongue twisters" on Today: how many there are, then "X of Y done" from the first one on (like Leader Studio).
+function twisterLine() {
+  const done = twistersDone(), total = hasAccess() ? TWISTER_TOTAL : TWISTER_FREE;
+  if (done) return L(`${done} of ${total} done`, `${done} de ${total} feitos`);
+  return hasAccess() ? L(`${total} twisters · 2 min`, `${total} frases · 2 min`) : L(`${total} free · 2 min`, `${total} grátis · 2 min`);
+}
 function twisters() {
   const open = hasAccess();
   const setId = TWISTER_SETS.some((g) => g.id === S.profile.twSet) ? S.profile.twSet : "general";
@@ -3085,6 +3095,7 @@ function wireRepeatIn(root, items, key, onScore, reps = 3, onTry = null) {
     });
     let lastClip = null;
     const addTry = (x) => {
+      if (x.miss && tries.some((y) => !y.miss || y.said)) x.said = true; // said before: stays done when newer tries push that one out (twistersDone)
       tries.push({ n, at: Date.now(), ...x, ...(lastClip ? { clip: lastClip } : {}) }); tries = tries.slice(-reps); drawTries(); // at: for the calendar
       tries.forEach((x) => delete x.fresh);
       if (!keepTries) saidCards.set(cardKey, tries);
